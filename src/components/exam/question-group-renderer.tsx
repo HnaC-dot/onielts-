@@ -57,6 +57,35 @@ export interface QuestionGroupRendererProps {
   canLocateEvidence?: boolean;
 }
 
+function renderFormattedText(text: string): React.ReactNode {
+  if (!text) return null;
+  const boldParts = text.split(/(\*\*[^*\n]+?\*\*)/g);
+  return boldParts.map((part, bIdx) => {
+    if (/^\*\*[^*\n]+?\*\*$/.test(part)) {
+      return (
+        <strong key={bIdx} className="font-bold text-slate-900 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    const italicParts = part.split(/(\*[^*\n]+?\*)/g);
+    return (
+      <React.Fragment key={bIdx}>
+        {italicParts.map((sub, iIdx) => {
+          if (/^\*[^*\n]+?\*$/.test(sub)) {
+            return (
+              <em key={iIdx} className="italic">
+                {sub.slice(1, -1)}
+              </em>
+            );
+          }
+          return <React.Fragment key={iIdx}>{sub}</React.Fragment>;
+        })}
+      </React.Fragment>
+    );
+  });
+}
+
 function hasOptionTextSelection(target?: HTMLElement) {
   const selection = window.getSelection();
   const anchor = selection?.anchorNode?.parentElement;
@@ -544,7 +573,11 @@ export function QuestionGroupRenderer({
     const segments = parseTemplateSegments(text);
     return segments.map((seg, idx) => {
       if (seg.type === "text") {
-        return <span key={idx} data-annotatable>{seg.value}</span>;
+        return (
+          <span key={idx} data-annotatable>
+            {renderFormattedText(seg.value)}
+          </span>
+        );
       }
       const q = questionByNumber.get(seg.number);
       if (!q) {
@@ -656,7 +689,7 @@ export function QuestionGroupRenderer({
                   {opt.id}
                 </span>
                 <span data-annotatable data-annotation-bank-text className="select-text leading-snug">
-                  {opt.text !== opt.id ? opt.text : opt.id}
+                  {opt.text !== opt.id ? renderFormattedText(opt.text) : opt.id}
                 </span>
               </button>
             );
@@ -722,7 +755,7 @@ export function QuestionGroupRenderer({
                     <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                       {diagramNumber(q)}
                     </span>
-                    <span data-annotatable>{cleanedPrompt}</span>
+                    <span data-annotatable>{renderFormattedText(cleanedPrompt)}</span>
                   </legend>
                   {renderFlagButton(q)}
                 </div>
@@ -774,7 +807,9 @@ export function QuestionGroupRenderer({
                             <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                           )}
                         </span>
-                        <span data-annotatable data-annotation-choice className="select-text leading-snug">{cleanReadingBankText(parts.label)}</span>
+                        <span data-annotatable data-annotation-choice className="select-text leading-snug">
+                          {renderFormattedText(cleanReadingBankText(parts.label))}
+                        </span>
                       </button>
                     );
                   })}
@@ -847,7 +882,7 @@ export function QuestionGroupRenderer({
                 ))}
               </div>
               <p className="text-sm font-medium leading-relaxed text-slate-900 dark:text-white" data-annotatable>
-                {stem}
+                {renderFormattedText(stem)}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -948,7 +983,9 @@ export function QuestionGroupRenderer({
                     >
                       {isSelected && <Check className="h-3 w-3" />}
                     </span>
-                    <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">{cleanReadingBankText(parts.label)}</span>
+                    <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">
+                      {renderFormattedText(cleanReadingBankText(parts.label))}
+                    </span>
                     {isLocked && isExpectedKey && (
                       <span className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                         {isEn ? "Key" : "Đáp án"}
@@ -1010,7 +1047,7 @@ export function QuestionGroupRenderer({
                     <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-emerald-100 px-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       {item.id}
                     </span>
-                    <span data-annotatable className="leading-relaxed">{item.text}</span>
+                    <span data-annotatable className="leading-relaxed">{renderFormattedText(item.text)}</span>
                   </li>
                 ))}
               </ul>
@@ -1060,7 +1097,9 @@ export function QuestionGroupRenderer({
                             <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                               {diagramNumber(q)}
                             </span>
-                            <span data-annotatable data-annotation-choice>{cleanMatchingPrompt(q.prompt, group.type, group.instruction)}</span>
+                            <span data-annotatable data-annotation-choice>
+                              {renderFormattedText(cleanMatchingPrompt(q.prompt, group.type, group.instruction))}
+                            </span>
                           </div>
                           {renderFlagButton(q)}
                         </div>
@@ -1169,7 +1208,9 @@ export function QuestionGroupRenderer({
                         <strong className="min-w-6 font-bold text-emerald-700 dark:text-emerald-400">
                           {h.id}.
                         </strong>
-                        <span data-annotatable data-annotation-bank-text className="select-text">{h.text !== h.id ? h.text : h.id}</span>
+                        <span data-annotatable data-annotation-bank-text className="select-text">
+                          {h.text !== h.id ? renderFormattedText(h.text) : h.id}
+                        </span>
                       </span>
                       {isUsed && (
                         <span className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold no-underline text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -1226,7 +1267,9 @@ export function QuestionGroupRenderer({
                       <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                         {diagramNumber(q)}
                       </span>
-                      <span data-annotatable data-annotation-choice>{cleanMatchingPrompt(q.prompt, group.type, group.instruction)}</span>
+                      <span data-annotatable data-annotation-choice>
+                        {renderFormattedText(cleanMatchingPrompt(q.prompt, group.type, group.instruction))}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       {!isLocked && selectedId && (
@@ -1321,7 +1364,8 @@ export function QuestionGroupRenderer({
     // 6. SUMMARY COMPLETION WITH WORD BANK (Flowing summary drop-zones + chip bank)
     if (type === "summary_completion" && bankItems.length > 0) {
       const display = resolveGroupDisplayContent(group, questions, isEn);
-      const summaryTitle = group.title || display?.listTitle;
+      const rawGroupTitle = group.title && !/^questions?\s+\d+(?:[-–—]\d+)?$/i.test(group.title.trim()) ? group.title : undefined;
+      const summaryTitle = display?.listTitle || rawGroupTitle;
       const summaryText =
         display?.text ||
         questions.map((q) => promptToBlankTemplate(q.prompt, q.number)).join(" ");
@@ -1331,7 +1375,7 @@ export function QuestionGroupRenderer({
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
             {summaryTitle && (
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                {summaryTitle}
+                {renderFormattedText(summaryTitle)}
               </h4>
             )}
             {summaryText.split(/\n\n+/).map((para, pIdx) => (
@@ -1409,7 +1453,7 @@ export function QuestionGroupRenderer({
                       colSpan={Math.max(1, headers.length)}
                       className="px-4 py-2.5 text-center text-sm font-bold text-slate-900 dark:text-white"
                     >
-                      {title}
+                      {renderFormattedText(title)}
                     </th>
                   </tr>
                 )}
@@ -1421,7 +1465,7 @@ export function QuestionGroupRenderer({
                         scope="col"
                         className="border-r last:border-r-0 border-slate-200 px-3.5 py-2.5 font-bold text-slate-700 dark:border-slate-800 dark:text-slate-200"
                       >
-                        {h}
+                        {renderFormattedText(h)}
                       </th>
                     ))}
                   </tr>
@@ -1469,7 +1513,7 @@ export function QuestionGroupRenderer({
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-2 dark:border-slate-800 dark:bg-slate-900/60">
             {title && (
               <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
-                {title}
+                {renderFormattedText(title)}
               </h4>
             )}
             <div className="space-y-2">
@@ -1500,14 +1544,14 @@ export function QuestionGroupRenderer({
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900/60">
             {title && (
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                {title}
+                {renderFormattedText(title)}
               </h4>
             )}
             {sections.map((sec, sIdx) => (
               <div key={sIdx} className="space-y-2">
                 {sec.heading && (
                   <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                    {sec.heading}
+                    {renderFormattedText(sec.heading)}
                   </p>
                 )}
                 <ul className="list-disc space-y-2.5 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
@@ -1525,13 +1569,14 @@ export function QuestionGroupRenderer({
     }
 
     if (display?.kind === "summary" && display.text) {
-      const summaryTitle = group.title || display.listTitle;
+      const rawGroupTitle = group.title && !/^questions?\s+\d+(?:[-–—]\d+)?$/i.test(group.title.trim()) ? group.title : undefined;
+      const summaryTitle = display.listTitle || rawGroupTitle;
       return (
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
             {summaryTitle && (
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                {summaryTitle}
+                {renderFormattedText(summaryTitle)}
               </h4>
             )}
             {display.text.split(/\n\n+/).map((para, pIdx) => (
@@ -1608,7 +1653,7 @@ export function QuestionGroupRenderer({
                   <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                     {diagramNumber(q)}
                   </span>
-                  <span data-annotatable>{stripLegacyPromptPrefix(q.prompt)}</span>
+                  <span data-annotatable>{renderFormattedText(stripLegacyPromptPrefix(q.prompt))}</span>
                 </label>
                 {renderFlagButton(q)}
               </div>
@@ -1760,8 +1805,11 @@ export function QuestionGroupRenderer({
         </div>
         {group.instruction && (
           <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
-            {(group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
-              ? instructionWithoutReuseNote(group.instruction) : group.instruction}
+            {renderFormattedText(
+              (group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
+                ? instructionWithoutReuseNote(group.instruction)
+                : group.instruction
+            )}
           </p>
         )}
       </div>
