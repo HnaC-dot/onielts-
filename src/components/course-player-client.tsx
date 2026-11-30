@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import { useLocale } from "next-intl";
 import { BookOpen, CheckCircle2, Circle, Clock, Headphones } from "lucide-react";
@@ -221,11 +222,13 @@ export function CoursePlayerClient({
             </div>
           )}
 
-          <div
+          <AnnotationSurface contextId={`course:${activeLesson.id}:${locale}`} source={activeLesson.title_vi}>
+            <div
             data-heading-scope="courses"
             className="cms-richtext prose prose-sm prose-slate max-w-none leading-7 text-slate-800 dark:prose-invert dark:text-slate-200"
             dangerouslySetInnerHTML={{ __html: lessonHtml }}
-          />
+            />
+          </AnnotationSurface>
 
           {activeLesson.keyTakeaways.length > 0 && (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
@@ -277,9 +280,11 @@ export function CoursePlayerClient({
                 })}
               </div>
               {quizChoice[activeLesson.id] !== undefined && (
-                <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                <AnnotationSurface contextId={`course:${activeLesson.id}:quiz`} source={activeLesson.title_vi}>
+                  <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-300">
                   {activeLesson.quiz.explanation_vi}
-                </p>
+                  </p>
+                </AnnotationSurface>
               )}
             </div>
           )}

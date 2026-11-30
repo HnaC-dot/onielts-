@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import {
@@ -315,21 +316,25 @@ export function DictationClient({
                   )}
                 </div>
 
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <AnnotationSurface contextId={`dictation:${lesson.slug}:${sentIdx}:explanation`} source={`Dictation · ${lesson.slug} · ${sentIdx + 1}`}>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                   <strong>Nghĩa tiếng Việt:</strong> {sentence.translation_vi}
-                </p>
-                {sentence.tip_vi && (
+                  </p>
+                  {sentence.tip_vi && (
                   <p className="text-xs text-emerald-700 dark:text-emerald-400">
                     💡 {sentence.tip_vi}
                   </p>
-                )}
+                  )}
+                </AnnotationSurface>
               </div>
             )}
 
             {showAnswer && !diff && (
               <div className="rounded-xl bg-slate-50 p-4 text-sm space-y-1 dark:bg-slate-900">
                 <p className="font-bold text-slate-900 dark:text-white">{sentence.text}</p>
-                <p className="text-xs text-slate-500">{sentence.translation_vi}</p>
+                <AnnotationSurface contextId={`dictation:${lesson.slug}:${sentIdx}:translation`} source={`Dictation · ${lesson.slug} · ${sentIdx + 1}`}>
+                  <p className="text-xs text-slate-500">{sentence.translation_vi}</p>
+                </AnnotationSurface>
               </div>
             )}
           </form>
@@ -343,12 +348,14 @@ export function DictationClient({
               <p className="text-lg font-bold leading-relaxed text-slate-900 dark:text-white">
                 {sentence.text}
               </p>
-              <p className="text-xs text-slate-500">{sentence.translation_vi}</p>
-              {sentence.tip_vi && (
+              <AnnotationSurface contextId={`dictation:${lesson.slug}:${sentIdx}:shadow-explanation`} source={`Dictation · ${lesson.slug} · ${sentIdx + 1}`}>
+                <p className="text-xs text-slate-500">{sentence.translation_vi}</p>
+                {sentence.tip_vi && (
                 <p className="pt-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                   💡 {sentence.tip_vi}
                 </p>
-              )}
+                )}
+              </AnnotationSurface>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">

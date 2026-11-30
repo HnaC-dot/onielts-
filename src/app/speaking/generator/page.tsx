@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
@@ -135,7 +136,8 @@ export default function SpeakingGeneratorPage() {
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">{result.partTitle}</h2>
 
           {result.cueCardBullets && result.cueCardBullets.length > 0 && (
-            <Card className="border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <AnnotationSurface contextId={`speaking:cue:${result.partTitle}:${result.cueCardBullets[0]}`} source={result.partTitle}>
+              <Card className="border-emerald-200 bg-emerald-50/40 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
               <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
                 Cue Card — You should say:
               </p>
@@ -144,11 +146,13 @@ export default function SpeakingGeneratorPage() {
                   <li key={i}>{b}</li>
                 ))}
               </ul>
-            </Card>
+              </Card>
+            </AnnotationSurface>
           )}
 
           {result.items.map((item, idx) => (
-            <Card key={idx} className="p-6 space-y-3">
+            <AnnotationSurface key={idx} contextId={`speaking:sample:${item.question}:${item.band8Answer.slice(0, 80)}`} source={`${result.partTitle} · Q${idx + 1}`}>
+            <Card className="p-6 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Q{idx + 1}: {item.question}
@@ -179,6 +183,7 @@ export default function SpeakingGeneratorPage() {
                 {item.strategyVi}
               </p>
             </Card>
+            </AnnotationSurface>
           ))}
         </div>
       )}

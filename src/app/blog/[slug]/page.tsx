@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -273,11 +274,13 @@ export default async function BlogDetailPage({
             </nav>
           )}
 
-          <div
+          <AnnotationSurface contextId={`blog:${post.slug}:${isEn ? "en" : "vi"}`} source={isEn ? post.title_en : post.title_vi}>
+            <div
             data-heading-scope="blog"
             className="cms-richtext border-t border-slate-100 pt-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300 [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24"
             dangerouslySetInnerHTML={{ __html: htmlWithAnchors }}
-          />
+            />
+          </AnnotationSurface>
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">
             {post.tags && post.tags.length > 0 ? (

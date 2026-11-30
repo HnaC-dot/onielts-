@@ -221,7 +221,7 @@ describe("Exam Upgrade GĐ4 — Offset Annotations, Floating 5-Button Toolbar & 
   });
 
   describe("4. GĐ4 UI & Flashcard Integration Contract Verification", () => {
-    it("verifies 5-button toolbar, data-no-flashcard-popup, accessibility, drawer, Undo, and z-index layering", () => {
+    it("verifies 4-button toolbar, data-no-flashcard-popup, accessibility, drawer, Undo, and z-index layering", () => {
       const passageSrc = fs.readFileSync(
         path.join(root, "src/components/exam/annotatable-passage.tsx"),
         "utf8"
@@ -239,25 +239,30 @@ describe("Exam Upgrade GĐ4 — Offset Annotations, Floating 5-Button Toolbar & 
         "utf8"
       );
 
+      const toolbarSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/selection-toolbar.tsx"), "utf8"
+      );
+      expect(passageSrc).toContain("<SelectionToolbar");
+
       // 1. Suppresses global flashcard popup inside passage & toolbar
       expect(passageSrc).toContain('data-no-flashcard-popup="true"');
       expect(drawerSrc).toContain('data-no-flashcard-popup="true"');
 
       // 2. Accessible floating toolbar with arrow-key navigation & >= 44px touch targets
-      expect(passageSrc).toContain('role="toolbar"');
-      expect(passageSrc).toContain("ArrowLeft");
-      expect(passageSrc).toContain("ArrowRight");
-      expect(passageSrc).toContain("min-h-[44px]");
-      expect(passageSrc).toContain("min-w-[44px]");
+      expect(toolbarSrc).toContain('role="toolbar"');
+      expect(toolbarSrc).toContain("ArrowLeft");
+      expect(toolbarSrc).toContain("ArrowRight");
+      expect(toolbarSrc).toContain("min-h-[44px]");
+      expect(toolbarSrc).toContain("min-w-[44px]");
 
-      // 3. All 5 toolbar actions: 2 highlight colors, Note, Copy, and Save to Flashcard
-      expect(passageSrc).toContain('handleApplyHighlight("amber")');
-      expect(passageSrc).toContain('handleApplyHighlight("sky")');
+      // 3. All 4 toolbar actions: two highlight colors, Note and Flashcard
+      expect(toolbarSrc).toContain('onHighlight("amber")');
+      expect(toolbarSrc).toContain('onHighlight("sky")');
       expect(passageSrc).toContain("setNewNoteMode(true)");
-      expect(passageSrc).toContain("handleCopyText");
+      expect(toolbarSrc).not.toContain("onCopy");
       expect(passageSrc).toContain("openAddFlashcardModal");
-      expect(passageSrc).toContain("Lưu vào Flashcard");
-      expect(passageSrc).toContain("Save to Flashcard");
+      expect(toolbarSrc).toContain("Lưu vào Flashcard");
+      expect(toolbarSrc).toContain("Save to Flashcard");
 
       // 4. Notes drawer features: jump+flash, filter, inline edit, clear all, undo, flashcard
       expect(drawerSrc).toContain("Ghi chú của tôi");

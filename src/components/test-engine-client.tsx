@@ -70,6 +70,7 @@ import {
 import { formatDuration } from "@/lib/utils";
 import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
+import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
 import { AnnotatablePassage } from "./exam/annotatable-passage";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
 import { Card } from "./ui/card";
@@ -102,6 +103,7 @@ interface TestEngineClientProps {
   initialSectionIdx?: number;
   initialGroupId?: string;
   isAuthenticated?: boolean;
+  dailyAttemptId?: string;
   onDailySubmit?: (answers: Record<string, string>) => Promise<GradedTestResult | null>;
   /**
    * Optional Admin Live Preview submit callback. When provided, runs completely in-memory:
@@ -176,6 +178,7 @@ export function TestEngineClient({
   initialSectionIdx = 0,
   initialGroupId,
   isAuthenticated = false,
+  dailyAttemptId,
   onDailySubmit,
   onPreviewSubmit,
 }: TestEngineClientProps) {
@@ -345,7 +348,10 @@ export function TestEngineClient({
   const attemptScope = `${test.slug}:${modeKey}`;
   const activeAttemptId = draftAttempt?.scope === attemptScope ? draftAttempt.id : null;
   const attemptModeKey = activeAttemptId ? buildAttemptModeKey(modeKey, activeAttemptId) : null;
-  const draftReady = isDaily || isPreview || Boolean(activeAttemptId);
+  const dailyDraftKey = dailyAttemptId ? buildDraftStorageKey(test.slug, `daily:${dailyAttemptId}`) : null;
+  const dailyAnnotationKey = dailyAttemptId ? `onielts_review_annotations_v1:${dailyAttemptId}` : null;
+  const [dailyLoadedKey, setDailyLoadedKey] = useState<string | null>(null);
+  const draftReady = isPreview || (isDaily ? !dailyDraftKey || dailyLoadedKey === dailyDraftKey : Boolean(activeAttemptId));
   const scopedAnswers = useMemo(
     () => draftReady ? getScopedExamAnswers(scopedQuestions, answers) : {},
     [scopedQuestions, answers, draftReady]
@@ -547,6 +553,21 @@ export function TestEngineClient({
     scopeExamDraft(draft, test.slug, key, scopedQuestions)
   );
 
+  useEffect(() => {
+    if (!isDaily || !dailyDraftKey || !dailyAnnotationKey) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const saved = readScopedDraft(readLocalDraft(dailyDraftKey), "daily");
+      setAnswers(saved?.answers ?? {});
+      setFlagged(saved?.flagged ?? {});
+      setNotesText(saved?.notesText ?? "");
+      setAnnotations(saved?.annotations ?? readAnnotationSnapshot(dailyAnnotationKey));
+      setDailyLoadedKey(dailyDraftKey);
+    });
+    return () => { active = false; };
+  }, [isDaily, dailyDraftKey, dailyAnnotationKey]);
+
   // An existing local pointer resumes an attempt. Legacy drafts are copied once and retained.
   useEffect(() => {
     if (isDaily || isPreview) return;
@@ -691,14 +712,16 @@ export function TestEngineClient({
   const draftSignature = JSON.stringify({ scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx });
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
-    if (!attemptModeKey || isDaily || isPreview || graded) return false;
+    if (isPreview || graded || !draftReady) return false;
+    const key = isDaily ? dailyDraftKey : attemptModeKey ? buildDraftStorageKey(test.slug, attemptModeKey) : null;
+    if (!key) return false;
     const payload = buildCurrentDraftPayload();
-    const key = buildDraftStorageKey(test.slug, attemptModeKey);
     // Preserve explicit clears after a draft has previously been saved.
     if (!hasMeaningfulDraftContent(payload) && !readLocalDraft(key)) return false;
     writeLocalDraft(key, payload);
+    if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [attemptModeKey, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
+  }, [attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
 
   const saveLocal = useEffectEvent(() => {
     if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);
@@ -706,17 +729,17 @@ export function TestEngineClient({
   const flushOnPageHide = useEffectEvent(persistCurrentLocalDraft);
 
   useEffect(() => {
-    if (isDaily || isPreview || graded || !attemptModeKey) return;
+    if (isPreview || graded || !draftReady || (!attemptModeKey && !dailyDraftKey)) return;
     const flush = () => flushOnPageHide();
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
-  }, [isDaily, isPreview, graded, attemptModeKey]);
+  }, [isPreview, graded, attemptModeKey, dailyDraftKey, draftReady]);
 
   useEffect(() => {
-    if (isDaily || isPreview || graded || !attemptModeKey) return;
+    if (isPreview || graded || !draftReady || (!attemptModeKey && !dailyDraftKey)) return;
     const timer = window.setTimeout(() => saveLocal(), 400);
     return () => window.clearTimeout(timer);
-  }, [isDaily, isPreview, graded, attemptModeKey, draftSignature]);
+  }, [isPreview, graded, attemptModeKey, dailyDraftKey, draftReady, draftSignature]);
 
   const latestDraft = useEffectEvent(buildCurrentDraftPayload);
   useEffect(() => {
@@ -794,11 +817,11 @@ export function TestEngineClient({
   // GĐ4 Annotation CRUD & Undo stack (works in both Exam Mode and Review Mode)
   const handleAddAnnotations = useCallback(
     (items: ExamTextAnnotation[]) => {
-      if (items.length === 0) return;
+      if (!draftReady || items.length === 0) return;
       setAnnotationHistory((hist) => pushAnnotationHistory(hist, annotations));
       setAnnotations(applyAnnotationsBatch(annotations, items));
     },
-    [annotations]
+    [annotations, draftReady]
   );
 
   const handleUpdateAnnotation = useCallback(
@@ -948,7 +971,7 @@ export function TestEngineClient({
     const isTranscript = ann.sectionId.endsWith("::transcript");
     const baseSectionId = isTranscript
       ? ann.sectionId.slice(0, -"::transcript".length)
-      : ann.sectionId;
+      : ann.sectionId.split("::questions:")[0];
     const targetSecIdx = test.sections.findIndex((s) => s.id === baseSectionId);
 
     if (isTranscript) {
@@ -960,7 +983,7 @@ export function TestEngineClient({
     if (passageResolution.isFiltered && !showFullPassage) {
       setShowFullPassage(true);
     }
-    setMobilePane("passage");
+    setMobilePane(ann.sectionId.includes("::questions:") ? "questions" : "passage");
     setNotesOpen(false);
 
     if (flashTimerRef.current) {
@@ -972,7 +995,10 @@ export function TestEngineClient({
       const markEl = document.querySelector<HTMLElement>(
         `mark[data-annotation-id="${CSS.escape(ann.id)}"]`
       );
-      markEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const scopedBlock = document.querySelector<HTMLElement>(
+        `[data-section-id="${CSS.escape(ann.sectionId)}"] [data-annotation-block="${ann.paragraphIndex}"]`
+      );
+      (markEl ?? scopedBlock)?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 90);
 
     flashTimerRef.current = window.setTimeout(() => {
@@ -1154,6 +1180,9 @@ export function TestEngineClient({
               : "Chấm bài thất bại tạm thời. Đáp án của bạn vẫn được giữ nguyên — hãy bấm Nộp bài lại.")
         );
         return;
+      }
+      if (typeof data.attempt?.id === "string") {
+        writeAnnotationSnapshot(`onielts_review_annotations_v1:${data.attempt.id}`, annotations);
       }
       startNextAttempt(false);
       setRestoredInfo(null);
@@ -1982,6 +2011,7 @@ export function TestEngineClient({
                 {currentSection.audioScript && (showScript || graded) && (
                   <div className="mt-2 rounded-xl bg-white p-3.5 dark:bg-slate-950">
                     <AnnotatablePassage
+                      source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Transcript`}
                       sectionId={`${currentSection.id}::transcript`}
                       paragraphs={audioPassageParagraphs}
                       annotations={annotations}
@@ -2058,6 +2088,7 @@ export function TestEngineClient({
                 {(showScript || graded) && (
                   <div className="mt-2 rounded-xl bg-white p-3.5 dark:bg-slate-950">
                     <AnnotatablePassage
+                      source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Transcript`}
                       sectionId={`${currentSection.id}::transcript`}
                       paragraphs={audioPassageParagraphs}
                       annotations={annotations}
@@ -2142,6 +2173,7 @@ export function TestEngineClient({
             {/* READING PASSAGE WITH OFFSET-BASED HIGHLIGHT, NOTE, COPY & FLASHCARD TOOLBAR */}
             {currentSection.passage && (
               <AnnotatablePassage
+                source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title}`}
                 sectionId={currentSection.id}
                 paragraphs={renderedParagraphs}
                 annotations={annotations}
@@ -2237,8 +2269,11 @@ export function TestEngineClient({
             }`}
           >
             {visibleGroupEntries.map((entry) => (
+              <AnnotationSurface key={entry.group.id} contextId={`${currentSection.id}::questions:${entry.group.id}`}
+                source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Q${entry.startNumber}–${entry.endNumber}`}
+                richText={false} controls={{ annotations, onAddAnnotations: handleAddAnnotations,
+                  onUpdateAnnotation: handleUpdateAnnotation, onDeleteAnnotation: handleDeleteAnnotation }}>
               <QuestionGroupRenderer
-                key={entry.group.id}
                 group={entry.group}
                 diagram={entry.diagram}
                 questions={entry.groupQuestions}
@@ -2260,6 +2295,7 @@ export function TestEngineClient({
                   currentSection.passage || currentSection.audioScript
                 )}
               />
+              </AnnotationSurface>
             ))}
           </div>
         </div>

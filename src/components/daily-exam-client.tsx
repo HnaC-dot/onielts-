@@ -99,6 +99,7 @@ export function DailyExamClient({
       <TestEngineClient
         test={test}
         mode="daily"
+        dailyAttemptId={attempt.id}
         initialSecondsLeft={remainingSeconds}
         onDailySubmit={handleDailySubmit}
       />

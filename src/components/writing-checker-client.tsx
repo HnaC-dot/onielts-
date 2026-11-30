@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
@@ -621,9 +622,11 @@ export function WritingCheckerClient({
                   {copiedRewrite ? "Đã sao chép" : "Sao chép"}
                 </Button>
               </div>
-              <div className="whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-relaxed text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
-                {activeSubmission.evaluation.band8Rewrite}
-              </div>
+              <AnnotationSurface contextId={`writing:${activeSubmission.id}:rewrite`} source="Writing · Band 8+ rewrite">
+                <div className="whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-relaxed text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
+                <p>{activeSubmission.evaluation.band8Rewrite}</p>
+                </div>
+              </AnnotationSurface>
             </Card>
           </div>
         </div>

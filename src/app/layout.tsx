@@ -198,7 +198,7 @@ gtag('config', '${ga4Id}');`}
               />
               <main className="flex-1">{children}</main>
               <SiteFooter />
-              <GlobalFlashcardModal />
+              <GlobalFlashcardModal authenticated={Boolean(authState.user)} />
               <MentorFloatingButton />
             </SiteWidgets>
           </NextIntlClientProvider>

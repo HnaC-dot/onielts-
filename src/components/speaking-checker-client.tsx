@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
@@ -449,9 +450,11 @@ export function SpeakingCheckerClient({
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {isEn ? "Transcript & Feedback" : "Bản ghi lời nói & Nhận xét"}
               </h3>
-              <p className="rounded-xl bg-slate-50 p-4 text-sm italic leading-relaxed text-slate-700 dark:bg-slate-950 dark:text-slate-300">
+              <AnnotationSurface contextId={`speaking:${active.id}:transcript`} source="Speaking · Transcript">
+                <p className="rounded-xl bg-slate-50 p-4 text-sm italic leading-relaxed text-slate-700 dark:bg-slate-950 dark:text-slate-300">
                 “{active.evaluation.transcript}”
-              </p>
+                </p>
+              </AnnotationSurface>
               <div className="space-y-2 text-xs">
                 <p className="font-bold text-emerald-700 dark:text-emerald-400">Điểm mạnh:</p>
                 {active.evaluation.strengthsVi.map((s, i) => (
@@ -484,9 +487,11 @@ export function SpeakingCheckerClient({
                   {isEn ? "Listen" : "Nghe mẫu"}
                 </Button>
               </div>
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-7 text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
+              <AnnotationSurface contextId={`speaking:${active.id}:improved`} source="Speaking · Improved answer">
+                <p className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-7 text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
                 {active.evaluation.improvedAnswer}
-              </p>
+                </p>
+              </AnnotationSurface>
             </Card>
           </div>
         </div>

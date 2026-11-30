@@ -21,7 +21,7 @@ const MODE_KEY_REGEX = /^[a-z0-9:_-]{1,120}$/i;
 const annotationSchema = z.object({
   id: z.string().min(1).max(80),
   sectionId: z.string().min(1).max(120),
-  paragraphIndex: z.number().int().min(0).max(500),
+  paragraphIndex: z.number().int().min(0).max(2147483647),
   startOffset: z.number().int().min(0).max(50000),
   endOffset: z.number().int().min(0).max(50000),
   text: z.string().max(1000),

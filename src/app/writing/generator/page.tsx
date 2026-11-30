@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
@@ -187,9 +188,11 @@ export default function WritingGeneratorPage() {
               </ul>
             </div>
 
-            <div className="whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 text-sm leading-7 text-slate-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-100">
-              {sample.sampleEssay}
-            </div>
+            <AnnotationSurface contextId={`writing:sample:${sample.title}:${sample.sampleEssay.slice(0, 90)}`} source={sample.title}>
+              <div className="whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 text-sm leading-7 text-slate-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-100">
+              <p>{sample.sampleEssay}</p>
+              </div>
+            </AnnotationSurface>
 
             <div className="rounded-xl bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
               <strong>{isEn ? "Examiner Note: " : "Ghi chú từ giám khảo: "}</strong>

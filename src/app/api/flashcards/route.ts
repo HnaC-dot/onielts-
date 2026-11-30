@@ -5,18 +5,20 @@ import { readJsonBody } from "@/lib/request-json";
 import { getCurrentUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { createFlashcardItem, getFlashcardsForUser } from "@/lib/db";
+import { sameFlashcardContext } from "@/lib/flashcard-selection";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 
 const createCardSchema = z.object({
   term: z.string().trim().min(1).max(120),
   phonetic: z.string().trim().max(120).optional().default(""),
   part_of_speech: z.string().trim().max(60).optional().default(""),
-  definition_vi: z.string().trim().min(1).max(400),
+  definition_vi: z.string().trim().max(400),
   definition_en: z.string().trim().max(400).optional().default(""),
   example_sentence: z.string().trim().max(500).optional().default(""),
   set_id: z.string().trim().max(100).optional(),
   new_set_title: z.string().trim().max(120).optional(),
-});
+  from_selection: z.boolean().default(false),
+}).refine((data) => Boolean(data.definition_vi || (data.from_selection && data.example_sentence)));
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -63,6 +65,14 @@ export async function POST(req: Request) {
         { error: "Vui lòng nhập đầy đủ từ vựng và nghĩa tiếng Việt." },
         { status: 400 }
       );
+    }
+
+    if (parsed.data.from_selection && parsed.data.example_sentence) {
+      const { cards } = await getFlashcardsForUser(user?.id ?? null);
+      const owner = user?.id ?? "demo-free-001";
+      const existing = cards.find((card) => card.user_id === owner &&
+        sameFlashcardContext(card, parsed.data.term, parsed.data.example_sentence));
+      if (existing) return NextResponse.json({ ok: true, duplicate: true });
     }
 
     const result = await createFlashcardItem(user?.id ?? null, parsed.data);

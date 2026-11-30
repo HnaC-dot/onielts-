@@ -1,3 +1,4 @@
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -145,9 +146,11 @@ export default async function TestDetailPage({
           <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
             Official Practice Prompt ({test.writingPrompt.minWords}+ words)
           </p>
-          <p className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+          <AnnotationSurface contextId={`writing:${test.slug}:prompt`} source={isEn ? test.title_en : test.title_vi}>
+            <p className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             {test.writingPrompt.prompt}
-          </p>
+            </p>
+          </AnnotationSurface>
           <Link href="/writing">
             <Button size="lg">
               <PenTool className="h-4 w-4" />
@@ -160,15 +163,18 @@ export default async function TestDetailPage({
 
       {test.speakingPrompts && (
         <div className="space-y-4">
-          <Card className="p-6 space-y-2">
+          <AnnotationSurface contextId={`speaking:${test.slug}:part1`} source={`${test.title_en} · Part 1`}>
+            <Card className="p-6 space-y-2">
             <h2 className="ht-tests-h2 text-base font-bold">Part 1 — Introduction &amp; Interview</h2>
             <ul className="list-disc pl-5 text-sm text-slate-700 dark:text-slate-300 space-y-1">
               {test.speakingPrompts.part1.map((q, i) => (
                 <li key={i}>{q}</li>
               ))}
             </ul>
-          </Card>
-          <Card className="p-6 space-y-2 border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/30">
+            </Card>
+          </AnnotationSurface>
+          <AnnotationSurface contextId={`speaking:${test.slug}:part2`} source={`${test.title_en} · Part 2`}>
+            <Card className="p-6 space-y-2 border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/30">
             <h2 className="ht-tests-h2 text-base font-bold">Part 2 — Cue Card</h2>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
               {test.speakingPrompts.part2.topic}
@@ -178,15 +184,18 @@ export default async function TestDetailPage({
                 <li key={i}>{b}</li>
               ))}
             </ul>
-          </Card>
-          <Card className="p-6 space-y-2">
+            </Card>
+          </AnnotationSurface>
+          <AnnotationSurface contextId={`speaking:${test.slug}:part3`} source={`${test.title_en} · Part 3`}>
+            <Card className="p-6 space-y-2">
             <h2 className="ht-tests-h2 text-base font-bold">Part 3 — Follow-up Discussion</h2>
             <ul className="list-disc pl-5 text-sm text-slate-700 dark:text-slate-300 space-y-1">
               {test.speakingPrompts.part3.map((q, i) => (
                 <li key={i}>{q}</li>
               ))}
             </ul>
-          </Card>
+            </Card>
+          </AnnotationSurface>
           <Link href="/speaking">
             <Button size="lg">
               <Mic className="h-4 w-4" />

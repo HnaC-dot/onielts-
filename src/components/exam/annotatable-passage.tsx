@@ -20,6 +20,8 @@ import {
   splitSelectionAcrossParagraphs,
   type SplitParagraphRange,
 } from "@/lib/exam-annotations";
+import { SelectionToolbar } from "./selection-toolbar";
+import { annotationBlocks, captureAnnotationChunks, paintDomAnnotations, textNodes } from "@/lib/dom-annotations";
 import { openAddFlashcardModal } from "@/components/flashcard-quick-add";
 
 interface AnnotatablePassageProps {
@@ -38,6 +40,9 @@ interface AnnotatablePassageProps {
   ) => void;
   onDeleteAnnotation: (id: string) => void;
   showHint?: boolean;
+  children?: React.ReactNode;
+  richText?: boolean;
+  source?: string;
 }
 
 interface PendingSelectionState {
@@ -46,6 +51,8 @@ interface PendingSelectionState {
   x: number;
   y: number;
   placeBelow: boolean;
+  context: string;
+  sourceParagraph: number;
 }
 
 interface ActivePopoverState {
@@ -59,8 +66,8 @@ interface ActivePopoverState {
 
 const MARK_COLOR_CLASSES: Record<ExamAnnotationColor, string> = {
   amber:
-    "bg-amber-200/85 text-slate-950 hover:bg-amber-300/90 dark:bg-amber-500/35 dark:text-amber-50 dark:hover:bg-amber-500/50",
-  sky: "bg-sky-200/85 text-slate-950 hover:bg-sky-300/90 dark:bg-sky-500/35 dark:text-sky-50 dark:hover:bg-sky-500/50",
+    "underline decoration-solid decoration-amber-700 bg-amber-200/85 text-slate-950 hover:bg-amber-300/90 dark:bg-amber-500/35 dark:text-amber-50 dark:hover:bg-amber-500/50",
+  sky: "underline decoration-dotted decoration-sky-700 bg-sky-200/85 text-slate-950 hover:bg-sky-300/90 dark:bg-sky-500/35 dark:text-sky-50 dark:hover:bg-sky-500/50",
   emerald:
     "bg-emerald-200/85 text-slate-950 hover:bg-emerald-300/90 dark:bg-emerald-500/35 dark:text-emerald-50 dark:hover:bg-emerald-500/50",
   rose: "bg-rose-200/85 text-slate-950 hover:bg-rose-300/90 dark:bg-rose-500/35 dark:text-rose-50 dark:hover:bg-rose-500/50",
@@ -154,6 +161,15 @@ function clampPopoverPosition(
   return { x, y, placeBelow };
 }
 
+function selectionToolbarPosition(rect: DOMRect) {
+  const position = clampPopoverPosition(rect, 272);
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    position.placeBelow = rect.bottom + 86 < window.innerHeight;
+    position.y = position.placeBelow ? rect.bottom + 38 : rect.top - 38;
+  }
+  return position;
+}
+
 async function copyTextSafe(text: string): Promise<boolean> {
   if (!text) return false;
   try {
@@ -193,6 +209,9 @@ export function AnnotatablePassage({
   onUpdateAnnotation,
   onDeleteAnnotation,
   showHint = true,
+  children,
+  richText = false,
+  source,
 }: AnnotatablePassageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
@@ -212,6 +231,12 @@ export function AnnotatablePassage({
     () => annotations.filter((a) => a.sectionId === sectionId),
     [annotations, sectionId]
   );
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!children || !root) return;
+    return paintDomAnnotations(annotationBlocks(root, richText), sectionAnnotations);
+  }, [children, richText, sectionAnnotations]);
 
   const annotationsByParagraph = useMemo(() => {
     const map = new Map<number, ExamTextAnnotation[]>();
@@ -276,11 +301,16 @@ export function AnnotatablePassage({
     };
   }, [pendingSelection, activePopover, dismissAllPopups]);
 
-  // Dismiss floating selection toolbar (when not actively typing a note) on scroll
+  // Keep the toolbar with its selection if the article or exam pane scrolls.
   useEffect(() => {
     if (!pendingSelection || newNoteMode) return;
     const handleScroll = () => {
-      setPendingSelection(null);
+      const selection = window.getSelection();
+      const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
+      if (!range || !containerRef.current?.contains(range.startContainer)) return;
+      const rect = range.getBoundingClientRect();
+      const position = selectionToolbarPosition(rect);
+      setPendingSelection((previous) => previous ? { ...previous, ...position } : null);
     };
     window.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     return () =>
@@ -305,42 +335,55 @@ export function AnnotatablePassage({
       return;
     }
 
-    const startParaEl = findParagraphElement(range.startContainer);
-    const endParaEl = findParagraphElement(range.endContainer);
-    if (!startParaEl || !endParaEl) return;
+    let chunks: SplitParagraphRange[];
+    const blocks = children ? annotationBlocks(container, richText) : [];
+    if (children) {
+      chunks = captureAnnotationChunks(blocks, range);
+    } else {
+      const startParaEl = findParagraphElement(range.startContainer);
+      const endParaEl = findParagraphElement(range.endContainer);
+      if (!startParaEl || !endParaEl) return;
 
-    const startPIdx = Number.parseInt(
-      startParaEl.dataset.paragraphIndex ?? "",
-      10
-    );
-    const endPIdx = Number.parseInt(endParaEl.dataset.paragraphIndex ?? "", 10);
-    if (!Number.isFinite(startPIdx) || !Number.isFinite(endPIdx)) return;
+      const startPIdx = Number.parseInt(
+        startParaEl.dataset.paragraphIndex ?? "",
+        10
+      );
+      const endPIdx = Number.parseInt(endParaEl.dataset.paragraphIndex ?? "", 10);
+      if (!Number.isFinite(startPIdx) || !Number.isFinite(endPIdx)) return;
 
-    const startOffset = getCharacterOffsetInParagraph(
-      startParaEl,
-      range.startContainer,
-      range.startOffset
-    );
-    const endOffset = getCharacterOffsetInParagraph(
-      endParaEl,
-      range.endContainer,
-      range.endOffset
-    );
+      const startOffset = getCharacterOffsetInParagraph(
+        startParaEl,
+        range.startContainer,
+        range.startOffset
+      );
+      const endOffset = getCharacterOffsetInParagraph(
+        endParaEl,
+        range.endContainer,
+        range.endOffset
+      );
 
-    const chunks = splitSelectionAcrossParagraphs(paragraphs, {
-      startParagraphIndex: startPIdx,
-      startOffset,
-      endParagraphIndex: endPIdx,
-      endOffset,
-    });
+      chunks = splitSelectionAcrossParagraphs(paragraphs, {
+        startParagraphIndex: startPIdx,
+        startOffset,
+        endParagraphIndex: endPIdx,
+        endOffset,
+      });
 
+    }
     if (chunks.length === 0) return;
 
     const rect = range.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
 
     const fullText = chunks.map((c) => c.text).join(" ");
-    const pos = clampPopoverPosition(rect, 272);
+    const pos = selectionToolbarPosition(rect);
+    const first = chunks[0];
+    const block = blocks.find((item) => item.paragraphIndex === first.paragraphIndex);
+    const paragraph = block ? textNodes(block.element).map((node) => node.data).join("") :
+      paragraphs.find((item) => item.index === first.paragraphIndex)?.text ?? fullText;
+    const start = Math.max(paragraph.lastIndexOf(". ", first.startOffset - 1), paragraph.lastIndexOf("? ", first.startOffset - 1), paragraph.lastIndexOf("! ", first.startOffset - 1));
+    const end = paragraph.slice(first.endOffset).search(/[.!?](?:\s|$)/);
+    const context = paragraph.slice(start < 0 ? 0 : start + 2, end < 0 ? undefined : first.endOffset + end + 1).trim();
 
     setActivePopover(null);
     setNewNoteMode(false);
@@ -349,11 +392,27 @@ export function AnnotatablePassage({
     setPendingSelection({
       chunks,
       fullText,
+      context,
+      sourceParagraph: block?.ordinal ?? first.paragraphIndex,
       x: pos.x,
       y: pos.y,
       placeBelow: pos.placeBelow,
     });
-  }, [paragraphs]);
+  }, [children, paragraphs, richText]);
+
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches || newNoteMode) return;
+    let timer = 0;
+    const onSelectionChange = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(captureCurrentSelection, 250);
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => {
+      document.removeEventListener("selectionchange", onSelectionChange);
+      window.clearTimeout(timer);
+    };
+  }, [captureCurrentSelection, newNoteMode]);
 
   const handleApplyHighlight = (
     color: ExamAnnotationColor,
@@ -392,12 +451,12 @@ export function AnnotatablePassage({
     setNewNoteMode(false);
   };
 
-  const handleSaveToFlashcard = (text: string) => {
+  const handleSaveToFlashcard = (text: string, context?: string, paragraphIndex?: number) => {
     const cleaned = prepareFlashcardTerm(text);
     if (!cleaned) return;
     window.getSelection()?.removeAllRanges();
     dismissAllPopups();
-    openAddFlashcardModal(cleaned);
+    openAddFlashcardModal(cleaned, { context, source: source ? `${source}${paragraphIndex == null ? "" : ` · ${isEn ? "paragraph" : "đoạn"} ${paragraphIndex + 1}`}` : undefined });
   };
 
   const handleClickMark = (
@@ -424,47 +483,22 @@ export function AnnotatablePassage({
     });
   };
 
-  const handleToolbarKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const buttons = Array.from(
-      e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")
-    );
-    if (buttons.length === 0) return;
-    const currentIdx = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "ArrowRight") {
-      e.preventDefault();
-      const next = buttons[(currentIdx + 1 + buttons.length) % buttons.length];
-      next?.focus();
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      const prev = buttons[(currentIdx - 1 + buttons.length) % buttons.length];
-      prev?.focus();
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      buttons[0]?.focus();
-    } else if (e.key === "End") {
-      e.preventDefault();
-      buttons[buttons.length - 1]?.focus();
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      dismissAllPopups();
-    }
-  };
-
   return (
     <div
       ref={containerRef}
       data-no-flashcard-popup="true"
       data-section-id={sectionId}
-      onMouseUp={captureCurrentSelection}
-      onTouchEnd={() => {
-        window.setTimeout(captureCurrentSelection, 30);
+      onMouseUp={(event) => { if (!toolbarRef.current?.contains(event.target as Node)) captureCurrentSelection(); }}
+      onTouchEnd={(event) => {
+        if (toolbarRef.current?.contains(event.target as Node) || popoverRef.current?.contains(event.target as Node)) return;
+        window.setTimeout(captureCurrentSelection, 220);
       }}
       onKeyUp={(e) => {
-        if (e.shiftKey || e.key === "Shift") {
+        if (!newNoteMode && (e.shiftKey || e.key === "Shift")) {
           captureCurrentSelection();
         }
       }}
-      className="relative space-y-4"
+      className={children ? "relative" : "relative space-y-4"}
     >
       {showHint && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
@@ -487,7 +521,8 @@ export function AnnotatablePassage({
         </div>
       )}
 
-      {/* Passage paragraphs rendered cleanly from lossless offset segments */}
+      {!showHint && copiedToast && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{isEn ? "Copied!" : "Đã sao chép!"}</span>}
+      {children ?? (
       <div
         className={`space-y-4 ${textSizeClass} text-slate-800 dark:text-slate-200 selection:bg-emerald-200/70 dark:selection:bg-emerald-700/60`}
       >
@@ -600,109 +635,25 @@ export function AnnotatablePassage({
         })}
       </div>
 
-      {/* FLOATING 5-BUTTON SELECTION TOOLBAR (Color 1, Color 2, Note, Copy, Save to Flashcard) */}
+      )}
+      {children && sectionAnnotations.length > 0 && (
+        <details className="mt-2 text-xs">
+          <summary className="cursor-pointer">{isEn ? "Highlights and notes" : "Vùng tô và ghi chú"}</summary>
+          {sectionAnnotations.map((annotation) => (
+            <button key={annotation.id} type="button" data-no-annotation
+              className="block max-w-full truncate py-1 text-left underline"
+              onClick={(event) => handleClickMark(event, annotation)}>
+              {annotation.note || annotation.text}
+            </button>
+          ))}
+        </details>
+      )}
       {pendingSelection && !newNoteMode && (
-        <div
-          ref={toolbarRef}
-          role="toolbar"
-          aria-label={
-            isEn
-              ? "Highlight, note, copy, and flashcard tools"
-              : "Thanh công cụ tô sáng, ghi chú, sao chép và Flashcard"
-          }
-          data-no-flashcard-popup="true"
-          onKeyDown={handleToolbarKeyDown}
-          style={{
-            left: `${pendingSelection.x}px`,
-            top: `${pendingSelection.y}px`,
-            transform: pendingSelection.placeBelow
-              ? "translate(-50%, 0)"
-              : "translate(-50%, -100%)",
-          }}
-          className="fixed z-[60] flex items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/98 p-1.5 shadow-xl ring-1 ring-slate-950/5 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/98 dark:ring-white/10"
-        >
-          {/* 1. Highlight Color 1 (Amber / Yellow) */}
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyHighlight("amber")}
-            aria-label={isEn ? "Highlight yellow" : "Tô sáng vàng"}
-            title={isEn ? "Highlight yellow" : "Tô sáng vàng"}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700 transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-amber-800/80 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/70 cursor-pointer"
-          >
-            <span className="relative flex items-center justify-center">
-              <Highlighter className="h-4 w-4" />
-              <span
-                aria-hidden="true"
-                className="absolute -right-1 -bottom-1 h-2 w-2 rounded-full bg-amber-400 ring-1 ring-white dark:ring-slate-900"
-              />
-            </span>
-          </button>
-
-          {/* 2. Highlight Color 2 (Sky Blue) */}
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyHighlight("sky")}
-            aria-label={isEn ? "Highlight blue" : "Tô sáng xanh dương"}
-            title={isEn ? "Highlight blue" : "Tô sáng xanh dương"}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 transition hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/70 cursor-pointer"
-          >
-            <span className="relative flex items-center justify-center">
-              <Highlighter className="h-4 w-4" />
-              <span
-                aria-hidden="true"
-                className="absolute -right-1 -bottom-1 h-2 w-2 rounded-full bg-sky-500 ring-1 ring-white dark:ring-slate-900"
-              />
-            </span>
-          </button>
-
-          {/* 3. Add Note */}
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              setNewNoteMode(true);
-              setNewNoteText("");
-              setNewNoteColor("amber");
-            }}
-            aria-label={isEn ? "Add note" : "Thêm ghi chú"}
-            title={isEn ? "Add note" : "Thêm ghi chú"}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-          >
-            <MessageSquarePlus className="h-4 w-4" />
-          </button>
-
-          {/* 4. Copy */}
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => void handleCopyText(pendingSelection.fullText)}
-            aria-label={isEn ? "Copy text" : "Sao chép"}
-            title={isEn ? "Copy text" : "Sao chép"}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
-          >
-            <Copy className="h-4 w-4" />
-          </button>
-
-          <div
-            aria-hidden="true"
-            className="mx-0.5 h-6 w-px bg-slate-200 dark:bg-slate-700"
-          />
-
-          {/* 5. Save to Flashcard (Ôn IELTS integration) */}
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleSaveToFlashcard(pendingSelection.fullText)}
-            aria-label={isEn ? "Save to Flashcard" : "Lưu vào Flashcard"}
-            title={isEn ? "Save to Flashcard" : "Lưu vào Flashcard"}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
-          >
-            <BookmarkPlus className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Flashcard</span>
-          </button>
-        </div>
+        <SelectionToolbar toolbarRef={toolbarRef} isEn={isEn} position={pendingSelection}
+          onHighlight={handleApplyHighlight}
+          onNote={() => { setNewNoteMode(true); setNewNoteText(""); setNewNoteColor("amber"); }}
+          onFlashcard={() => handleSaveToFlashcard(pendingSelection.fullText, pendingSelection.context, pendingSelection.sourceParagraph)}
+          onDismiss={dismissAllPopups} />
       )}
 
       {/* INLINE NEW-NOTE POPOVER */}

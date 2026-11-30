@@ -23,6 +23,7 @@ import type {
   TestQuestion,
 } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
+import { getReviewExplanation } from "@/lib/review-explanation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import {
   checkWordLimitSoftWarning,
@@ -53,6 +54,12 @@ export interface QuestionGroupRendererProps {
   onToggleFlag: (questionId: string) => void;
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
   canLocateEvidence?: boolean;
+}
+
+function hasOptionTextSelection() {
+  const selection = window.getSelection();
+  return Boolean(selection && !selection.isCollapsed &&
+    selection.anchorNode?.parentElement?.closest("[data-annotation-choice]"));
 }
 
 function normalizeTokenId(raw: string): string {
@@ -216,6 +223,15 @@ export function QuestionGroupRenderer({
     );
   };
 
+  const renderExplanationText = (detail: QuestionGradeDetail) => {
+    const explanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
+    return explanation ? (
+      <p className="text-slate-700 dark:text-slate-300" data-annotatable>
+        <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong> {explanation}
+      </p>
+    ) : null;
+  };
+
   const renderQuestionExplanation = (q: TestQuestion) => {
     const detail = detailById.get(q.id);
     if (!detail) return null;
@@ -233,7 +249,7 @@ export function QuestionGroupRenderer({
                 <XCircle className="h-4 w-4 shrink-0" />
                 {isEn ? "Incorrect" : "Chưa đúng"} ·{" "}
                 {isEn ? "Answer:" : "Đáp án:"}{" "}
-                <strong className="text-emerald-700 dark:text-emerald-400">
+                <strong data-annotatable className="select-text text-emerald-700 dark:text-emerald-400">
                   {detail.acceptedAnswers.join(" / ")}
                 </strong>
               </span>
@@ -253,16 +269,7 @@ export function QuestionGroupRenderer({
             {detail.sectionRef}
           </p>
         )}
-        {detail.explanation_vi && (
-          <p className="text-slate-700 dark:text-slate-300">
-            <strong>Giải thích (VI):</strong> {detail.explanation_vi}
-          </p>
-        )}
-        {detail.explanation_en && (
-          <p className="text-slate-500 dark:text-slate-400">
-            <strong>Explanation (EN):</strong> {detail.explanation_en}
-          </p>
-        )}
+        {renderExplanationText(detail)}
       </div>
     );
   };
@@ -303,19 +310,19 @@ export function QuestionGroupRenderer({
                   {detail.isCorrect ? (
                     <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      {detail.userAnswer || detail.acceptedAnswers[0]}
+                      <span data-annotatable className="select-text">{detail.userAnswer || detail.acceptedAnswers[0]}</span>
                     </span>
                   ) : (
                     <span className="inline-flex flex-wrap items-center gap-1.5 text-red-700 dark:text-red-300">
                       <XCircle className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         {isEn ? "Yours:" : "Bạn chọn:"}{" "}
-                        <strong>{detail.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}</strong>
+                        <strong data-annotatable className="select-text">{detail.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}</strong>
                       </span>
                       <span className="text-slate-400">→</span>
                       <span className="text-emerald-700 dark:text-emerald-400">
                         {isEn ? "Key:" : "Đáp án:"}{" "}
-                        <strong>{detail.acceptedAnswers.join(" / ")}</strong>
+                        <strong data-annotatable className="select-text">{detail.acceptedAnswers.join(" / ")}</strong>
                       </span>
                     </span>
                   )}
@@ -333,16 +340,7 @@ export function QuestionGroupRenderer({
                   <strong>{isEn ? "Evidence:" : "Đoạn chứa đáp án:"}</strong> {detail.sectionRef}
                 </p>
               )}
-              {detail.explanation_vi && (
-                <p className="text-slate-700 dark:text-slate-300">
-                  <strong>VI:</strong> {detail.explanation_vi}
-                </p>
-              )}
-              {detail.explanation_en && (
-                <p className="text-slate-500 dark:text-slate-400">
-                  <strong>EN:</strong> {detail.explanation_en}
-                </p>
-              )}
+              {renderExplanationText(detail)}
             </div>
           ))}
         </div>
@@ -409,7 +407,7 @@ export function QuestionGroupRenderer({
         ) : null}
         {detail && !detail.isCorrect ? (
           <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            ✓ {detail.acceptedAnswers[0]}
+            ✓ <span data-annotatable className="select-text">{detail.acceptedAnswers[0]}</span>
           </span>
         ) : null}
       </span>
@@ -544,7 +542,7 @@ export function QuestionGroupRenderer({
     const segments = parseTemplateSegments(text);
     return segments.map((seg, idx) => {
       if (seg.type === "text") {
-        return <React.Fragment key={idx}>{seg.value}</React.Fragment>;
+        return <span key={idx} data-annotatable>{seg.value}</span>;
       }
       const q = questionByNumber.get(seg.number);
       if (!q) {
@@ -717,7 +715,7 @@ export function QuestionGroupRenderer({
                     <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                       {diagramNumber(q)}
                     </span>
-                    <span>{cleanedPrompt}</span>
+                    <span data-annotatable>{cleanedPrompt}</span>
                   </legend>
                   {renderFlagButton(q)}
                 </div>
@@ -737,7 +735,7 @@ export function QuestionGroupRenderer({
                         role="radio"
                         aria-checked={isSelected}
                         disabled={isLocked}
-                        onClick={() => onAnswerChange(q.id, parts.value)}
+                        onClick={() => { if (!hasOptionTextSelection()) onAnswerChange(q.id, parts.value); }}
                         className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
                           isSelected
                             ? "border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-100"
@@ -765,7 +763,7 @@ export function QuestionGroupRenderer({
                             <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                           )}
                         </span>
-                        <span className="leading-snug">{parts.label}</span>
+                        <span data-annotatable data-annotation-choice className="select-text leading-snug">{parts.label}</span>
                       </button>
                     );
                   })}
@@ -837,7 +835,7 @@ export function QuestionGroupRenderer({
                   </span>
                 ))}
               </div>
-              <p className="text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
+              <p className="text-sm font-medium leading-relaxed text-slate-900 dark:text-white" data-annotatable>
                 {stem}
               </p>
             </div>
@@ -913,7 +911,7 @@ export function QuestionGroupRenderer({
                     aria-checked={isSelected}
                     aria-disabled={isDisabled}
                     disabled={isDisabled}
-                    onClick={() => toggleOption(parts.value)}
+                    onClick={() => { if (!hasOptionTextSelection()) toggleOption(parts.value); }}
                     className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${btnCls}`}
                   >
                     <span
@@ -939,7 +937,7 @@ export function QuestionGroupRenderer({
                     >
                       {isSelected && <Check className="h-3 w-3" />}
                     </span>
-                    <span className="flex-1 leading-snug">{parts.label}</span>
+                    <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">{parts.label}</span>
                     {isLocked && isExpectedKey && (
                       <span className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                         {isEn ? "Key" : "Đáp án"}
@@ -1051,7 +1049,7 @@ export function QuestionGroupRenderer({
                             <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                               {diagramNumber(q)}
                             </span>
-                            <span>{q.prompt}</span>
+                            <span data-annotatable>{q.prompt}</span>
                           </div>
                           {renderFlagButton(q)}
                         </div>
@@ -1214,7 +1212,7 @@ export function QuestionGroupRenderer({
                       <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                         {diagramNumber(q)}
                       </span>
-                      <span>{q.prompt}</span>
+                      <span data-annotatable>{q.prompt}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       {!isLocked && selectedId && (
@@ -1581,7 +1579,7 @@ export function QuestionGroupRenderer({
                   <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                     {diagramNumber(q)}
                   </span>
-                  <span>{stripLegacyPromptPrefix(q.prompt)}</span>
+                  <span data-annotatable>{stripLegacyPromptPrefix(q.prompt)}</span>
                 </label>
                 {renderFlagButton(q)}
               </div>
@@ -1732,7 +1730,7 @@ export function QuestionGroupRenderer({
           </div>
         </div>
         {group.instruction && (
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
             {group.instruction}
           </p>
         )}

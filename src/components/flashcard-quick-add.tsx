@@ -1,24 +1,30 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
-import { BookmarkPlus, Check, Loader2, Sparkles, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { BookmarkPlus, Loader2, Sparkles, X } from "lucide-react";
+import { formatFlashcardExample, type FlashcardSelection } from "@/lib/flashcard-selection";
 import { Button } from "./ui/button";
 
 interface FlashcardSetOption {
   id: string;
   title: string;
+  user_id?: string;
 }
 
-export function openAddFlashcardModal(term: string) {
+const pendingKey = "onielts_pending_flashcard";
+type PendingFlashcard = FlashcardSelection & { term: string };
+
+export function openAddFlashcardModal(term: string, selection?: FlashcardSelection) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(
-      new CustomEvent("onielts:add-flashcard", { detail: { term } })
+      new CustomEvent("onielts:add-flashcard", { detail: { term, ...selection } })
     );
   }
 }
 
-export function GlobalFlashcardModal() {
+export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolean }) {
+  const isEn = useLocale() === "en";
   const t = useTranslations("flashcardModal");
   const [floatingBtn, setFloatingBtn] = useState<{
     text: string;
@@ -39,7 +45,9 @@ export function GlobalFlashcardModal() {
 
   const [isAutofilling, setIsAutofilling] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [notice, setNotice] = useState<{ cardId?: string; duplicate?: boolean } | null>(null);
+  const [selection, setSelection] = useState<FlashcardSelection | null>(null);
+  const [signInUrl, setSignInUrl] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   const loadSets = useCallback(async () => {
@@ -47,7 +55,7 @@ export function GlobalFlashcardModal() {
       const res = await fetch("/api/flashcards");
       if (!res.ok) return;
       const data = await res.json().catch(() => ({}));
-      const loaded: FlashcardSetOption[] = data.sets ?? [];
+      const loaded: FlashcardSetOption[] = (data.sets ?? []).filter((set: FlashcardSetOption) => set.user_id !== "public");
       setSets(loaded);
       setSelectedSetId((prev) => prev || loaded[0]?.id || "__new__");
     } catch {
@@ -77,7 +85,7 @@ export function GlobalFlashcardModal() {
       setPartOfSpeech(data.part_of_speech ?? "");
       setDefinitionVi(data.definition_vi ?? "");
       setDefinitionEn(data.definition_en ?? "");
-      setExampleSentence(data.example_sentence ?? "");
+      setExampleSentence((prev) => prev || data.example_sentence || "");
     } catch {
       setErrorMsg("Lỗi kết nối AI tự điền. Bạn vẫn có thể nhập thủ công.");
     } finally {
@@ -86,7 +94,7 @@ export function GlobalFlashcardModal() {
   }, []);
 
   const openModalWithTerm = useCallback(
-    (initialTerm: string) => {
+    (initialTerm: string, detail?: FlashcardSelection) => {
       const cleaned = initialTerm.trim().slice(0, 100);
       setFloatingBtn(null);
       setTerm(cleaned);
@@ -94,28 +102,45 @@ export function GlobalFlashcardModal() {
       setPartOfSpeech("");
       setDefinitionVi("");
       setDefinitionEn("");
-      setExampleSentence("");
+      setExampleSentence(detail?.context?.slice(0, 500) ?? "");
+      setSelection(detail?.context ? detail : null);
+      setSignInUrl("");
       setNewSetTitle("");
-      setSavedNotice(false);
+      setNotice(null);
       setErrorMsg("");
       setIsOpen(true);
       void loadSets();
-      if (cleaned) {
-        void runAutofill(cleaned);
+      if (detail?.context && authenticated === false) {
+        try { sessionStorage.setItem(pendingKey, JSON.stringify({ term: cleaned, ...detail })); } catch {}
+        setSignInUrl(`/auth?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       }
     },
-    [loadSets, runAutofill]
+    [loadSets, authenticated]
   );
 
   // Listen for custom event from anywhere in the app (videos, reading, header)
   useEffect(() => {
     const handler = (e: Event) => {
-      const custom = e as CustomEvent<{ term?: string }>;
-      openModalWithTerm(custom.detail?.term ?? "");
+      const custom = e as CustomEvent<PendingFlashcard>;
+      openModalWithTerm(custom.detail?.term ?? "", custom.detail);
     };
     window.addEventListener("onielts:add-flashcard", handler);
     return () => window.removeEventListener("onielts:add-flashcard", handler);
   }, [openModalWithTerm]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem(pendingKey);
+        if (!raw) return;
+        const pending = JSON.parse(raw) as PendingFlashcard;
+        sessionStorage.removeItem(pendingKey);
+        if (pending.term) openModalWithTerm(pending.term, pending);
+      } catch { /* Browsers can disable storage. */ }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [authenticated, openModalWithTerm]);
 
   // Listen for text selection on any page
   useEffect(() => {
@@ -160,7 +185,7 @@ export function GlobalFlashcardModal() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!term.trim() || !definitionVi.trim()) {
+    if (!term.trim() || (!selection && !definitionVi.trim())) {
       setErrorMsg("Vui lòng nhập từ vựng và nghĩa tiếng Việt.");
       return;
     }
@@ -173,7 +198,8 @@ export function GlobalFlashcardModal() {
         part_of_speech: partOfSpeech.trim(),
         definition_vi: definitionVi.trim(),
         definition_en: definitionEn.trim(),
-        example_sentence: exampleSentence.trim(),
+        example_sentence: selection ? formatFlashcardExample(exampleSentence, selection.source) : exampleSentence.trim(),
+        ...(selection ? { from_selection: true } : {}),
         set_id: selectedSetId === "__new__" ? undefined : selectedSetId,
         new_set_title: selectedSetId === "__new__" ? newSetTitle.trim() : undefined,
       };
@@ -184,14 +210,16 @@ export function GlobalFlashcardModal() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
+        if (res.status === 401 && selection) {
+          try { sessionStorage.setItem(pendingKey, JSON.stringify({ term, ...selection, context: exampleSentence })); } catch {}
+          setSignInUrl(`/auth?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        }
         setErrorMsg(d.error || "Lưu thất bại");
         return;
       }
-      setSavedNotice(true);
-      setTimeout(() => {
-        setIsOpen(false);
-        setSavedNotice(false);
-      }, 900);
+      const data = await res.json().catch(() => ({}));
+      setNotice({ cardId: data.duplicate ? undefined : data.card?.id, duplicate: data.duplicate });
+      setIsOpen(false);
     } catch {
       setErrorMsg("Lỗi kết nối máy chủ.");
     } finally {
@@ -199,8 +227,28 @@ export function GlobalFlashcardModal() {
     }
   };
 
+  const undoSave = async (cardId: string) => {
+    try {
+      const res = await fetch("/api/flashcards/review", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cardId }),
+      });
+      if (res.ok && (await res.json()).ok) setNotice(null);
+      else setErrorMsg(isEn ? "Could not undo the save." : "Chưa thể hoàn tác thao tác lưu.");
+    } catch { setErrorMsg(isEn ? "Could not undo the save." : "Chưa thể hoàn tác thao tác lưu."); }
+  };
+
   return (
     <>
+      {notice && !isOpen && (
+        <div role="status" className="fixed bottom-4 right-4 z-[75] rounded-xl border bg-white px-4 py-3 text-sm shadow-lg dark:bg-slate-900">
+          {notice.duplicate ? (isEn ? "Already saved" : "Thẻ đã có") : (isEn ? "Saved" : "Đã lưu")}
+          {notice.cardId && <button type="button" className="ml-3 min-h-11 underline" onClick={() => void undoSave(notice.cardId!)}>
+            {isEn ? "Undo" : "Hoàn tác"}</button>}
+          <button type="button" aria-label={isEn ? "Dismiss" : "Đóng"} className="ml-3 min-h-11 min-w-8" onClick={() => setNotice(null)}>×</button>
+          {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
+        </div>
+      )}
       {floatingBtn && !isOpen && (
         <button
           type="button"
@@ -318,7 +366,7 @@ export function GlobalFlashcardModal() {
                   type="text"
                   value={definitionVi}
                   onChange={(e) => setDefinitionVi(e.target.value)}
-                  required
+                  required={!selection}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
@@ -363,6 +411,8 @@ export function GlobalFlashcardModal() {
                 )}
               </div>
 
+              {selection?.source && <p className="text-xs text-slate-600 dark:text-slate-300">{isEn ? "Source" : "Nguồn"} · {selection.source}</p>}
+              {signInUrl && <a className="text-sm font-semibold underline" href={signInUrl}>{isEn ? "Sign in to save this selection" : "Đăng nhập để lưu chữ đã chọn"}</a>}
               {errorMsg && (
                 <p className="text-xs font-medium text-red-600 dark:text-red-400">
                   {errorMsg}
@@ -377,20 +427,8 @@ export function GlobalFlashcardModal() {
                 >
                   {t("cancel")}
                 </Button>
-                <Button type="submit" disabled={isSaving || savedNotice}>
-                  {savedNotice ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      {t("saved")}
-                    </>
-                  ) : isSaving ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      {t("saving")}
-                    </>
-                  ) : (
-                    t("save")
-                  )}
+                <Button type="submit" disabled={isSaving || Boolean(signInUrl)}>
+                  {isSaving ? <><Loader2 className="h-4 w-4 animate-spin" />{t("saving")}</> : t("save")}
                 </Button>
               </div>
             </form>

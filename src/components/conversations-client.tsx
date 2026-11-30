@@ -1,5 +1,6 @@
 "use client";
 
+import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import { useLocale } from "next-intl";
 import {
@@ -253,8 +254,10 @@ export function ConversationsClient({
                     : "border border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
                 }`}
               >
-                <p>{m.text}</p>
-                {m.role === "ai" && (
+                <AnnotationSurface contextId={`conversation:${activeTopic.slug}:${idx}:${m.role}:${m.text}`} source={`Conversation · ${activeTopic.slug}`}>
+                  <p>{m.text}</p>
+                  </AnnotationSurface>
+                  {m.role === "ai" && (
                   <button
                     type="button"
                     onClick={() => speakEnglish(m.text)}
@@ -263,14 +266,16 @@ export function ConversationsClient({
                     <Volume2 className="h-3.5 w-3.5" />
                     {isEn ? "Replay voice" : "Nghe lại"}
                   </button>
-                )}
-              </div>
+                  )}
+                  </div>
 
-              {m.tipVi && (
-                <p className="mt-1.5 max-w-[85%] rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                  {m.tipVi && (
+                  <AnnotationSurface contextId={`conversation:${activeTopic.slug}:${idx}:tip:${m.tipVi}`} source={`Conversation · ${activeTopic.slug}`}>
+                  <p className="mt-1.5 max-w-[85%] rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                   <Sparkles className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
                   {m.tipVi}
-                </p>
+                  </p>
+                </AnnotationSurface>
               )}
             </div>
           ))}

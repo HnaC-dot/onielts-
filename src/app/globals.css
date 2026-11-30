@@ -160,3 +160,8 @@ body {
   border-radius: 0.75rem;
 }
 
+
+::highlight(onielts-amber) { background-color: #fde68a; color: #1c1917; text-decoration: underline solid #92400e; }
+::highlight(onielts-sky) { background-color: #bae6fd; color: #082f49; text-decoration: underline dotted #075985; }
+::highlight(onielts-emerald) { background-color: #a7f3d0; color: #022c22; }
+::highlight(onielts-rose) { background-color: #fecdd3; color: #4c0519; }

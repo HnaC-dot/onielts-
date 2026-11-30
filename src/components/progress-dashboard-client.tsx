@@ -1,5 +1,7 @@
 "use client";
 
+import { getReviewExplanation } from "@/lib/review-explanation";
+import { useAnnotationStorage, AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -258,6 +260,7 @@ export function ProgressDashboardClient({
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewData, setReviewData] = useState<ProgressAttemptReviewPayload | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const reviewedAnnotations = useAnnotationStorage(`onielts_review_annotations_v1:${reviewData?.id ?? ""}`);
 
   // Clear history modal
   const [clearModalOpen, setClearModalOpen] = useState(false);
@@ -1181,10 +1184,20 @@ export function ProgressDashboardClient({
                 </p>
               )}
 
+              {reviewedAnnotations.length > 0 && (
+                <details className="rounded-xl border p-3">
+                  <summary>{isEn ? "Highlights and notes from this attempt" : "Vùng tô và ghi chú của lượt làm"}</summary>
+                  <ul className="mt-2 space-y-2">{reviewedAnnotations.map((item) => (
+                    <li key={item.id}><mark>{item.text}</mark>{item.note && <p>{item.note}</p>}</li>
+                  ))}</ul>
+                </details>
+              )}
               {/* Objective Test / Daily Exam Question-by-Question Review */}
               {reviewData?.questionDetails && (
                 <div className="space-y-3">
-                  {reviewData.questionDetails.map((q) => (
+                  {reviewData.questionDetails.map((q) => {
+                    const explanation = getReviewExplanation(q.explanationVi, q.explanationEn, isEn);
+                    return (
                     <div
                       key={q.questionId}
                       className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
@@ -1207,31 +1220,40 @@ export function ProgressDashboardClient({
                         )}
                       </div>
                       {q.prompt && (
-                        <p className="text-slate-700 dark:text-slate-300">{q.prompt}</p>
-                      )}
-                      <div className="flex flex-wrap gap-4 pt-1">
-                        <span>
-                          {isEn ? "Your answer:" : "Bạn chọn:"}{" "}
-                          <strong className={q.isCorrect ? "text-emerald-700" : "text-red-700"}>
-                            {q.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}
-                          </strong>
-                        </span>
-                        <span>
-                          {isEn ? "Correct key:" : "Đáp án đúng:"}{" "}
-                          <strong className="text-emerald-700 dark:text-emerald-400">
-                            {q.acceptedAnswers.join(" / ")}
-                          </strong>
-                        </span>
-                      </div>
-                      {(q.explanationVi || q.explanationEn) && (
-                        <p className="rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
-                          {isEn
-                            ? q.explanationEn || q.explanationVi
-                            : q.explanationVi || q.explanationEn}
-                        </p>
+                        <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:prompt`} source={`${reviewData.title} · Q${q.number}`}>
+                          <p className="text-slate-700 dark:text-slate-300">{q.prompt}</p>
+                          </AnnotationSurface>
+                          )}
+                      <AnnotationSurface
+                        contextId={`review:${reviewData.id}:${q.questionId}:answers`}
+                        source={`${reviewData.title} · Q${q.number}`}
+                        richText={false}
+                      >
+                        <div className="flex flex-wrap gap-4 pt-1">
+                          <span>
+                            {isEn ? "Your answer:" : "Bạn chọn:"}{" "}
+                            <strong data-annotatable className={q.isCorrect ? "select-text text-emerald-700" : "select-text text-red-700"}>
+                              {q.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}
+                            </strong>
+                          </span>
+                          <span>
+                            {isEn ? "Correct key:" : "Đáp án đúng:"}{" "}
+                            <strong data-annotatable className="select-text text-emerald-700 dark:text-emerald-400">
+                              {q.acceptedAnswers.join(" / ")}
+                            </strong>
+                          </span>
+                        </div>
+                      </AnnotationSurface>
+                          {explanation && (
+                          <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:explanation`} source={`${reviewData.title} · Q${q.number}`}>
+                          <p className="rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
+                          {explanation}
+                          </p>
+                        </AnnotationSurface>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -1242,9 +1264,11 @@ export function ProgressDashboardClient({
                     <p className="font-bold text-slate-900 dark:text-white">
                       {isEn ? "Prompt" : "Đề bài"} ({reviewData.writingReview.wordCount} từ)
                     </p>
-                    <p className="mt-1 text-slate-600 dark:text-slate-300">
+                    <AnnotationSurface contextId={`review:${reviewData.id}:writing:prompt`} source={reviewData.title}>
+                      <p className="mt-1 text-slate-600 dark:text-slate-300">
                       {reviewData.writingReview.promptText}
-                    </p>
+                      </p>
+                    </AnnotationSurface>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {[
@@ -1266,9 +1290,11 @@ export function ProgressDashboardClient({
                     <p className="font-bold text-slate-900 dark:text-white">
                       {isEn ? "Your Essay" : "Bài viết của bạn"}
                     </p>
-                    <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-300">
+                    <AnnotationSurface contextId={`review:${reviewData.id}:writing:essay`} source={reviewData.title}>
+                      <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-300">
                       {reviewData.writingReview.essayText}
-                    </p>
+                      </p>
+                    </AnnotationSurface>
                   </div>
                 </div>
               )}
@@ -1280,9 +1306,11 @@ export function ProgressDashboardClient({
                     <p className="font-bold text-slate-900 dark:text-white">
                       {isEn ? "Prompt" : "Câu hỏi"}
                     </p>
-                    <p className="mt-1 text-slate-600 dark:text-slate-300">
+                    <AnnotationSurface contextId={`review:${reviewData.id}:speaking:prompt`} source={reviewData.title}>
+                      <p className="mt-1 text-slate-600 dark:text-slate-300">
                       {reviewData.speakingReview.promptText}
-                    </p>
+                      </p>
+                    </AnnotationSurface>
                   </div>
                   {reviewData.speakingReview.criteria && (
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -1304,9 +1332,11 @@ export function ProgressDashboardClient({
                   )}
                   <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
                     <p className="font-bold text-slate-900 dark:text-white">Transcript</p>
-                    <p className="mt-1 italic text-slate-700 dark:text-slate-300">
+                    <AnnotationSurface contextId={`review:${reviewData.id}:speaking:transcript`} source={reviewData.title}>
+                      <p className="mt-1 italic text-slate-700 dark:text-slate-300">
                       “{reviewData.speakingReview.transcript}”
-                    </p>
+                      </p>
+                    </AnnotationSurface>
                   </div>
                 </div>
               )}
