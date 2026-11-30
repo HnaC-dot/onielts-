@@ -59,31 +59,37 @@ export interface QuestionGroupRendererProps {
 
 function renderFormattedText(text: string): React.ReactNode {
   if (!text) return null;
-  const boldParts = text.split(/(\*\*[^*\n]+?\*\*)/g);
-  return boldParts.map((part, bIdx) => {
-    if (/^\*\*[^*\n]+?\*\*$/.test(part)) {
-      return (
-        <strong key={bIdx} className="font-bold text-slate-900 dark:text-white">
-          {part.slice(2, -2)}
+  const nodes: React.ReactNode[] = [];
+  const regex =
+    /\*\*((?:[^*\n]|\*(?!\*))+?)\*\*|\*(?!\*)((?:[^*\n]|\*\*[^*\n]+?\*\*)+?)\*(?!\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    if (match[1] !== undefined) {
+      nodes.push(
+        <strong key={key++} className="font-bold text-slate-900 dark:text-white">
+          {renderFormattedText(match[1])}
         </strong>
       );
+    } else if (match[2] !== undefined) {
+      nodes.push(
+        <em key={key++} className="italic">
+          {renderFormattedText(match[2])}
+        </em>
+      );
     }
-    const italicParts = part.split(/(\*[^*\n]+?\*)/g);
-    return (
-      <React.Fragment key={bIdx}>
-        {italicParts.map((sub, iIdx) => {
-          if (/^\*[^*\n]+?\*$/.test(sub)) {
-            return (
-              <em key={iIdx} className="italic">
-                {sub.slice(1, -1)}
-              </em>
-            );
-          }
-          return <React.Fragment key={iIdx}>{sub}</React.Fragment>;
-        })}
-      </React.Fragment>
-    );
-  });
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return nodes;
 }
 
 function hasOptionTextSelection(target?: HTMLElement) {
