@@ -52,15 +52,20 @@ const sourcePatterns: readonly [Exclude<TestSource, "other">, RegExp][] = [
  * The bulk import named the 2026 Q2/Q3 sets with these exact slugs.
  * Keep this mapping explicit so future unrelated "Custom" tests are not classified as quarterly sets.
  */
-const quarterlyImportSlugs = new Set([
-  "custom",
-  "menu-unlock-patch",
-  ...["1-1", "1-2", "1-3", "1-7", "1-8", "1-9", "1-10", "1-12", "4", "5", "6", "7", "8", "q3"]
-    .map((suffix) => `custom-free-online-test-answers-${suffix}`),
-]);
+const forecastQ2 = ["1-1", "1-2", "1-3", "1-7", "1-8", "1-9", "1-10", "1-12"];
+const forecastQ3 = ["4", "5", "6", "7", "8", "q3"];
+
+export function getImportedForecastPeriod(slug: string): number | undefined {
+  if (slug === "custom" || slug === "menu-unlock-patch") return 20263;
+  const prefix = "custom-free-online-test-answers-";
+  if (!slug.startsWith(prefix)) return undefined;
+  const suffix = slug.slice(prefix.length);
+  if (forecastQ2.includes(suffix)) return 20262;
+  if (forecastQ3.includes(suffix)) return 20263;
+}
 
 export function getTestSource(test: CatalogTest): TestSource {
-  if (quarterlyImportSlugs.has(test.slug)) return "forecast";
+  if (getImportedForecastPeriod(test.slug)) return "forecast";
   const names = [test.slug, test.title_en, test.title_vi].map((value) => value
     .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " "));
   return sourcePatterns.find(([, pattern]) => names.some((name) => pattern.test(name)))?.[0] ?? "other";

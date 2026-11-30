@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, BookOpen, Clock, Headphones, Mic, PenTool } from "lucide-react";
 import { getTestSource, parseTestModule, parseTestSource, TEST_MODULE_LABELS, TEST_SOURCE_LABELS, type TestSource } from "@/lib/test-sources";
+import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { computeTestCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -48,7 +49,9 @@ export default async function TestsCatalogPage({
     (selectedModule === "all" || test.module === selectedModule)
   );
   const inSkill = items.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill);
-  const filtered = byCollection.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill);
+  const filtered = sortTestsByCollection(
+    byCollection.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill)
+  );
   const counts = new Map<string, number>();
   for (const { test, source } of inSkill) {
     const key = `${source}:${test.module}`;

@@ -1,3 +1,5 @@
+import { getImportedForecastPeriod, TEST_SOURCE_LABELS, type TestSource } from "./test-sources";
+
 /**
  * Deterministic catalog ordering for IELTS tests (pure, client-safe).
  *
@@ -27,6 +29,7 @@ type OrderableTest = {
   title_vi?: string | null;
   title_en?: string | null;
   skill?: string | null;
+  created_at?: string | null;
 };
 
 const SKILL_RANK: Record<string, number> = {
@@ -138,4 +141,79 @@ export function sortIeltsTestsForCatalog<T extends OrderableTest>(tests: readonl
     .map((t, idx) => ({ t, idx }))
     .sort((a, b) => compareIeltsTestsForCatalog(a.t, b.t) || a.idx - b.idx)
     .map((entry) => entry.t);
+}
+
+const SOURCE_ORDER = Object.keys(TEST_SOURCE_LABELS) as TestSource[];
+
+const VOLUME_PATTERNS: Partial<Record<TestSource, RegExp>> = {
+  "recent-actual": /\brecent actual(?: test)?(?: vol(?:ume)?)? (\d{1,2})\b/,
+  "practice-test-plus": /\bpractice tests? plus(?: vol(?:ume)?)? (\d{1,2})\b/,
+  collins: /\bcollins(?: practice tests?(?: for)? ielts)?(?: vol(?:ume)?)? (\d{1,2})\b/,
+  trainer: /\bielts trainer(?: vol(?:ume)?)? (\d{1,2})\b/,
+  "ielts-vol": /\bielts vol(?:ume)? (\d{1,2})\b/,
+  "reading-basic": /\bielts reading basic(?: vol(?:ume)?)? (\d{1,2})\b/,
+  "official-guide": /\bofficial (?:cambridge )?guide to ielts(?: vol(?:ume)?)? (\d{1,2})\b/,
+  "official-practice": /\bofficial ielts practice materials(?: vol(?:ume)?)? (\d{1,2})\b/,
+  "road-to-ielts": /\broad to ielts(?: vol(?:ume)?)? (\d{1,2})\b/,
+  achieve: /\bachieve ielts(?: vol(?:ume)?)? (\d{1,2})\b/,
+  barrons: /\bbarron(?:s| s)?(?: practice exams?)?(?: vol(?:ume)?)? (\d{1,2})\b/,
+  expert: /\bexpert (?:on )?cambridge ielts(?: vol(?:ume)?)? (\d{1,2})\b/,
+  mock: /\bielts mock tests? vol(?:ume)? (\d{1,2})\b/,
+  "past-papers": /\bielts past papers?(?: vol(?:ume)?)? (\d{1,4})\b/,
+  simulation: /\bielts simulation tests? vol(?:ume)? (\d{1,2})\b/,
+  oxford: /\boxford ielts(?: practice tests?)?(?: vol(?:ume)?)? (\d{1,2})\b/,
+  succeed: /\bsucceed in ielts(?: vol(?:ume)?)? (\d{1,2})\b/,
+};
+
+function parseForecastPeriod(name: string): number | undefined {
+  const year = Number(name.match(/\b(20\d{2})\b/)?.[1]);
+  if (!year) return undefined;
+  const quarter = Number(name.match(/\b(?:q|quarter|quy)\s*([1-4])\b/)?.[1]) || 0;
+  return year * 10 + quarter;
+}
+
+function collectionOrderKey(test: OrderableTest, source: TestSource) {
+  const names = [test.slug, test.title_en, test.title_vi]
+    .filter((name): name is string => Boolean(name))
+    .map(normalise);
+  const volumePattern = VOLUME_PATTERNS[source];
+  const importedPeriod = source === "forecast" ? getImportedForecastPeriod(test.slug) : undefined;
+  const book = source === "forecast"
+    ? importedPeriod ?? names
+      .map((name) => parseForecastPeriod(name.normalize("NFD").replace(/\p{M}/gu, "")))
+      .find((period) => period !== undefined)
+    : names.map((name) => name.match(volumePattern ?? /\bvol(?:ume)? (\d{1,2})\b/)?.[1])
+      .map(Number).find((number) => number > 0);
+  const chapter = source === "other" ? undefined : names
+    .map((name) => {
+      const testName = source === "recent-actual" && volumePattern ? name.replace(volumePattern, "") : name;
+      return [...testName.matchAll(/\btest\s*(\d{1,3})\b/g)].at(-1)?.[1];
+    })
+    .map(Number).find((number) => number > 0);
+
+  return {
+    book: book ?? 0,
+    chapter: chapter ?? (importedPeriod
+      ? Number(test.slug.match(/-(\d+)$/)?.[1]) || Infinity : Infinity),
+    createdAt: Date.parse(test.created_at ?? "") || 0,
+  };
+}
+
+/** Order the public collection view without changing admin or other catalog consumers. */
+export function sortTestsByCollection<T extends { source: TestSource; test: OrderableTest }>(items: readonly T[]): T[] {
+  return items.map((item) => ({ item, key: collectionOrderKey(item.test, item.source) }))
+    .sort((a, b) => {
+      const { source, test } = a.item;
+      const sourceOrder = SOURCE_ORDER.indexOf(source) - SOURCE_ORDER.indexOf(b.item.source);
+      if (sourceOrder) return sourceOrder;
+      if (source === "cambridge") {
+        const cambridgeOrder = compareIeltsTestsForCatalog(test, b.item.test);
+        if (cambridgeOrder) return cambridgeOrder;
+      }
+      return compareNumbers(b.key.book, a.key.book) ||
+        compareNumbers(a.key.chapter, b.key.chapter) ||
+        compareNumbers(b.key.createdAt, a.key.createdAt) ||
+        naturalCompare(test.slug, b.item.test.slug);
+    })
+    .map(({ item }) => item);
 }
