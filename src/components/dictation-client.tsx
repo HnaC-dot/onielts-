@@ -23,9 +23,11 @@ import { Badge } from "./ui/badge";
 export function DictationClient({
   lessons,
   initialSlug,
+  initialMode = "dictation",
 }: {
   lessons: DictationLesson[];
   initialSlug?: string;
+  initialMode?: "dictation" | "shadowing";
 }) {
   const locale = useLocale();
   const isEn = locale === "en";
@@ -33,7 +35,7 @@ export function DictationClient({
   const [lessonSlug, setLessonSlug] = useState(
     lessons.find((l) => l.slug === initialSlug)?.slug ?? lessons[0]?.slug ?? ""
   );
-  const [mode, setMode] = useState<"dictation" | "shadowing">("dictation");
+  const [mode, setMode] = useState<"dictation" | "shadowing">(initialMode);
   const [sentIdx, setSentIdx] = useState(0);
   const [speed, setSpeed] = useState(0.95);
   const [typed, setTyped] = useState("");

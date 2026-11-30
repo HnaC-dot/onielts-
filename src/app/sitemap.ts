@@ -14,6 +14,8 @@ import {
   listPublicStaticPages,
 } from "@/lib/site-content";
 import { getAppBaseUrl } from "@/lib/seo";
+import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
+import { dictationLessonHref, LISTENING_HUB, publicFeatureForPath } from "@/lib/public-navigation";
 import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,7 @@ function safeDate(raw?: string | null, fallback = new Date()): Date {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getAppBaseUrl();
   const now = new Date();
+  const features = await getPublishedPublicFeatures();
   const [
     seo,
     tests,
@@ -41,12 +44,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ] = await Promise.all([
     getSiteSeoSettings(),
     getIeltsTestSummaries(false).catch(() => []),
-    getCourses(false).catch(() => []),
+    features.courses ? getCourses(false).catch(() => []) : [],
     getPronunciationSounds(false).catch(() => []),
     getDictationLessons(false).catch(() => []),
     getLearnVideos(false).catch(() => []),
     getBlogPosts(false).catch(() => []),
-    getConversationTopics(false).catch(() => []),
+    features.conversations ? getConversationTopics(false).catch(() => []) : [],
     getWritingExercises(false).catch(() => []),
     listPublicStaticPages().catch(() => []),
   ]);
@@ -70,8 +73,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/tools/text-to-speech",
     "/courses",
     "/pronunciation",
-    "/dictation",
-    "/videos",
+    LISTENING_HUB,
     "/blog",
     "/mentor",
     "/pricing",
@@ -121,7 +123,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  for (const t of GENERAL_AI_TOOLS) {
+  for (const t of features.tools ? GENERAL_AI_TOOLS : []) {
     entries.push({
       url: `${baseUrl}/tools/${t.slug}`,
       lastModified: now,
@@ -180,8 +182,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Published Dictation & Shadowing lessons
   for (const d of dictations) {
+    if (d.seo_meta?.robotsIndex === false || !d.sentences.length) continue;
     entries.push({
-      url: `${baseUrl}/dictation?lesson=${encodeURIComponent(d.slug)}`,
+      url: `${baseUrl}${dictationLessonHref(d.slug)}`,
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
@@ -232,5 +235,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return entries;
+  return entries.filter(({ url }) => {
+    const feature = publicFeatureForPath(new URL(url).pathname);
+    return !feature || features[feature];
+  });
 }

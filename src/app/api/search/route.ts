@@ -1,25 +1,17 @@
 import { NextResponse } from "next/server";
 import {
   getBlogPosts,
-  getConversationTopics,
-  getCourses,
   getDictationLessons,
   getIeltsTestSummaries,
   getLearnVideos,
   getPronunciationSounds,
 } from "@/lib/db";
+import { dictationLessonHref, listeningHubHref } from "@/lib/public-navigation";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 
-const STATIC_TOOLS = [
-  { slug: "paraphraser", title: "Paraphraser — Diễn đạt lại học thuật", href: "/tools/paraphraser", category: "Công cụ AI" },
-  { slug: "summarizer", title: "Summarizer — Tóm tắt đoạn văn IELTS", href: "/tools/summarizer", category: "Công cụ AI" },
-  { slug: "translator", title: "Translator — Dịch Anh ⇄ Việt học thuật", href: "/tools/translator", category: "Công cụ AI" },
-  { slug: "grammar-checker", title: "Grammar Checker — Kiểm tra lỗi ngữ pháp", href: "/tools/grammar-checker", category: "Công cụ AI" },
-  { slug: "grammar-corrector", title: "Grammar Corrector — Sửa ngữ pháp tức thì", href: "/tools/grammar-corrector", category: "Công cụ AI" },
-  { slug: "text-improver", title: "Text Improver — Nâng cấp bài viết lên Band 8+", href: "/tools/text-improver", category: "Công cụ AI" },
-  { slug: "complex-sentence-explainer", title: "Complex Sentence Explainer — Giải thích câu phức", href: "/tools/complex-sentence-explainer", category: "Công cụ AI" },
-  { slug: "text-to-speech", title: "Text-to-Speech — Đọc văn bản giọng bản xứ", href: "/tools/text-to-speech", category: "Công cụ AI" },
-  { slug: "band-calculator", title: "IELTS Band Calculator — Tính điểm Band chuẩn", href: "/band-calculator", category: "Công cụ" },
+const QUICK_LINKS = [
+  { title: "Luyện nghe IELTS · Chép chính tả, Shadowing, Video", href: listeningHubHref(), category: "Luyện nghe" },
+  { title: "Tính điểm Band IELTS", href: "/band-calculator", category: "Tính điểm" },
 ];
 
 interface SearchCatalogEntry {
@@ -38,27 +30,19 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
     return cachedCatalog.entries;
   }
 
-  const [tests, courses, sounds, conversations, dictations, videos, posts] =
+  const [tests, sounds, dictations, videos, posts] =
     await Promise.all([
       getIeltsTestSummaries(false),
-      getCourses(),
       getPronunciationSounds(),
-      getConversationTopics(false),
       getDictationLessons(),
       getLearnVideos(),
       getBlogPosts(false),
     ]);
 
-  const entries: SearchCatalogEntry[] = [];
-
-  for (const item of STATIC_TOOLS) {
-    entries.push({
-      title: item.title,
-      href: item.href,
-      category: item.category,
-      haystack: `${item.title} ${item.slug}`.toLowerCase(),
-    });
-  }
+  const entries: SearchCatalogEntry[] = QUICK_LINKS.map((link) => ({
+    ...link,
+    haystack: link.title.toLowerCase(),
+  }));
 
   for (const t of tests) {
     entries.push({
@@ -66,15 +50,6 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
       href: `/tests/${t.slug}`,
       category: `Đề thi ${t.skill.toUpperCase()}`,
       haystack: `${t.title_vi} ${t.title_en} ${t.skill} ${t.slug}`.toLowerCase(),
-    });
-  }
-
-  for (const c of courses) {
-    entries.push({
-      title: c.title_vi,
-      href: `/courses/${c.slug}`,
-      category: "Khóa học",
-      haystack: `${c.title_vi} ${c.title_en} ${c.slug}`.toLowerCase(),
     });
   }
 
@@ -87,19 +62,10 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
     });
   }
 
-  for (const topic of conversations) {
-    entries.push({
-      title: topic.title_vi,
-      href: `/conversations?topic=${topic.slug}`,
-      category: "Hội thoại AI",
-      haystack: `${topic.title_vi} ${topic.title_en} ${topic.slug}`.toLowerCase(),
-    });
-  }
-
   for (const d of dictations) {
     entries.push({
       title: d.title_vi,
-      href: `/dictation?lesson=${d.slug}`,
+      href: dictationLessonHref(d.slug),
       category: "Chép chính tả",
       haystack: `${d.title_vi} ${d.title_en} ${d.slug}`.toLowerCase(),
     });
@@ -143,7 +109,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
   if (!q) {
-    return NextResponse.json({ results: STATIC_TOOLS.slice(0, 6) });
+    return NextResponse.json({ results: QUICK_LINKS });
   }
 
   const catalog = await getSearchCatalog();

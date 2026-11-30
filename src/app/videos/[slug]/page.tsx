@@ -10,6 +10,7 @@ import {
   buildVideoObjectJsonLd,
   serializeJsonLd,
 } from "@/lib/seo";
+import { listeningHubHref } from "@/lib/public-navigation";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { VideoPlayerClient } from "@/components/video-player-client";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +57,7 @@ export default async function VideoDetailPage({
   const videoJsonLd = buildVideoObjectJsonLd(video);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
-    { name: "Video học IELTS", pathname: "/videos" },
+    { name: isEn ? "Listening Practice" : "Luyện nghe", pathname: listeningHubHref() },
     { name: video.title_vi, pathname: `/videos/${video.slug}` },
   ]);
 
@@ -77,8 +78,8 @@ export default async function VideoDetailPage({
         </div>
       )}
 
-      <Link href="/videos" className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-        ← {isEn ? "All Learn Videos" : "Tất cả Video học IELTS"}
+      <Link href={listeningHubHref("video")} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+        ← {isEn ? "Listening Practice · Video" : "Luyện nghe · Video"}
       </Link>
 
       <div>

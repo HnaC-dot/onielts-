@@ -316,6 +316,16 @@ function writeStoreFile(data: LocalStoreData): void {
   }
 }
 
+/** Proxy and route handlers may run in separate bundles in local mode. */
+export function readPublishedFeaturesFromLocalStore(): SiteAppearanceConfig["features"] | undefined {
+  try {
+    const persisted = JSON.parse(fs.readFileSync(STORE_PATH, "utf-8")) as Partial<LocalStoreData>;
+    return persisted.site_settings?.appearance_published?.features;
+  } catch {
+    return undefined;
+  }
+}
+
 export function readStore(): LocalStoreData {
   return ensureStoreFile();
 }

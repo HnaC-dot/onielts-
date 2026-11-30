@@ -8,7 +8,6 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteWidgets } from "@/components/site-widgets";
 import { GlobalFlashcardModal } from "@/components/flashcard-quick-add";
-import { MentorFloatingButton } from "@/components/mentor-floating-button";
 import { getAuthState } from "@/lib/auth";
 import { getServerNowMs, getSiteSeoSettings } from "@/lib/site-content";
 import {
@@ -19,6 +18,7 @@ import {
   applyUiTextOverrides,
   buildCombinedGoogleFontsHref,
   buildThemeCssVariables,
+  publicHeaderNavigation,
 } from "@/lib/appearance-shared";
 import { isValidSocialProfileUrl } from "@/lib/system-cms-shared";
 import { GA4_ID_REGEX, GSC_TOKEN_REGEX } from "@/lib/seo-cms-shared";
@@ -194,12 +194,11 @@ gtag('config', '${ga4Id}');`}
                 user={authState.user}
                 authStatus={authState.status}
                 branding={appearance.branding}
-                headerMenu={appearance.menus.publicHeader}
+                headerMenu={publicHeaderNavigation(appearance.menus.publicHeader)}
               />
               <main className="flex-1">{children}</main>
               <SiteFooter />
               <GlobalFlashcardModal authenticated={Boolean(authState.user)} />
-              <MentorFloatingButton />
             </SiteWidgets>
           </NextIntlClientProvider>
         </ThemeProvider>

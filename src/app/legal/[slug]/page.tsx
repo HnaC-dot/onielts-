@@ -1,3 +1,4 @@
+import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -46,7 +47,7 @@ export default async function LegalPage({
   const isEn = locale === "en";
   const title = isEn ? cmsPage.title_en || cmsPage.title_vi : cmsPage.title_vi;
   const rawBody = isEn ? cmsPage.body_en || cmsPage.body_vi : cmsPage.body_vi;
-  const safeHtml = renderBlogContentToSafeHtml(rawBody);
+  const safeHtml = renderBlogContentToSafeHtml(rawBody, (href) => !hideFromPublicNavigation(href));
   const updatedLabel = new Date(cmsPage.updated_at).toLocaleDateString("vi-VN");
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([

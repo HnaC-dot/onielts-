@@ -72,9 +72,7 @@ export default function SpeakingGeneratorPage() {
         <Link href="/speaking/generator" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
           {isEn ? "Parts 1–3 Sample Generator" : "Tạo câu trả lời mẫu Parts 1–3"}
         </Link>
-        <Link href="/conversations" className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
-          {isEn ? "AI Role-play Conversations" : "Hội thoại AI đóng vai"}
-        </Link>
+
       </div>
 
       <div>

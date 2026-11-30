@@ -1,46 +1,48 @@
-import React from "react";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getDictationLessons } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { DictationClient } from "@/components/dictation-client";
+import { dictationLessonHref, listeningHubHref } from "@/lib/public-navigation";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 
-export async function generateMetadata() {
-  const lessons = await getDictationLessons(false);
-  const totalSentences = lessons.reduce((sum, l) => sum + l.sentences.length, 0);
+type PageProps = { searchParams: Promise<{ lesson?: string; mode?: string }> };
+
+export async function generateMetadata({ searchParams }: PageProps) {
+  const [locale, { lesson: slug }] = await Promise.all([getLocale(), searchParams]);
+  if (!slug) return {};
+  const lesson = (await getDictationLessons()).find((item) => item.slug === slug);
+  if (!lesson) return {};
+  const isEn = locale === "en";
   return buildPublicPageMetadata({
-    title: "Chép chính tả (Dictation) & Luyện nói đuổi (Shadowing) IELTS",
-    description: `${lessons.length} bài luyện nghe chép chính tả (${totalSentences} câu chuẩn giọng Anh – Mỹ – Úc) kiểm tra lỗi sai từng từ và chế độ Shadowing cải thiện phát âm Speaking.`,
-    pathname: "/dictation",
-    type: "website",
+    title: isEn ? lesson.title_en : lesson.title_vi,
+    description: isEn ? "Practice IELTS dictation and shadowing with sentence-by-sentence audio." : "Luyện nghe chép chính tả và Shadowing theo từng câu.",
+    pathname: dictationLessonHref(lesson.slug),
+    seoMeta: lesson.seo_meta,
   });
 }
 
-export default async function DictationPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ lesson?: string }>;
-}) {
-  const [locale, params, lessons] = await Promise.all([
-    getLocale(),
-    searchParams,
-    getDictationLessons(),
-  ]);
+export default async function DictationPage({ searchParams }: PageProps) {
+  const [locale, params, lessons] = await Promise.all([getLocale(), searchParams, getDictationLessons()]);
+  const mode = params.mode === "shadowing" ? "shadowing" : "dictation";
+  if (!params.lesson) permanentRedirect(listeningHubHref(mode));
+  const lesson = lessons.find((item) => item.slug === params.lesson && item.sentences.length);
+  if (!lesson) notFound();
   const isEn = locale === "en";
-
+  const title = isEn ? lesson.title_en : lesson.title_vi;
+  const hub = isEn ? "Listening Practice" : "Luyện nghe";
+  const breadcrumb = buildBreadcrumbJsonLd([
+    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
+    { name: hub, pathname: listeningHubHref() },
+    { name: title, pathname: dictationLessonHref(lesson.slug) },
+  ]);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "IELTS Dictation & Shadowing Studio" : "Chép chính tả & Luyện nói đuổi Shadowing"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
-            ? "Sharpen listening accuracy with word-level diff feedback and build natural speaking rhythm in Shadowing mode."
-            : "Tăng độ nhạy nghe chi tiết qua đối chiếu từng từ và luyện ngữ điệu tự nhiên trong chế độ Shadowing."}
-        </p>
-      </div>
-
-      <DictationClient lessons={lessons} initialSlug={params.lesson} />
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
+      <Link href={listeningHubHref(mode)} className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">← {hub}</Link>
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <DictationClient lessons={lessons.filter((item) => item.sentences.length)} initialSlug={lesson.slug} initialMode={mode} />
     </div>
   );
 }

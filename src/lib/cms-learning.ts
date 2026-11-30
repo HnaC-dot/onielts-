@@ -1,4 +1,5 @@
 import "server-only";
+import { LISTENING_HUB } from "./public-navigation";
 import { revalidatePath } from "next/cache";
 import {
   createSupabaseAdminClient,
@@ -99,7 +100,7 @@ const MODULE_CONFIGS: Record<LearningModuleKey, ModuleConfig> = {
     table: "dictation_lessons",
     auditEntity: "dictation_lesson",
     labelVi: "Bài Chép chính tả",
-    publicListPath: "/dictation",
+    publicListPath: LISTENING_HUB,
     orderBy: "created_at",
     ascending: false,
   },
@@ -107,7 +108,7 @@ const MODULE_CONFIGS: Record<LearningModuleKey, ModuleConfig> = {
     table: "learn_videos",
     auditEntity: "learn_video",
     labelVi: "Video tương tác",
-    publicListPath: "/videos",
+    publicListPath: LISTENING_HUB,
     detailPathPrefix: "/videos",
     orderBy: "created_at",
     ascending: false,
@@ -119,6 +120,7 @@ function revalidateModulePaths(mod: LearningModuleKey, slugs: string[]) {
   try {
     revalidatePath("/");
     revalidatePath(cfg.publicListPath);
+    if (mod === "dictation") revalidatePath("/dictation");
     revalidatePath("/sitemap.xml");
     if (cfg.detailPathPrefix) {
       for (const s of slugs) {

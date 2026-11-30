@@ -1,5 +1,7 @@
 "use client";
 
+import { PUBLIC_FEATURES } from "@/lib/public-navigation";
+
 /* eslint-disable @next/next/no-img-element */
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -68,6 +70,7 @@ type MainTab =
   | "headings"
   | "branding"
   | "menus"
+  | "features"
   | "footer"
   | "widgets"
   | "analytics"
@@ -142,6 +145,7 @@ export function AppearanceCmsClient({
         | "theme"
         | "heading_typography"
         | "menus"
+  | "features"
         | "homepage"
         | "ui_texts";
       label: string;
@@ -416,6 +420,7 @@ export function AppearanceCmsClient({
           { id: "theme" as const, label: "Theme & Font", icon: Palette },
           { id: "headings" as const, label: "Kiểu chữ tiêu đề", icon: Type },
           { id: "branding" as const, label: "Thương hiệu", icon: Sparkles },
+          { id: "features" as const, label: "Ẩn tính năng", icon: MenuIcon },
           { id: "menus" as const, label: "Menu (Admin/Header/Footer)", icon: MenuIcon },
           { id: "footer" as const, label: "Footer & MXH", icon: FileText },
           { id: "widgets" as const, label: "Banner · Popup · Chat · 404 · Bảo trì", icon: Bell },
@@ -1092,6 +1097,36 @@ export function AppearanceCmsClient({
       {/* ===================================================================== */}
       {/* TAB 4: MENUS (ADMIN SIDEBAR, HEADER PUBLIC, FOOTER PUBLIC)            */}
       {/* ===================================================================== */}
+      {tab === "features" && (
+        <Card className="space-y-4 p-5">
+          <div>
+            <h2 className="text-lg font-bold">Ẩn tính năng</h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              Bật để giữ các URL cũ truy cập được. Tắt rồi chọn Xuất bản ngay để chuyển hướng 301 về trang chủ và gỡ khỏi sitemap. Menu công khai giữ nguyên khi đổi công tắc.
+            </p>
+          </div>
+          {PUBLIC_FEATURES.map(({ key, label }) => (
+            <label key={key} className="flex min-h-12 items-center justify-between gap-4 rounded-xl border border-slate-200 px-4 dark:border-slate-700">
+              <span className="font-medium">{label}</span>
+              <span className="flex items-center gap-2 text-sm">
+                {config.features[key] ? "Đang bật" : "Đã tắt"}
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={label}
+                  checked={config.features[key]}
+                  onChange={(event) => {
+                    const enabled = event.currentTarget.checked;
+                    setConfig((previous) => ({ ...previous, features: { ...previous.features, [key]: enabled } }));
+                  }}
+                  className="size-5 accent-emerald-600"
+                />
+              </span>
+            </label>
+          ))}
+        </Card>
+      )}
+
       {tab === "menus" && (
         <AppearanceMenusEditor
           menus={config.menus}

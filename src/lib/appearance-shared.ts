@@ -1,3 +1,12 @@
+import {
+  DEFAULT_PUBLIC_FEATURES,
+  LISTENING_HUB,
+  hideFromPublicNavigation,
+  internalNavigationPath,
+  legacyListeningRedirect,
+  publicFeaturesWithDefaults,
+  type PublicFeatures,
+} from "./public-navigation";
 import { z } from "zod";
 import { GA4_ID_REGEX, GSC_TOKEN_REGEX } from "./seo-cms-shared";
 import { DEFAULT_SITE_GENERAL_SETTINGS } from "./system-cms-shared";
@@ -288,6 +297,7 @@ export interface UiTextOverride {
 }
 
 export interface SiteAppearanceConfig {
+  features: PublicFeatures;
   homepage: {
     sections: HomeSectionConfig[];
   };
@@ -332,7 +342,7 @@ export const DEFAULT_UI_TEXT_KEYS: ReadonlyArray<{
 }> = [
   { key: "brand.name", group: "Thương hiệu", defaultVi: "Ôn IELTS", defaultEn: "Ôn IELTS" },
   { key: "brand.tagline", group: "Thương hiệu", defaultVi: "Ôn luyện IELTS thông minh cùng AI", defaultEn: "Smarter IELTS prep with AI" },
-  { key: "nav.searchPlaceholder", group: "Thanh điều hướng", defaultVi: "Tìm đề thi, công cụ, âm IPA, khóa học...", defaultEn: "Search tests, AI tools, IPA sounds, courses..." },
+  { key: "nav.searchPlaceholder", group: "Thanh điều hướng", defaultVi: "Tìm đề thi, bài luyện nghe, âm IPA, blog...", defaultEn: "Search tests, listening practice, IPA sounds, blog..." },
   { key: "nav.login", group: "Thanh điều hướng", defaultVi: "Đăng nhập", defaultEn: "Sign in" },
   { key: "nav.tryPremium", group: "Thanh điều hướng", defaultVi: "Dùng thử Premium", defaultEn: "Try Premium" },
   { key: "nav.profile", group: "Thanh điều hướng", defaultVi: "Hồ sơ", defaultEn: "Profile" },
@@ -427,7 +437,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: "tools",
-    enabled: true,
+    enabled: false,
     titleVi: "Bộ công cụ AI & Tiện ích học tập",
     titleEn: "AI Learning Tools & Band Calculators",
     subtitleVi:
@@ -440,7 +450,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: "courses",
-    enabled: true,
+    enabled: false,
     titleVi: "Khóa học IELTS bài bản",
     titleEn: "Structured IELTS Courses",
     subtitleVi: "Lộ trình từ nền tảng đến mục tiêu 7.5+ kèm tiến độ và bài kiểm tra",
@@ -451,7 +461,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: "conversations",
-    enabled: true,
+    enabled: false,
     titleVi: "Hội thoại AI theo chủ đề",
     titleEn: "AI Role-play Conversations",
     subtitleVi:
@@ -588,6 +598,15 @@ export const DEFAULT_ADMIN_SIDEBAR_MENU: AdminMenuGroup[] = [
       { id: "adm-conv", labelVi: "Hội thoại AI", labelEn: "AI Conversations", href: "/admin/conversations", icon: "MessageSquare", visible: true, isSystem: true },
       { id: "adm-writing-ex", labelVi: "Nâng cấp câu viết", labelEn: "Writing Exercises", href: "/admin/writing-exercises", icon: "PenTool", visible: true, isSystem: true },
       { id: "adm-ipa", labelVi: "Phát âm IPA", labelEn: "IPA Pronunciation", href: "/admin/pronunciation", icon: "Volume2", visible: true, isSystem: true },
+    ],
+  },
+  {
+    id: "grp-listening",
+    labelVi: "Luyện nghe",
+    labelEn: "Listening Practice",
+    visible: true,
+    isSystem: true,
+    items: [
       { id: "adm-dictation", labelVi: "Chép chính tả", labelEn: "Dictation", href: "/admin/dictation", icon: "Headphones", visible: true, isSystem: true },
       { id: "adm-videos", labelVi: "Video tương tác", labelEn: "Interactive Videos", href: "/admin/videos", icon: "Video", visible: true, isSystem: true },
     ],
@@ -610,6 +629,17 @@ export const DEFAULT_ADMIN_SIDEBAR_MENU: AdminMenuGroup[] = [
   },
 ];
 
+const DEFAULT_LISTENING_HEADER_ITEM: PublicHeaderMenuItem = {
+  id: "hdr-listening",
+  labelVi: "Luyện nghe",
+  labelEn: "Listening Practice",
+  href: LISTENING_HUB,
+  icon: "Headphones",
+  visible: true,
+  isSystem: true,
+  children: [],
+};
+
 export const DEFAULT_PUBLIC_HEADER_MENU: PublicHeaderMenuItem[] = [
   {
     id: "hdr-ielts",
@@ -626,11 +656,8 @@ export const DEFAULT_PUBLIC_HEADER_MENU: PublicHeaderMenuItem[] = [
       { id: "hdr-ielts-s", labelVi: "Đề thi & Chấm AI Speaking", labelEn: "Speaking Tests & AI Checker", descVi: "Ghi âm trực tiếp Parts 1–3, nhận điểm tham khảo", descEn: "Record Parts 1–3 with instant reference scores", href: "/speaking", icon: "Mic", visible: true, isSystem: true },
       { id: "hdr-ielts-d", labelVi: "Đề thi mỗi ngày", labelEn: "Daily Exams", descVi: "Thử thách 15 phút mỗi ngày theo giờ Việt Nam", descEn: "One timed exam daily (Asia/Ho_Chi_Minh timezone)", href: "/daily-exam", icon: "Flame", visible: true, isSystem: true },
       { id: "hdr-ielts-lb", labelVi: "Bảng xếp hạng", labelEn: "Leaderboards", descVi: "Đua chuỗi ngày học & tốc độ làm bài", descEn: "Compete on accuracy, speed & study streaks", href: "/leaderboard", icon: "Trophy", visible: true, isSystem: true },
-      { id: "hdr-ielts-bc", labelVi: "Tính điểm Band IELTS", labelEn: "IELTS Band Calculator", descVi: "Quy đổi điểm chính xác theo quy tắc làm tròn", descEn: "Official rounding & raw-score conversions", href: "/band-calculator", icon: "Calculator", visible: true, isSystem: true },
     ],
   },
-  { id: "hdr-courses", labelVi: "Khóa học", labelEn: "Courses", href: "/courses", icon: "GraduationCap", visible: true, isSystem: true, children: [] },
-  { id: "hdr-conv", labelVi: "Hội thoại AI", labelEn: "AI Conversations", href: "/conversations", icon: "MessageSquare", visible: true, isSystem: true, children: [] },
   {
     id: "hdr-writing",
     labelVi: "Luyện viết",
@@ -646,30 +673,8 @@ export const DEFAULT_PUBLIC_HEADER_MENU: PublicHeaderMenuItem[] = [
     ],
   },
   { id: "hdr-pron", labelVi: "Phát âm", labelEn: "Pronunciation", href: "/pronunciation", icon: "Volume2", visible: true, isSystem: true, children: [] },
-  { id: "hdr-dict", labelVi: "Chép chính tả/Shadowing", labelEn: "Dictation / Shadowing", href: "/dictation", icon: "Headphones", visible: true, isSystem: true, children: [] },
+  DEFAULT_LISTENING_HEADER_ITEM,
   { id: "hdr-fc", labelVi: "Flashcards", labelEn: "Flashcards", href: "/flashcards", icon: "Layers", visible: true, isSystem: true, children: [] },
-  { id: "hdr-vid", labelVi: "Video", labelEn: "Videos", href: "/videos", icon: "Video", visible: true, isSystem: true, children: [] },
-  {
-    id: "hdr-tools",
-    labelVi: "Công cụ",
-    labelEn: "Tools",
-    href: "/tools",
-    icon: "Wrench",
-    visible: true,
-    isSystem: true,
-    children: [
-      { id: "hdr-t-para", labelVi: "Paraphraser", labelEn: "Paraphraser", href: "/tools/paraphraser", visible: true, isSystem: true },
-      { id: "hdr-t-sum", labelVi: "Summarizer", labelEn: "Summarizer", href: "/tools/summarizer", visible: true, isSystem: true },
-      { id: "hdr-t-tr", labelVi: "Translator (EN⇄VI)", labelEn: "Translator (EN⇄VI)", href: "/tools/translator", visible: true, isSystem: true },
-      { id: "hdr-t-gc", labelVi: "Grammar Checker", labelEn: "Grammar Checker", href: "/tools/grammar-checker", visible: true, isSystem: true },
-      { id: "hdr-t-gcor", labelVi: "Grammar Corrector", labelEn: "Grammar Corrector", href: "/tools/grammar-corrector", visible: true, isSystem: true },
-      { id: "hdr-t-ti", labelVi: "Text Improver", labelEn: "Text Improver", href: "/tools/text-improver", visible: true, isSystem: true },
-      { id: "hdr-t-cs", labelVi: "Complex Sentence", labelEn: "Complex Sentence", href: "/tools/complex-sentence-explainer", visible: true, isSystem: true },
-      { id: "hdr-t-tts", labelVi: "Text-to-Speech", labelEn: "Text-to-Speech", href: "/tools/text-to-speech", visible: true, isSystem: true },
-      { id: "hdr-t-mentor", labelVi: "Mentor Ôn IELTS", labelEn: "Mentor Ôn IELTS", href: "/mentor", icon: "Sparkles", visible: true, isSystem: true },
-      { id: "hdr-t-all", labelVi: "Tất cả công cụ AI", labelEn: "All AI Learning Tools", href: "/tools", icon: "Wrench", visible: true, isSystem: true },
-    ],
-  },
 ];
 
 export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
@@ -682,10 +687,9 @@ export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
     links: [
       { id: "fl-tests", labelVi: "Đề thi Reading", labelEn: "Reading Practice Tests", href: "/tests", visible: true, isSystem: true },
       { id: "fl-daily", labelVi: "Đề thi mỗi ngày", labelEn: "Daily Exams", href: "/daily-exam", visible: true, isSystem: true },
+      { id: "fl-listening", labelVi: "Luyện nghe", labelEn: "Listening Practice", href: LISTENING_HUB, visible: true, isSystem: true },
       { id: "fl-band", labelVi: "Tính điểm Band IELTS", labelEn: "IELTS Band Calculator", href: "/band-calculator", visible: true, isSystem: true },
-      { id: "fl-tools", labelVi: "Tất cả công cụ AI", labelEn: "All AI Learning Tools", href: "/tools", visible: true, isSystem: true },
       { id: "fl-blog", labelVi: "Blog & Mẹo thi", labelEn: "Study Blog & Tips", href: "/blog", visible: true, isSystem: true },
-      { id: "fl-mentor", labelVi: "Mentor Ôn IELTS", labelEn: "Mentor Ôn IELTS", href: "/mentor", visible: true, isSystem: true },
     ],
   },
   {
@@ -720,6 +724,7 @@ export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
 ];
 
 export const DEFAULT_APPEARANCE_CONFIG: SiteAppearanceConfig = {
+  features: DEFAULT_PUBLIC_FEATURES,
   homepage: {
     sections: DEFAULT_HOME_SECTIONS,
   },
@@ -1567,6 +1572,11 @@ const fontIds = APPEARANCE_FONTS.map((f) => f.id) as [
 ];
 
 export const siteAppearanceSchema = z.object({
+  features: z.object({
+    courses: z.boolean().default(true),
+    conversations: z.boolean().default(true),
+    tools: z.boolean().default(true),
+  }).default(DEFAULT_PUBLIC_FEATURES),
   homepage: z.object({
     sections: z.array(homeSectionSchema).min(1).max(20),
   }),
@@ -1714,6 +1724,7 @@ export function mergeAppearanceWithDefaults(
     return structuredClone(DEFAULT_APPEARANCE_CONFIG);
   }
   const merged: SiteAppearanceConfig = {
+    features: publicFeaturesWithDefaults(partial.features),
     homepage: {
       sections:
         Array.isArray(partial.homepage?.sections) &&
@@ -1786,4 +1797,66 @@ export function mergeAppearanceWithDefaults(
   };
 
   return enforceSystemMenuIntegrity(merged);
+}
+
+
+/** Projects existing CMS menus without rewriting stored menu rows. */
+export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHeaderMenuItem[] {
+  const configuredListening = items.find((item) => item.id === DEFAULT_LISTENING_HEADER_ITEM.id);
+  const removedIds = new Set(["hdr-courses", "hdr-conv", "hdr-tools"]);
+  const isListening = (item: PublicHeaderMenuItem) =>
+    ["hdr-dict", "hdr-vid", "hdr-listening"].includes(item.id) ||
+    ["/dictation", "/videos", LISTENING_HUB].includes(internalNavigationPath(item.href) ?? "");
+  const result: PublicHeaderMenuItem[] = [];
+  let listeningAdded = false;
+
+  for (const item of items) {
+    if (removedIds.has(item.id) || hideFromPublicNavigation(item.href)) continue;
+    if (isListening(item)) {
+      if (!listeningAdded) {
+        result.push({ ...DEFAULT_LISTENING_HEADER_ITEM, visible: configuredListening?.visible ?? true });
+        listeningAdded = true;
+      }
+      continue;
+    }
+    result.push({
+      ...item,
+      children: item.children?.filter((child) =>
+        !child.id.startsWith("hdr-t-") && child.id !== "hdr-ielts-bc" &&
+        !hideFromPublicNavigation(child.href) &&
+        !["/dictation", "/videos"].includes(internalNavigationPath(child.href) ?? "")
+      ),
+    });
+  }
+  if (!listeningAdded) result.push({ ...DEFAULT_LISTENING_HEADER_ITEM });
+  return result;
+}
+
+export function publicFooterNavigation(columns: FooterColumnConfig[]): FooterColumnConfig[] {
+  return columns.map((column) => ({
+    ...column,
+    links: column.links
+      .filter((link) => link.id !== "fl-tools" && link.id !== "fl-mentor" && !hideFromPublicNavigation(link.href))
+      .map((link) => {
+        const path = internalNavigationPath(link.href);
+        if (path !== "/dictation" && path !== "/videos") return link;
+        const query = new URLSearchParams(link.href.split("?")[1]?.split("#")[0]);
+        const hubLink = legacyListeningRedirect(path, query);
+        return hubLink ? { ...link, href: hubLink } : link;
+      }),
+  }));
+}
+
+export function adminListeningNavigation(groups: AdminMenuGroup[]): AdminMenuGroup[] {
+  if (groups.some((group) => group.id === "grp-listening")) return groups;
+  const listeningIds = new Set(["adm-dictation", "adm-videos"]);
+  const items = groups.flatMap((group) => group.items
+    .filter((item) => listeningIds.has(item.id))
+    .map((item) => ({ ...item, visible: group.visible && item.visible })));
+  if (!items.length) return groups;
+  const defaults = DEFAULT_ADMIN_SIDEBAR_MENU.find((group) => group.id === "grp-listening")!;
+  return groups.flatMap((group) => {
+    const remaining = { ...group, items: group.items.filter((item) => !listeningIds.has(item.id)) };
+    return group.id === "grp-system" ? [{ ...defaults, items }, remaining] : [remaining];
+  }).concat(groups.some((group) => group.id === "grp-system") ? [] : [{ ...defaults, items }]);
 }

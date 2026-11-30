@@ -1,4 +1,5 @@
 import "server-only";
+import { LISTENING_HUB } from "./public-navigation";
 import { revalidatePath } from "next/cache";
 import {
   createSupabaseAdminClient,
@@ -169,7 +170,7 @@ export async function saveAdminSeoSettings(
     "/tests",
     "/courses",
     "/pronunciation",
-    "/videos",
+    LISTENING_HUB,
     "/about",
     "/pricing",
     "/admin/seo",

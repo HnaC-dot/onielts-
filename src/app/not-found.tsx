@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { ArrowRight, Compass, Home } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
+import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { isSafeNavHref } from "@/lib/appearance-shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export default async function NotFoundPage() {
     : cfg.buttonLabelVi;
 
   const validLinks = (cfg.quickLinks ?? []).filter(
-    (l) => l.href && isSafeNavHref(l.href)
+    (l) => l.href && isSafeNavHref(l.href) && !hideFromPublicNavigation(l.href)
   );
 
   return (

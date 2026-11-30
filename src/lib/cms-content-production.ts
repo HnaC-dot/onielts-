@@ -1,4 +1,5 @@
 import "server-only";
+import { listeningHubHref } from "./public-navigation";
 import { revalidatePath } from "next/cache";
 import {
   createSupabaseAdminClient,
@@ -545,7 +546,7 @@ export async function getInternalLinkCatalog(): Promise<InternalLinkCandidate[]>
       id: "tool-dictation",
       kind: "tool",
       title: "Chép chính tả & Shadowing IELTS",
-      href: "/dictation",
+      href: listeningHubHref("dictation"),
       subtitle: "Công cụ · Luyện nghe chép từng câu & nói đuổi",
       keywords: ["listening", "nghe", "chep chinh ta", "dictation", "shadowing"],
     },

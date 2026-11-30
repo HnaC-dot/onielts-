@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
+import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
 import { getCurrentUser } from "@/lib/auth";
 import {
   getUserProgressHistory,
@@ -50,9 +51,10 @@ export default async function ProgressPage() {
     );
   }
 
-  const [initialSummary, initialHistory] = await Promise.all([
+  const [initialSummary, initialHistory, features] = await Promise.all([
     getUserProgressSummary(user),
     getUserProgressHistory(user.id, { skill: "all", page: 1, pageSize: 10 }),
+    getPublishedPublicFeatures(),
   ]);
 
   return (
@@ -61,6 +63,7 @@ export default async function ProgressPage() {
       locale={locale}
       initialSummary={initialSummary}
       initialHistory={initialHistory}
+      showCourseProgress={features.courses}
     />
   );
 }

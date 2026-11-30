@@ -110,7 +110,7 @@ describe("GĐ1 Bug Fixes Verification", () => {
       "src/app/courses/[slug]/page.tsx",
       "src/app/pronunciation/page.tsx",
       "src/app/pronunciation/[slug]/page.tsx",
-      "src/app/videos/page.tsx",
+      "src/app/luyen-nghe/page.tsx",
       "src/app/videos/[slug]/page.tsx",
       "src/app/tools/page.tsx",
       "src/app/tools/[slug]/page.tsx",

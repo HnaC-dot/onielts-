@@ -240,7 +240,7 @@ function parseAttributes(attrSlice: string): Array<[string, string]> {
   return attrs;
 }
 
-export function sanitizeRichHtml(input: string): string {
+export function sanitizeRichHtml(input: string, keepLink?: (href: string) => boolean): string {
   if (!input) return "";
 
   const out: string[] = [];
@@ -358,7 +358,7 @@ export function sanitizeRichHtml(input: string): string {
           allowMailto: true,
           allowRelative: true,
         });
-        if (!safe) continue;
+        if (!safe || (keepLink && !keepLink(safe))) continue;
         isExternalLink = /^https?:\/\//i.test(safe);
         cleanAttrs.push(["href", safe]);
         continue;
@@ -491,7 +491,7 @@ export function sanitizeRichHtml(input: string): string {
  * Converts legacy Markdown-ish blog posts (`### Heading`, blank-line paragraphs)
  * OR rich HTML blog posts into clean, XSS-sanitized HTML.
  */
-export function renderBlogContentToSafeHtml(raw: string): string {
+export function renderBlogContentToSafeHtml(raw: string, keepLink?: (href: string) => boolean): string {
   const trimmed = (raw || "").trim();
   if (!trimmed) return "";
 
@@ -499,7 +499,7 @@ export function renderBlogContentToSafeHtml(raw: string): string {
     trimmed
   );
   if (looksLikeHtml) {
-    return sanitizeRichHtml(trimmed);
+    return sanitizeRichHtml(trimmed, keepLink);
   }
 
   // Legacy plain-text / ### Heading format
@@ -514,7 +514,7 @@ export function renderBlogContentToSafeHtml(raw: string): string {
     }
     return `<p>${escapeHtml(b).replace(/\n/g, "<br />")}</p>`;
   });
-  return sanitizeRichHtml(htmlBlocks.join("\n"));
+  return sanitizeRichHtml(htmlBlocks.join("\n"), keepLink);
 }
 
 /**

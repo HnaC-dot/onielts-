@@ -7,9 +7,10 @@ import {
   createSupabaseServerClient,
   isSupabaseConfigured,
 } from "./supabase/server";
+import { publicFeaturesWithDefaults, type PublicFeatures } from "./public-navigation";
 import { recordAuditLog } from "./admin-auth";
 import { isValidUuid } from "./db";
-import { readStore, updateStore } from "./store";
+import { readPublishedFeaturesFromLocalStore, readStore, updateStore } from "./store";
 import { getSiteGeneralSettings, getSiteSeoSettings } from "./site-content";
 import {
   DEFAULT_ADMIN_SIDEBAR_MENU,
@@ -152,6 +153,14 @@ async function buildHydratedFallback(): Promise<SiteAppearanceConfig> {
 
   return base;
 }
+
+export const getPublishedPublicFeatures = cache(async () => {
+  if (!isSupabaseConfigured()) {
+    return publicFeaturesWithDefaults(readPublishedFeaturesFromLocalStore());
+  }
+  const config = await readSettingValue<{ features?: Partial<PublicFeatures> }>(KEY_PUBLISHED);
+  return publicFeaturesWithDefaults(config?.features);
+});
 
 export const getPublishedAppearance = cache(
   async (): Promise<SiteAppearanceConfig> => {

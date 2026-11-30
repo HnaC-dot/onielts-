@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -205,7 +206,7 @@ export function SiteWidgets({
     ? widgets.topBanner.ctaLabelEn || widgets.topBanner.ctaLabelVi
     : widgets.topBanner.ctaLabelVi;
   const bannerHref =
-    widgets.topBanner.href && isSafeNavHref(widgets.topBanner.href)
+    widgets.topBanner.href && isSafeNavHref(widgets.topBanner.href) && !hideFromPublicNavigation(widgets.topBanner.href)
       ? widgets.topBanner.href.trim()
       : "";
   const bannerBg = /^#[0-9A-Fa-f]{6}$/.test(widgets.topBanner.bgColor)
@@ -236,7 +237,7 @@ export function SiteWidgets({
     ? widgets.popup.ctaLabelEn || widgets.popup.ctaLabelVi
     : widgets.popup.ctaLabelVi;
   const popupCtaHref =
-    widgets.popup.ctaHref && isSafeNavHref(widgets.popup.ctaHref)
+    widgets.popup.ctaHref && isSafeNavHref(widgets.popup.ctaHref) && !hideFromPublicNavigation(widgets.popup.ctaHref)
       ? widgets.popup.ctaHref.trim()
       : "";
 

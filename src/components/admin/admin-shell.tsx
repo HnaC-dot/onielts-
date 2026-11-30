@@ -15,6 +15,7 @@ import {
 import type { SessionUser } from "@/lib/types";
 import {
   DEFAULT_ADMIN_SIDEBAR_MENU,
+  adminListeningNavigation,
   isSafeNavHref,
   resolveAdminRouteBreadcrumb,
   type AdminMenuGroup,
@@ -48,7 +49,7 @@ export function AdminShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const menuGroups =
-    adminMenu && adminMenu.length > 0 ? adminMenu : DEFAULT_ADMIN_SIDEBAR_MENU;
+    adminListeningNavigation(adminMenu.length > 0 ? adminMenu : DEFAULT_ADMIN_SIDEBAR_MENU);
   const visibleGroups = menuGroups.filter((g) => g.visible);
 
   // Shared VI/EN name resolution across Sidebar, Breadcrumb, and Page Title

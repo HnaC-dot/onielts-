@@ -1,3 +1,4 @@
+import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -42,7 +43,7 @@ export default async function AboutPage() {
       ? cmsPage.body_en || cmsPage.body_vi
       : cmsPage.body_vi
     : "";
-  const safeHtml = rawBody ? renderBlogContentToSafeHtml(rawBody) : "";
+  const safeHtml = rawBody ? renderBlogContentToSafeHtml(rawBody, (href) => !hideFromPublicNavigation(href)) : "";
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },

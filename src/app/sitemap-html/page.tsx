@@ -4,13 +4,14 @@ import { getLocale } from "next-intl/server";
 import { getPronunciationSounds } from "@/lib/db";
 import { getPlatformCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { listeningHubHref } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 
 export async function generateMetadata() {
   const counts = await getPlatformCounts();
   return buildPublicPageMetadata({
     title: "Sơ đồ trang Ôn IELTS (HTML Sitemap)",
-    description: `Danh mục toàn bộ ${counts.publishedTestCount} đề thi IELTS, ${counts.homeToolsCount} công cụ AI, ${counts.courseCount} khóa học, ${counts.ipaSoundCount} âm IPA và ${counts.blogPostCount} bài viết trên Ôn IELTS.`,
+    description: `Danh mục toàn bộ ${counts.publishedTestCount} đề thi IELTS, ${counts.ipaSoundCount} âm IPA và ${counts.blogPostCount} bài viết trên Ôn IELTS.`,
     pathname: "/sitemap-html",
     type: "website",
   });
@@ -41,32 +42,14 @@ export default async function HtmlSitemapPage() {
         { href: "/writing/exercises", label: isEn ? "Writing Improvement Exercises" : "Bài tập nâng cấp câu viết" },
         { href: "/speaking", label: isEn ? "AI Speaking Checker" : "Chấm bài Speaking AI" },
         { href: "/speaking/generator", label: isEn ? "Speaking Sample Generator" : "Tạo câu trả lời mẫu Speaking" },
-        { href: "/conversations", label: isEn ? "AI Role-play Conversations" : "Hội thoại AI theo chủ đề" },
-      ],
-    },
-    {
-      title: isEn ? "AI Learning Tools" : "Bộ công cụ AI học tập",
-      links: [
-        { href: "/tools", label: isEn ? "All AI Tools" : "Tất cả công cụ AI" },
-        { href: "/tools/paraphraser", label: "Paraphraser" },
-        { href: "/tools/summarizer", label: "Summarizer" },
-        { href: "/tools/translator", label: "Translator (EN ⇄ VI)" },
-        { href: "/tools/grammar-checker", label: "Grammar Checker" },
-        { href: "/tools/grammar-corrector", label: "Grammar Corrector" },
-        { href: "/tools/text-improver", label: "Text Improver" },
-        { href: "/tools/complex-sentence-explainer", label: "Complex Sentence Explainer" },
-        { href: "/tools/text-to-speech", label: "Text-to-Speech" },
-        { href: "/mentor", label: "Mentor Ôn IELTS AI" },
       ],
     },
     {
       title: isEn ? "Learning Hub" : "Thư viện học tập",
       links: [
-        { href: "/courses", label: isEn ? "IELTS Courses" : "Khóa học IELTS" },
         { href: "/pronunciation", label: isEn ? "IPA Pronunciation" : "Phát âm bảng IPA" },
-        { href: "/dictation", label: isEn ? "Dictation & Shadowing" : "Chép chính tả & Shadowing" },
+        { href: listeningHubHref(), label: isEn ? "Listening Practice" : "Luyện nghe" },
         { href: "/flashcards", label: "Flashcards (Spaced Repetition)" },
-        { href: "/videos", label: isEn ? "Learn Videos" : "Video học IELTS" },
         { href: "/blog", label: "Blog IELTS" },
       ],
     },
@@ -95,8 +78,8 @@ export default async function HtmlSitemapPage() {
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "Browse every page, tool, course, and practice test on Ôn IELTS."
-            : "Danh mục toàn bộ chuyên mục, công cụ AI, khóa học và đề thi trên Ôn IELTS."}
+            ? "Find practice tests, listening lessons, and study resources on Ôn IELTS."
+            : "Tìm đề thi, bài luyện nghe và tài liệu học trên Ôn IELTS."}
         </p>
       </div>
 

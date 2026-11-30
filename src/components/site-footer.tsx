@@ -4,7 +4,8 @@ import { getLocale } from "next-intl/server";
 import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import { getSiteGeneralSettings } from "@/lib/site-content";
-import { isSafeNavHref } from "@/lib/appearance-shared";
+import { internalNavigationPath } from "@/lib/public-navigation";
+import { isSafeNavHref, publicFooterNavigation } from "@/lib/appearance-shared";
 import { isValidSocialProfileUrl } from "@/lib/system-cms-shared";
 import { BrandLogo } from "./brand-logo";
 
@@ -49,7 +50,9 @@ export async function SiteFooter() {
     { label: "Zalo", href: footer.socialZalo || general.socialZalo },
   ].filter((s) => isValidSocialProfileUrl(s.href));
 
-  const visibleColumns = (menus.publicFooter ?? []).filter((c) => c.visible);
+  const visibleColumns = publicFooterNavigation(menus.publicFooter).filter((c) => c.visible && c.links.some((link) => link.visible));
+  const hasBandLink = visibleColumns.some((column) => column.links.some((link) =>
+    link.visible && internalNavigationPath(link.href) === "/band-calculator"));
   const gridColsClass =
     visibleColumns.length === 0
       ? "lg:grid-cols-2"
@@ -129,6 +132,11 @@ export async function SiteFooter() {
             )}
           </div>
 
+          {!hasBandLink && (
+            <Link href="/band-calculator" className="self-start text-sm font-medium hover:underline">
+              {isEn ? "IELTS Band Calculator" : "Tính điểm Band IELTS"}
+            </Link>
+          )}
           {/* Dynamic Footer Columns (toggleable & editable from /admin/appearance) */}
           {visibleColumns.map((col) => {
             const visibleLinks = (col.links ?? []).filter(

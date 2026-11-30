@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
 import Link from "next/link";
@@ -119,7 +120,7 @@ export default async function BlogDetailPage({
 
   const isUnpublishedPreview = allowPreview && !isBlogPostPubliclyVisible(post);
   const rawContent = isEn ? post.content_en : post.content_vi;
-  const safeHtml = renderBlogContentToSafeHtml(rawContent);
+  const safeHtml = renderBlogContentToSafeHtml(rawContent, (href) => !hideFromPublicNavigation(href));
   const { htmlWithAnchors, items: tocItems } =
     extractTocAndInjectAnchors(safeHtml);
 

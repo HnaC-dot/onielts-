@@ -47,6 +47,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 interface ProgressDashboardClientProps {
+  showCourseProgress: boolean;
   userName: string;
   locale: string;
   initialSummary: ProgressSummaryPayload;
@@ -238,6 +239,7 @@ export function ProgressDashboardClient({
   locale,
   initialSummary,
   initialHistory,
+  showCourseProgress,
 }: ProgressDashboardClientProps) {
   const router = useRouter();
   const isEn = locale === "en";
@@ -1077,33 +1079,34 @@ export function ProgressDashboardClient({
 
         {/* Course Progress + Privacy Note */}
         <div className="lg:col-span-4 space-y-6">
-          <Card className="p-6 space-y-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {isEn ? "Course Progress" : "Tiến độ Khóa học"}
-            </h2>
-            <div className="space-y-3">
-              {summary.courseProgress.map((course) => (
-                <Link
-                  key={course.courseId}
-                  href={`/courses/${course.slug}`}
-                  className="block rounded-xl border border-slate-200 p-3.5 hover:border-emerald-400 dark:border-slate-800"
-                >
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="truncate pr-2">
-                      {isEn ? course.titleEn : course.titleVi}
-                    </span>
-                    <Badge>{course.progressPercent}%</Badge>
+          {showCourseProgress && (
+            <Card className="p-6 space-y-4">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {isEn ? "Course Progress" : "Tiến độ Khóa học"}
+              </h2>
+              <div className="space-y-3">
+                {summary.courseProgress.map((course) => (
+                  <div
+                    key={course.courseId}
+                    className="block rounded-xl border border-slate-200 p-3.5 dark:border-slate-800"
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span className="truncate pr-2">
+                        {isEn ? course.titleEn : course.titleVi}
+                      </span>
+                      <Badge>{course.progressPercent}%</Badge>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div
+                        className="h-full bg-emerald-600"
+                        style={{ width: `${course.progressPercent}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full bg-emerald-600"
-                      style={{ width: `${course.progressPercent}%` }}
-                    />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </Card>
+                ))}
+              </div>
+            </Card>
+          )}
 
           <Card className="p-5 bg-slate-50/70 dark:bg-slate-900/50 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">

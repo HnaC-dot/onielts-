@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { useLocale } from "next-intl";
 import { Play, Square, Volume2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -75,9 +74,7 @@ export default function TextToSpeechPage() {
               : "Nghe phát âm bài mẫu Speaking/Writing và từ vựng tiếng Anh theo giọng Anh – Mỹ – Úc với tốc độ tùy chỉnh."}
           </p>
         </div>
-        <Link href="/tools" className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-          ← {isEn ? "All AI Tools" : "Tất cả công cụ AI"}
-        </Link>
+
       </div>
 
       <Card className="p-6 space-y-5">

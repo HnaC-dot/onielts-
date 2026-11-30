@@ -4,29 +4,17 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   ArrowRight,
   BookOpen,
-  Calculator,
-  CheckCircle2,
   Clock,
-  FileText,
   Flame,
-  GraduationCap,
   Headphones,
-  Languages,
-  MessageSquare,
   Mic,
   PenTool,
   Play,
-  RefreshCw,
-  Sparkles,
   Star,
   Trophy,
-  Volume2,
-  Wand2,
 } from "lucide-react";
 import {
   getBlogPosts,
-  getConversationTopics,
-  getCourses,
   getDailyExamState,
   getDictationLessons,
   getIeltsTestSummaries,
@@ -38,6 +26,7 @@ import {
 import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import { isSafeNavHref, type HomeSectionConfig } from "@/lib/appearance-shared";
+import { dictationLessonHref, hideFromPublicNavigation, listeningHubHref } from "@/lib/public-navigation";
 import { getVietnamDateString, formatDuration } from "@/lib/utils";
 import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -53,7 +42,7 @@ export async function generateMetadata() {
     getSiteSeoSettings(),
     getPlatformCounts(),
   ]);
-  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS nguyên bản (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${counts.homeToolsCount} công cụ AI & tiện ích học tập, ${counts.courseCount} khóa học và ${counts.ipaSoundCount} âm IPA — luyện thi IELTS thông minh cùng AI cho người Việt.`;
+  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS nguyên bản (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${counts.ipaSoundCount} âm IPA cùng bài luyện nghe và video IELTS — luyện thi IELTS thông minh cùng AI cho người Việt.`;
 
   return buildPublicPageMetadata({
     title: seo.defaultMetaTitle,
@@ -72,92 +61,9 @@ const SKILL_META = {
   speaking: { label: "Speaking", icon: Mic, tone: "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
 } as const;
 
-const LEARNING_TOOLS = [
-  {
-    href: "/band-calculator",
-    icon: Calculator,
-    titleVi: "Tính điểm Band IELTS",
-    titleEn: "Band Score Calculator",
-    descVi: "Quy đổi điểm Reading/Listening & làm tròn Overall chuẩn",
-    descEn: "Official rounding & Academic/General raw conversions",
-  },
-  {
-    href: "/tools/paraphraser",
-    icon: RefreshCw,
-    titleVi: "Paraphraser học thuật",
-    titleEn: "Academic Paraphraser",
-    descVi: "Diễn đạt lại câu sang phong cách học thuật Band 8+",
-    descEn: "Rewrite sentences into natural academic style",
-  },
-  {
-    href: "/tools/summarizer",
-    icon: FileText,
-    titleVi: "Tóm tắt văn bản AI",
-    titleEn: "AI Summarizer",
-    descVi: "Rút gọn bài đọc dài thành ý chính rõ ràng",
-    descEn: "Distill long passages into clear key takeaways",
-  },
-  {
-    href: "/tools/translator",
-    icon: Languages,
-    titleVi: "Dịch thuật Anh ⇄ Việt",
-    titleEn: "EN ⇄ VI Translator",
-    descVi: "Dịch sát ngữ cảnh IELTS kèm giải thích cụm từ",
-    descEn: "Context-aware IELTS translation with collocations",
-  },
-  {
-    href: "/tools/grammar-checker",
-    icon: CheckCircle2,
-    titleVi: "Kiểm tra ngữ pháp",
-    titleEn: "Grammar Checker",
-    descVi: "Phát hiện lỗi thì, mạo từ, chia động từ & giải thích VI",
-    descEn: "Spot tense, article & agreement errors with notes",
-  },
-  {
-    href: "/tools/grammar-corrector",
-    icon: Wand2,
-    titleVi: "Sửa lỗi ngữ pháp nhanh",
-    titleEn: "Grammar Corrector",
-    descVi: "Trả về phiên bản sạch lỗi giữ trọn ý gốc của bạn",
-    descEn: "Clean, error-free version preserving your intent",
-  },
-  {
-    href: "/tools/text-improver",
-    icon: Sparkles,
-    titleVi: "Nâng cấp đoạn văn",
-    titleEn: "Text Improver",
-    descVi: "Nâng cấp từ vựng, liên kết câu & sắc thái học thuật",
-    descEn: "Elevate vocabulary, flow, and academic register",
-  },
-  {
-    href: "/tools/complex-sentence-explainer",
-    icon: BookOpen,
-    titleVi: "Giải thích câu phức",
-    titleEn: "Complex Sentence Explainer",
-    descVi: "Phân tích mệnh đề quan hệ, đảo ngữ, phân từ bằng tiếng Việt",
-    descEn: "Break down clauses, inversion & grammar structures",
-  },
-  {
-    href: "/tools/text-to-speech",
-    icon: Volume2,
-    titleVi: "Chuyển văn bản thành giọng nói",
-    titleEn: "Text-to-Speech (UK/US)",
-    descVi: "Nghe phát âm chuẩn giọng Anh – Mỹ với tốc độ tùy chỉnh",
-    descEn: "Listen to natural UK/US voices at your own pace",
-  },
-  {
-    href: "/mentor",
-    icon: GraduationCap,
-    titleVi: "Mentor Ôn IELTS AI",
-    titleEn: "Mentor Ôn IELTS AI",
-    descVi: "Trợ lý tiếng Việt lập lộ trình học cá nhân theo mục tiêu",
-    descEn: "Vietnamese AI coach building your custom study plan",
-  },
-];
-
 function safeHref(raw: string | undefined, fallback: string): string {
   const trimmed = (raw ?? "").trim();
-  if (!trimmed || !isSafeNavHref(trimmed)) return fallback;
+  if (!trimmed || !isSafeNavHref(trimmed) || hideFromPublicNavigation(trimmed)) return fallback;
   return trimmed;
 }
 
@@ -169,8 +75,6 @@ export default async function HomePage() {
     authState,
     publishedTests,
     dailyState,
-    courses,
-    conversationTopics,
     writingExercises,
     pronunciationSounds,
     dictationLessons,
@@ -183,8 +87,6 @@ export default async function HomePage() {
     getAuthState(),
     getIeltsTestSummaries(false),
     getDailyExamState(vnToday, null),
-    getCourses(),
-    getConversationTopics(false),
     getWritingExercises(),
     getPronunciationSounds(),
     getDictationLessons(),
@@ -298,10 +200,10 @@ export default async function HomePage() {
                       </div>
                       <div className="rounded-2xl bg-white p-4 shadow-xs dark:bg-slate-950">
                         <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                          {LEARNING_TOOLS.length}
+                          {dictationLessons.length + learnVideos.length}
                         </p>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
-                          {t("stats.tools")}
+                          {isEn ? "Listening lessons and videos" : "Bài luyện nghe và video"}
                         </p>
                       </div>
                       <div className="rounded-2xl bg-white p-4 shadow-xs dark:bg-slate-950">
@@ -558,140 +460,6 @@ export default async function HomePage() {
         );
       }
 
-      case "tools": {
-        const items = LEARNING_TOOLS.slice(0, limit);
-        return (
-          <section key={sec.id} className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2
-                  className="ht-home-h2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
-                  data-title-size={sec.titleSize || undefined}
-                >
-                  {title || t("toolsTitle")}
-                </h2>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  {subtitle || t("toolsSubtitle")}
-                </p>
-              </div>
-              <Link
-                href="/tools"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                {viewAllLabel}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {items.map((tool) => {
-                const Icon = tool.icon;
-                return (
-                  <Link key={tool.href} href={tool.href} className="group">
-                    <Card className="h-full p-4 transition hover:border-emerald-300 hover:shadow-md dark:hover:border-emerald-700">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-950 dark:text-emerald-300">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
-                        {isEn ? tool.titleEn : tool.titleVi}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                        {isEn ? tool.descEn : tool.descVi}
-                      </p>
-                    </Card>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-      }
-
-      case "courses": {
-        const items = courses.slice(0, limit);
-        return (
-          <HorizontalCarouselSection
-            key={sec.id}
-            title={title || t("coursesTitle")}
-            subtitle={subtitle || t("coursesSubtitle")}
-            viewAllHref="/courses"
-            viewAllLabel={viewAllLabel}
-            titleSize={sec.titleSize}
-          >
-            {items.map((course) => (
-              <Link
-                key={course.id}
-                href={`/courses/${course.slug}`}
-                className="min-w-[290px] max-w-[330px] shrink-0 snap-start"
-              >
-                <Card className="h-full p-5 transition hover:border-emerald-300 hover:shadow-md">
-                  <div className="flex items-center justify-between">
-                    <Badge>Target {course.target_band}</Badge>
-                    <span className="text-xs text-slate-500">
-                      {course.lessons.length} {isEn ? "lessons" : "bài học"}
-                    </span>
-                  </div>
-                  <h3 className="ht-home-h3 mt-3 text-base font-bold text-slate-900 dark:text-white">
-                    {isEn ? course.title_en : course.title_vi}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {isEn ? course.description_en : course.description_vi}
-                  </p>
-                  <div className="mt-4 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                    {course.level} · {course.duration_hours}h →
-                  </div>
-                </Card>
-              </Link>
-            ))}
-          </HorizontalCarouselSection>
-        );
-      }
-
-      case "conversations": {
-        const items = conversationTopics.slice(0, limit);
-        return (
-          <HorizontalCarouselSection
-            key={sec.id}
-            title={title || t("conversationsTitle")}
-            subtitle={subtitle || t("conversationsSubtitle")}
-            viewAllHref="/conversations"
-            viewAllLabel={viewAllLabel}
-            titleSize={sec.titleSize}
-          >
-            {items.map((topic) => (
-              <Link
-                key={topic.slug}
-                href={`/conversations?topic=${topic.slug}`}
-                className="min-w-[260px] max-w-[290px] shrink-0 snap-start"
-              >
-                <Card className="h-full p-5 transition hover:border-emerald-300 hover:shadow-md">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="secondary">{topic.part}</Badge>
-                    <MessageSquare className="h-4 w-4 text-emerald-600" />
-                  </div>
-                  <h3 className="ht-home-h3 mt-3 text-base font-bold text-slate-900 dark:text-white">
-                    {isEn ? topic.title_en : topic.title_vi}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {isEn ? topic.description_en : topic.description_vi}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {topic.suggestedVocab.slice(0, 2).map((v) => (
-                      <span
-                        key={v}
-                        className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      >
-                        {v}
-                      </span>
-                    ))}
-                  </div>
-                </Card>
-              </Link>
-            ))}
-          </HorizontalCarouselSection>
-        );
-      }
-
       case "writingExercises": {
         const items = writingExercises.slice(0, limit);
         return (
@@ -769,14 +537,14 @@ export default async function HomePage() {
             key={sec.id}
             title={title || t("dictationTitle")}
             subtitle={subtitle || t("dictationSubtitle")}
-            viewAllHref="/dictation"
+            viewAllHref={listeningHubHref("dictation")}
             viewAllLabel={viewAllLabel}
             titleSize={sec.titleSize}
           >
             {items.map((lesson) => (
               <Link
                 key={lesson.id}
-                href={`/dictation?lesson=${lesson.slug}`}
+                href={dictationLessonHref(lesson.slug)}
                 className="min-w-[290px] max-w-[330px] shrink-0 snap-start"
               >
                 <Card className="h-full p-5 transition hover:border-emerald-300 hover:shadow-md">
@@ -807,7 +575,7 @@ export default async function HomePage() {
             key={sec.id}
             title={title || t("videosTitle")}
             subtitle={subtitle || t("videosSubtitle")}
-            viewAllHref="/videos"
+            viewAllHref={listeningHubHref("video")}
             viewAllLabel={viewAllLabel}
             titleSize={sec.titleSize}
           >

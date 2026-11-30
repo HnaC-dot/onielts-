@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
 import React from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -60,7 +59,6 @@ export default async function CourseDetailPage({
   const courseJsonLd = buildCourseJsonLd(course);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
-    { name: "Khóa học IELTS", pathname: "/courses" },
     { name: course.title_vi, pathname: `/courses/${course.slug}` },
   ]);
 
@@ -81,12 +79,6 @@ export default async function CourseDetailPage({
         </div>
       )}
 
-      <Link
-        href="/courses"
-        className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-      >
-        ← {isEn ? "All Courses" : "Tất cả Khóa học"}
-      </Link>
 
       <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
         <div className={course.cover_image_url ? "lg:col-span-8" : "lg:col-span-12"}>
