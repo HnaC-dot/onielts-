@@ -53,6 +53,7 @@ import { auditHeadingStructure } from "@/lib/heading-typography";
 import { SeoPanel } from "./seo-panel";
 import { MediaPickerModal } from "./media-picker-modal";
 import { ConfirmDialog } from "./confirm-dialog";
+import { OptionalEnglishExplanation } from "./optional-english-explanation";
 import { LegacySectionDiagramEditor } from "./legacy-section-diagram-editor";
 import { QuestionGroupEditor } from "./question-group-editor";
 import { RichTextEditor } from "./rich-text-editor";
@@ -1968,6 +1969,10 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                 />
                               </div>
                             </div>
+                            <OptionalEnglishExplanation
+                              value={q.explanation_en}
+                              onChange={(explanation_en) => updateQuestion(q.id, { explanation_en })}
+                            />
                           </div>
                         )}
                       </div>

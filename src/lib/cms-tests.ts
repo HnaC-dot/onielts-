@@ -297,7 +297,7 @@ function normalizeTestPayload(data: CmsTestFormInput) {
       options: q.options && q.options.length > 0 ? q.options : undefined,
       correctAnswers: q.correctAnswers.map((a) => a.trim()).filter(Boolean),
       explanation_vi: q.explanation_vi || "",
-      explanation_en: q.explanation_en || q.explanation_vi || "",
+      explanation_en: q.explanation_en ?? "",
       sectionRef: q.sectionRef || undefined,
       groupId: q.groupId || undefined,
     })),

@@ -123,7 +123,7 @@ export const writingExerciseCmsSchema = z.object({
     .max(6)
     .default(["Lexical Resource", "Grammatical Range"]),
   explanation_vi: z.string().trim().max(2000).optional().default(""),
-  explanation_en: z.string().trim().max(2000).optional().default(""),
+  explanation_en: z.string().trim().max(2000).default(""),
   status: z.enum(["draft", "published", "scheduled"]).default("published"),
   is_premium: z.boolean().default(false),
   sort_order: z.number().int().min(0).max(9999).default(0),

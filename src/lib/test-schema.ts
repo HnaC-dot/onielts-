@@ -122,7 +122,7 @@ export const testQuestionSchema = z
     options: z.array(z.string().trim().min(1)).optional(),
     correctAnswers: z.array(z.string().trim().min(1)).min(1),
     explanation_vi: z.string().trim().min(5),
-    explanation_en: z.string().trim().min(5),
+    explanation_en: z.string().trim().default(""),
     sectionRef: z.string().trim().min(1).optional(),
     groupId: z.string().trim().min(1).optional(),
   })

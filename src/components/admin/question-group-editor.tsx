@@ -38,6 +38,7 @@ import {
   formatWordLimitDirective,
   splitPassageParagraphs,
 } from "@/lib/test-groups";
+import { OptionalEnglishExplanation } from "./optional-english-explanation";
 import { GroupDiagramEditor } from "./group-diagram-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1992,16 +1993,9 @@ export function QuestionGroupEditor({
                                       placeholder="Giải thích tiếng Việt (hiện sau khi nộp bài)..."
                                       className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-950"
                                     />
-                                    <textarea
-                                      rows={2}
+                                    <OptionalEnglishExplanation
                                       value={q.explanation_en}
-                                      onChange={(e) =>
-                                        updateMemberQuestion(q.id, {
-                                          explanation_en: e.target.value,
-                                        })
-                                      }
-                                      placeholder="English explanation (optional)..."
-                                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-950"
+                                      onChange={(explanation_en) => updateMemberQuestion(q.id, { explanation_en })}
                                     />
                                   </div>
                                 </div>
