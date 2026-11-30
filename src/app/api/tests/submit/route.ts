@@ -9,6 +9,7 @@ import {
   saveTestAttempt,
 } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
+import { getScopedExamAnswers } from "@/lib/exam-session";
 import { gradeObjectiveTest } from "@/lib/test-grader";
 import { getVietnamDateString } from "@/lib/utils";
 
@@ -64,13 +65,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Không tìm thấy đề thi." }, { status: 404 });
     }
 
-    const graded = gradeObjectiveTest(test, parsed.data.answers, conversionTable);
+    const answers = getScopedExamAnswers(test.sections.flatMap((section) => section.questions), parsed.data.answers);
+    const graded = gradeObjectiveTest(test, answers, conversionTable);
     const vnToday = getVietnamDateString();
 
     const attempt = await saveTestAttempt({
       userId: user?.id ?? null,
       test,
-      answers: parsed.data.answers,
+      answers,
       rawScore: graded.rawScore,
       maxScore: graded.maxScore,
       bandScore: graded.bandScore ?? 0,

@@ -96,6 +96,73 @@ export function buildDraftStorageKey(testSlug: string, modeKey: string): string 
   return `onielts_exam_draft_v1:${testSlug}:${modeKey}`;
 }
 
+/** The same question-ID projection drives counters, draft recovery and submissions. */
+export function getScopedExamAnswers(
+  questions: readonly Pick<TestQuestion, "id" | "type">[],
+  answers: Record<string, string>
+): Record<string, string> {
+  return Object.fromEntries(questions.flatMap(({ id, type }) => {
+    if (!Object.hasOwn(answers, id)) return [];
+    const value = answers[id];
+    if (typeof value !== "string" || !value.trim()) return [];
+    if (type === "mcq_multi" && !value.split(",").some((token) => token.trim())) return [];
+    return [[id, value]];
+  }));
+}
+
+type ExamAttemptStorage = Pick<Storage, "getItem" | "setItem">;
+
+export function buildAttemptModeKey(modeKey: string, attemptId: string): string {
+  return `${modeKey}:${attemptId}`;
+}
+
+function activeAttemptStorageKey(testSlug: string, modeKey: string): string {
+  return `onielts_exam_attempt_v2:${testSlug}:${modeKey}`;
+}
+
+export function readActiveExamAttempt(storage: ExamAttemptStorage, testSlug: string, modeKey: string): string | null {
+  try {
+    const id = storage.getItem(activeAttemptStorageKey(testSlug, modeKey));
+    return id && /^[0-9a-f]{32}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberActiveExamAttempt(
+  storage: ExamAttemptStorage,
+  testSlug: string,
+  modeKey: string,
+  attemptId: string
+): void {
+  try {
+    storage.setItem(activeAttemptStorageKey(testSlug, modeKey), attemptId);
+  } catch {
+    // Storage can be disabled or full.
+  }
+}
+
+export function createExamAttemptId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+export function scopeExamDraft(
+  draft: ExamDraftPayload | null,
+  testSlug: string,
+  modeKey: string,
+  questions: readonly Pick<TestQuestion, "id" | "type">[]
+): ExamDraftPayload | null {
+  if (!draft || draft.testSlug !== testSlug || draft.modeKey !== modeKey) return null;
+  return {
+    ...draft,
+    answers: getScopedExamAnswers(questions, draft.answers),
+    flagged: Object.fromEntries(questions.filter(({ id }) => Object.hasOwn(draft.flagged, id) && draft.flagged[id] === true)
+      .map(({ id }) => [id, true])),
+  };
+}
+
 export function countFilledAnswers(answers?: Record<string, string> | null): number {
   if (!answers) return 0;
   let count = 0;
@@ -129,10 +196,11 @@ export function hasMeaningfulDraftContent(
  */
 export function mergeDraftSnapshots(
   local: ExamDraftPayload | null,
-  remote: ExamDraftPayload | null
+  remote: ExamDraftPayload | null,
+  { keepEmpty = false }: { keepEmpty?: boolean } = {}
 ): ExamDraftPayload | null {
-  const localValid = local && hasMeaningfulDraftContent(local) ? local : null;
-  const remoteValid = remote && hasMeaningfulDraftContent(remote) ? remote : null;
+  const localValid = local && (keepEmpty || hasMeaningfulDraftContent(local)) ? local : null;
+  const remoteValid = remote && (keepEmpty || hasMeaningfulDraftContent(remote)) ? remote : null;
 
   if (!localValid && !remoteValid) return null;
   if (localValid && !remoteValid) return localValid;
@@ -143,6 +211,8 @@ export function mergeDraftSnapshots(
 
   const localTime = Number.isFinite(localTs) ? localTs : 0;
   const remoteTime = Number.isFinite(remoteTs) ? remoteTs : 0;
+
+  if (keepEmpty && localTime !== remoteTime) return localTime > remoteTime ? localValid : remoteValid;
 
   if (localTime > remoteTime) {
     // Preserve server annotations if local snapshot has none (e.g. from another device)

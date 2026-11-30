@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
@@ -37,16 +37,21 @@ import {
   splitPassageParagraphs,
 } from "@/lib/test-groups";
 import {
+  buildAttemptModeKey,
   buildDraftStorageKey,
   buildModeKey,
   clampSplitRatio,
   computeSubsetGradingSummary,
-  countFilledAnswers,
+  createExamAttemptId,
+  getScopedExamAnswers,
   DEFAULT_SPLIT_RATIO,
   hasMeaningfulDraftContent,
   inferRelevantPassageForGroup,
   MAX_SPLIT_RATIO,
   mergeDraftSnapshots,
+  readActiveExamAttempt,
+  rememberActiveExamAttempt,
+  scopeExamDraft,
   MIN_SPLIT_RATIO,
   SPLIT_RATIO_STORAGE_KEY,
   type ExamAnnotationColor,
@@ -106,6 +111,11 @@ interface TestEngineClientProps {
   onPreviewSubmit?: (answers: Record<string, string>) => Promise<GradedTestResult | null>;
 }
 
+const browserAttemptStorage = {
+  getItem: (key: string) => window.localStorage.getItem(key),
+  setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
+};
+
 function readLocalDraft(storageKey: string): ExamDraftPayload | null {
   if (typeof window === "undefined") return null;
   try {
@@ -155,15 +165,6 @@ function writeLocalDraft(storageKey: string, payload: ExamDraftPayload): void {
     window.localStorage.setItem(storageKey, JSON.stringify(payload));
   } catch {
     // Ignore quota/private-mode storage errors
-  }
-}
-
-function removeLocalDraft(storageKey: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(storageKey);
-  } catch {
-    // Ignore storage errors
   }
 }
 
@@ -282,7 +283,9 @@ export function TestEngineClient({
   const [graded, setGraded] = useState<GradedTestResult | null>(null);
   const [showScript, setShowScript] = useState(false);
 
-  const hydratedModeKeyRef = useRef<string | null>(null);
+  const [draftAttempt, setDraftAttempt] = useState<{ scope: string; id: string } | null>(null);
+  const submitDialogRef = useRef<HTMLDialogElement>(null);
+  const serverDraftQueueRef = useRef<Promise<void>>(Promise.resolve());
   const serverDraftTableReadyRef = useRef(true);
   const lastServerPayloadHashRef = useRef<string>("");
 
@@ -325,34 +328,48 @@ export function TestEngineClient({
     return currentSectionGroups;
   }, [practiceMode, activeGroupEntry, currentSectionGroups]);
 
-  const allQuestions = useMemo(
-    () => test.sections.flatMap((s) => s.questions),
-    [test.sections]
-  );
-
-  const scopedQuestions = useMemo(() => {
-    if (practiceMode === "group" && activeGroupEntry) {
-      return activeGroupEntry.groupQuestions;
-    }
-    if (practiceMode === "part" && currentSection) {
-      return currentSection.questions;
-    }
-    return allQuestions;
-  }, [practiceMode, activeGroupEntry, currentSection, allQuestions]);
-
-  const scopedAnsweredCount = useMemo(
-    () =>
-      scopedQuestions.filter((q) => (answers[q.id] ?? "").trim().length > 0).length,
-    [scopedQuestions, answers]
-  );
-
-  const totalAnsweredCount = useMemo(() => countFilledAnswers(answers), [answers]);
-
+  const totalQuestionCount = useMemo(() => new Set(test.sections.flatMap((section) => section.questions.map((q) => q.id))).size, [test.sections]);
+  const navigatorItems = useMemo(() => {
+    const items = practiceMode === "group" && activeGroupEntry
+      ? activeGroupEntry.groupQuestions.map((q) => ({ q, secIdx: activeGroupEntry.sectionIdx }))
+      : practiceMode === "part" && currentSection
+      ? currentSection.questions.map((q) => ({ q, secIdx: effectiveSectionIdx }))
+      : test.sections.flatMap((section, secIdx) => section.questions.map((q) => ({ q, secIdx })));
+    return Array.from(new Map(items.map((item) => [item.q.id, item])).values());
+  }, [practiceMode, activeGroupEntry, currentSection, effectiveSectionIdx, test.sections]);
+  const scopedQuestions = useMemo(() => navigatorItems.map(({ q }) => q), [navigatorItems]);
   const isCountdown = isDaily || practiceMode === "full";
   const modeKey = isDaily
     ? "daily"
     : buildModeKey(practiceMode, effectiveSectionIdx, activeGroupEntry?.group.id);
-  const draftStorageKey = buildDraftStorageKey(test.slug, modeKey);
+  const attemptScope = `${test.slug}:${modeKey}`;
+  const activeAttemptId = draftAttempt?.scope === attemptScope ? draftAttempt.id : null;
+  const attemptModeKey = activeAttemptId ? buildAttemptModeKey(modeKey, activeAttemptId) : null;
+  const draftReady = isDaily || isPreview || Boolean(activeAttemptId);
+  const scopedAnswers = useMemo(
+    () => draftReady ? getScopedExamAnswers(scopedQuestions, answers) : {},
+    [scopedQuestions, answers, draftReady]
+  );
+  const scopedAnsweredCount = Object.keys(scopedAnswers).length;
+
+  useEffect(() => {
+    if (isDaily || isPreview) return;
+    const url = new URL(window.location.href);
+    if (!url.pathname.startsWith("/tests/")) return;
+    if (practiceMode === "full") {
+      url.searchParams.delete("mode");
+      url.searchParams.delete("part");
+    } else {
+      url.searchParams.set("mode", practiceMode);
+      url.searchParams.set("part", String(effectiveSectionIdx + 1));
+    }
+    if (practiceMode === "group" && activeGroupEntry) {
+      url.searchParams.set("group", activeGroupEntry.group.id);
+    } else {
+      url.searchParams.delete("group");
+    }
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+  }, [isDaily, isPreview, practiceMode, effectiveSectionIdx, activeGroupEntry]);
 
   // Relevant passage resolution (Group Practice mode)
   const allPassageParagraphs = useMemo(
@@ -526,25 +543,28 @@ export function TestEngineClient({
     return () => clearInterval(id);
   }, [graded, isCountdown, isTimerPaused]);
 
-  // Restore draft on mount and whenever modeKey changes (non-daily, non-preview modes)
-  useEffect(() => {
-    if (isDaily || isPreview) {
-      hydratedModeKeyRef.current = isPreview ? "preview" : "daily";
-      return;
-    }
+  const readScopedDraft = useEffectEvent((draft: ExamDraftPayload | null, key: string) =>
+    scopeExamDraft(draft, test.slug, key, scopedQuestions)
+  );
 
+  // An existing local pointer resumes an attempt. Legacy drafts are copied once and retained.
+  useEffect(() => {
+    if (isDaily || isPreview) return;
     let cancelled = false;
-    hydratedModeKeyRef.current = null;
 
     async function hydrateDraft() {
-      const localDraft = readLocalDraft(draftStorageKey);
-      let remoteDraft: ExamDraftPayload | null = null;
+      const remembered = readActiveExamAttempt(browserAttemptStorage, test.slug, modeKey);
+      const attemptId = remembered ?? createExamAttemptId();
+      const nextKey = buildAttemptModeKey(modeKey, attemptId);
+      const sourceKey = remembered ? nextKey : modeKey;
+      const rawLocalDraft = readLocalDraft(buildDraftStorageKey(test.slug, sourceKey));
+      let rawRemoteDraft: ExamDraftPayload | null = null;
 
       if (isAuthenticated && serverDraftTableReadyRef.current) {
         try {
           const qs = new URLSearchParams({
             testSlug: test.slug,
-            modeKey,
+            modeKey: sourceKey,
           });
           const res = await fetch(`/api/tests/draft?${qs.toString()}`, {
             cache: "no-store",
@@ -557,7 +577,7 @@ export function TestEngineClient({
             if (data?.tableReady === false) {
               serverDraftTableReadyRef.current = false;
             } else if (data?.draft) {
-              remoteDraft = data.draft;
+              rawRemoteDraft = data.draft;
             }
           }
         } catch {
@@ -570,7 +590,14 @@ export function TestEngineClient({
 
       if (cancelled) return;
 
-      const merged = mergeDraftSnapshots(localDraft, remoteDraft);
+      const localDraft = readScopedDraft(rawLocalDraft, sourceKey);
+      const remoteDraft = readScopedDraft(rawRemoteDraft, sourceKey);
+      const merged = mergeDraftSnapshots(localDraft, remoteDraft, { keepEmpty: Boolean(remembered) });
+      if (merged || rawLocalDraft || rawRemoteDraft) {
+        const clean = merged ?? localDraft ?? remoteDraft;
+        if (clean) writeLocalDraft(buildDraftStorageKey(test.slug, nextKey), { ...clean, modeKey: nextKey });
+      }
+      rememberActiveExamAttempt(browserAttemptStorage, test.slug, modeKey, attemptId);
       if (merged) {
         setAnswers(merged.answers);
         setFlagged(merged.flagged);
@@ -595,7 +622,7 @@ export function TestEngineClient({
           setActiveSectionIdx(merged.activeSectionIdx);
         }
         setRestoredInfo({
-          answeredCount: countFilledAnswers(merged.answers),
+          answeredCount: Object.keys(merged.answers).length,
           updatedAt: merged.updatedAt,
         });
         setSaveStatus(remoteDraft && merged === remoteDraft ? "synced" : "local");
@@ -613,7 +640,7 @@ export function TestEngineClient({
       }
 
       lastServerPayloadHashRef.current = "";
-      hydratedModeKeyRef.current = modeKey;
+      setDraftAttempt({ scope: attemptScope, id: attemptId });
     }
 
     void hydrateDraft();
@@ -624,7 +651,7 @@ export function TestEngineClient({
   }, [
     isDaily,
     isPreview,
-    draftStorageKey,
+    attemptScope,
     isAuthenticated,
     test.slug,
     test.sections.length,
@@ -638,8 +665,8 @@ export function TestEngineClient({
   const buildCurrentDraftPayload = useCallback((): ExamDraftPayload => {
     return {
       testSlug: test.slug,
-      modeKey,
-      answers,
+      modeKey: attemptModeKey ?? modeKey,
+      answers: scopedAnswers,
       flagged,
       annotations,
       notesText,
@@ -649,8 +676,9 @@ export function TestEngineClient({
     };
   }, [
     test.slug,
+    attemptModeKey,
     modeKey,
-    answers,
+    scopedAnswers,
     flagged,
     annotations,
     notesText,
@@ -660,93 +688,82 @@ export function TestEngineClient({
     effectiveSectionIdx,
   ]);
 
-  // Debounced localStorage auto-save (400ms)
-  useEffect(() => {
-    if (isDaily || isPreview || graded) return;
-    if (hydratedModeKeyRef.current !== modeKey) return;
-
+  const draftSignature = JSON.stringify({ scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx });
+  const savedAttemptKeyRef = useRef<string | null>(null);
+  const persistCurrentLocalDraft = useCallback(() => {
+    if (!attemptModeKey || isDaily || isPreview || graded) return false;
     const payload = buildCurrentDraftPayload();
-    if (!hasMeaningfulDraftContent(payload)) return;
+    const key = buildDraftStorageKey(test.slug, attemptModeKey);
+    // Preserve explicit clears after a draft has previously been saved.
+    if (!hasMeaningfulDraftContent(payload) && !readLocalDraft(key)) return false;
+    writeLocalDraft(key, payload);
+    return true;
+  }, [attemptModeKey, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
 
-    const timer = window.setTimeout(() => {
-      writeLocalDraft(draftStorageKey, payload);
-      setSaveStatus((prev) => (prev === "synced" ? "local" : "local"));
-    }, 400);
+  const saveLocal = useEffectEvent(() => {
+    if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);
+  });
+  const flushOnPageHide = useEffectEvent(persistCurrentLocalDraft);
 
+  useEffect(() => {
+    if (isDaily || isPreview || graded || !attemptModeKey) return;
+    const flush = () => flushOnPageHide();
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [isDaily, isPreview, graded, attemptModeKey]);
+
+  useEffect(() => {
+    if (isDaily || isPreview || graded || !attemptModeKey) return;
+    const timer = window.setTimeout(() => saveLocal(), 400);
     return () => window.clearTimeout(timer);
-  }, [isDaily, isPreview, graded, modeKey, draftStorageKey, buildCurrentDraftPayload]);
+  }, [isDaily, isPreview, graded, attemptModeKey, draftSignature]);
 
-  // Debounced server auto-save (2500ms) for authenticated learners
+  const latestDraft = useEffectEvent(buildCurrentDraftPayload);
   useEffect(() => {
-    if (isDaily || isPreview || graded || !isAuthenticated) return;
-    if (hydratedModeKeyRef.current !== modeKey) return;
+    if (isDaily || isPreview || graded || !isAuthenticated || !attemptModeKey) return;
     if (!serverDraftTableReadyRef.current) return;
-
-    const payload = buildCurrentDraftPayload();
-    if (!hasMeaningfulDraftContent(payload)) return;
-
-    // Hash excluding volatile updatedAt & per-second timer jitter
-    const contentSignature = JSON.stringify({
-      modeKey: payload.modeKey,
-      answers: payload.answers,
-      flagged: payload.flagged,
-      annotations: payload.annotations,
-      notesText: payload.notesText,
-      activeSectionIdx: payload.activeSectionIdx,
-    });
-    if (contentSignature === lastServerPayloadHashRef.current) return;
-
+    const signature = `${attemptModeKey}:${draftSignature}`;
+    if (signature === lastServerPayloadHashRef.current) return;
     let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      if (cancelled) return;
-      setSaveStatus("saving");
-      try {
-        const res = await fetch("/api/tests/draft", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            testSlug: payload.testSlug,
-            modeKey: payload.modeKey,
-            answers: payload.answers,
-            flagged: payload.flagged,
-            annotations: payload.annotations,
-            notesText: payload.notesText,
-            timerSeconds: payload.timerSeconds,
-            activeSectionIdx: payload.activeSectionIdx,
-          }),
-        });
-        if (cancelled) return;
-        if (res.ok) {
-          const data = (await res.json().catch(() => null)) as {
-            saved?: boolean;
-            tableReady?: boolean;
-          } | null;
-          if (data?.tableReady === false) {
-            serverDraftTableReadyRef.current = false;
-            setSaveStatus("local");
-          } else if (data?.saved) {
-            lastServerPayloadHashRef.current = contentSignature;
-            setSaveStatus("synced");
+    const timer = window.setTimeout(() => {
+      const payload = latestDraft();
+      if (payload.modeKey !== attemptModeKey) return;
+      if (!hasMeaningfulDraftContent(payload) && savedAttemptKeyRef.current !== attemptModeKey &&
+          !readLocalDraft(buildDraftStorageKey(payload.testSlug, attemptModeKey))) return;
+      serverDraftQueueRef.current = serverDraftQueueRef.current.then(async () => {
+        if (cancelled || !serverDraftTableReadyRef.current) return;
+        setSaveStatus("saving");
+        try {
+          const res = await fetch("/api/tests/draft", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (cancelled) return;
+          const data = res.ok ? await res.json().catch(() => null) : null;
+          if (cancelled) return;
+          if (data?.tableReady === false) serverDraftTableReadyRef.current = false;
+          if (data?.saved) {
+            savedAttemptKeyRef.current = attemptModeKey;
+            lastServerPayloadHashRef.current = signature;
           }
-        } else {
-          setSaveStatus("local");
+          setSaveStatus(data?.saved ? "synced" : "local");
+        } catch {
+          if (!cancelled) setSaveStatus("local");
         }
-      } catch {
-        if (!cancelled) setSaveStatus("local");
-      }
+      });
     }, 2500);
-
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isDaily, isPreview, graded, isAuthenticated, modeKey, buildCurrentDraftPayload]);
+  }, [isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature]);
 
   // Warn before closing tab / refreshing when unsubmitted answers, highlights, or notes exist
   const hasUnsavedWork =
     !isPreview &&
     !graded &&
-    (totalAnsweredCount > 0 ||
+    (scopedAnsweredCount > 0 ||
       notesText.trim().length > 0 ||
       annotations.length > 0);
   useEffect(() => {
@@ -854,18 +871,12 @@ export function TestEngineClient({
     setIsPlayingTts(false);
   };
 
-  const flushCurrentLocalDraft = () => {
-    if (isDaily || isPreview || graded || hydratedModeKeyRef.current !== modeKey) return;
-    const payload = buildCurrentDraftPayload();
-    if (hasMeaningfulDraftContent(payload)) {
-      writeLocalDraft(draftStorageKey, payload);
-    }
-  };
-
   const switchSection = (nextIdx: number) => {
-    if (nextIdx < 0 || nextIdx >= test.sections.length) return;
+    if (submitting && practiceMode === "part") return;
+    if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return;
     if (practiceMode === "part") {
-      flushCurrentLocalDraft();
+      persistCurrentLocalDraft();
+      setDraftAttempt(null);
       setGraded(null);
       setSubmitError("");
     }
@@ -877,8 +888,9 @@ export function TestEngineClient({
   };
 
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
-    if (isDaily || nextMode === practiceMode) return;
-    flushCurrentLocalDraft();
+    if (isDaily || submitting || nextMode === practiceMode) return;
+    persistCurrentLocalDraft();
+    if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
     setMp3Time(0);
     setMp3Duration(0);
@@ -893,8 +905,9 @@ export function TestEngineClient({
   };
 
   const handleSelectGroup = (nextGroupId: string) => {
-    if (nextGroupId === activeGroupId) return;
-    flushCurrentLocalDraft();
+    if (submitting || nextGroupId === activeGroupId) return;
+    persistCurrentLocalDraft();
+    if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
     setMp3Time(0);
     setMp3Duration(0);
@@ -905,21 +918,18 @@ export function TestEngineClient({
     setActiveGroupId(nextGroupId);
   };
 
-  const clearPersistedDraft = useCallback(() => {
+  const startNextAttempt = (activate: boolean) => {
     if (isDaily || isPreview) return;
-    removeLocalDraft(draftStorageKey);
-    lastServerPayloadHashRef.current = "";
-    if (isAuthenticated && serverDraftTableReadyRef.current) {
-      const qs = new URLSearchParams({ testSlug: test.slug, modeKey });
-      void fetch(`/api/tests/draft?${qs.toString()}`, { method: "DELETE" }).catch(
-        () => {}
-      );
-    }
-  }, [isDaily, isPreview, draftStorageKey, isAuthenticated, test.slug, modeKey]);
+    const nextId = createExamAttemptId();
+    rememberActiveExamAttempt(browserAttemptStorage, test.slug, modeKey, nextId);
+    if (activate) setDraftAttempt({ scope: attemptScope, id: nextId });
+  };
 
   const handleResetSession = () => {
+    if (submitting || !draftReady) return;
     stopAllAudio();
-    clearPersistedDraft();
+    persistCurrentLocalDraft();
+    startNextAttempt(true);
     setAnswers({});
     setFlagged({});
     setAnnotations([]);
@@ -1088,13 +1098,15 @@ export function TestEngineClient({
   };
 
   const handleSubmit = async () => {
-    if (submitting || graded) return;
+    if (submitting || graded || !draftReady) return;
+    submitDialogRef.current?.close();
+    persistCurrentLocalDraft();
     stopAllAudio();
     setSubmitting(true);
     setSubmitError("");
     try {
       if (onPreviewSubmit) {
-        const res = await onPreviewSubmit(answers);
+        const res = await onPreviewSubmit(scopedAnswers);
         if (res) {
           setGraded(res);
           setMobilePane("questions");
@@ -1108,7 +1120,7 @@ export function TestEngineClient({
         return;
       }
       if (isDaily && onDailySubmit) {
-        const res = await onDailySubmit(answers);
+        const res = await onDailySubmit(scopedAnswers);
         if (res) {
           setGraded(res);
         } else {
@@ -1129,7 +1141,7 @@ export function TestEngineClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           testSlug: test.slug,
-          answers,
+          answers: scopedAnswers,
           durationSeconds,
         }),
       });
@@ -1143,7 +1155,7 @@ export function TestEngineClient({
         );
         return;
       }
-      clearPersistedDraft();
+      startNextAttempt(false);
       setRestoredInfo(null);
       setSaveStatus("idle");
       setGraded(data.graded);
@@ -1201,24 +1213,6 @@ export function TestEngineClient({
     });
     return map;
   }, [test.sections, sectionUnitLabel]);
-
-  const navigatorItems = useMemo(() => {
-    if (practiceMode === "group" && activeGroupEntry) {
-      return activeGroupEntry.groupQuestions.map((q) => ({
-        q,
-        secIdx: activeGroupEntry.sectionIdx,
-      }));
-    }
-    if (practiceMode === "part" && currentSection) {
-      return currentSection.questions.map((q) => ({
-        q,
-        secIdx: effectiveSectionIdx,
-      }));
-    }
-    return test.sections.flatMap((sec, secIdx) =>
-      sec.questions.map((q) => ({ q, secIdx }))
-    );
-  }, [practiceMode, activeGroupEntry, currentSection, effectiveSectionIdx, test.sections]);
 
   return (
     <div
@@ -1428,8 +1422,8 @@ export function TestEngineClient({
             <Button
               type="button"
               id="submit-test-btn"
-              disabled={submitting}
-              onClick={handleSubmit}
+              disabled={submitting || !draftReady}
+              onClick={() => submitDialogRef.current?.showModal()}
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isEn
@@ -1473,8 +1467,8 @@ export function TestEngineClient({
                 [
                   {
                     id: "full" as const,
-                    labelVi: `Thi đủ đề (${allQuestions.length} câu)`,
-                    labelEn: `Full Test (${allQuestions.length}Q)`,
+                    labelVi: `Thi đủ đề (${totalQuestionCount} câu)`,
+                    labelEn: `Full Test (${totalQuestionCount}Q)`,
                     icon: CheckCircle2,
                   },
                   {
@@ -1558,9 +1552,7 @@ export function TestEngineClient({
           {practiceMode !== "group" && test.sections.length > 1 && (
             <div className="flex flex-wrap gap-1.5">
               {test.sections.map((sec, idx) => {
-                const secAnswered = sec.questions.filter(
-                  (q) => (answers[q.id] ?? "").trim().length > 0
-                ).length;
+                const secAnswered = Object.keys(getScopedExamAnswers(sec.questions, scopedAnswers)).length;
                 const qStart = sec.questions[0]?.number ?? 1;
                 const qEnd =
                   sec.questions[sec.questions.length - 1]?.number ??
@@ -1634,7 +1626,7 @@ export function TestEngineClient({
       )}
 
       {/* Restored Draft Notice */}
-      {restoredInfo && !graded && (
+      {draftReady && restoredInfo && !graded && (
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
           <span className="font-semibold">
             {isEn
@@ -2250,18 +2242,18 @@ export function TestEngineClient({
                 group={entry.group}
                 diagram={entry.diagram}
                 questions={entry.groupQuestions}
-                answers={answers}
+                answers={scopedAnswers}
                 flagged={flagged}
                 graded={graded}
                 isEn={isEn}
                 onAnswerChange={(qId, value) =>
-                  setAnswers((prev) => ({ ...prev, [qId]: value }))
+                  draftReady && !submitting && setAnswers((prev) => ({ ...prev, [qId]: value }))
                 }
                 onAnswersPatch={(patch) =>
-                  setAnswers((prev) => ({ ...prev, ...patch }))
+                  draftReady && !submitting && setAnswers((prev) => ({ ...prev, ...patch }))
                 }
                 onToggleFlag={(qId) =>
-                  setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))
+                  draftReady && setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))
                 }
                 onLocateEvidence={handleLocateEvidence}
                 canLocateEvidence={Boolean(
@@ -2272,6 +2264,24 @@ export function TestEngineClient({
           </div>
         </div>
       )}
+
+      <dialog ref={submitDialogRef} aria-labelledby="confirm-test-submit-title"
+        className="fixed inset-0 m-auto w-[min(90vw,28rem)] space-y-4 rounded-2xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/60 dark:bg-slate-900 dark:text-white">
+        <h2 id="confirm-test-submit-title" className="font-bold">{isEn ? "Submit your answers?" : "Xác nhận nộp bài"}</h2>
+        <p className="text-sm">
+          {isEn
+            ? `Answered: ${scopedAnsweredCount}/${scopedQuestions.length}.`
+            : `Đã làm ${scopedAnsweredCount}/${scopedQuestions.length} câu.`}
+        </p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => submitDialogRef.current?.close()}>
+            {isEn ? "Keep working" : "Làm tiếp"}
+          </Button>
+          <Button type="button" disabled={submitting || !draftReady} onClick={handleSubmit}>
+            {isEn ? "Submit" : "Nộp bài"}
+          </Button>
+        </div>
+      </dialog>
 
       {/* Bottom Question Navigator (Scoped to Full / Part / Group) */}
       <Card className={`shrink-0 ${focusMode ? "p-3" : "p-4"}`}>
@@ -2299,7 +2309,7 @@ export function TestEngineClient({
 
         <div className="flex flex-wrap gap-1.5">
           {navigatorItems.map(({ q, secIdx }) => {
-            const answered = Boolean(answers[q.id]?.trim());
+            const answered = Object.hasOwn(scopedAnswers, q.id);
             const isFlagged = Boolean(flagged[q.id]);
             const detail = graded?.details.find((d) => d.questionId === q.id);
 
