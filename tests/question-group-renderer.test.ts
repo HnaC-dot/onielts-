@@ -75,6 +75,19 @@ describe("Reading question controls", () => {
     }
   );
 
+  it("keeps sentence completion in one list with numbered inline inputs and the PDF word limit", () => {
+    const markup = renderGroup("sentence_completion", {
+      instruction: "Complete the sentences below.\nUse ONE WORD for each answer.",
+      wordLimit: { maxWords: 1, allowNumber: false, numberMode: "word_only" },
+      sharedContent: { kind: "plain", text: "The first {{1}} goes here.\nThen write {{2}} here." },
+    }, undefined, { q1: "two words" });
+    const list = markup.match(/<ul[^>]*>[\s\S]*?<\/ul>/)?.[0] ?? "";
+    expect(list.match(/<li>/g)).toHaveLength(2);
+    expect(list).toMatch(/The first[\s\S]*id="question-card-q1"[\s\S]*<input [\s\S]*aria-invalid="true"[\s\S]*goes here/);
+    expect(list).toContain('aria-label="Answer for question 2"');
+    expect(markup).toContain("Use ONE WORD for each answer.");
+  });
+
   it("disables a used heading for other questions even in legacy groups marked reusable", () => {
     const markup = renderGroup("matching_headings", {
       allowReuse: true,

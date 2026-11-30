@@ -1544,6 +1544,21 @@ export function QuestionGroupRenderer({
       );
     }
 
+    if (type === "sentence_completion" && display?.kind === "plain" && display.text) {
+      const sentences = display.text.split(/\n+/).filter(Boolean);
+      return (
+        <div>
+          <ul className="list-disc space-y-2 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
+            {sentences.map((sentence, index) => (
+              <li key={index}>{renderTemplateText(sentence, "input")}</li>
+            ))}
+          </ul>
+          {renderCompactFlagRow()}
+          {renderGroupReviewDrawer()}
+        </div>
+      );
+    }
+
     if (display?.kind === "plain" && display.text) {
       const lines = display.text.split(/\n+/).filter(Boolean);
       return (
@@ -1744,7 +1759,7 @@ export function QuestionGroupRenderer({
           </div>
         </div>
         {group.instruction && (
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
+          <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
             {(group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
               ? instructionWithoutReuseNote(group.instruction) : group.instruction}
           </p>
