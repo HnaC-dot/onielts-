@@ -64,6 +64,118 @@ interface ActivePopoverState {
   noteDraft: string;
 }
 
+interface StyledRun {
+  start: number;
+  end: number;
+  text: string;
+  bold: boolean;
+  italic: boolean;
+}
+
+function parseInlineMarkdown(raw: string): { plainText: string; runs: StyledRun[] } {
+  if (!raw) return { plainText: "", runs: [] };
+  const tokenRe =
+    /(\*\*\*(?!\s)[^*\n]+?(?<!\s)\*\*\*|\*\*(?!\s)[^*\n]+?(?<!\s)\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*)/g;
+  const runs: StyledRun[] = [];
+  let plainText = "";
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRe.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      const chunk = raw.slice(lastIndex, match.index);
+      runs.push({
+        start: plainText.length,
+        end: plainText.length + chunk.length,
+        text: chunk,
+        bold: false,
+        italic: false,
+      });
+      plainText += chunk;
+    }
+    const token = match[0];
+    let inner = token;
+    let bold = false;
+    let italic = false;
+    if (token.startsWith("***") && token.endsWith("***")) {
+      inner = token.slice(3, -3);
+      bold = true;
+      italic = true;
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      inner = token.slice(2, -2);
+      bold = true;
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      inner = token.slice(1, -1);
+      italic = true;
+    }
+    if (inner.length > 0) {
+      runs.push({
+        start: plainText.length,
+        end: plainText.length + inner.length,
+        text: inner,
+        bold,
+        italic,
+      });
+      plainText += inner;
+    }
+    lastIndex = tokenRe.lastIndex;
+  }
+
+  if (lastIndex < raw.length) {
+    const tail = raw.slice(lastIndex);
+    runs.push({
+      start: plainText.length,
+      end: plainText.length + tail.length,
+      text: tail,
+      bold: false,
+      italic: false,
+    });
+    plainText += tail;
+  }
+
+  return { plainText, runs };
+}
+
+function renderStyledSlice(
+  runs: StyledRun[],
+  sliceStart: number,
+  sliceEnd: number
+): React.ReactNode {
+  if (sliceEnd <= sliceStart) return null;
+  const nodes: React.ReactNode[] = [];
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i];
+    if (run.end <= sliceStart) continue;
+    if (run.start >= sliceEnd) break;
+    const from = Math.max(sliceStart, run.start) - run.start;
+    const to = Math.min(sliceEnd, run.end) - run.start;
+    const piece = run.text.slice(from, to);
+    if (!piece) continue;
+    if (run.bold && run.italic) {
+      nodes.push(
+        <strong key={i} className="font-bold italic text-slate-900 dark:text-white">
+          {piece}
+        </strong>
+      );
+    } else if (run.bold) {
+      nodes.push(
+        <strong key={i} className="font-bold text-slate-900 dark:text-white">
+          {piece}
+        </strong>
+      );
+    } else if (run.italic) {
+      nodes.push(
+        <em key={i} className="italic">
+          {piece}
+        </em>
+      );
+    } else {
+      nodes.push(<React.Fragment key={i}>{piece}</React.Fragment>);
+    }
+  }
+  return nodes;
+}
+
 const MARK_COLOR_CLASSES: Record<ExamAnnotationColor, string> = {
   amber:
     "underline decoration-solid decoration-amber-700 bg-amber-200/85 text-slate-950 hover:bg-amber-300/90 dark:bg-amber-500/35 dark:text-amber-50 dark:hover:bg-amber-500/50",
@@ -227,6 +339,15 @@ export function AnnotatablePassage({
   );
   const [copiedToast, setCopiedToast] = useState(false);
 
+  const parsedParagraphs = useMemo(
+    () =>
+      paragraphs.map((para) => {
+        const { plainText, runs } = parseInlineMarkdown(para.text);
+        return { ...para, text: plainText, runs };
+      }),
+    [paragraphs]
+  );
+
   const sectionAnnotations = useMemo(
     () => annotations.filter((a) => a.sectionId === sectionId),
     [annotations, sectionId]
@@ -362,13 +483,12 @@ export function AnnotatablePassage({
         range.endOffset
       );
 
-      chunks = splitSelectionAcrossParagraphs(paragraphs, {
+      chunks = splitSelectionAcrossParagraphs(parsedParagraphs, {
         startParagraphIndex: startPIdx,
         startOffset,
         endParagraphIndex: endPIdx,
         endOffset,
       });
-
     }
     if (chunks.length === 0) return;
 
@@ -379,11 +499,18 @@ export function AnnotatablePassage({
     const pos = selectionToolbarPosition(rect);
     const first = chunks[0];
     const block = blocks.find((item) => item.paragraphIndex === first.paragraphIndex);
-    const paragraph = block ? textNodes(block.element).map((node) => node.data).join("") :
-      paragraphs.find((item) => item.index === first.paragraphIndex)?.text ?? fullText;
-    const start = Math.max(paragraph.lastIndexOf(". ", first.startOffset - 1), paragraph.lastIndexOf("? ", first.startOffset - 1), paragraph.lastIndexOf("! ", first.startOffset - 1));
+    const paragraph = block
+      ? textNodes(block.element).map((node) => node.data).join("")
+      : parsedParagraphs.find((item) => item.index === first.paragraphIndex)?.text ?? fullText;
+    const start = Math.max(
+      paragraph.lastIndexOf(". ", first.startOffset - 1),
+      paragraph.lastIndexOf("? ", first.startOffset - 1),
+      paragraph.lastIndexOf("! ", first.startOffset - 1)
+    );
     const end = paragraph.slice(first.endOffset).search(/[.!?](?:\s|$)/);
-    const context = paragraph.slice(start < 0 ? 0 : start + 2, end < 0 ? undefined : first.endOffset + end + 1).trim();
+    const context = paragraph
+      .slice(start < 0 ? 0 : start + 2, end < 0 ? undefined : first.endOffset + end + 1)
+      .trim();
 
     setActivePopover(null);
     setNewNoteMode(false);
@@ -398,7 +525,7 @@ export function AnnotatablePassage({
       y: pos.y,
       placeBelow: pos.placeBelow,
     });
-  }, [children, paragraphs, richText]);
+  }, [children, parsedParagraphs, richText]);
 
   useEffect(() => {
     if (!window.matchMedia("(pointer: coarse)").matches || newNoteMode) return;
@@ -456,7 +583,12 @@ export function AnnotatablePassage({
     if (!cleaned) return;
     window.getSelection()?.removeAllRanges();
     dismissAllPopups();
-    openAddFlashcardModal(cleaned, { context, source: source ? `${source}${paragraphIndex == null ? "" : ` · ${isEn ? "paragraph" : "đoạn"} ${paragraphIndex + 1}`}` : undefined });
+    openAddFlashcardModal(cleaned, {
+      context,
+      source: source
+        ? `${source}${paragraphIndex == null ? "" : ` · ${isEn ? "paragraph" : "đoạn"} ${paragraphIndex + 1}`}`
+        : undefined,
+    });
   };
 
   const handleClickMark = (
@@ -526,7 +658,7 @@ export function AnnotatablePassage({
       <div
         className={`space-y-4 ${textSizeClass} text-slate-800 dark:text-slate-200 selection:bg-emerald-200/70 dark:selection:bg-emerald-700/60`}
       >
-        {paragraphs.map((para) => {
+        {parsedParagraphs.map((para) => {
           const paraAnnotations = annotationsByParagraph.get(para.index) ?? [];
           const segments = buildParagraphSegments(para.text, paraAnnotations);
           const isEvidenceHighlighted =
@@ -559,14 +691,20 @@ export function AnnotatablePassage({
                     : para.kind === "heading"
                     ? "ht-tests-h3 whitespace-pre-line text-slate-900 dark:text-white"
                     : "whitespace-pre-line";
+                let cursor = 0;
                 return (
                   <Tag
                     data-paragraph-index={para.index}
                     className={blockClass}
                   >
                     {segments.map((seg, idx) => {
+                      const segStart = cursor;
+                      const segEnd = cursor + seg.text.length;
+                      cursor = segEnd;
+                      const content = renderStyledSlice(para.runs, segStart, segEnd);
+
                       if (seg.type === "text" || !seg.annotation) {
-                        return <React.Fragment key={idx}>{seg.text}</React.Fragment>;
+                        return <React.Fragment key={idx}>{content}</React.Fragment>;
                       }
                       const ann = seg.annotation;
                       const hasNote = Boolean(ann.note && ann.note.trim().length > 0);
@@ -614,7 +752,7 @@ export function AnnotatablePassage({
                               : ""
                           }`}
                         >
-                          {seg.text}
+                          {content}
                           {hasNote && (
                             <span
                               data-annotation-ui="true"
