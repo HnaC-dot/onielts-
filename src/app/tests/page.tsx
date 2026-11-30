@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, BookOpen, Clock, Headphones, Mic, PenTool } from "lucide-react";
+import { getTestSource, parseTestModule, parseTestSource, TEST_MODULE_LABELS, TEST_SOURCE_LABELS, type TestSource } from "@/lib/test-sources";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { computeTestCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -13,7 +14,7 @@ export async function generateMetadata() {
   const c = computeTestCounts(published);
   return buildPublicPageMetadata({
     title: `Kho ${c.publishedTestCount} đề luyện thi IELTS chuẩn máy tính (4 kỹ năng)`,
-    description: `${c.publishedTestCount} bộ đề thi IELTS nguyên bản (${c.readingTestCount} Reading, ${c.listeningTestCount} Listening, ${c.writingTestCount} Writing, ${c.speakingTestCount} Speaking — tổng ${c.totalObjectiveQuestions} câu hỏi tự chấm) với giao diện chuẩn máy tính và giải thích song ngữ VI + EN.`,
+    description: `${c.publishedTestCount} đề luyện IELTS (${c.readingTestCount} Reading, ${c.listeningTestCount} Listening, ${c.writingTestCount} Writing, ${c.speakingTestCount} Speaking — tổng ${c.totalObjectiveQuestions} câu hỏi tự chấm) với giao diện chuẩn máy tính và giải thích đáp án.`,
     pathname: "/tests",
     type: "website",
   });
@@ -29,7 +30,7 @@ const SKILL_CONFIG = {
 export default async function TestsCatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ skill?: string }>;
+  searchParams: Promise<{ skill?: string | string[]; source?: string | string[]; module?: string | string[] }>;
 }) {
   const [locale, params, published] = await Promise.all([
     getLocale(),
@@ -37,19 +38,55 @@ export default async function TestsCatalogPage({
     getIeltsTestSummaries(false),
   ]);
   const isEn = locale === "en";
-  const selectedSkill = params.skill ?? "all";
-  const filtered =
-    selectedSkill === "all"
-      ? published
-      : published.filter((t) => t.skill === selectedSkill);
-
+  const selectedSkill = typeof params.skill === "string" && Object.hasOwn(SKILL_CONFIG, params.skill)
+    ? params.skill : "all";
+  const selectedSource = parseTestSource(params.source);
+  const selectedModule = selectedSource === "all" ? "all" : parseTestModule(params.module);
+  const items = published.map((test) => ({ test, source: getTestSource(test) }));
+  const byCollection = items.filter(({ test, source }) =>
+    (selectedSource === "all" || source === selectedSource) &&
+    (selectedModule === "all" || test.module === selectedModule)
+  );
+  const inSkill = items.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill);
+  const filtered = byCollection.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill);
+  const counts = new Map<string, number>();
+  for (const { test, source } of inSkill) {
+    const key = `${source}:${test.module}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const collections = (Object.keys(TEST_SOURCE_LABELS) as TestSource[]).flatMap((source) =>
+    (["academic", "general"] as const).flatMap((module) => {
+      const count = counts.get(`${source}:${module}`) ?? 0;
+      return count || (selectedSource === source && selectedModule === module) ? [{
+        source,
+        module,
+        count,
+        label: `${TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"]} ${TEST_MODULE_LABELS[module]}`,
+      }] : [];
+    })
+  );
   const tabs = [
-    { id: "all", label: isEn ? `All Skills (${published.length})` : `Tất cả (${published.length})` },
-    { id: "reading", label: `Reading (${published.filter((t) => t.skill === "reading").length})` },
-    { id: "listening", label: `Listening (${published.filter((t) => t.skill === "listening").length})` },
-    { id: "writing", label: `Writing (${published.filter((t) => t.skill === "writing").length})` },
-    { id: "speaking", label: `Speaking (${published.filter((t) => t.skill === "speaking").length})` },
+    { id: "all", label: `${isEn ? "All Skills" : "Tất cả"} (${byCollection.length})` },
+    ...Object.entries(SKILL_CONFIG).map(([id, config]) => ({
+      id, label: `${config.label} (${byCollection.filter(({ test }) => test.skill === id).length})`,
+    })),
   ];
+
+  function catalogLink(skill: string, source = selectedSource, module = selectedModule) {
+    const query = new URLSearchParams();
+    if (skill !== "all") query.set("skill", skill);
+    if (source !== "all") {
+      query.set("source", source);
+      if (module !== "all") query.set("module", module);
+    }
+    return query.size ? `/tests?${query}` : "/tests";
+  }
+
+  const collectionLinkClass = (active: boolean) => `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+    active
+      ? "border-emerald-700 bg-emerald-700 text-white"
+      : "border-slate-300 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
+  }`;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
@@ -60,8 +97,8 @@ export default async function TestsCatalogPage({
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "100% original IELTS practice tests across Reading, Listening, Writing, and Speaking with instant grading and question-type analytics."
-              : "100% đề luyện tập biên soạn nguyên bản đầy đủ 4 kỹ năng, chấm tự động theo bảng quy đổi Band và giải thích song ngữ."}
+              ? "Practise Reading, Listening, Writing, and Speaking with computer-delivered tests from multiple collections."
+              : "Luyện Reading, Listening, Writing và Speaking trên máy tính với đề từ nhiều bộ khác nhau."}
           </p>
         </div>
         <Link
@@ -73,36 +110,75 @@ export default async function TestsCatalogPage({
         </Link>
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            href={tab.id === "all" ? "/tests" : `/tests?skill=${tab.id}`}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-              selectedSkill === tab.id
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            }`}
-          >
-            {tab.label}
-          </Link>
-        ))}
+      <div className="space-y-4">
+        <nav aria-label={isEn ? "Skill" : "Kỹ năng"} className="flex flex-wrap gap-2">
+          {tabs.map((tab) => (
+            <Link
+              key={tab.id}
+              href={catalogLink(tab.id)}
+              aria-current={selectedSkill === tab.id ? "page" : undefined}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                selectedSkill === tab.id
+                  ? "bg-emerald-600 text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+
+        <section className="space-y-2" aria-labelledby="test-collection-heading">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="test-collection-heading" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              {isEn ? "Test collections" : "Bộ đề"}
+            </h2>
+            <span className="text-xs text-slate-600 dark:text-slate-300">
+              {isEn ? `${filtered.length} tests` : `${filtered.length} đề`}
+            </span>
+          </div>
+          <nav aria-labelledby="test-collection-heading" className="flex flex-wrap gap-2">
+            <Link href={catalogLink(selectedSkill, "all", "all")}
+              aria-current={selectedSource === "all" ? "page" : undefined}
+              className={collectionLinkClass(selectedSource === "all")}>
+              {isEn ? "All collections" : "Tất cả bộ đề"}
+            </Link>
+            {collections.map(({ source, module, count, label }) => {
+              const active = selectedSource === source && selectedModule === module;
+              return (
+                <Link key={`${source}:${module}`} href={catalogLink(selectedSkill, source, module)}
+                  aria-current={active ? "page" : undefined}
+                  className={collectionLinkClass(active)}>
+                  {label}
+                  <span className="text-xs opacity-80">({count})</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </section>
       </div>
+      {filtered.length === 0 && (
+        <p className="rounded-xl border border-dashed border-slate-300 p-6 text-sm dark:border-slate-700">
+          {isEn ? "No tests match these filters." : "Không có đề phù hợp với bộ lọc này."}
+        </p>
+      )}
 
       {/* Tests grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((test) => {
+        {filtered.map(({ test, source }) => {
           const cfg = SKILL_CONFIG[test.skill];
           const Icon = cfg.icon;
           return (
             <Card key={test.id} className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <Badge className="inline-flex items-center gap-1">
-                    <Icon className="h-3.5 w-3.5" />
-                    {cfg.label}
-                  </Badge>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge className="inline-flex items-center gap-1">
+                      <Icon className="h-3.5 w-3.5" />
+                      {cfg.label}
+                    </Badge>
+                    <Badge variant="secondary">{TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"]}</Badge>
+                  </div>
                   <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
                     {test.duration_minutes} {isEn ? "min" : "phút"}
