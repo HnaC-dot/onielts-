@@ -23,6 +23,7 @@ import type {
   TestQuestion,
 } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
+import { cleanMatchingPrompt, cleanReadingBankText, instructionWithoutReuseNote } from "@/lib/reading-display";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import {
@@ -56,10 +57,12 @@ export interface QuestionGroupRendererProps {
   canLocateEvidence?: boolean;
 }
 
-function hasOptionTextSelection() {
+function hasOptionTextSelection(target?: HTMLElement) {
   const selection = window.getSelection();
+  const anchor = selection?.anchorNode?.parentElement;
   return Boolean(selection && !selection.isCollapsed &&
-    selection.anchorNode?.parentElement?.closest("[data-annotation-choice]"));
+    anchor?.closest("[data-annotation-choice], [data-annotation-bank-text]") &&
+    (!target || target.contains(anchor)));
 }
 
 function normalizeTokenId(raw: string): string {
@@ -134,11 +137,14 @@ export function QuestionGroupRenderer({
   // Derive bank items for bank-backed question types
   const bankItems: QuestionGroupOption[] = useMemo(() => {
     if (group.answerBank && group.answerBank.length > 0) {
-      return group.answerBank;
+      return group.answerBank.map((item) => ({ ...item, text: cleanReadingBankText(item.text) }));
     }
     const firstOpts = questions[0]?.options ?? [];
     if (firstOpts.length > 0) {
-      return firstOpts.map((opt, idx) => parseOptionToBankItem(opt, idx));
+      return firstOpts.map((opt, idx) => {
+        const item = parseOptionToBankItem(opt, idx);
+        return { ...item, text: cleanReadingBankText(item.text) };
+      });
     }
     return [];
   }, [group.answerBank, questions]);
@@ -624,14 +630,17 @@ export function QuestionGroupRenderer({
                 disabled={disabled}
                 draggable={!disabled}
                 onDragStart={(e) => {
-                  if (disabled) return;
+                  if (disabled || hasOptionTextSelection(e.currentTarget)) {
+                    e.preventDefault();
+                    return;
+                  }
                   e.dataTransfer.setData("text/plain", opt.id);
                   e.dataTransfer.effectAllowed = "move";
                   setArmedOptionId(opt.id);
                 }}
                 onDragEnd={() => setDragOverQuestionId(null)}
-                onClick={() => {
-                  if (disabled) return;
+                onClick={(event) => {
+                  if (disabled || hasOptionTextSelection(event.currentTarget)) return;
                   setArmedOptionId((prev) => (prev === opt.id ? null : opt.id));
                 }}
                 className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
@@ -650,7 +659,7 @@ export function QuestionGroupRenderer({
                 <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 px-1.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                   {opt.id}
                 </span>
-                <span className="leading-snug">
+                <span data-annotatable data-annotation-bank-text className="select-text leading-snug">
                   {opt.text !== opt.id ? opt.text : opt.id}
                 </span>
               </button>
@@ -763,7 +772,7 @@ export function QuestionGroupRenderer({
                             <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                           )}
                         </span>
-                        <span data-annotatable data-annotation-choice className="select-text leading-snug">{parts.label}</span>
+                        <span data-annotatable data-annotation-choice className="select-text leading-snug">{cleanReadingBankText(parts.label)}</span>
                       </button>
                     );
                   })}
@@ -937,7 +946,7 @@ export function QuestionGroupRenderer({
                     >
                       {isSelected && <Check className="h-3 w-3" />}
                     </span>
-                    <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">{parts.label}</span>
+                    <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">{cleanReadingBankText(parts.label)}</span>
                     {isLocked && isExpectedKey && (
                       <span className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                         {isEn ? "Key" : "Đáp án"}
@@ -999,7 +1008,7 @@ export function QuestionGroupRenderer({
                     <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-emerald-100 px-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       {item.id}
                     </span>
-                    <span className="leading-relaxed">{item.text}</span>
+                    <span data-annotatable className="leading-relaxed">{item.text}</span>
                   </li>
                 ))}
               </ul>
@@ -1049,7 +1058,7 @@ export function QuestionGroupRenderer({
                             <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                               {diagramNumber(q)}
                             </span>
-                            <span data-annotatable>{q.prompt}</span>
+                            <span data-annotatable data-annotation-choice>{cleanMatchingPrompt(q.prompt, group.type, group.instruction)}</span>
                           </div>
                           {renderFlagButton(q)}
                         </div>
@@ -1135,12 +1144,15 @@ export function QuestionGroupRenderer({
                       disabled={disabled}
                       draggable={!disabled}
                       onDragStart={(e) => {
-                        if (disabled) return;
+                        if (disabled || hasOptionTextSelection(e.currentTarget)) {
+                          e.preventDefault();
+                          return;
+                        }
                         e.dataTransfer.setData("text/plain", h.id);
                         setArmedOptionId(h.id);
                       }}
-                      onClick={() => {
-                        if (disabled) return;
+                      onClick={(event) => {
+                        if (disabled || hasOptionTextSelection(event.currentTarget)) return;
                         setArmedOptionId((prev) => (prev === h.id ? null : h.id));
                       }}
                       className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-left text-xs transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
@@ -1155,7 +1167,7 @@ export function QuestionGroupRenderer({
                         <strong className="min-w-6 font-bold text-emerald-700 dark:text-emerald-400">
                           {h.id}.
                         </strong>
-                        <span>{h.text !== h.id ? h.text : h.id}</span>
+                        <span data-annotatable data-annotation-bank-text className="select-text">{h.text !== h.id ? h.text : h.id}</span>
                       </span>
                       {isUsed && (
                         <span className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold no-underline text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -1192,8 +1204,8 @@ export function QuestionGroupRenderer({
                     const dropped = e.dataTransfer.getData("text/plain") || armedOptionId;
                     if (dropped) assignBankOptionToQuestion(q.id, dropped);
                   }}
-                  onClick={() => {
-                    if (!isLocked && armedOptionId) {
+                  onClick={(event) => {
+                    if (!isLocked && armedOptionId && !hasOptionTextSelection(event.currentTarget)) {
                       assignBankOptionToQuestion(q.id, armedOptionId);
                     }
                   }}
@@ -1212,7 +1224,7 @@ export function QuestionGroupRenderer({
                       <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                         {diagramNumber(q)}
                       </span>
-                      <span data-annotatable>{q.prompt}</span>
+                      <span data-annotatable data-annotation-choice>{cleanMatchingPrompt(q.prompt, group.type, group.instruction)}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       {!isLocked && selectedId && (
@@ -1259,7 +1271,7 @@ export function QuestionGroupRenderer({
                           usedBankMap.get(h.id) !== q.id;
                         return (
                           <option key={h.id} value={h.id} disabled={usedElsewhere}>
-                            {h.id}. {h.text !== h.id ? h.text : h.id}
+                            {h.id}
                             {usedElsewhere ? (isEn ? " (used)" : " (đã dùng)") : ""}
                           </option>
                         );
@@ -1731,7 +1743,8 @@ export function QuestionGroupRenderer({
         </div>
         {group.instruction && (
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
-            {group.instruction}
+            {(group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
+              ? instructionWithoutReuseNote(group.instruction) : group.instruction}
           </p>
         )}
       </div>

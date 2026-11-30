@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
+import { readingPassageTitle } from "@/lib/reading-display";
 import { locateEvidenceParagraph } from "@/lib/exam-evidence";
 import {
   normalizeSectionToGroups,
@@ -1895,7 +1896,7 @@ export function TestEngineClient({
           >
             <div>
               <h2 className="ht-tests-h2 text-lg font-bold text-slate-900 dark:text-white">
-                {currentSection.title}
+                {test.skill === "reading" ? readingPassageTitle(currentSection.title, effectiveSectionIdx + 1) : currentSection.title}
               </h2>
               {currentSection.instruction && (
                 <p className="mt-1 text-xs text-slate-500">

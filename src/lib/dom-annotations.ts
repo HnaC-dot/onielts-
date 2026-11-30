@@ -3,6 +3,7 @@ import type { ExamTextAnnotation } from "./exam-session";
 const excluded = "input, textarea, select, option, [contenteditable=true], button, [role=radio], [role=checkbox], [draggable=true], [data-annotation-ui], [data-no-annotation]";
 function isExcluded(element: Element | null) {
   const excludedAncestor = element?.closest(excluded);
+  if (element?.closest("[data-annotation-bank-text]") && excludedAncestor?.matches("button[draggable]")) return false;
   return Boolean(excludedAncestor && (!element?.closest("[data-annotation-choice]") ||
     !excludedAncestor.matches("button[role=radio], button[role=checkbox]")));
 }

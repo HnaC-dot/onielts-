@@ -1,3 +1,4 @@
+import { cleanCompletionText } from "./reading-display";
 import type {
   IeltsTest,
   QuestionGroup,
@@ -1007,12 +1008,18 @@ export function resolveGroupDisplayContent(
   if (questions.length === 0) return null;
 
   const { sharedTitle, bodies } = extractSharedTitleAndBodies(questions);
-  const resolvedTitle = group.title || sharedTitle;
+  const resolvedTitle = group.title;
+  const isInline = group.type === "summary_completion" || group.type === "sentence_completion";
   const templateEntries = bodies.map(({ question, body }) => ({
     question,
     template: promptToBlankTemplate(body, question.number),
   }));
-  const dedupedTemplates = deduplicateQuestionTemplates(templateEntries);
+  const templates = deduplicateQuestionTemplates(templateEntries);
+  const dedupedTemplates = isInline ? templates.map(cleanCompletionText) : templates;
+
+  if (sharedTitle && !resolvedTitle && !isInline && dedupedTemplates.length) {
+    dedupedTemplates[0] = `${sharedTitle} — ${dedupedTemplates[0]}`;
+  }
 
   if (group.type === "table_completion") {
     const rawRows = dedupedTemplates.map((tpl, idx) => {
@@ -1098,7 +1105,7 @@ export function resolveGroupDisplayContent(
     return {
       kind: "summary",
       listTitle: resolvedTitle,
-      text: dedupedTemplates.join(" "),
+      text: [!resolvedTitle && sharedTitle ? sharedTitle + " —" : "", ...dedupedTemplates].filter(Boolean).join(" "),
     };
   }
 
@@ -1106,7 +1113,7 @@ export function resolveGroupDisplayContent(
     return {
       kind: "plain",
       listTitle: resolvedTitle,
-      text: dedupedTemplates.join("\n"),
+      text: [!resolvedTitle && sharedTitle ? sharedTitle + " —" : "", ...dedupedTemplates].filter(Boolean).join("\n"),
     };
   }
 

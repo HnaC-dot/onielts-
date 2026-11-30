@@ -233,9 +233,9 @@ describe("GĐ2 — Question-Type CBT UI Helpers, Inline Layouts & Accessibility"
 
       const display = resolveGroupDisplayContent(group, questions, false);
       expect(display?.kind).toBe("summary");
-      expect(display?.listTitle).toBe("Multilingualism in Delhi");
+      expect(display?.listTitle).toBeUndefined();
       expect(display?.text).not.toContain("Complete the summary");
-      expect(display?.text).not.toContain("Multilingualism in Delhi");
+      expect(display?.text).toContain("Multilingualism in Delhi —");
       expect(display?.text).not.toContain("[Q17:");
       expect(display?.text).not.toContain("[Q16:");
       expect(display?.text).not.toContain("____");
@@ -295,7 +295,8 @@ describe("GĐ2 — Question-Type CBT UI Helpers, Inline Layouts & Accessibility"
       expect(q28Tpl).not.toContain("[Q27:");
 
       const display = resolveGroupDisplayContent(group, questions, false);
-      expect(display?.listTitle).toBe("A birthday gift");
+      expect(display?.listTitle).toBeUndefined();
+      expect(display?.text).toContain("A birthday gift —");
       expect(display?.text?.match(/Peter Bellerby/g)).toHaveLength(1);
       expect(display?.text?.match(/\{\{\d+\}\}/g)).toEqual([
         "{{27}}",
@@ -346,10 +347,10 @@ describe("GĐ2 — Question-Type CBT UI Helpers, Inline Layouts & Accessibility"
 
       const display = resolveGroupDisplayContent(group, questions, false);
       expect(display?.kind).toBe("flowchart");
-      expect(display?.flowchart?.title).toBe("Generating biogas for domestic use in Dunga");
+      expect(display?.flowchart?.title).toBeUndefined();
       expect(display?.flowchart?.steps).toHaveLength(4);
       expect(display?.flowchart?.steps[0]).toBe(
-        "First, place water hyacinth together with some {{8}} into a digester"
+        "Generating biogas for domestic use in Dunga — First, place water hyacinth together with some {{8}} into a digester"
       );
       expect(display?.flowchart?.steps[1]).toBe(
         "Leave the mixture until the {{9}} is completed"
@@ -404,10 +405,10 @@ describe("GĐ2 — Question-Type CBT UI Helpers, Inline Layouts & Accessibility"
 
       const display = resolveGroupDisplayContent(group, questions, false);
       expect(display?.kind).toBe("notes");
-      expect(display?.notes?.title).toBe("Cooking with biogas in Dunga");
+      expect(display?.notes?.title).toBeUndefined();
       expect(display?.notes?.sections[0]?.bullets).toHaveLength(1);
       expect(display?.notes?.sections[0]?.bullets[0]).toBe(
-        "Benefits: spend so much {{11}} collecting fuel; bring in {{12}}; Drawbacks: the {{13}} is high."
+        "Cooking with biogas in Dunga — Benefits: spend so much {{11}} collecting fuel; bring in {{12}}; Drawbacks: the {{13}} is high."
       );
     });
   });
