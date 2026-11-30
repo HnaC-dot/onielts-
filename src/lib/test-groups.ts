@@ -1,6 +1,7 @@
 import type {
   IeltsTest,
   QuestionGroup,
+  QuestionGroupDiagram,
   QuestionGroupOption,
   QuestionGroupSharedContent,
   QuestionPassageRange,
@@ -9,6 +10,46 @@ import type {
   TestQuestion,
   TestSection,
 } from "./types";
+
+export function hasDiagramSource(diagram?: QuestionGroupDiagram): boolean {
+  return Boolean(diagram?.imageUrl?.trim() || diagram?.svgType);
+}
+
+export function isDiagramGroup(group: QuestionGroup): boolean {
+  return group.type === "map_labelling" || group.type === "flowchart_completion" ||
+    hasDiagramSource(group.diagram);
+}
+
+export function getLegacySectionDiagram(section: TestSection): QuestionGroupDiagram | undefined {
+  if (!section.diagramImageUrl?.trim() && !section.diagramSvgType) return undefined;
+  return {
+    imageUrl: section.diagramImageUrl,
+    svgType: section.diagramSvgType,
+    label: section.diagramLabel,
+    alt: section.diagramLabel,
+  };
+}
+
+/** One legacy image belongs to the first diagram group without its own image. */
+export function resolveSectionDiagramPlacement(section: TestSection, groups: QuestionGroup[]) {
+  const legacy = getLegacySectionDiagram(section);
+  const diagramGroups = groups.filter(isDiagramGroup);
+  const inherited = diagramGroups.find((group) => !hasDiagramSource(group.diagram));
+  const byGroup = new Map<string, QuestionGroupDiagram>();
+  if (legacy && inherited) {
+    byGroup.set(inherited.id, {
+      ...legacy,
+      ...inherited.diagram,
+      imageUrl: legacy.imageUrl,
+      svgType: legacy.svgType,
+      alt: inherited.diagram?.alt?.trim() || legacy.alt,
+    });
+  }
+  for (const group of groups) {
+    if (group.diagram && hasDiagramSource(group.diagram)) byGroup.set(group.id, group.diagram);
+  }
+  return { byGroup, passage: diagramGroups.length === 0 ? legacy : undefined };
+}
 
 export const BLANK_PLACEHOLDER_REGEX = /\{\{\s*(\d+)\s*\}\}/g;
 

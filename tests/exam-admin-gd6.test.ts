@@ -573,6 +573,8 @@ describe("GĐ6 — Admin Group Builder, Live Preview & Strengthened Pre-Publish 
       id: "sec-mary-rose",
       title: "Passage 1: Raising the Mary Rose",
       passage: "A The Mary Rose was raised using a lifting frame, hydraulic jacks, stabbing guides, a cradle, and air bags. ".repeat(4),
+      diagramImageUrl: "/fixtures/mary-rose-diagram.svg",
+      diagramLabel: "Stages of raising the hull of the Mary Rose",
       questions: all40,
     };
 

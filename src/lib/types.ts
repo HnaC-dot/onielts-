@@ -244,6 +244,23 @@ export interface QuestionGroupSharedContent {
   listTitle?: string;
 }
 
+export interface QuestionGroupDiagramHotspot {
+  questionNumber: number;
+  questionId?: string;
+  xPercent: number;
+  yPercent: number;
+  markerLabel?: string;
+}
+
+export interface QuestionGroupDiagram {
+  imageUrl?: string;
+  svgType?: "campus_map" | "water_cycle" | "museum_floor";
+  label?: string;
+  alt?: string;
+  caption?: string;
+  hotspots?: QuestionGroupDiagramHotspot[];
+}
+
 export interface QuestionGroup {
   id: string;
   /** Inclusive question number range covered by this group (e.g. 1–7). */
@@ -255,6 +272,7 @@ export interface QuestionGroup {
   /** Shared prompt stem for multi-choice groups occupying multiple question numbers (e.g. "Choose TWO letters"). */
   sharedPrompt?: string;
   sharedContent?: QuestionGroupSharedContent;
+  diagram?: QuestionGroupDiagram;
   /** Shared answer bank (A–F, i–vii, list of people/opinions, sentence endings, word bank). */
   answerBank?: QuestionGroupOption[];
   /** Whether letters/options in `answerBank` may be reused across multiple questions. */

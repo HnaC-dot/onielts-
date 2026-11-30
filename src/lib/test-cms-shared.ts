@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { questionGroupDiagramSchema } from "./test-schema";
 import { seoMetaSchema, slugifyVi } from "./seo";
 import type {
   IeltsTest,
@@ -11,6 +12,9 @@ import type {
 import {
   buildDefaultGroupInstruction,
   extractGroupBlankNumbers,
+  getLegacySectionDiagram,
+  hasDiagramSource,
+  resolveSectionDiagramPlacement,
   normalizeSectionToGroups,
   resolveGroupDisplayContent,
 } from "./test-groups";
@@ -239,6 +243,14 @@ export function renumberTestSections(sections: TestSection[]): TestSection[] {
           end: Math.max(...nums),
         },
         sharedContent: remapSharedContentNumbers(g.sharedContent, gOldToNew),
+        ...(g.diagram?.hotspots ? { diagram: {
+          ...g.diagram,
+          hotspots: g.diagram.hotspots.map((spot) => ({
+            ...spot,
+            questionNumber: (spot.questionId ? numMap.get(spot.questionId) : undefined) ??
+              gOldToNew.get(spot.questionNumber) ?? spot.questionNumber,
+          })),
+        } } : {}),
       };
     });
     return {
@@ -508,7 +520,31 @@ const cmsQuestionTypeEnum = z.enum([
   "short_answer",
 ]);
 
+export function moveLegacySectionDiagram(section: TestSection, groupId: string) {
+  const diagram = getLegacySectionDiagram(section);
+  if (!diagram) return null;
+  const explicit = section.groups?.some((group) => group.id === groupId)
+    ? section
+    : convertSectionFlatToExplicitGroups(section);
+  const target = explicit.groups?.find((group) => group.id === groupId);
+  if (!target || hasDiagramSource(target.diagram)) return null;
+  const moved = {
+    ...explicit,
+    diagramLabel: undefined,
+    diagramSvgType: undefined,
+    diagramImageUrl: undefined,
+    groups: explicit.groups?.map((group) =>
+      group.id === groupId ? { ...group, diagram: {
+        ...diagram, ...group.diagram, imageUrl: diagram.imageUrl, svgType: diagram.svgType,
+        alt: group.diagram?.alt?.trim() || diagram.alt,
+      } } : group
+    ),
+  };
+  return { moved, undo: section };
+}
+
 export const cmsQuestionGroupSchema = z.object({
+  diagram: questionGroupDiagramSchema.optional(),
   id: z.string().trim().min(1),
   questionRange: z.object({
     start: z.coerce.number().int().min(1).max(60),
@@ -915,9 +951,20 @@ export function validateTestForPublish(
         }
       }
     }
-    const hasMapQ = sec.questions.some((q) => q.type === "map_labelling");
-    if (hasMapQ && !sec.diagramSvgType && !sec.diagramImageUrl?.trim()) {
-      warnings.push(`Phần ${idx + 1} có câu Map/Diagram Labelling nhưng chưa gắn sơ đồ ảnh/SVG.`);
+    const groups = normalizeSectionToGroups(sec);
+    const placement = resolveSectionDiagramPlacement(sec, groups);
+    if (getLegacySectionDiagram(sec)) {
+      warnings.push(`Phần ${idx + 1} còn sơ đồ cũ ở cấp Passage.`);
+    }
+    for (const group of groups) {
+      const diagram = placement.byGroup.get(group.id) ?? group.diagram;
+      const label = `Phần ${idx + 1}, câu ${group.questionRange.start}–${group.questionRange.end}`;
+      if (group.type === "map_labelling" && !hasDiagramSource(diagram)) {
+        errors.push(`${label}: cần ảnh hoặc SVG cho Map/Diagram Labelling.`);
+      }
+      if ((diagram || group.type === "map_labelling") && !diagram?.alt?.trim()) {
+        errors.push(`${label}: cần mô tả thay thế (alt) cho sơ đồ.`);
+      }
     }
   });
 

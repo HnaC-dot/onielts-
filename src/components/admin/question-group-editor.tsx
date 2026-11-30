@@ -38,6 +38,7 @@ import {
   formatWordLimitDirective,
   splitPassageParagraphs,
 } from "@/lib/test-groups";
+import { GroupDiagramEditor } from "./group-diagram-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -545,6 +546,8 @@ export function QuestionGroupEditor({
                 {/* Expanded Group Body */}
                 {!isCollapsed && (
                   <div className="space-y-4 p-4 text-xs">
+                    <GroupDiagramEditor group={group} questions={memberQs}
+                      onChange={(diagram) => updateGroup(group.id, (old) => ({ ...old, diagram }))} />
                     {/* A. Group Title & Shared IELTS Instruction */}
                     <div className="grid gap-3 md:grid-cols-12">
                       <div className="md:col-span-4 space-y-1">

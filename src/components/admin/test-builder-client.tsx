@@ -1,6 +1,5 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,7 +17,6 @@ import {
   Eye,
   FileAudio,
   FileJson,
-  Image as ImageIcon,
   Layers,
   List,
   ListOrdered,
@@ -55,6 +53,7 @@ import { auditHeadingStructure } from "@/lib/heading-typography";
 import { SeoPanel } from "./seo-panel";
 import { MediaPickerModal } from "./media-picker-modal";
 import { ConfirmDialog } from "./confirm-dialog";
+import { LegacySectionDiagramEditor } from "./legacy-section-diagram-editor";
 import { QuestionGroupEditor } from "./question-group-editor";
 import { RichTextEditor } from "./rich-text-editor";
 import { TestLivePreviewModal } from "./test-live-preview-modal";
@@ -297,7 +296,6 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   });
   const [livePreviewOpen, setLivePreviewOpen] = useState(false);
   const [audioPickerOpen, setAudioPickerOpen] = useState(false);
-  const [diagramPickerOpen, setDiagramPickerOpen] = useState(false);
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
   const [jsonInput, setJsonInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -1493,67 +1491,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                 </div>
               )}
 
-              {/* Optional Map / Diagram Labelling + Heading Bank */}
               <div className="grid gap-4 md:grid-cols-2 text-xs">
-                <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 dark:border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      Sơ đồ / Bản đồ (Map / Diagram Labelling)
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDiagramPickerOpen(true)}
-                    >
-                      <ImageIcon className="h-3.5 w-3.5" /> Chọn ảnh / SVG
-                    </Button>
-                  </div>
-                  <input
-                    type="text"
-                    value={currentSec.diagramLabel ?? ""}
-                    onChange={(e) =>
-                      updateCurrentSection({ diagramLabel: e.target.value })
-                    }
-                    placeholder="Tiêu đề sơ đồ (VD: Floor Plan of City Museum)"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-950"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={currentSec.diagramImageUrl ?? ""}
-                      onChange={(e) =>
-                        updateCurrentSection({ diagramImageUrl: e.target.value })
-                      }
-                      placeholder="URL ảnh/SVG tải lên..."
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] dark:border-slate-700 dark:bg-slate-950"
-                    />
-                    <select
-                      value={currentSec.diagramSvgType ?? ""}
-                      onChange={(e) =>
-                        updateCurrentSection({
-                          diagramSvgType:
-                            (e.target.value as TestSection["diagramSvgType"]) ||
-                            undefined,
-                        })
-                      }
-                      aria-label="Mẫu SVG có sẵn"
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-950"
-                    >
-                      <option value="">Hoặc chọn SVG mẫu...</option>
-                      <option value="campus_map">SVG: Campus Map</option>
-                      <option value="water_cycle">SVG: Water Cycle</option>
-                      <option value="museum_floor">SVG: Museum Floor</option>
-                    </select>
-                  </div>
-                  {currentSec.diagramImageUrl && (
-                    <img
-                      src={currentSec.diagramImageUrl}
-                      alt={currentSec.diagramLabel || "Diagram preview"}
-                      className="max-h-36 rounded-lg border border-slate-200 object-contain"
-                    />
-                  )}
-                </div>
+                <LegacySectionDiagramEditor key={currentSec.id} section={currentSec} onUpdate={updateCurrentSection} />
 
                 {/* Heading Bank for Matching Headings */}
                 <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 dark:border-slate-800">
@@ -2209,21 +2148,6 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         onSelect={(asset) => {
           updateCurrentSection({ audioUrl: asset.public_url });
           toast.success(`Đã gắn file nghe ${asset.filename}`);
-        }}
-      />
-
-      <MediaPickerModal
-        open={diagramPickerOpen}
-        onClose={() => setDiagramPickerOpen(false)}
-        acceptKind="all"
-        defaultFolder="tests"
-        title="Chọn ảnh hoặc sơ đồ SVG cho Map/Diagram Labelling"
-        onSelect={(asset) => {
-          updateCurrentSection({
-            diagramImageUrl: asset.public_url,
-            diagramLabel: currentSec?.diagramLabel || asset.alt_text || "",
-          });
-          toast.success(`Đã gắn sơ đồ ${asset.filename}`);
         }}
       />
 

@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import type {
   QuestionGroup,
+  QuestionGroupDiagram,
+  QuestionGroupDiagramHotspot,
   QuestionGroupOption,
   QuestionType,
   QuestionWordLimit,
@@ -26,6 +28,7 @@ import {
   checkWordLimitSoftWarning,
   formatWordLimitDirective,
   getOptionDisplayParts,
+  hasDiagramSource,
   parseOptionToBankItem,
   parseTemplateSegments,
   parseWordLimitFromText,
@@ -35,9 +38,11 @@ import {
 } from "@/lib/test-groups";
 import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
+import { DiagramViewer } from "./diagram-viewer";
 
 export interface QuestionGroupRendererProps {
   group: QuestionGroup;
+  diagram?: QuestionGroupDiagram;
   questions: TestQuestion[];
   answers: Record<string, string>;
   flagged: Record<string, boolean>;
@@ -75,6 +80,7 @@ function getSelectedLettersForMultiGroup(
 
 export function QuestionGroupRenderer({
   group,
+  diagram = group.diagram,
   questions,
   answers,
   flagged,
@@ -86,6 +92,7 @@ export function QuestionGroupRenderer({
   onLocateEvidence,
   canLocateEvidence = false,
 }: QuestionGroupRendererProps) {
+  const [activeDiagramQuestion, setActiveDiagramQuestion] = useState<string | null>(null);
   const [armedOptionId, setArmedOptionId] = useState<string | null>(null);
   const [dragOverQuestionId, setDragOverQuestionId] = useState<string | null>(null);
 
@@ -291,7 +298,7 @@ export function QuestionGroupRenderer({
                       detail.isCorrect ? "bg-emerald-600" : "bg-red-500"
                     }`}
                   >
-                    {q.number}
+                    {diagramNumber(q)}
                   </span>
                   {detail.isCorrect ? (
                     <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
@@ -367,7 +374,7 @@ export function QuestionGroupRenderer({
         className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1 align-middle"
       >
         <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-          {q.number}
+          {diagramNumber(q)}
         </span>
         <input
           type="text"
@@ -488,7 +495,7 @@ export function QuestionGroupRenderer({
           className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
         >
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 text-[11px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
-            {q.number}
+            {diagramNumber(q)}
           </span>
           {tokenId ? (
             <span className="max-w-[260px] truncate text-left">
@@ -708,7 +715,7 @@ export function QuestionGroupRenderer({
                 <div className="flex items-start justify-between gap-3">
                   <legend className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
                     <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                      {q.number}
+                      {diagramNumber(q)}
                     </span>
                     <span>{cleanedPrompt}</span>
                   </legend>
@@ -826,7 +833,7 @@ export function QuestionGroupRenderer({
                     key={q.id}
                     className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   >
-                    {q.number}
+                    {diagramNumber(q)}
                   </span>
                 ))}
               </div>
@@ -1042,7 +1049,7 @@ export function QuestionGroupRenderer({
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-2 text-xs font-medium leading-relaxed text-slate-900 dark:text-slate-100">
                             <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                              {q.number}
+                              {diagramNumber(q)}
                             </span>
                             <span>{q.prompt}</span>
                           </div>
@@ -1205,7 +1212,7 @@ export function QuestionGroupRenderer({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
                       <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                        {q.number}
+                        {diagramNumber(q)}
                       </span>
                       <span>{q.prompt}</span>
                     </div>
@@ -1335,7 +1342,7 @@ export function QuestionGroupRenderer({
                   }`}
                 >
                   <Flag className="h-2.5 w-2.5" />
-                  {q.number}
+                  {diagramNumber(q)}
                 </button>
               ))}
             </div>
@@ -1370,7 +1377,7 @@ export function QuestionGroupRenderer({
               }`}
             >
               <Flag className="h-2.5 w-2.5" />
-              {q.number}
+              {diagramNumber(q)}
             </button>
           ))}
         </div>
@@ -1572,7 +1579,7 @@ export function QuestionGroupRenderer({
                   className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white"
                 >
                   <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                    {q.number}
+                    {diagramNumber(q)}
                   </span>
                   <span>{stripLegacyPromptPrefix(q.prompt)}</span>
                 </label>
@@ -1642,6 +1649,58 @@ export function QuestionGroupRenderer({
     return total > 0 ? { correct, total } : null;
   }, [graded, questions, detailById]);
 
+  const hotspotQuestion = (spot: QuestionGroupDiagramHotspot) =>
+    spot.questionId ? questions.find((q) => q.id === spot.questionId) : questionByNumber.get(spot.questionNumber);
+
+  function renderHotspot(spot: QuestionGroupDiagramHotspot) {
+    const question = hotspotQuestion(spot);
+    if (!question) return null;
+    const value = answers[question.id] ?? "";
+    const label = isEn ? `Answer for question ${question.number}` : `Đáp án câu ${question.number}`;
+    const rawOptions = question.options?.length ? question.options : group.type === "map_labelling"
+      ? bankItems.map((option) => option.text !== option.id ? `${option.id}. ${option.text}` : option.id)
+      : [];
+    const options = rawOptions.length
+      ? rawOptions.map((option, index) => {
+          const parts = getOptionDisplayParts(option, index);
+          return { value: parts.value, label: /^([A-Z])[.):-]\s+/.test(option.trim()) ? parts.letter : parts.label };
+        })
+      : (group.answerBank ?? []).map((option) => ({ value: option.id, label: option.id }));
+    const setValue = (next: string) => {
+      setActiveDiagramQuestion(question.id);
+      onAnswerChange(question.id, next);
+    };
+    const controlClass = "w-14 rounded border border-slate-500 bg-white px-1 py-0.5 text-xs text-slate-950";
+    return (
+      <div onFocus={() => setActiveDiagramQuestion(question.id)}
+        className={`flex items-center gap-1 rounded bg-white p-1 text-xs text-slate-950 shadow ${activeDiagramQuestion === question.id ? "ring-2 ring-emerald-600" : "ring-1 ring-slate-400"}`}>
+        <span className="font-bold">{spot.markerLabel || question.number}</span>
+        {options.length ? (
+          <select aria-label={label} className={controlClass} disabled={isLocked} value={value}
+            onChange={(e) => setValue(e.target.value)}>
+            <option value="">—</option>
+            {value && !options.some((option) => option.value === value) && <option value={value}>{value}</option>}
+            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        ) : (
+          <input aria-label={label} className={controlClass} disabled={isLocked} value={value}
+            onChange={(e) => setValue(e.target.value)} />
+        )}
+      </div>
+    );
+  }
+
+  function diagramNumber(question: TestQuestion) {
+    const spot = diagram?.hotspots?.find((item) => hotspotQuestion(item)?.id === question.id);
+    if (!spot) return question.number;
+    const label = spot.markerLabel?.trim();
+    return (
+      <span className={activeDiagramQuestion === question.id ? "rounded text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-200" : undefined}>
+        {label && label !== String(question.number) ? `${question.number} · ${label}` : question.number}
+      </span>
+    );
+  }
+
   return (
     <Card className="p-5 sm:p-6 space-y-4">
       {/* Shared Group Header */}
@@ -1679,7 +1738,17 @@ export function QuestionGroupRenderer({
         )}
       </div>
 
-      {renderGroupBody()}
+      {diagram && hasDiagramSource(diagram) && (
+        <DiagramViewer diagram={diagram} isEn={isEn} renderHotspot={renderHotspot} />
+      )}
+      {diagram?.hotspots?.length ? (
+        <div onFocus={(event) => {
+          const card = (event.target as HTMLElement).closest('[id^="question-card-"]');
+          if (card) setActiveDiagramQuestion(card.id.slice("question-card-".length));
+        }}>
+          {renderGroupBody()}
+        </div>
+      ) : renderGroupBody()}
     </Card>
   );
 }

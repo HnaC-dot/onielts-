@@ -33,6 +33,7 @@ import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
 import { locateEvidenceParagraph } from "@/lib/exam-evidence";
 import {
   normalizeSectionToGroups,
+  resolveSectionDiagramPlacement,
   splitPassageParagraphs,
 } from "@/lib/test-groups";
 import {
@@ -62,7 +63,7 @@ import {
   updateAnnotationById,
 } from "@/lib/exam-annotations";
 import { formatDuration } from "@/lib/utils";
-import { TestDiagramSvg } from "./test-diagram-svg";
+import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotatablePassage } from "./exam/annotatable-passage";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
@@ -189,10 +190,12 @@ export function TestEngineClient({
     () =>
       test.sections.map((sec, sIdx) => {
         const groups = normalizeSectionToGroups(sec);
+        const placement = resolveSectionDiagramPlacement(sec, groups);
         const qById = new Map(sec.questions.map((q) => [q.id, q]));
         return {
           sectionIdx: sIdx,
           section: sec,
+          passageDiagram: placement.passage,
           groups: groups
             .map((group) => {
               const groupQuestions = group.questionIds
@@ -202,6 +205,7 @@ export function TestEngineClient({
                 sectionIdx: sIdx,
                 section: sec,
                 group,
+                diagram: placement.byGroup.get(group.id),
                 groupQuestions,
                 startNumber: groupQuestions[0]?.number ?? 1,
                 endNumber:
@@ -2088,27 +2092,8 @@ export function TestEngineClient({
               </div>
             ) : null}
 
-            {/* SVG MAP OR DIAGRAM */}
-            {(currentSection.diagramSvgType || currentSection.diagramImageUrl) && (
-              <div className="space-y-2">
-                {currentSection.diagramLabel && (
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                    {currentSection.diagramLabel}
-                  </p>
-                )}
-                {currentSection.diagramImageUrl ? (
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={currentSection.diagramImageUrl}
-                      alt={currentSection.diagramLabel || currentSection.title}
-                      className="mx-auto max-h-96 w-full object-contain"
-                    />
-                  </div>
-                ) : currentSection.diagramSvgType ? (
-                  <TestDiagramSvg type={currentSection.diagramSvgType} />
-                ) : null}
-              </div>
+            {sectionGroupsList[effectiveSectionIdx]?.passageDiagram && (
+              <DiagramViewer diagram={sectionGroupsList[effectiveSectionIdx].passageDiagram} isEn={isEn} />
             )}
 
             {/* HEADING BANK (only shown on left if not already embedded in a matching_headings group) */}
@@ -2263,6 +2248,7 @@ export function TestEngineClient({
               <QuestionGroupRenderer
                 key={entry.group.id}
                 group={entry.group}
+                diagram={entry.diagram}
                 questions={entry.groupQuestions}
                 answers={answers}
                 flagged={flagged}

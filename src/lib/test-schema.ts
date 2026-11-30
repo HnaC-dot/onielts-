@@ -76,6 +76,21 @@ export const questionGroupSharedContentSchema = z.object({
   listTitle: z.string().optional(),
 });
 
+export const questionGroupDiagramSchema = z.object({
+  imageUrl: z.string().trim().max(1000).optional(),
+  svgType: z.enum(["campus_map", "water_cycle", "museum_floor"]).optional(),
+  label: z.string().trim().max(200).optional(),
+  alt: z.string().trim().max(1000).optional(),
+  caption: z.string().trim().max(2000).optional(),
+  hotspots: z.array(z.object({
+    questionNumber: z.number().int().min(1).max(60),
+    questionId: z.string().trim().min(1).optional(),
+    xPercent: z.number().min(0).max(100),
+    yPercent: z.number().min(0).max(100),
+    markerLabel: z.string().trim().max(80).optional(),
+  })).max(60).optional(),
+});
+
 export const questionGroupSchema = z.object({
   id: z.string().trim().min(1),
   questionRange: z.object({
@@ -87,6 +102,7 @@ export const questionGroupSchema = z.object({
   instruction: z.string().trim().optional(),
   sharedPrompt: z.string().trim().optional(),
   sharedContent: questionGroupSharedContentSchema.optional(),
+  diagram: questionGroupDiagramSchema.optional(),
   answerBank: z.array(questionGroupOptionSchema).optional(),
   allowReuse: z.boolean().optional(),
   wordLimit: questionWordLimitSchema.optional(),

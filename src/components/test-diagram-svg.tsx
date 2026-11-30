@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useId } from "react";
 
 export function TestDiagramSvg({
   type,
 }: {
   type: "campus_map" | "water_cycle" | "museum_floor";
 }) {
+  const arrowId = useId();
   if (type === "museum_floor") {
     return (
       <svg viewBox="0 0 560 300" className="w-full rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
@@ -50,12 +51,12 @@ export function TestDiagramSvg({
             <text x={step.x + 57} y="98" fontSize="13" fontWeight="700" fill="#047857" textAnchor="middle">{step.title}</text>
             <text x={step.x + 57} y="124" fontSize="9.5" fill="#334155" textAnchor="middle">{step.sub}</text>
             {i < 3 && (
-              <path d={`M ${step.x + 118} 110 L ${step.x + 132} 110`} stroke="#059669" strokeWidth="2.5" markerEnd="url(#arrow)" />
+              <path d={`M ${step.x + 118} 110 L ${step.x + 132} 110`} stroke="#059669" strokeWidth="2.5" markerEnd={`url(#${arrowId})`} />
             )}
           </g>
         ))}
         <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <marker id={arrowId} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#059669" />
           </marker>
         </defs>
