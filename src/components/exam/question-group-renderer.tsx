@@ -71,6 +71,10 @@ function normalizeTokenId(raw: string): string {
   return m ? m[1].trim() : trimmed;
 }
 
+function normalizeJudgementLabel(value: string): string {
+  return getOptionDisplayParts(value, 0).label.replace(/\s+/g, " ").toUpperCase();
+}
+
 function getSelectedLettersForMultiGroup(
   questions: TestQuestion[],
   answers: Record<string, string>
@@ -166,24 +170,16 @@ export function QuestionGroupRenderer({
     return map;
   }, [answers, questions]);
 
-  const isSingleUseBank = group.allowReuse !== true;
+  const isSingleUseBank = group.type === "matching_headings" || group.allowReuse !== true;
 
   const assignBankOptionToQuestion = (qId: string, optionId: string) => {
     if (isLocked) return;
     const cleanId = optionId.trim();
-    if (!cleanId) return;
+    if (!bankById.has(cleanId)) return;
+    const assignedQuestionId = usedBankMap.get(cleanId);
+    if (isSingleUseBank && assignedQuestionId && assignedQuestionId !== qId) return;
 
-    const patch: Record<string, string> = {};
-    if (isSingleUseBank) {
-      // If another question already holds this one-time option, clear that old slot
-      for (const q of questions) {
-        if (q.id !== qId && normalizeTokenId(answers[q.id] ?? "") === cleanId) {
-          patch[q.id] = "";
-        }
-      }
-    }
-    patch[qId] = cleanId;
-    onAnswersPatch(patch);
+    onAnswersPatch({ [qId]: cleanId });
     setArmedOptionId(null);
     setDragOverQuestionId(null);
   };
@@ -496,7 +492,7 @@ export function QuestionGroupRenderer({
               ? `Blank for question ${q.number}. Drop an option or select an option below then click here.`
               : `Ô trống câu ${q.number}. Kéo đáp án vào đây hoặc chọn đáp án bên dưới rồi bấm.`
           }
-          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
+          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
         >
           <span className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 text-[11px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
             {diagramNumber(q)}
@@ -696,16 +692,18 @@ export function QuestionGroupRenderer({
               type === "map_labelling"
                 ? stripLegacyPromptPrefix(q.prompt)
                 : q.prompt;
-            const opts =
-              q.options && q.options.length > 0
-                ? q.options
-                : type === "tfng"
-                ? ["TRUE", "FALSE", "NOT GIVEN"]
-                : type === "ynng"
-                ? ["YES", "NO", "NOT GIVEN"]
-                : bankItems.map((b) =>
-                    b.text !== b.id ? `${b.id}. ${b.text}` : b.id
-                  );
+            const judgementLabels =
+              type === "tfng" ? ["TRUE", "FALSE", "NOT GIVEN"] :
+              type === "ynng" ? ["YES", "NO", "NOT GIVEN"] : undefined;
+            const storedOptions = q.options ?? [];
+            const opts = judgementLabels
+              ? judgementLabels.map((label) =>
+                  storedOptions.find((option) => normalizeJudgementLabel(option) === label
+                  ) ?? label
+                )
+              : storedOptions.length > 0
+                ? storedOptions
+                : bankItems.map((b) => b.text !== b.id ? `${b.id}. ${b.text}` : b.id);
 
             return (
               <fieldset
@@ -736,7 +734,9 @@ export function QuestionGroupRenderer({
                 >
                   {opts.map((rawOpt, optIdx) => {
                     const parts = getOptionDisplayParts(rawOpt, optIdx);
-                    const isSelected = val === parts.value;
+                    const isSelected = judgementLabels
+                      ? normalizeJudgementLabel(val) === judgementLabels[optIdx]
+                      : val === parts.value;
                     return (
                       <button
                         key={rawOpt}
@@ -751,15 +751,17 @@ export function QuestionGroupRenderer({
                             : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-600"
                         }`}
                       >
-                        <span
-                          className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                            isSelected
-                              ? "bg-emerald-600 text-white"
-                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                          }`}
-                        >
-                          {parts.letter}
-                        </span>
+                        {!judgementLabels && (
+                          <span
+                            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                              isSelected
+                                ? "bg-emerald-600 text-white"
+                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                            }`}
+                          >
+                            {parts.letter}
+                          </span>
+                        )}
                         <span
                           aria-hidden="true"
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
