@@ -143,9 +143,20 @@ export function YouTubeDictationPlayer({
   // Refs for YouTube IFrame Player & caches
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
+  const playerReadyRef = useRef<boolean>(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const cuesRef = useRef<DictationCue[]>([]);
+  const safeIndexRef = useRef<number>(0);
+  const activeTabRef = useRef<"dictation" | "transcript">(activeTab);
   const segmentEndRef = useRef<number | null>(null);
   const segmentStartRef = useRef<number>(0);
+  const pausedAtEndRef = useRef<boolean>(false);
+  const awaitingSeekRef = useRef<{
+    targetStart: number;
+    targetEnd: number;
+    issuedAt: number;
+  } | null>(null);
+  const pendingPlayIndexRef = useRef<number | null>(null);
   const autoReplayRef = useRef<boolean>(autoReplay);
   const speedRef = useRef<number>(speed);
   const translationCacheRef = useRef<Map<string, string>>(new Map());
@@ -154,6 +165,23 @@ export function YouTubeDictationPlayer({
   const progressLoadedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ctrlPressedAloneRef = useRef(false);
+
+  const safeIndex = cues.length > 0 ? Math.min(currentIndex, cues.length - 1) : 0;
+  const currentCue = cues[safeIndex] ?? null;
+  const completedSet = useMemo(() => new Set(completedIndices), [completedIndices]);
+  const isExactMatch = Boolean(evaluation?.isExactMatch);
+
+  useEffect(() => {
+    cuesRef.current = cues;
+  }, [cues]);
+
+  useEffect(() => {
+    safeIndexRef.current = safeIndex;
+  }, [safeIndex]);
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
 
   useEffect(() => {
     autoReplayRef.current = autoReplay;
@@ -170,10 +198,53 @@ export function YouTubeDictationPlayer({
     }
   }, [speed, playerReady]);
 
-  const safeIndex = cues.length > 0 ? Math.min(currentIndex, cues.length - 1) : 0;
-  const currentCue = cues[safeIndex] ?? null;
-  const completedSet = useMemo(() => new Set(completedIndices), [completedIndices]);
-  const isExactMatch = Boolean(evaluation?.isExactMatch);
+  const computeCueBounds = useCallback(
+    (idx: number, list: DictationCue[] = cuesRef.current): { start: number; end: number } | null => {
+      const cue = list[idx];
+      if (!cue) return null;
+      const nextCue = list[idx + 1];
+      const start = Math.max(0, cue.start);
+      const end =
+        nextCue && nextCue.start > start + 0.5
+          ? Math.min(cue.end, nextCue.start)
+          : Math.max(start + 0.5, cue.end);
+      return { start, end };
+    },
+    []
+  );
+
+  const playSentenceAt = useCallback(
+    (idx: number) => {
+      const bounds = computeCueBounds(idx);
+      if (!bounds) return;
+
+      segmentStartRef.current = bounds.start;
+      segmentEndRef.current = bounds.end;
+      pausedAtEndRef.current = false;
+
+      const player = playerRef.current;
+      if (!player || !playerReadyRef.current) {
+        pendingPlayIndexRef.current = idx;
+        return;
+      }
+
+      pendingPlayIndexRef.current = null;
+      awaitingSeekRef.current = {
+        targetStart: bounds.start,
+        targetEnd: bounds.end,
+        issuedAt: Date.now(),
+      };
+
+      try {
+        player.setPlaybackRate(speedRef.current);
+        player.seekTo(bounds.start, true);
+        player.playVideo();
+      } catch {
+        // ignore
+      }
+    },
+    [computeCueBounds]
+  );
 
   // 1. Fetch transcript from /api/dictation/transcript
   useEffect(() => {
@@ -357,16 +428,53 @@ export function YouTubeDictationPlayer({
         events: {
           onReady: (ev) => {
             if (destroyed) return;
+            playerReadyRef.current = true;
             setPlayerReady(true);
             try {
               ev.target.setPlaybackRate(speedRef.current);
             } catch {
               // ignore
             }
+            if (pendingPlayIndexRef.current !== null) {
+              const idx = pendingPlayIndexRef.current;
+              pendingPlayIndexRef.current = null;
+              playSentenceAt(idx);
+            }
           },
           onStateChange: (ev) => {
             if (destroyed || !window.YT) return;
-            setIsPlaying(ev.data === window.YT.PlayerState.PLAYING);
+            const playing = ev.data === window.YT.PlayerState.PLAYING;
+            setIsPlaying(playing);
+
+            if (playing && activeTabRef.current === "dictation") {
+              const bounds = computeCueBounds(safeIndexRef.current);
+              if (!bounds) return;
+
+              segmentStartRef.current = bounds.start;
+              segmentEndRef.current = bounds.end;
+
+              if (!awaitingSeekRef.current) {
+                try {
+                  const now = ev.target.getCurrentTime();
+                  if (
+                    pausedAtEndRef.current ||
+                    now >= bounds.end - 0.12 ||
+                    now < bounds.start - 0.75
+                  ) {
+                    pausedAtEndRef.current = false;
+                    awaitingSeekRef.current = {
+                      targetStart: bounds.start,
+                      targetEnd: bounds.end,
+                      issuedAt: Date.now(),
+                    };
+                    ev.target.setPlaybackRate(speedRef.current);
+                    ev.target.seekTo(bounds.start, true);
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }
           },
         },
       });
@@ -392,6 +500,7 @@ export function YouTubeDictationPlayer({
 
     return () => {
       destroyed = true;
+      playerReadyRef.current = false;
       if (playerRef.current) {
         try {
           playerRef.current.destroy();
@@ -402,70 +511,100 @@ export function YouTubeDictationPlayer({
       }
       setPlayerReady(false);
     };
-  }, [videoId]);
+  }, [videoId, computeCueBounds, playSentenceAt]);
 
-  // 5. Segment auto-pause / auto-replay timer loop (100ms precision)
+  // 5. Segment auto-pause / auto-replay timer loop (50ms precision)
   useEffect(() => {
     if (!playerReady) return;
     const interval = setInterval(() => {
       const player = playerRef.current;
-      const endSec = segmentEndRef.current;
-      if (!player || endSec === null) return;
+      if (!player || !window.YT) return;
       try {
         const state = player.getPlayerState();
-        if (window.YT && state === window.YT.PlayerState.PLAYING) {
-          const now = player.getCurrentTime();
-          if (now >= endSec - 0.08) {
-            if (autoReplayRef.current) {
-              player.seekTo(segmentStartRef.current, true);
-              player.playVideo();
-            } else {
-              player.pauseVideo();
-              segmentEndRef.current = null;
-            }
+        if (state !== window.YT.PlayerState.PLAYING) return;
+
+        // Always enforce current sentence boundary in Dictation tab
+        if (activeTabRef.current === "dictation" && segmentEndRef.current === null) {
+          const bounds = computeCueBounds(safeIndexRef.current);
+          if (bounds) {
+            segmentStartRef.current = bounds.start;
+            segmentEndRef.current = bounds.end;
+          }
+        }
+
+        const endSec = segmentEndRef.current;
+        if (endSec === null) return;
+
+        const now = player.getCurrentTime();
+        const pending = awaitingSeekRef.current;
+        if (pending) {
+          const landedInSentence =
+            now >= pending.targetStart - 0.6 && now < pending.targetEnd - 0.1;
+          const nearShortStart =
+            Math.abs(now - pending.targetStart) <= 0.8 &&
+            pending.targetEnd - pending.targetStart <= 1.2;
+          const timedOut = Date.now() - pending.issuedAt > 2500;
+          if (landedInSentence || nearShortStart || timedOut) {
+            awaitingSeekRef.current = null;
+          } else {
+            return;
+          }
+        }
+
+        if (now >= endSec - 0.05) {
+          if (autoReplayRef.current) {
+            const start = segmentStartRef.current;
+            awaitingSeekRef.current = {
+              targetStart: start,
+              targetEnd: endSec,
+              issuedAt: Date.now(),
+            };
+            player.seekTo(start, true);
+            player.playVideo();
+          } else {
+            pausedAtEndRef.current = true;
+            segmentEndRef.current = null;
+            player.pauseVideo();
+            setIsPlaying(false);
           }
         }
       } catch {
         // ignore transient player state errors
       }
-    }, 100);
+    }, 50);
     return () => clearInterval(interval);
-  }, [playerReady]);
+  }, [playerReady, computeCueBounds]);
 
   const playCueSegment = useCallback(
     (cue: DictationCue | null) => {
-      if (!cue || !playerRef.current || !playerReady) return;
-      segmentStartRef.current = cue.start;
-      segmentEndRef.current = cue.end;
-      try {
-        playerRef.current.setPlaybackRate(speedRef.current);
-        playerRef.current.seekTo(cue.start, true);
-        playerRef.current.playVideo();
-      } catch {
-        // ignore
-      }
+      if (!cue) return;
+      playSentenceAt(cue.index);
     },
-    [playerReady]
+    [playSentenceAt]
   );
 
   const togglePlayPause = useCallback(() => {
     if (!playerRef.current || !playerReady || !currentCue) return;
     try {
       if (isPlaying) {
+        pausedAtEndRef.current = false;
+        awaitingSeekRef.current = null;
         playerRef.current.pauseVideo();
-        segmentEndRef.current = null;
+        setIsPlaying(false);
       } else {
-        playCueSegment(currentCue);
+        playSentenceAt(safeIndex);
       }
     } catch {
       // ignore
     }
-  }, [playerReady, currentCue, isPlaying, playCueSegment]);
+  }, [playerReady, currentCue, isPlaying, playSentenceAt, safeIndex]);
 
   const goToSentence = useCallback(
     (nextIdx: number, autoPlay = true) => {
       if (cues.length === 0) return;
       const clamped = Math.max(0, Math.min(cues.length - 1, nextIdx));
+      safeIndexRef.current = clamped;
+      pausedAtEndRef.current = false;
       setCurrentIndex(clamped);
       setTyped("");
       setEvaluation(null);
@@ -476,13 +615,18 @@ export function YouTubeDictationPlayer({
       setShowPronunciationWords(false);
       setNoteOpen(Boolean(notes[String(clamped)]?.trim()));
 
-      const targetCue = cues[clamped];
-      if (autoPlay && targetCue) {
-        playCueSegment(targetCue);
+      if (autoPlay) {
+        playSentenceAt(clamped);
+      } else {
+        const bounds = computeCueBounds(clamped);
+        if (bounds) {
+          segmentStartRef.current = bounds.start;
+          segmentEndRef.current = bounds.end;
+        }
       }
       setTimeout(() => textareaRef.current?.focus(), 60);
     },
-    [cues, notes, playCueSegment]
+    [cues.length, notes, playSentenceAt, computeCueBounds]
   );
 
   const handleCheck = useCallback(() => {
@@ -687,6 +831,11 @@ export function YouTubeDictationPlayer({
     }
     setManualParseError("");
     setTranscriptError("");
+    cuesRef.current = parsed;
+    safeIndexRef.current = 0;
+    pausedAtEndRef.current = false;
+    segmentEndRef.current = null;
+    awaitingSeekRef.current = null;
     setCues(parsed);
     setCurrentIndex(0);
     setTyped("");
@@ -829,7 +978,7 @@ export function YouTubeDictationPlayer({
               </div>
 
               <span className="rounded-lg bg-white px-2 py-1 font-mono text-[11px] font-bold text-emerald-700 border border-slate-200 dark:border-slate-700 dark:bg-slate-950 dark:text-emerald-400">
-                {speed}x{autoReplay ? " · Loop" : ""}
+                {speed}x · {autoReplay ? (isEn ? "Loop" : "Lặp câu") : isEn ? "Auto-pause" : "Tự dừng cuối câu"}
               </span>
             </div>
           </Card>
@@ -969,8 +1118,9 @@ export function YouTubeDictationPlayer({
                       key={cue.index}
                       type="button"
                       onClick={() => {
+                        safeIndexRef.current = cue.index;
                         setCurrentIndex(cue.index);
-                        playCueSegment(cue);
+                        playSentenceAt(cue.index);
                       }}
                       className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition cursor-pointer ${
                         isCurrent
@@ -1003,33 +1153,54 @@ export function YouTubeDictationPlayer({
             /* TAB 1: DICTATION WORKSPACE */
             currentCue && (
               <Card className="p-5 sm:p-6 space-y-4">
-                {/* Top Controls Row: Play/Replay, Sentence Navigator, Settings */}
+                {/* Top Controls Row: Play/Pause, Sentence Navigator, Settings */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-slate-800">
                   <div className="flex items-center gap-1.5">
                     <Button
                       type="button"
                       size="sm"
+                      disabled={!playerReady || !currentCue}
+                      onClick={togglePlayPause}
+                      aria-label={
+                        isPlaying
+                          ? isEn
+                            ? "Pause sentence"
+                            : "Tạm dừng câu hiện tại"
+                          : isEn
+                          ? "Play current sentence"
+                          : "Phát câu hiện tại"
+                      }
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-4 w-4" />
+                      ) : (
+                        <Play className="h-4 w-4" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
                       variant="outline"
-                      disabled={currentIndex <= 0}
-                      onClick={() => goToSentence(currentIndex - 1)}
+                      disabled={safeIndex <= 0}
+                      onClick={() => goToSentence(safeIndex - 1)}
                       aria-label={isEn ? "Previous sentence" : "Câu trước"}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
                     <span className="min-w-[78px] text-center text-xs font-bold tabular-nums text-slate-800 dark:text-slate-100">
-                      {currentIndex + 1} / {cues.length}
+                      {safeIndex + 1} / {cues.length}
                     </span>
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={currentIndex >= cues.length - 1}
-                      onClick={() => goToSentence(currentIndex + 1)}
+                      disabled={safeIndex >= cues.length - 1}
+                      onClick={() => goToSentence(safeIndex + 1)}
                       aria-label={isEn ? "Next sentence" : "Câu tiếp theo"}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </Button>
-                    {completedSet.has(currentIndex) && (
+                    {completedSet.has(safeIndex) && (
                       <Badge variant="default" className="ml-1">
                         <Check className="mr-0.5 h-3 w-3" />
                         {isEn ? "Done" : "Đã xong"}
@@ -1115,8 +1286,8 @@ export function YouTubeDictationPlayer({
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
-                        if (isExactMatch && currentIndex < cues.length - 1) {
-                          goToSentence(currentIndex + 1);
+                        if (isExactMatch && safeIndex < cues.length - 1) {
+                          goToSentence(safeIndex + 1);
                         } else {
                           handleCheck();
                         }
@@ -1154,22 +1325,28 @@ export function YouTubeDictationPlayer({
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
-                  {isExactMatch ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={currentIndex >= cues.length - 1}
-                      onClick={() => goToSentence(currentIndex + 1)}
-                    >
-                      {isEn ? "Next Sentence" : "Next — Câu tiếp theo"}
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  ) : (
+                  {!isExactMatch && (
                     <Button type="button" size="sm" onClick={handleCheck}>
                       <CheckCircle2 className="h-4 w-4" />
                       {isEn ? "Check" : "Kiểm tra"}
                     </Button>
                   )}
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isExactMatch ? "default" : "outline"}
+                    disabled={safeIndex >= cues.length - 1}
+                    onClick={() => goToSentence(safeIndex + 1)}
+                    className={
+                      isExactMatch
+                        ? undefined
+                        : "border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                    }
+                  >
+                    {isEn ? "Next" : "Next"}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
 
                   <Button
                     type="button"
