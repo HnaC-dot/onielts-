@@ -188,114 +188,270 @@ function parseTimedTextXml(xml: string): RawTranscriptCue[] {
   return cues;
 }
 
+interface CaptionTrackItem {
+  baseUrl?: string;
+  languageCode?: string;
+  kind?: string;
+}
+
+function parseJson3Captions(rawJson: string): RawTranscriptCue[] {
+  try {
+    const parsed = JSON.parse(rawJson) as {
+      events?: Array<{
+        tStartMs?: number;
+        dDurationMs?: number;
+        segs?: Array<{ utf8?: string }>;
+      }>;
+    };
+    const cues: RawTranscriptCue[] = [];
+    for (const ev of parsed.events ?? []) {
+      if (!Array.isArray(ev.segs) || typeof ev.tStartMs !== "number") continue;
+      const text = ev.segs
+        .map((s) => s.utf8 ?? "")
+        .join("")
+        .replace(/\r?\n/g, " ")
+        .trim();
+      if (!text) continue;
+      const start = ev.tStartMs / 1000;
+      const duration =
+        typeof ev.dDurationMs === "number" && ev.dDurationMs > 0
+          ? ev.dDurationMs / 1000
+          : 2.5;
+      cues.push({ start, duration, text });
+    }
+    return cues;
+  } catch {
+    return [];
+  }
+}
+
+function pickEnglishCaptionTrack(
+  tracks: CaptionTrackItem[]
+): CaptionTrackItem | null {
+  if (tracks.length === 0) return null;
+  return (
+    tracks.find(
+      (t) => t.languageCode?.toLowerCase().startsWith("en") && t.kind !== "asr"
+    ) ??
+    tracks.find((t) => t.languageCode?.toLowerCase().startsWith("en")) ??
+    tracks[0] ??
+    null
+  );
+}
+
+async function downloadCaptionTrack(baseUrl: string): Promise<RawTranscriptCue[]> {
+  // Try fmt=json3 first (more reliable & structured), then raw XML
+  const cleanUrl = baseUrl.replace(/\\u0026/g, "&");
+  const json3Url = cleanUrl.includes("fmt=")
+    ? cleanUrl.replace(/fmt=[^&]+/, "fmt=json3")
+    : `${cleanUrl}&fmt=json3`;
+
+  try {
+    const resJson = await fetchWithTimeout(json3Url, {}, 6500);
+    if (resJson.ok) {
+      const body = await resJson.text();
+      if (body.trim().startsWith("{")) {
+        const parsed = parseJson3Captions(body);
+        if (parsed.length > 0) return parsed;
+      }
+    }
+  } catch {
+    // fall through to XML
+  }
+
+  try {
+    const resXml = await fetchWithTimeout(cleanUrl, {}, 6500);
+    if (resXml.ok) {
+      const xml = await resXml.text();
+      return parseTimedTextXml(xml);
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
 /**
- * Secondary server-side extractor using YouTube's public Innertube player endpoint
- * (ANDROID client) to locate English caption tracks when `youtube-transcript` fails.
+ * Multi-client Innertube player fallback (IOS → TVHTML5_SIMPLY_EMBEDDED_PLAYER → ANDROID).
+ * Datacenter IPs (such as Vercel) are often blocked on WEB scrape, while mobile/embedded
+ * Innertube clients frequently still return valid `captionTracks`.
  */
 async function fetchViaInnertubeFallback(
   videoId: string
 ): Promise<RawTranscriptCue[]> {
-  const playerRes = await fetchWithTimeout(
-    "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+  const clients: Array<{
+    userAgent: string;
+    context: Record<string, unknown>;
+  }> = [
     {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": "com.google.android.youtube/19.29.37 (Linux; U; Android 14)",
-      },
-      body: JSON.stringify({
-        context: {
-          client: {
-            clientName: "ANDROID",
-            clientVersion: "19.29.37",
-            hl: "en",
-            gl: "US",
-          },
+      userAgent:
+        "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)",
+      context: {
+        client: {
+          clientName: "IOS",
+          clientVersion: "19.45.4",
+          deviceModel: "iPhone16,2",
+          hl: "en",
+          gl: "US",
         },
-        videoId,
-      }),
+      },
     },
-    7000
-  );
+    {
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      context: {
+        client: {
+          clientName: "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+          clientVersion: "2.0",
+          hl: "en",
+          gl: "US",
+        },
+        thirdParty: {
+          embedUrl: "https://www.youtube.com/",
+        },
+      },
+    },
+    {
+      userAgent: "com.google.android.youtube/19.45.38 (Linux; U; Android 14)",
+      context: {
+        client: {
+          clientName: "ANDROID",
+          clientVersion: "19.45.38",
+          hl: "en",
+          gl: "US",
+        },
+      },
+    },
+  ];
 
-  if (!playerRes.ok) return [];
-  const json = (await playerRes.json()) as {
-    captions?: {
-      playerCaptionsTracklistRenderer?: {
-        captionTracks?: Array<{
-          baseUrl?: string;
-          languageCode?: string;
-          kind?: string;
-        }>;
+  for (const cfg of clients) {
+    try {
+      const playerRes = await fetchWithTimeout(
+        "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": cfg.userAgent,
+          },
+          body: JSON.stringify({
+            context: cfg.context,
+            videoId,
+            contentCheckOk: true,
+            racyCheckOk: true,
+          }),
+        },
+        6500
+      );
+      if (!playerRes.ok) continue;
+
+      const json = (await playerRes.json()) as {
+        captions?: {
+          playerCaptionsTracklistRenderer?: {
+            captionTracks?: CaptionTrackItem[];
+          };
+        };
       };
-    };
-  };
 
-  const tracks =
-    json?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
-  if (tracks.length === 0) return [];
+      const tracks =
+        json?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+      const chosen = pickEnglishCaptionTrack(tracks);
+      if (!chosen?.baseUrl) continue;
 
-  // Prefer human English captions, then auto-generated English (en / en-US / en-GB)
-  const chosen =
-    tracks.find(
-      (t) =>
-        t.languageCode?.toLowerCase().startsWith("en") && t.kind !== "asr"
-    ) ??
-    tracks.find((t) => t.languageCode?.toLowerCase().startsWith("en")) ??
-    tracks[0];
+      const cues = await downloadCaptionTrack(chosen.baseUrl);
+      if (cues.length > 0) return cues;
+    } catch {
+      // try next client
+    }
+  }
 
-  if (!chosen?.baseUrl) return [];
+  return [];
+}
 
-  const capRes = await fetchWithTimeout(chosen.baseUrl, {}, 7000);
-  if (!capRes.ok) return [];
-  const xml = await capRes.text();
-  return parseTimedTextXml(xml);
+/**
+ * Watch-page HTML fallback: extracts `captionTracks` JSON from YouTube's watch page.
+ */
+async function fetchViaWatchPageFallback(
+  videoId: string
+): Promise<RawTranscriptCue[]> {
+  try {
+    const res = await fetchWithTimeout(
+      `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`,
+      {
+        headers: {
+          Cookie: "CONSENT=YES+cb.20240101-01-p0.en+FX+999",
+        },
+      },
+      7000
+    );
+    if (!res.ok) return [];
+    const html = await res.text();
+    const match = html.match(/"captionTracks":(\[[\s\S]*?\])/);
+    if (!match?.[1]) return [];
+    const tracks = JSON.parse(match[1]) as CaptionTrackItem[];
+    const chosen = pickEnglishCaptionTrack(tracks);
+    if (!chosen?.baseUrl) return [];
+    return await downloadCaptionTrack(chosen.baseUrl);
+  } catch {
+    return [];
+  }
 }
 
 /**
  * Extracts & normalizes English transcript cues for a YouTube video.
- * Tries `youtube-transcript` first, then falls back to Innertube player captions.
+ * Tries multi-client Innertube → `youtube-transcript` → Watch page HTML scrape.
  * Never throws: returns `blockedOrUnavailable: true` so UI can show manual SRT/text fallback.
  */
 export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
   ok: boolean;
   video: YouTubeVideoMeta;
   cues: DictationCue[];
-  source: "youtube-transcript" | "innertube" | "none";
+  source: "innertube" | "youtube-transcript" | "watch-page" | "none";
   blockedOrUnavailable: boolean;
   error?: string;
 }> {
   const video = await fetchYouTubeVideoMeta(videoId);
 
   let rawCues: RawTranscriptCue[] = [];
-  let source: "youtube-transcript" | "innertube" | "none" = "none";
+  let source: "innertube" | "youtube-transcript" | "watch-page" | "none" = "none";
 
-  // Strategy 1: youtube-transcript package (prefer English)
+  // Strategy 1: Multi-client Innertube (most resilient on Vercel datacenter IPs)
   try {
-    const items = await YoutubeTranscript.fetchTranscript(videoId, {
-      lang: "en",
-    }).catch(() => YoutubeTranscript.fetchTranscript(videoId));
-
-    if (Array.isArray(items) && items.length > 0) {
-      rawCues = items.map((item) => ({
-        // `youtube-transcript` returns offset & duration in seconds (or ms on older versions)
-        start: item.offset > 100000 ? item.offset / 1000 : item.offset,
-        duration: item.duration > 1000 ? item.duration / 1000 : item.duration,
-        text: item.text ?? "",
-      }));
-      source = "youtube-transcript";
+    const innertubeCues = await fetchViaInnertubeFallback(videoId);
+    if (innertubeCues.length > 0) {
+      rawCues = innertubeCues;
+      source = "innertube";
     }
   } catch {
-    // fall through to Strategy 2
+    // fall through
   }
 
-  // Strategy 2: Innertube ANDROID player fallback
+  // Strategy 2: youtube-transcript package
   if (rawCues.length === 0) {
     try {
-      const fallbackCues = await fetchViaInnertubeFallback(videoId);
-      if (fallbackCues.length > 0) {
-        rawCues = fallbackCues;
-        source = "innertube";
+      const items = await YoutubeTranscript.fetchTranscript(videoId, {
+        lang: "en",
+      }).catch(() => YoutubeTranscript.fetchTranscript(videoId));
+
+      if (Array.isArray(items) && items.length > 0) {
+        rawCues = items.map((item) => ({
+          start: item.offset > 100000 ? item.offset / 1000 : item.offset,
+          duration: item.duration > 1000 ? item.duration / 1000 : item.duration,
+          text: item.text ?? "",
+        }));
+        source = "youtube-transcript";
+      }
+    } catch {
+      // fall through
+    }
+  }
+
+  // Strategy 3: Watch page captionTracks scrape
+  if (rawCues.length === 0) {
+    try {
+      const watchCues = await fetchViaWatchPageFallback(videoId);
+      if (watchCues.length > 0) {
+        rawCues = watchCues;
+        source = "watch-page";
       }
     } catch {
       // fall through to manual fallback UI
@@ -311,7 +467,7 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
       source: "none",
       blockedOrUnavailable: true,
       error:
-        "Không thể tự động lấy phụ đề tiếng Anh từ YouTube (video không có phụ đề CC hoặc YouTube tạm chặn IP server). Bạn có thể dán nhanh transcript/SRT bên dưới để luyện ngay.",
+        "YouTube đang tạm chặn lấy phụ đề tự động từ IP máy chủ Vercel cho video này. Bạn chỉ cần mở video trên YouTube, copy bản chép lời (hoặc SRT) rồi dán vào ô bên dưới để luyện ngay!",
     };
   }
 

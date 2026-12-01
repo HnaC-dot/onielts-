@@ -923,11 +923,21 @@ export function YouTubeDictationPlayer({
                   </p>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-500">
-                    {isEn
-                      ? "Tip: On YouTube, click '…more' → 'Show transcript' → copy & paste here."
-                      : "Mẹo: Trên YouTube bấm 'Thêm' → 'Hiện bản chép lời' → copy toàn bộ dán vào đây."}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                    <span>
+                      {isEn
+                        ? "Tip: On YouTube click '…more' → 'Show transcript' → copy & paste here."
+                        : "Mẹo: Mở YouTube bấm 'Thêm' → 'Hiện bản chép lời' → copy dán vào ô trên."}
+                    </span>
+                    <a
+                      href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                    >
+                      {isEn ? "Open video on YouTube ↗" : "Mở video trên YouTube ↗"}
+                    </a>
+                  </div>
                   <Button type="submit" size="sm">
                     <Check className="h-4 w-4" />
                     {isEn ? "Load Transcript & Practice" : "Nạp phụ đề & Luyện ngay"}
