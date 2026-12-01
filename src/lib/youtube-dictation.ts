@@ -1,0 +1,789 @@
+/**
+ * Pure, client- & server-safe utilities for YouTube Dictation:
+ * - Default news channels (CNBC, CNN)
+ * - YouTube URL / Video ID extraction
+ * - Public YouTube RSS XML parsing
+ * - News caption normalization (ALL CAPS -> natural sentence case) & sentence merging (5–12s)
+ * - Manual SRT / WebVTT / YouTube transcript / plain text parser (fallback)
+ * - Word-level dictation grading (case- & punctuation-insensitive) + next-word Hint
+ * - LocalStorage progress helpers for guest users
+ */
+
+export interface DictationChannelConfig {
+  id: string;
+  slug: "cnbc" | "cnn";
+  name: string;
+  taglineVi: string;
+  taglineEn: string;
+}
+
+export const DEFAULT_DICTATION_CHANNELS: readonly DictationChannelConfig[] = [
+  {
+    id: "UCvJJ_dzjViJCoLf5uKUTwoA",
+    slug: "cnbc",
+    name: "CNBC",
+    taglineVi: "Tin kinh doanh, tài chính & thị trường",
+    taglineEn: "Business, markets & finance news",
+  },
+  {
+    id: "UCupvZG-5ko_eiXAupbDfxWw",
+    slug: "cnn",
+    name: "CNN",
+    taglineVi: "Tin thế giới, chính trị & xã hội",
+    taglineEn: "World news, politics & current affairs",
+  },
+] as const;
+
+export interface YouTubeFeedVideo {
+  videoId: string;
+  title: string;
+  thumbnail: string;
+  publishedAt: string;
+  channelName: string;
+  channelId: string;
+  channelSlug: "cnbc" | "cnn" | "custom";
+}
+
+export interface RawTranscriptCue {
+  /** Start time in seconds. */
+  start: number;
+  /** Duration in seconds. */
+  duration: number;
+  text: string;
+}
+
+export interface DictationCue {
+  index: number;
+  /** Start time in seconds. */
+  start: number;
+  /** End time in seconds. */
+  end: number;
+  /** Duration in seconds. */
+  duration: number;
+  text: string;
+}
+
+export interface DictationProgressData {
+  videoId: string;
+  videoTitle?: string;
+  channelName?: string;
+  currentIndex: number;
+  completedIndices: number[];
+  /** Map from stringified sentence index ("0", "1", ...) -> user note. */
+  notes: Record<string, string>;
+  updatedAt: string;
+}
+
+export const YOUTUBE_VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * Extracts an 11-character YouTube video ID from any standard YouTube URL
+ * (`watch?v=`, `youtu.be/`, `/shorts/`, `/embed/`, `/live/`) or raw video ID.
+ */
+export function extractYouTubeVideoId(rawInput: string): string | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+
+  if (YOUTUBE_VIDEO_ID_REGEX.test(trimmed)) {
+    return trimmed;
+  }
+
+  let candidateUrl = trimmed;
+  if (!/^https?:\/\//i.test(candidateUrl)) {
+    candidateUrl = `https://${candidateUrl}`;
+  }
+
+  try {
+    const parsed = new URL(candidateUrl);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+      const seg = parsed.pathname.split("/").filter(Boolean)[0] ?? "";
+      return YOUTUBE_VIDEO_ID_REGEX.test(seg) ? seg : null;
+    }
+
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "music.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
+      const vParam = parsed.searchParams.get("v") ?? "";
+      if (YOUTUBE_VIDEO_ID_REGEX.test(vParam)) return vParam;
+
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if (
+        parts.length >= 2 &&
+        (parts[0] === "shorts" ||
+          parts[0] === "embed" ||
+          parts[0] === "live" ||
+          parts[0] === "v")
+      ) {
+        return YOUTUBE_VIDEO_ID_REGEX.test(parts[1]) ? parts[1] : null;
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function buildYouTubeThumbnailUrl(videoId: string): string {
+  return `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
+}
+
+export function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    });
+}
+
+function extractXmlTag(block: string, tagName: string): string {
+  const escaped = tagName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = block.match(
+    new RegExp(`<${escaped}[^>]*>([\\s\\S]*?)<\\/${escaped}>`, "i")
+  );
+  return match ? decodeHtmlEntities(match[1].trim()) : "";
+}
+
+/**
+ * Parses YouTube's public Atom RSS feed (`https://www.youtube.com/feeds/videos.xml?channel_id=...`).
+ */
+export function parseYouTubeRssXml(
+  xml: string,
+  channel: Pick<DictationChannelConfig, "id" | "slug" | "name">
+): YouTubeFeedVideo[] {
+  if (!xml) return [];
+  const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi) ?? [];
+  const videos: YouTubeFeedVideo[] = [];
+
+  for (const entry of entries) {
+    const videoId = extractXmlTag(entry, "yt:videoId");
+    if (!YOUTUBE_VIDEO_ID_REGEX.test(videoId)) continue;
+
+    const title = extractXmlTag(entry, "title") || "Untitled video";
+    const publishedAt =
+      extractXmlTag(entry, "published") ||
+      extractXmlTag(entry, "updated") ||
+      new Date().toISOString();
+    const authorName = extractXmlTag(entry, "name") || channel.name;
+    const thumbMatch = entry.match(/<media:thumbnail[^>]+url="([^"]+)"/i);
+    const thumbnail = thumbMatch?.[1]
+      ? decodeHtmlEntities(thumbMatch[1])
+      : buildYouTubeThumbnailUrl(videoId);
+
+    videos.push({
+      videoId,
+      title,
+      thumbnail,
+      publishedAt,
+      channelName: authorName || channel.name,
+      channelId: channel.id,
+      channelSlug: channel.slug,
+    });
+  }
+
+  return videos;
+}
+
+const PRESERVED_ACRONYMS = new Set([
+  "I",
+  "US",
+  "USA",
+  "UK",
+  "UN",
+  "EU",
+  "NATO",
+  "GDP",
+  "CPI",
+  "PPI",
+  "CEO",
+  "CFO",
+  "CTO",
+  "COO",
+  "AI",
+  "IPO",
+  "ETF",
+  "FED",
+  "IMF",
+  "WHO",
+  "CDC",
+  "FDA",
+  "FBI",
+  "CIA",
+  "DOJ",
+  "SEC",
+  "FTC",
+  "IRS",
+  "NASA",
+  "OPEC",
+  "CNN",
+  "CNBC",
+  "BBC",
+  "NYT",
+  "WSJ",
+  "NYSE",
+  "S&P",
+  "TV",
+  "EV",
+  "EVs",
+  "UK",
+  "UAE",
+  "G7",
+  "G20",
+  "COVID",
+  "Q1",
+  "Q2",
+  "Q3",
+  "Q4",
+  "AM",
+  "PM",
+  "ET",
+  "EST",
+  "EDT",
+  "GMT",
+  "UTC",
+]);
+
+const PROPER_NOUN_FIXES: Record<string, string> = {
+  "u.s.": "U.S.",
+  "u.s.a.": "U.S.A.",
+  "u.k.": "U.K.",
+  "u.n.": "U.N.",
+  "i'm": "I'm",
+  "i've": "I've",
+  "i'll": "I'll",
+  "i'd": "I'd",
+  "mr.": "Mr.",
+  "mrs.": "Mrs.",
+  "ms.": "Ms.",
+  "dr.": "Dr.",
+  "january": "January",
+  "february": "February",
+  "march": "March",
+  "april": "April",
+  "june": "June",
+  "july": "July",
+  "august": "August",
+  "september": "September",
+  "october": "October",
+  "november": "November",
+  "december": "December",
+  "monday": "Monday",
+  "tuesday": "Tuesday",
+  "wednesday": "Wednesday",
+  "thursday": "Thursday",
+  "friday": "Friday",
+  "saturday": "Saturday",
+  "sunday": "Sunday",
+  "america": "America",
+  "american": "American",
+  "washington": "Washington",
+  "china": "China",
+  "chinese": "Chinese",
+  "europe": "Europe",
+  "european": "European",
+  "russia": "Russia",
+  "russian": "Russian",
+  "ukraine": "Ukraine",
+  "britain": "Britain",
+  "british": "British",
+  "japan": "Japan",
+  "india": "India",
+  "english": "English",
+};
+
+/**
+ * Checks whether a string is predominantly ALL CAPS (typical of CNN/CNBC broadcast captions).
+ */
+export function isMostlyAllCaps(text: string): boolean {
+  const letters = text.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 12) return false;
+  const upperCount = (letters.match(/[A-Z]/g) ?? []).length;
+  return upperCount / letters.length >= 0.78;
+}
+
+/**
+ * Converts ALL-CAPS broadcast captions into natural sentence case while keeping
+ * acronyms (US, GDP, CEO, AI, CNN, CNBC...) and pronoun "I" capitalized.
+ */
+export function normalizeAllCapsText(text: string, force = false): string {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  if (!force && !isMostlyAllCaps(cleaned)) return cleaned;
+
+  const lower = cleaned.toLowerCase();
+
+  // Restore acronyms & common proper nouns token-by-token
+  const restored = lower.replace(/[a-z0-9'.&-]+/gi, (token) => {
+    if (PROPER_NOUN_FIXES[token]) {
+      return PROPER_NOUN_FIXES[token];
+    }
+    const trailingDot = token.endsWith(".") && !token.slice(0, -1).includes(".");
+    const core = trailingDot ? token.slice(0, -1) : token;
+    const suffix = trailingDot ? "." : "";
+
+    if (PROPER_NOUN_FIXES[core]) {
+      return `${PROPER_NOUN_FIXES[core]}${suffix}`;
+    }
+    const upper = core.toUpperCase();
+    if (PRESERVED_ACRONYMS.has(upper)) {
+      return `${upper}${suffix}`;
+    }
+    // Preserve possessive acronyms like "CEO's", "US's"
+    const possMatch = core.match(/^([a-z0-9]+)'s$/i);
+    if (possMatch && PRESERVED_ACRONYMS.has(possMatch[1].toUpperCase())) {
+      return `${possMatch[1].toUpperCase()}'s${suffix}`;
+    }
+    return token;
+  });
+
+  // Capitalize first letter of string and after sentence-ending punctuation (. ? !)
+  return restored.replace(/(^|[.!?]\s+)(["'“‘(]?)([a-z])/g, (_, prefix: string, quote: string, ch: string) => {
+    return `${prefix}${quote}${ch.toUpperCase()}`;
+  });
+}
+
+function cleanCueFragment(raw: string): string {
+  return decodeHtmlEntities(raw)
+    .replace(/<[^>]+>/g, " ") // strip HTML/caption tags like <c> or <i>
+    .replace(/\[(?:music|applause|laughter|cheering|inaudible|crosstalk|__+)\]/gi, " ")
+    .replace(/>>+/g, " ")
+    .replace(/\r?\n/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export interface MergeCueOptions {
+  /** Minimum target duration before splitting at sentence punctuation (default: 4s). */
+  minSentenceDurationSec?: number;
+  /** Target chunk duration when punctuation is missing (default: 8.5s). */
+  targetDurationSec?: number;
+  /** Hard maximum duration per merged dictation sentence (default: 12s). */
+  maxDurationSec?: number;
+  /** Maximum word count per merged sentence (default: 26). */
+  maxWords?: number;
+  /** Silence gap in seconds that forces a sentence break (default: 1.8s). */
+  gapBreakSec?: number;
+}
+
+/**
+ * Normalizes and merges fragmented YouTube captions (often 2–3s each in CNN/CNBC clips)
+ * into clean 5–12 second sentences suitable for dictation practice.
+ */
+export function mergeTranscriptCues(
+  rawCues: RawTranscriptCue[],
+  options: MergeCueOptions = {}
+): DictationCue[] {
+  const minSentenceDuration = options.minSentenceDurationSec ?? 4.0;
+  const targetDuration = options.targetDurationSec ?? 8.5;
+  const maxDuration = options.maxDurationSec ?? 12.0;
+  const maxWords = options.maxWords ?? 26;
+  const gapBreak = options.gapBreakSec ?? 1.8;
+
+  // 1. Clean raw fragments and drop empty/sound-effect-only entries
+  const cleaned: RawTranscriptCue[] = [];
+  for (const cue of rawCues) {
+    const text = cleanCueFragment(cue.text);
+    if (!text) continue;
+    const start = Number.isFinite(cue.start) ? Math.max(0, cue.start) : 0;
+    const duration =
+      Number.isFinite(cue.duration) && cue.duration > 0 ? cue.duration : 2.5;
+    cleaned.push({ start, duration, text });
+  }
+
+  if (cleaned.length === 0) return [];
+
+  // Detect if the overall transcript is ALL CAPS (e.g. CNN/CNBC broadcast CC)
+  const fullSample = cleaned.map((c) => c.text).join(" ");
+  const transcriptIsAllCaps = isMostlyAllCaps(fullSample);
+
+  // 2. Merge into natural 5–12s chunks
+  const merged: DictationCue[] = [];
+  let bufStart = cleaned[0].start;
+  let bufEnd = cleaned[0].start + cleaned[0].duration;
+  let bufParts: string[] = [];
+  let bufWordCount = 0;
+
+  const flush = () => {
+    const joined = bufParts.join(" ").replace(/\s+([.,!?;:])/g, "$1").trim();
+    if (!joined) {
+      bufParts = [];
+      bufWordCount = 0;
+      return;
+    }
+    const normalized = normalizeAllCapsText(joined, transcriptIsAllCaps);
+    const start = Math.round(bufStart * 100) / 100;
+    const end = Math.round(Math.max(bufEnd, bufStart + 1.2) * 100) / 100;
+    merged.push({
+      index: merged.length,
+      start,
+      end,
+      duration: Math.round((end - start) * 100) / 100,
+      text: normalized,
+    });
+    bufParts = [];
+    bufWordCount = 0;
+  };
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const cue = cleaned[i];
+    const cueEnd = cue.start + cue.duration;
+    const cueWords = cue.text.split(/\s+/).filter(Boolean).length;
+
+    if (bufParts.length === 0) {
+      bufStart = cue.start;
+      bufEnd = cueEnd;
+      bufParts.push(cue.text);
+      bufWordCount = cueWords;
+    } else {
+      const gap = cue.start - bufEnd;
+      const projectedDuration = cueEnd - bufStart;
+      const projectedWords = bufWordCount + cueWords;
+
+      // Flush BEFORE adding if there's a noticeable pause or adding exceeds hard limits
+      if (
+        gap >= gapBreak ||
+        projectedDuration > maxDuration ||
+        projectedWords > maxWords
+      ) {
+        flush();
+        bufStart = cue.start;
+        bufEnd = cueEnd;
+        bufParts.push(cue.text);
+        bufWordCount = cueWords;
+      } else {
+        bufEnd = Math.max(bufEnd, cueEnd);
+        bufParts.push(cue.text);
+        bufWordCount = projectedWords;
+      }
+    }
+
+    const currentDuration = bufEnd - bufStart;
+    const endsWithSentencePunct = /[.!?]["'”’)]*$/.test(cue.text);
+    const endsWithClausePunct = /[,;:]["'”’)]*$/.test(cue.text);
+
+    if (
+      (endsWithSentencePunct && currentDuration >= minSentenceDuration) ||
+      (endsWithClausePunct && currentDuration >= targetDuration) ||
+      currentDuration >= maxDuration ||
+      bufWordCount >= maxWords
+    ) {
+      flush();
+    }
+  }
+
+  flush();
+
+  // Ensure non-overlapping slight padding is clean and indices are sequential
+  return merged.map((cue, idx) => ({
+    ...cue,
+    index: idx,
+  }));
+}
+
+function parseTimestampToSeconds(raw: string): number | null {
+  const normalized = raw.trim().replace(",", ".");
+  const parts = normalized.split(":").map((p) => Number(p));
+  if (parts.some((n) => !Number.isFinite(n))) return null;
+  if (parts.length === 3) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  if (parts.length === 2) {
+    return parts[0] * 60 + parts[1];
+  }
+  return null;
+}
+
+/**
+ * Parses manually pasted transcripts in SRT, WebVTT, YouTube copy-paste timestamp format,
+ * or plain text paragraphs as a fallback when YouTube blocks server-side caption fetching.
+ */
+export function parseManualTranscript(rawInput: string): DictationCue[] {
+  const input = rawInput.replace(/^\uFEFF/, "").trim();
+  if (!input) return [];
+
+  // 1. Try SRT / WebVTT blocks (`HH:MM:SS,mmm --> HH:MM:SS,mmm` or `MM:SS.mmm --> MM:SS.mmm`)
+  const timeRangeRegex =
+    /(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)/;
+
+  if (timeRangeRegex.test(input)) {
+    const blocks = input.split(/\r?\n\s*\r?\n/);
+    const rawCues: RawTranscriptCue[] = [];
+    for (const block of blocks) {
+      const lines = block
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const tsIdx = lines.findIndex((l) => timeRangeRegex.test(l));
+      if (tsIdx === -1) continue;
+      const match = lines[tsIdx].match(timeRangeRegex);
+      if (!match) continue;
+      const start = parseTimestampToSeconds(match[1]);
+      const end = parseTimestampToSeconds(match[2]);
+      if (start === null || end === null) continue;
+      const text = lines.slice(tsIdx + 1).join(" ").trim();
+      if (!text) continue;
+      rawCues.push({
+        start,
+        duration: Math.max(0.8, end - start),
+        text,
+      });
+    }
+    if (rawCues.length > 0) {
+      return mergeTranscriptCues(rawCues);
+    }
+  }
+
+  // 2. Try YouTube copy-paste transcript (`0:01\nText...` or `0:01 Text...`)
+  const lines = input
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const tsLineRegex = /^(\d{1,2}:\d{2}(?::\d{2})?)(?:\s+(.*))?$/;
+  const tsEntries: Array<{ start: number; text: string }> = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(tsLineRegex);
+    if (!m) continue;
+    const start = parseTimestampToSeconds(m[1]);
+    if (start === null) continue;
+    let text = (m[2] ?? "").trim();
+    if (!text && i + 1 < lines.length && !tsLineRegex.test(lines[i + 1])) {
+      text = lines[i + 1];
+      i += 1;
+    }
+    if (text) {
+      tsEntries.push({ start, text });
+    }
+  }
+
+  if (tsEntries.length >= 2) {
+    const rawCues: RawTranscriptCue[] = tsEntries.map((item, idx) => {
+      const next = tsEntries[idx + 1];
+      const dur = next ? Math.max(1.2, Math.min(12, next.start - item.start)) : 5;
+      return { start: item.start, duration: dur, text: item.text };
+    });
+    return mergeTranscriptCues(rawCues);
+  }
+
+  // 3. Plain text fallback: split into sentences with estimated timestamps (~2.4 words/sec)
+  const cleanPlain = cleanCueFragment(input);
+  if (!cleanPlain) return [];
+  const normalized = normalizeAllCapsText(cleanPlain);
+  const rawSentences = normalized
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const sentences = rawSentences.length > 0 ? rawSentences : [normalized];
+  let cursor = 0;
+  return sentences.map((text, index) => {
+    const words = text.split(/\s+/).filter(Boolean).length;
+    const duration = Math.round(Math.max(4, Math.min(12, words / 2.4)) * 10) / 10;
+    const start = Math.round(cursor * 10) / 10;
+    const end = Math.round((start + duration) * 10) / 10;
+    cursor = end;
+    return { index, start, end, duration, text };
+  });
+}
+
+export interface DictationWordToken {
+  word: string;
+  status: "correct" | "wrong" | "missing";
+  expected?: string;
+}
+
+export interface DictationEvalResult {
+  isExactMatch: boolean;
+  accuracyPercent: number;
+  correctCount: number;
+  totalExpected: number;
+  tokens: DictationWordToken[];
+}
+
+export function normalizeDictationWord(word: string): string {
+  return word
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "")
+    .replace(/[^a-z0-9'-]/g, "");
+}
+
+/**
+ * Compares user dictation input against the target sentence word-by-word,
+ * ignoring case and punctuation.
+ */
+export function evaluateDictationInput(
+  expectedSentence: string,
+  userInput: string
+): DictationEvalResult {
+  const expectedWords = expectedSentence.trim().split(/\s+/).filter(Boolean);
+  const typedWords = userInput.trim().split(/\s+/).filter(Boolean);
+
+  const tokens: DictationWordToken[] = [];
+  let correctCount = 0;
+  let j = 0;
+
+  for (let i = 0; i < expectedWords.length; i++) {
+    const exp = expectedWords[i];
+    const expClean = normalizeDictationWord(exp);
+    const typed = typedWords[j];
+
+    if (!expClean) {
+      // Pure punctuation token (e.g. "—"), skip requirement
+      continue;
+    }
+
+    if (typed && normalizeDictationWord(typed) === expClean) {
+      tokens.push({ word: exp, status: "correct" });
+      correctCount += 1;
+      j += 1;
+    } else if (
+      typed &&
+      typedWords[j + 1] &&
+      normalizeDictationWord(typedWords[j + 1]) === expClean
+    ) {
+      tokens.push({ word: typed, status: "wrong" });
+      tokens.push({ word: exp, status: "correct" });
+      correctCount += 1;
+      j += 2;
+    } else if (
+      typed &&
+      expectedWords[i + 1] &&
+      normalizeDictationWord(typed) === normalizeDictationWord(expectedWords[i + 1])
+    ) {
+      tokens.push({ word: exp, status: "missing" });
+    } else if (typed) {
+      tokens.push({ word: typed, status: "wrong", expected: exp });
+      j += 1;
+    } else {
+      tokens.push({ word: exp, status: "missing" });
+    }
+  }
+
+  while (j < typedWords.length) {
+    tokens.push({ word: typedWords[j], status: "wrong" });
+    j += 1;
+  }
+
+  const totalExpected = Math.max(
+    1,
+    expectedWords.filter((w) => Boolean(normalizeDictationWord(w))).length
+  );
+  const hasWrong = tokens.some((t) => t.status === "wrong" || t.status === "missing");
+  const isExactMatch = !hasWrong && correctCount === totalExpected;
+  const accuracyPercent = Math.round((correctCount / totalExpected) * 100);
+
+  return {
+    isExactMatch,
+    accuracyPercent,
+    correctCount,
+    totalExpected,
+    tokens,
+  };
+}
+
+/**
+ * Returns the next expected word to reveal when the learner clicks "Hint",
+ * appending it neatly to the current input string.
+ */
+export function applyNextHintWord(
+  expectedSentence: string,
+  userInput: string
+): { nextInput: string; revealedWord: string | null } {
+  const expectedWords = expectedSentence.trim().split(/\s+/).filter(Boolean);
+  const typedWords = userInput.trim().split(/\s+/).filter(Boolean);
+
+  let matchedCount = 0;
+  while (
+    matchedCount < expectedWords.length &&
+    matchedCount < typedWords.length &&
+    normalizeDictationWord(typedWords[matchedCount]) ===
+      normalizeDictationWord(expectedWords[matchedCount])
+  ) {
+    matchedCount += 1;
+  }
+
+  if (matchedCount >= expectedWords.length) {
+    return { nextInput: userInput, revealedWord: null };
+  }
+
+  const nextWord = expectedWords[matchedCount];
+  const prefix = expectedWords.slice(0, matchedCount);
+  return {
+    nextInput: [...prefix, nextWord].join(" "),
+    revealedWord: nextWord,
+  };
+}
+
+export function formatCueTimestamp(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+export function buildLocalDictationStorageKey(videoId: string): string {
+  return `on-ielts:yt-dictation:${videoId}`;
+}
+
+export function readLocalDictationProgress(
+  videoId: string
+): DictationProgressData | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(buildLocalDictationStorageKey(videoId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DictationProgressData>;
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      videoId,
+      videoTitle: typeof parsed.videoTitle === "string" ? parsed.videoTitle : "",
+      channelName: typeof parsed.channelName === "string" ? parsed.channelName : "",
+      currentIndex:
+        typeof parsed.currentIndex === "number" && Number.isFinite(parsed.currentIndex)
+          ? Math.max(0, Math.floor(parsed.currentIndex))
+          : 0,
+      completedIndices: Array.isArray(parsed.completedIndices)
+        ? parsed.completedIndices.filter(
+            (n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0
+          )
+        : [],
+      notes:
+        parsed.notes && typeof parsed.notes === "object"
+          ? (parsed.notes as Record<string, string>)
+          : {},
+      updatedAt:
+        typeof parsed.updatedAt === "string"
+          ? parsed.updatedAt
+          : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalDictationProgress(progress: DictationProgressData): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      buildLocalDictationStorageKey(progress.videoId),
+      JSON.stringify(progress)
+    );
+  } catch {
+    // ignore quota errors
+  }
+}

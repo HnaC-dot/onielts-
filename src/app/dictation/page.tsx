@@ -1,48 +1,59 @@
-import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import React from "react";
 import { getLocale } from "next-intl/server";
 import { getDictationLessons } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { DictationClient } from "@/components/dictation-client";
-import { dictationLessonHref, listeningHubHref } from "@/lib/public-navigation";
-import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
+import { fetchYouTubeChannelFeeds } from "@/lib/youtube-dictation-server";
+import { DictationHubClient } from "@/components/dictation/dictation-hub-client";
 
-type PageProps = { searchParams: Promise<{ lesson?: string; mode?: string }> };
-
-export async function generateMetadata({ searchParams }: PageProps) {
-  const [locale, { lesson: slug }] = await Promise.all([getLocale(), searchParams]);
-  if (!slug) return {};
-  const lesson = (await getDictationLessons()).find((item) => item.slug === slug);
-  if (!lesson) return {};
-  const isEn = locale === "en";
+export async function generateMetadata() {
+  const lessons = await getDictationLessons(false);
+  const totalSentences = lessons.reduce((sum, l) => sum + l.sentences.length, 0);
   return buildPublicPageMetadata({
-    title: isEn ? lesson.title_en : lesson.title_vi,
-    description: isEn ? "Practice IELTS dictation and shadowing with sentence-by-sentence audio." : "Luyện nghe chép chính tả và Shadowing theo từng câu.",
-    pathname: dictationLessonHref(lesson.slug),
-    seoMeta: lesson.seo_meta,
+    title: "Chép chính tả YouTube (CNN/CNBC) & Dictation / Shadowing IELTS",
+    description: `Luyện nghe chép chính tả từ video YouTube bất kỳ (CNBC, CNN...) và ${lessons.length} bài IELTS (${totalSentences} câu chuẩn giọng Anh – Mỹ – Úc) kèm chấm từng từ, dịch tiếng Việt và phiên âm IPA.`,
+    pathname: "/dictation",
+    type: "website",
   });
 }
 
-export default async function DictationPage({ searchParams }: PageProps) {
-  const [locale, params, lessons] = await Promise.all([getLocale(), searchParams, getDictationLessons()]);
-  const mode = params.mode === "shadowing" ? "shadowing" : "dictation";
-  if (!params.lesson) permanentRedirect(listeningHubHref(mode));
-  const lesson = lessons.find((item) => item.slug === params.lesson && item.sentences.length);
-  if (!lesson) notFound();
-  const isEn = locale === "en";
-  const title = isEn ? lesson.title_en : lesson.title_vi;
-  const hub = isEn ? "Listening Practice" : "Luyện nghe";
-  const breadcrumb = buildBreadcrumbJsonLd([
-    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
-    { name: hub, pathname: listeningHubHref() },
-    { name: title, pathname: dictationLessonHref(lesson.slug) },
+export default async function DictationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lesson?: string }>;
+}) {
+  const [locale, params, lessons, feed] = await Promise.all([
+    getLocale(),
+    searchParams,
+    getDictationLessons(),
+    fetchYouTubeChannelFeeds("all").catch(() => ({
+      videos: [],
+      channels: [],
+      partialError: undefined,
+    })),
   ]);
+  const isEn = locale === "en";
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
-      <Link href={listeningHubHref(mode)} className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">← {hub}</Link>
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <DictationClient lessons={lessons.filter((item) => item.sentences.length)} initialSlug={lesson.slug} initialMode={mode} />
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          {isEn
+            ? "YouTube & IELTS Dictation Studio"
+            : "Chép chính tả YouTube & Luyện nghe IELTS"}
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+          {isEn
+            ? "Practice sentence-by-sentence dictation from any YouTube video (CNBC, CNN, or custom URL) alongside IELTS Shadowing lessons."
+            : "Luyện nghe chép chính tả từng câu từ video YouTube bất kỳ (CNBC, CNN hoặc dán link) kết hợp kho bài mẫu IELTS & Shadowing."}
+        </p>
+      </div>
+
+      <DictationHubClient
+        lessons={lessons}
+        initialSlug={params.lesson}
+        initialVideos={feed.videos}
+        initialFeedError={feed.partialError}
+      />
     </div>
   );
 }
