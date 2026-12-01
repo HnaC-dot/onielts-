@@ -1,5 +1,6 @@
 import "server-only";
 import { YoutubeTranscript } from "youtube-transcript";
+import { createSupabaseAdminClient } from "./supabase/server";
 import {
   DEFAULT_DICTATION_CHANNELS,
   buildYouTubeThumbnailUrl,
@@ -170,13 +171,14 @@ function parseTimedTextXml(xml: string): RawTranscriptCue[] {
   }
   if (cues.length > 0) return cues;
 
-  // Format 2: srv3 <p t="1230" d="3450">...</p>
-  const pRegex =
-    /<p\b[^>]*\bt="(\d+)"[^>]*\bd="(\d+)"[^>]*>([\s\S]*?)<\/p>/gi;
+  // Format 2: srv3 <p t="1230" d="3450">...</p> (d attribute may be optional on some tracks)
+  const pRegex = /<p\b([^>]*)\bt="(\d+)"([^>]*)>([\s\S]*?)<\/p>/gi;
   while ((m = pRegex.exec(xml)) !== null) {
-    const start = Number(m[1]) / 1000;
-    const duration = Number(m[2]) / 1000;
-    const text = decodeHtmlEntities((m[3] ?? "").replace(/<[^>]+>/g, " ")).trim();
+    const attrs = `${m[1] ?? ""} ${m[3] ?? ""}`;
+    const dMatch = attrs.match(/\bd="(\d+)"/i);
+    const start = Number(m[2]) / 1000;
+    const duration = dMatch ? Number(dMatch[1]) / 1000 : 2.5;
+    const text = decodeHtmlEntities((m[4] ?? "").replace(/<[^>]+>/g, " ")).trim();
     if (Number.isFinite(start) && text) {
       cues.push({
         start,
@@ -239,20 +241,27 @@ function pickEnglishCaptionTrack(
   );
 }
 
-async function downloadCaptionTrack(baseUrl: string): Promise<RawTranscriptCue[]> {
+async function downloadCaptionTrack(
+  baseUrl: string,
+  userAgent?: string
+): Promise<RawTranscriptCue[]> {
   // Try fmt=json3 first (more reliable & structured), then raw XML
   const cleanUrl = baseUrl.replace(/\\u0026/g, "&");
   const json3Url = cleanUrl.includes("fmt=")
     ? cleanUrl.replace(/fmt=[^&]+/, "fmt=json3")
     : `${cleanUrl}&fmt=json3`;
+  const headers = userAgent ? { "User-Agent": userAgent } : undefined;
 
   try {
-    const resJson = await fetchWithTimeout(json3Url, {}, 6500);
+    const resJson = await fetchWithTimeout(json3Url, { headers }, 6500);
     if (resJson.ok) {
       const body = await resJson.text();
       if (body.trim().startsWith("{")) {
         const parsed = parseJson3Captions(body);
         if (parsed.length > 0) return parsed;
+      } else if (body.includes("<timedtext") || body.includes("<transcript")) {
+        const parsedXml = parseTimedTextXml(body);
+        if (parsedXml.length > 0) return parsedXml;
       }
     }
   } catch {
@@ -260,7 +269,7 @@ async function downloadCaptionTrack(baseUrl: string): Promise<RawTranscriptCue[]
   }
 
   try {
-    const resXml = await fetchWithTimeout(cleanUrl, {}, 6500);
+    const resXml = await fetchWithTimeout(cleanUrl, { headers }, 6500);
     if (resXml.ok) {
       const xml = await resXml.text();
       return parseTimedTextXml(xml);
@@ -272,9 +281,8 @@ async function downloadCaptionTrack(baseUrl: string): Promise<RawTranscriptCue[]
 }
 
 /**
- * Multi-client Innertube player fallback (IOS → TVHTML5_SIMPLY_EMBEDDED_PLAYER → ANDROID).
- * Datacenter IPs (such as Vercel) are often blocked on WEB scrape, while mobile/embedded
- * Innertube clients frequently still return valid `captionTracks`.
+ * Multi-client Innertube player fallback (ANDROID 20.x → IOS 20.x → TVHTML5_SIMPLY_EMBEDDED_PLAYER).
+ * Uses current mobile client versions accepted by YouTube's Innertube API.
  */
 async function fetchViaInnertubeFallback(
   videoId: string
@@ -284,12 +292,24 @@ async function fetchViaInnertubeFallback(
     context: Record<string, unknown>;
   }> = [
     {
+      userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14)",
+      context: {
+        client: {
+          clientName: "ANDROID",
+          clientVersion: "20.10.38",
+          androidSdkVersion: 34,
+          hl: "en",
+          gl: "US",
+        },
+      },
+    },
+    {
       userAgent:
-        "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)",
+        "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
       context: {
         client: {
           clientName: "IOS",
-          clientVersion: "19.45.4",
+          clientVersion: "20.10.4",
           deviceModel: "iPhone16,2",
           hl: "en",
           gl: "US",
@@ -307,17 +327,6 @@ async function fetchViaInnertubeFallback(
         },
         thirdParty: {
           embedUrl: "https://www.youtube.com/",
-        },
-      },
-    },
-    {
-      userAgent: "com.google.android.youtube/19.45.38 (Linux; U; Android 14)",
-      context: {
-        client: {
-          clientName: "ANDROID",
-          clientVersion: "19.45.38",
-          hl: "en",
-          gl: "US",
         },
       },
     },
@@ -357,7 +366,7 @@ async function fetchViaInnertubeFallback(
       const chosen = pickEnglishCaptionTrack(tracks);
       if (!chosen?.baseUrl) continue;
 
-      const cues = await downloadCaptionTrack(chosen.baseUrl);
+      const cues = await downloadCaptionTrack(chosen.baseUrl, cfg.userAgent);
       if (cues.length > 0) return cues;
     } catch {
       // try next client
@@ -365,6 +374,105 @@ async function fetchViaInnertubeFallback(
   }
 
   return [];
+}
+
+/**
+ * Optional managed transcript provider fallback (Supadata) when `SUPADATA_API_KEY` is set.
+ */
+async function fetchViaSupadataFallback(
+  videoId: string
+): Promise<RawTranscriptCue[]> {
+  const apiKey = (process.env.SUPADATA_API_KEY ?? "").trim();
+  if (!apiKey) return [];
+  try {
+    const res = await fetchWithTimeout(
+      `https://api.supadata.ai/v1/youtube/transcript?videoId=${encodeURIComponent(
+        videoId
+      )}&lang=en`,
+      {
+        headers: {
+          "x-api-key": apiKey,
+        },
+      },
+      8000
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      content?: Array<{ text?: string; offset?: number; duration?: number }>;
+    };
+    if (!Array.isArray(data.content)) return [];
+    return data.content
+      .map((item) => ({
+        start: typeof item.offset === "number" ? item.offset / 1000 : 0,
+        duration:
+          typeof item.duration === "number" && item.duration > 0
+            ? item.duration / 1000
+            : 2.5,
+        text: (item.text ?? "").trim(),
+      }))
+      .filter((c) => Boolean(c.text));
+  } catch {
+    return [];
+  }
+}
+
+const YT_TRANSCRIPT_CACHE_PREFIX = "yt-transcript:";
+const YT_TRANSCRIPT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+interface CachedTranscriptPayload {
+  video?: YouTubeVideoMeta;
+  cues?: DictationCue[];
+}
+
+async function readCachedTranscript(
+  videoId: string
+): Promise<CachedTranscriptPayload | null> {
+  try {
+    const admin = createSupabaseAdminClient();
+    if (!admin) return null;
+    const { data, error } = await admin
+      .from("ai_cache")
+      .select("response_json, expires_at")
+      .eq("cache_key", `${YT_TRANSCRIPT_CACHE_PREFIX}${videoId}`)
+      .maybeSingle();
+    if (error || !data) return null;
+    if (data.expires_at && Date.parse(String(data.expires_at)) < Date.now()) {
+      return null;
+    }
+    const payload = data.response_json as CachedTranscriptPayload | null;
+    if (payload && Array.isArray(payload.cues) && payload.cues.length > 0) {
+      return payload;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCachedTranscript(
+  videoId: string,
+  video: YouTubeVideoMeta,
+  cues: DictationCue[],
+  source: string
+): Promise<void> {
+  if (cues.length === 0) return;
+  try {
+    const admin = createSupabaseAdminClient();
+    if (!admin) return;
+    const expiresAt = new Date(Date.now() + YT_TRANSCRIPT_CACHE_TTL_MS).toISOString();
+    await admin.from("ai_cache").upsert(
+      {
+        cache_key: `${YT_TRANSCRIPT_CACHE_PREFIX}${videoId}`,
+        feature: "yt_transcript",
+        response_json: { video, cues },
+        model: source,
+        expires_at: expiresAt,
+      },
+      { onConflict: "cache_key" }
+    );
+  } catch {
+    // Cache write is best-effort
+  }
 }
 
 /**
@@ -405,16 +513,29 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
   ok: boolean;
   video: YouTubeVideoMeta;
   cues: DictationCue[];
-  source: "innertube" | "youtube-transcript" | "watch-page" | "none";
+  source: "cache" | "innertube" | "supadata" | "youtube-transcript" | "watch-page" | "none";
   blockedOrUnavailable: boolean;
   error?: string;
 }> {
+  // Strategy 0: Shared Supabase transcript cache (instant, immune to Vercel datacenter IP blocks)
+  const cached = await readCachedTranscript(videoId);
+  if (cached?.cues && cached.cues.length > 0) {
+    const video = cached.video ?? (await fetchYouTubeVideoMeta(videoId));
+    return {
+      ok: true,
+      video,
+      cues: cached.cues,
+      source: "cache",
+      blockedOrUnavailable: false,
+    };
+  }
+
   const video = await fetchYouTubeVideoMeta(videoId);
 
   let rawCues: RawTranscriptCue[] = [];
-  let source: "innertube" | "youtube-transcript" | "watch-page" | "none" = "none";
+  let source: "cache" | "innertube" | "supadata" | "youtube-transcript" | "watch-page" | "none" = "none";
 
-  // Strategy 1: Multi-client Innertube (most resilient on Vercel datacenter IPs)
+  // Strategy 1: Multi-client Innertube (ANDROID 20.x → IOS 20.x → TVHTML5)
   try {
     const innertubeCues = await fetchViaInnertubeFallback(videoId);
     if (innertubeCues.length > 0) {
@@ -423,6 +544,19 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
     }
   } catch {
     // fall through
+  }
+
+  // Strategy 1.5: Optional Supadata API fallback (if SUPADATA_API_KEY is configured)
+  if (rawCues.length === 0) {
+    try {
+      const supaCues = await fetchViaSupadataFallback(videoId);
+      if (supaCues.length > 0) {
+        rawCues = supaCues;
+        source = "supadata";
+      }
+    } catch {
+      // fall through
+    }
   }
 
   // Strategy 2: youtube-transcript package
@@ -470,6 +604,9 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
         "YouTube đang tạm chặn lấy phụ đề tự động từ IP máy chủ Vercel cho video này. Bạn chỉ cần mở video trên YouTube, copy bản chép lời (hoặc SRT) rồi dán vào ô bên dưới để luyện ngay!",
     };
   }
+
+  // Persist to shared Supabase cache so subsequent requests load instantly
+  await writeCachedTranscript(videoId, video, cues, source);
 
   return {
     ok: true,
