@@ -164,12 +164,13 @@ function readLocalDraft(storageKey: string): ExamDraftPayload | null {
   }
 }
 
-function writeLocalDraft(storageKey: string, payload: ExamDraftPayload): void {
-  if (typeof window === "undefined") return;
+function writeLocalDraft(storageKey: string, payload: ExamDraftPayload): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(payload));
+    return true;
   } catch {
-    // Ignore quota/private-mode storage errors
+    return false;
   }
 }
 
@@ -364,6 +365,7 @@ function ExamSession({
   const activeAttemptId = draftAttempt?.scope === attemptScope ? draftAttempt.id : null;
   const attemptModeKey = activeAttemptId ? buildAttemptModeKey(modeKey, activeAttemptId) : null;
   const dailyDraftKey = dailyAttemptId ? buildDraftStorageKey(test.slug, `daily:${dailyAttemptId}`) : null;
+  const snapshotKey = buildDraftStorageKey(test.slug, `snapshot:${dailyAttemptId ? "daily:" + dailyAttemptId : modeKey}`);
   const dailyAnnotationKey = dailyAttemptId ? `onielts_review_annotations_v1:${dailyAttemptId}` : null;
   const [dailyLoadedKey, setDailyLoadedKey] = useState<string | null>(null);
   const draftReady = isPreview || (isDaily ? !dailyDraftKey || dailyLoadedKey === dailyDraftKey : Boolean(activeAttemptId));
@@ -573,7 +575,7 @@ function ExamSession({
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
-      const saved = readScopedDraft(readLocalDraft(dailyDraftKey), "daily");
+      const saved = readScopedDraft(readLocalDraft(dailyDraftKey), "daily") ?? readScopedDraft(readLocalDraft(snapshotKey), "daily");
       if (saved && (hasMeaningfulDraftContent(saved) || saved.timerSeconds !== totalSeconds)) {
         setDialog("restore");
         setSecondsLeft(Math.min(totalSeconds, saved.timerSeconds));
@@ -587,7 +589,7 @@ function ExamSession({
       setDailyLoadedKey(dailyDraftKey);
     });
     return () => { active = false; };
-  }, [isDaily, dailyDraftKey, dailyAnnotationKey, totalSeconds, test.sections.length]);
+  }, [isDaily, dailyDraftKey, snapshotKey, dailyAnnotationKey, totalSeconds, test.sections.length]);
 
   // An existing local pointer resumes an attempt. Legacy drafts are copied once and retained.
   useEffect(() => {
@@ -634,7 +636,8 @@ function ExamSession({
 
       const localDraft = readScopedDraft(rawLocalDraft, sourceKey);
       const remoteDraft = readScopedDraft(rawRemoteDraft, sourceKey);
-      const merged = mergeDraftSnapshots(localDraft, remoteDraft, { keepEmpty: Boolean(remembered) });
+      const merged = mergeDraftSnapshots(localDraft, remoteDraft, { keepEmpty: Boolean(remembered) })
+        ?? readScopedDraft(readLocalDraft(snapshotKey), modeKey);
       if (merged || rawLocalDraft || rawRemoteDraft) {
         const clean = merged ?? localDraft ?? remoteDraft;
         if (clean) writeLocalDraft(buildDraftStorageKey(test.slug, nextKey), { ...clean, modeKey: nextKey });
@@ -697,6 +700,7 @@ function ExamSession({
     isDaily,
     isPreview,
     attemptScope,
+    snapshotKey,
     isAuthenticated,
     test.slug,
     test.sections.length,
@@ -737,7 +741,8 @@ function ExamSession({
     effectiveSectionIdx,
   ]);
 
-  const draftSignature = JSON.stringify({ scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx });
+  const draftSignature = JSON.stringify({ attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, isTimerPaused });
+  const lastLocalSignature = useRef("");
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
     if (discarded.current || dialog || isPreview || graded || !draftReady) return false;
@@ -746,10 +751,11 @@ function ExamSession({
     const payload = buildCurrentDraftPayload();
     // Preserve explicit clears after a draft has previously been saved.
     if (!hasMeaningfulDraftContent(payload) && payload.timerSeconds === (isCountdown ? totalSeconds : 0) && !payload.activeQuestionId && !readLocalDraft(key)) return false;
-    writeLocalDraft(key, payload);
+    if (!writeLocalDraft(key, payload)) return false;
+    lastLocalSignature.current = draftSignature;
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
+  }, [draftSignature, dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
 
   const saveLocal = useEffectEvent(() => {
     if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);
@@ -829,16 +835,16 @@ function ExamSession({
       notesText.trim().length > 0 ||
       annotations.length > 0);
   useEffect(() => {
-    if (!hasUnsavedWork || typeof window === "undefined") return;
+    if (isPreview || graded || !draftReady || dialog === "restore" || typeof window === "undefined") return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (discarded.current) return;
+      if (discarded.current || lastLocalSignature.current === draftSignature || (!hasUnsavedWork && !lastLocalSignature.current)) return;
       flushOnPageHide();
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasUnsavedWork]);
+  }, [hasUnsavedWork, draftSignature, isPreview, graded, draftReady, dialog]);
 
   // Cleanup TTS and annotation flash timer on unmount
   useEffect(() => {
@@ -990,6 +996,11 @@ function ExamSession({
     if (activate) setDraftAttempt({ scope: attemptScope, id: nextId });
   };
 
+  const saveAttemptSnapshot = () => {
+    if (isPreview) return;
+    writeLocalDraft(snapshotKey, { ...buildCurrentDraftPayload(), modeKey });
+  };
+
   const clearDraft = () => {
     discarded.current = true;
     const key = dailyDraftKey ?? (attemptModeKey && buildDraftStorageKey(test.slug, attemptModeKey));
@@ -1012,8 +1023,14 @@ function ExamSession({
   const resetSession = () => {
     if (submitting || !draftReady) return;
     stopAllAudio();
+    const deleting = dialog === "restore";
+    if (deleting) {
+      try { localStorage.removeItem(snapshotKey); } catch { /* Storage unavailable */ }
+      if (dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, []);
+    } else {
+      saveAttemptSnapshot();
+    }
     clearDraft();
-    if (dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, []);
     startNextAttempt(true);
     setQuestionId("");
     if (practiceMode === "full") setActiveSectionIdx(0);
@@ -1022,11 +1039,13 @@ function ExamSession({
     setEvidenceHighlight(null);
     setDialog(null);
 
-    setAnswers({});
-    setFlagged({});
-    setAnnotations([]);
+    if (deleting) {
+      setAnswers({});
+      setFlagged({});
+      setAnnotations([]);
+      setNotesText("");
+    }
     setAnnotationHistory([]);
-    setNotesText("");
     setSecondsLeft(totalSeconds);
     setElapsedSeconds(0);
     setIsTimerPaused(false);
@@ -1217,6 +1236,7 @@ function ExamSession({
       if (isDaily && onDailySubmit) {
         const res = await onDailySubmit(scopedAnswers);
         if (res) {
+          saveAttemptSnapshot();
           clearDraft();
           setGraded(res);
         } else {
@@ -1254,6 +1274,7 @@ function ExamSession({
       if (typeof data.attempt?.id === "string") {
         writeAnnotationSnapshot(`onielts_review_annotations_v1:${data.attempt.id}`, annotations);
       }
+      saveAttemptSnapshot();
       clearDraft();
       startNextAttempt(false);
       setRestoredInfo(null);
@@ -1657,7 +1678,7 @@ function ExamSession({
                   className="text-slate-500 hover:text-red-600"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  {isEn ? "Start fresh" : "Làm lại từ đầu"}
+                  {isEn ? "Retake" : "Làm lại bài"}
                 </Button>
               )}
             </div>
@@ -1754,7 +1775,7 @@ function ExamSession({
               onClick={handleResetSession}
               className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
             >
-              {isEn ? "Start fresh" : "Làm lại từ đầu"}
+              {isEn ? "Retake" : "Làm lại bài"}
             </button>
             <button
               type="button"
