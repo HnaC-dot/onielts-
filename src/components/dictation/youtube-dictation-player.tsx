@@ -708,11 +708,11 @@ export function YouTubeDictationPlayer({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             <Link
-              href="/dictation"
+              href="/luyen-nghe?tab=video"
               className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {isEn ? "Back to YouTube Dictation" : "Quay lại kho YouTube Dictation"}
+              {isEn ? "Back to Listening Videos" : "Quay lại Luyện nghe · Video"}
             </Link>
             <h1 className="line-clamp-2 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               {videoMeta.title}
