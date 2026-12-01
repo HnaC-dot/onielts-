@@ -30,6 +30,8 @@ export interface ExamTextAnnotation {
 }
 
 export interface ExamDraftPayload {
+  activeQuestionId?: string;
+  timerPaused?: boolean;
   testSlug: string;
   modeKey: string;
   answers: Record<string, string>;

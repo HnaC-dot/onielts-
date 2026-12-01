@@ -127,6 +127,8 @@ function readLocalDraft(storageKey: string): ExamDraftPayload | null {
     const parsed = JSON.parse(raw) as Partial<ExamDraftPayload>;
     if (!parsed || typeof parsed !== "object") return null;
     return {
+      activeQuestionId: typeof parsed.activeQuestionId === "string" ? parsed.activeQuestionId : undefined,
+      timerPaused: parsed.timerPaused === true,
       testSlug: typeof parsed.testSlug === "string" ? parsed.testSlug : "",
       modeKey: typeof parsed.modeKey === "string" ? parsed.modeKey : "full",
       answers:
@@ -171,7 +173,11 @@ function writeLocalDraft(storageKey: string, payload: ExamDraftPayload): void {
   }
 }
 
-export function TestEngineClient({
+export function TestEngineClient(props: TestEngineClientProps) {
+  return <ExamSession key={JSON.stringify([props.test.id, props.test.slug, props.dailyAttemptId, props.initialPracticeMode, props.initialSectionIdx, props.initialGroupId])} {...props} />;
+}
+
+function ExamSession({
   test,
   mode = "practice",
   initialSecondsLeft,
@@ -278,6 +284,14 @@ export function TestEngineClient({
 
   // Auto-save & submission state
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "local" | "synced">("idle");
+  const [dialog, setDialog] = useState<"restore" | "retake" | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const discarded = useRef(false);
+  const [questionId, setQuestionId] = useState("");
+  useEffect(() => {
+    if (dialog) dialogRef.current?.showModal();
+    else dialogRef.current?.close();
+  }, [dialog]);
   const [restoredInfo, setRestoredInfo] = useState<{
     answeredCount: number;
     updatedAt: string;
@@ -538,7 +552,7 @@ export function TestEngineClient({
 
   // Timer tick (countdown in full/daily; count-up in part/group with pause support)
   useEffect(() => {
-    if (graded) return;
+    if (graded || dialog || !draftReady) return;
     if (!isCountdown && isTimerPaused) return;
     const id = setInterval(() => {
       if (isCountdown) {
@@ -548,7 +562,7 @@ export function TestEngineClient({
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [graded, isCountdown, isTimerPaused]);
+  }, [graded, dialog, draftReady, isCountdown, isTimerPaused]);
 
   const readScopedDraft = useEffectEvent((draft: ExamDraftPayload | null, key: string) =>
     scopeExamDraft(draft, test.slug, key, scopedQuestions)
@@ -560,6 +574,12 @@ export function TestEngineClient({
     queueMicrotask(() => {
       if (!active) return;
       const saved = readScopedDraft(readLocalDraft(dailyDraftKey), "daily");
+      if (saved && (hasMeaningfulDraftContent(saved) || saved.timerSeconds !== totalSeconds)) {
+        setDialog("restore");
+        setSecondsLeft(Math.min(totalSeconds, saved.timerSeconds));
+        setActiveSectionIdx(Math.min(test.sections.length - 1, saved.activeSectionIdx));
+        setQuestionId(saved.activeQuestionId ?? "");
+      }
       setAnswers(saved?.answers ?? {});
       setFlagged(saved?.flagged ?? {});
       setNotesText(saved?.notesText ?? "");
@@ -567,7 +587,7 @@ export function TestEngineClient({
       setDailyLoadedKey(dailyDraftKey);
     });
     return () => { active = false; };
-  }, [isDaily, dailyDraftKey, dailyAnnotationKey]);
+  }, [isDaily, dailyDraftKey, dailyAnnotationKey, totalSeconds, test.sections.length]);
 
   // An existing local pointer resumes an attempt. Legacy drafts are copied once and retained.
   useEffect(() => {
@@ -620,21 +640,24 @@ export function TestEngineClient({
         if (clean) writeLocalDraft(buildDraftStorageKey(test.slug, nextKey), { ...clean, modeKey: nextKey });
       }
       rememberActiveExamAttempt(browserAttemptStorage, test.slug, modeKey, attemptId);
+      discarded.current = false;
+      setQuestionId(merged?.activeQuestionId ?? localDraft?.activeQuestionId ?? "");
       if (merged) {
+        if (hasMeaningfulDraftContent(merged) || merged.timerSeconds !== (isCountdown ? totalSeconds : 0)) setDialog("restore");
         setAnswers(merged.answers);
         setFlagged(merged.flagged);
         setAnnotations(merged.annotations ?? []);
         setAnnotationHistory([]);
         setNotesText(merged.notesText ?? "");
         if (isCountdown) {
-          if (merged.timerSeconds > 0 && merged.timerSeconds <= totalSeconds) {
+          if (merged.timerSeconds >= 0 && merged.timerSeconds <= totalSeconds) {
             setSecondsLeft(merged.timerSeconds);
           } else {
             setSecondsLeft(totalSeconds);
           }
         } else {
           setElapsedSeconds(Math.max(0, merged.timerSeconds));
-          setIsTimerPaused(false);
+          setIsTimerPaused((merged.timerPaused ?? localDraft?.timerPaused) === true);
         }
         if (
           practiceMode === "full" &&
@@ -688,6 +711,8 @@ export function TestEngineClient({
     return {
       testSlug: test.slug,
       modeKey: attemptModeKey ?? modeKey,
+      activeQuestionId: questionId,
+      timerPaused: isTimerPaused,
       answers: scopedAnswers,
       flagged,
       annotations,
@@ -701,6 +726,8 @@ export function TestEngineClient({
     attemptModeKey,
     modeKey,
     scopedAnswers,
+    questionId,
+    isTimerPaused,
     flagged,
     annotations,
     notesText,
@@ -713,16 +740,16 @@ export function TestEngineClient({
   const draftSignature = JSON.stringify({ scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx });
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
-    if (isPreview || graded || !draftReady) return false;
+    if (discarded.current || dialog || isPreview || graded || !draftReady) return false;
     const key = isDaily ? dailyDraftKey : attemptModeKey ? buildDraftStorageKey(test.slug, attemptModeKey) : null;
     if (!key) return false;
     const payload = buildCurrentDraftPayload();
     // Preserve explicit clears after a draft has previously been saved.
-    if (!hasMeaningfulDraftContent(payload) && !readLocalDraft(key)) return false;
+    if (!hasMeaningfulDraftContent(payload) && payload.timerSeconds === (isCountdown ? totalSeconds : 0) && !payload.activeQuestionId && !readLocalDraft(key)) return false;
     writeLocalDraft(key, payload);
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
+  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
 
   const saveLocal = useEffectEvent(() => {
     if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);
@@ -742,9 +769,19 @@ export function TestEngineClient({
     return () => window.clearTimeout(timer);
   }, [isPreview, graded, attemptModeKey, dailyDraftKey, draftReady, draftSignature]);
 
+  useEffect(() => {
+    if (draftReady && !dialog && !graded) flushOnPageHide();
+  }, [questionId, effectiveSectionIdx, draftReady, dialog, graded, isTimerPaused]);
+
+  useEffect(() => {
+    if (!draftReady || dialog || graded || isPreview) return;
+    const timer = window.setInterval(() => saveLocal(), 5000);
+    return () => window.clearInterval(timer);
+  }, [draftReady, dialog, graded, isPreview]);
+
   const latestDraft = useEffectEvent(buildCurrentDraftPayload);
   useEffect(() => {
-    if (isDaily || isPreview || graded || !isAuthenticated || !attemptModeKey) return;
+    if (dialog || isDaily || isPreview || graded || !isAuthenticated || !attemptModeKey) return;
     if (!serverDraftTableReadyRef.current) return;
     const signature = `${attemptModeKey}:${draftSignature}`;
     if (signature === lastServerPayloadHashRef.current) return;
@@ -781,18 +818,21 @@ export function TestEngineClient({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature]);
+  }, [dialog, isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature]);
 
   // Warn before closing tab / refreshing when unsubmitted answers, highlights, or notes exist
   const hasUnsavedWork =
     !isPreview &&
     !graded &&
-    (scopedAnsweredCount > 0 ||
+    dialog !== "restore" && draftReady &&
+    (effectiveSectionIdx !== safeInitialSectionIdx || questionId !== "" || Object.values(flagged).some(Boolean) || scopedAnsweredCount > 0 ||
       notesText.trim().length > 0 ||
       annotations.length > 0);
   useEffect(() => {
     if (!hasUnsavedWork || typeof window === "undefined") return;
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (discarded.current) return;
+      flushOnPageHide();
       e.preventDefault();
       e.returnValue = "";
     };
@@ -908,6 +948,7 @@ export function TestEngineClient({
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
+    setQuestionId("");
     setActiveSectionIdx(nextIdx);
   };
 
@@ -949,11 +990,38 @@ export function TestEngineClient({
     if (activate) setDraftAttempt({ scope: attemptScope, id: nextId });
   };
 
-  const handleResetSession = () => {
+  const clearDraft = () => {
+    discarded.current = true;
+    const key = dailyDraftKey ?? (attemptModeKey && buildDraftStorageKey(test.slug, attemptModeKey));
+    try {
+      if (key) localStorage.removeItem(key);
+      if (!isDaily && !isPreview) localStorage.removeItem(buildDraftStorageKey(test.slug, modeKey));
+    } catch { /* Storage unavailable */ }
+    if (!isPreview && isAuthenticated && attemptModeKey && !isDaily) {
+      const query = new URLSearchParams({ testSlug: test.slug, modeKey: attemptModeKey });
+      serverDraftQueueRef.current = serverDraftQueueRef.current.then(async () => {
+        await fetch(`/api/tests/draft?${query}`, { method: "DELETE" });
+      }).catch(() => {});
+    }
+  };
+  useEffect(() => {
+    if (!graded && !dialog && !submitting) discarded.current = false;
+  }, [activeAttemptId, graded, dialog, submitting]);
+
+  const handleResetSession = () => setDialog("retake");
+  const resetSession = () => {
     if (submitting || !draftReady) return;
     stopAllAudio();
-    persistCurrentLocalDraft();
+    clearDraft();
+    if (dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, []);
     startNextAttempt(true);
+    setQuestionId("");
+    if (practiceMode === "full") setActiveSectionIdx(0);
+    setShowScript(false);
+    setNotesOpen(false);
+    setEvidenceHighlight(null);
+    setDialog(null);
+
     setAnswers({});
     setFlagged({});
     setAnnotations([]);
@@ -1149,6 +1217,7 @@ export function TestEngineClient({
       if (isDaily && onDailySubmit) {
         const res = await onDailySubmit(scopedAnswers);
         if (res) {
+          clearDraft();
           setGraded(res);
         } else {
           setSubmitError(
@@ -1185,6 +1254,7 @@ export function TestEngineClient({
       if (typeof data.attempt?.id === "string") {
         writeAnnotationSnapshot(`onielts_review_annotations_v1:${data.attempt.id}`, annotations);
       }
+      clearDraft();
       startNextAttempt(false);
       setRestoredInfo(null);
       setSaveStatus("idle");
@@ -1202,6 +1272,7 @@ export function TestEngineClient({
   };
 
   const jumpToQuestion = (qId: string, sectionIndex: number) => {
+    setQuestionId(qId);
     setMobilePane("questions");
     if (practiceMode === "full" && sectionIndex !== effectiveSectionIdx) {
       switchSection(sectionIndex);
@@ -1245,13 +1316,27 @@ export function TestEngineClient({
   }, [test.sections, sectionUnitLabel]);
 
   return (
-    <div
+    <div onFocusCapture={event => {
+      const id = event.target.closest('[id^="question-card-"]')?.id;
+      if (id && !graded) setQuestionId(id.slice("question-card-".length));
+    }}
       className={
         focusMode
           ? "fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950"
           : "mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6"
       }
     >
+      <dialog ref={dialogRef} aria-labelledby="exam-progress-prompt" onCancel={e => e.preventDefault()}
+        className="fixed inset-0 m-auto rounded-xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-slate-900 dark:text-white">
+        <h2 id="exam-progress-prompt" className="mb-4 font-semibold">{dialog === "restore" ? "Would you like to restore your answers?" : "Are you sure you want to retake this test?"}</h2>
+        <div className="flex gap-3">
+          <Button onClick={() => {
+            if (dialog === "restore" && questionId) requestAnimationFrame(() => document.getElementById(`question-card-${questionId}`)?.scrollIntoView({ block: "center" }));
+            setDialog(null);
+          }}>{dialog === "restore" ? "Yes" : "Cancel"}</Button>
+          <Button variant="outline" onClick={resetSession}>{dialog === "restore" ? "No, delete them" : "Okay"}</Button>
+        </div>
+      </dialog>
       {submitError && (
         <div
           role="alert"
