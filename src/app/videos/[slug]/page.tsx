@@ -12,7 +12,8 @@ import {
 } from "@/lib/seo";
 import { listeningHubHref } from "@/lib/public-navigation";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { VideoPlayerClient } from "@/components/video-player-client";
+import { YouTubeDictationPlayer } from "@/components/dictation/youtube-dictation-player";
+import { buildYouTubeThumbnailUrl, type DictationCue } from "@/lib/youtube-dictation";
 import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata({
@@ -61,6 +62,28 @@ export default async function VideoDetailPage({
     { name: video.title_vi, pathname: `/videos/${video.slug}` },
   ]);
 
+  const initialCues: DictationCue[] = [];
+  const initialTranslations: Record<number, string> = {};
+  for (const line of video.transcript ?? []) {
+    const text = (line.en ?? "").trim();
+    if (!text) continue;
+    const start = Number.isFinite(line.startSec) ? Math.max(0, line.startSec) : 0;
+    const end =
+      Number.isFinite(line.endSec) && line.endSec > start
+        ? line.endSec
+        : start + 5;
+    const idx = initialCues.length;
+    initialCues.push({
+      index: idx,
+      start,
+      end,
+      duration: Math.round((end - start) * 100) / 100,
+      text,
+    });
+    const vi = (line.vi ?? "").trim();
+    if (vi) initialTranslations[idx] = vi;
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
       <script
@@ -96,7 +119,20 @@ export default async function VideoDetailPage({
         </p>
       </div>
 
-      <VideoPlayerClient video={video} />
+      <YouTubeDictationPlayer
+        videoId={video.youtube_id}
+        initialMeta={{
+          videoId: video.youtube_id,
+          title: isEn ? video.title_en : video.title_vi,
+          channelName: video.level || "Ôn IELTS",
+          thumbnail: buildYouTubeThumbnailUrl(video.youtube_id),
+        }}
+        isAuthenticated={Boolean(user)}
+        initialCues={initialCues}
+        initialTranslations={initialTranslations}
+        embedded
+        authNextPath={`/videos/${video.slug}`}
+      />
     </div>
   );
 }

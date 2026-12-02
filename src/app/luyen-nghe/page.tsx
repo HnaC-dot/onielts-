@@ -2,20 +2,18 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Headphones, Mic, Play, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { YouTubeDictationFeedPanel } from "@/components/dictation/youtube-dictation-feed-panel";
 import { getDictationLessons, getLearnVideos } from "@/lib/db";
 import { buildListeningCatalog, filterListeningCatalog, listeningTab } from "@/lib/listening-catalog";
 import { LISTENING_HUB, listeningHubHref } from "@/lib/public-navigation";
 import { buildBreadcrumbJsonLd, getAppBaseUrl, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { fetchYouTubeChannelFeeds } from "@/lib/youtube-dictation-server";
 
 function pageText(isEn: boolean) {
   return {
     name: isEn ? "Listening Practice" : "Luyện nghe IELTS",
     description: isEn
-      ? "Practice with dictation, shadowing, and YouTube / IELTS videos with interactive transcripts."
-      : "Luyện nghe IELTS bằng bài chép chính tả, nói đuổi Shadowing và video YouTube (CNBC, CNN...) có phụ đề tương tác.",
+      ? "Practice with dictation, shadowing, and curated IELTS videos with sentence-by-sentence interactive transcripts."
+      : "Luyện nghe IELTS bằng bài chép chính tả, nói đuổi Shadowing và video luyện nghe có phụ đề tương tác từng câu.",
   };
 }
 
@@ -36,16 +34,9 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
   const isEn = locale === "en";
   const text = pageText(isEn);
   const tab = listeningTab(scalar(query, "tab"));
-  const [lessons, videos, ytFeed] = await Promise.all([
+  const [lessons, videos] = await Promise.all([
     tab === "video" ? [] : getDictationLessons(),
     tab === "video" ? getLearnVideos() : [],
-    tab === "video"
-      ? fetchYouTubeChannelFeeds("all").catch(() => ({
-          videos: [],
-          channels: [],
-          partialError: undefined,
-        }))
-      : Promise.resolve({ videos: [], channels: [], partialError: undefined }),
   ]);
   const catalog = buildListeningCatalog(tab, lessons, videos, isEn);
   const filters = Object.fromEntries(["q", "topic", "level", "access"].map((key) => [key, scalar(query, key)]));
@@ -91,21 +82,7 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
         ))}
       </nav>
 
-      {tab === "video" && (
-        <YouTubeDictationFeedPanel
-          initialVideos={ytFeed.videos}
-          initialFeedError={ytFeed.partialError}
-        />
-      )}
-
-      {(tab !== "video" || catalog.length > 0) && (
-        <>
-          {tab === "video" && catalog.length > 0 && (
-            <h2 className="pt-2 text-lg font-bold text-slate-900 dark:text-white">
-              {isEn ? "Curated IELTS Video Lessons" : "Video bài học IELTS biên soạn"}
-            </h2>
-          )}
-          <form method="get" action={LISTENING_HUB} role="search" aria-label={isEn ? "Listening catalog" : "Kho bài luyện nghe"}
+      <form method="get" action={LISTENING_HUB} role="search" aria-label={isEn ? "Listening catalog" : "Kho bài luyện nghe"}
             className="grid items-end gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
             <input type="hidden" name="tab" value={tab} />
             <label className="space-y-1 text-sm font-medium">
@@ -172,8 +149,6 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
               ))}
             </ul>
           )}
-        </>
-      )}
     </div>
   );
 }

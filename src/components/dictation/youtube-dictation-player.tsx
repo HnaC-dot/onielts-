@@ -94,19 +94,34 @@ export interface YouTubeDictationPlayerProps {
   videoId: string;
   initialMeta: YouTubeVideoMeta;
   isAuthenticated: boolean;
+  /** Pre-loaded transcript cues from Admin CMS (`learn_videos.transcript`). */
+  initialCues?: DictationCue[];
+  /** Optional pre-translated Vietnamese text per cue index. */
+  initialTranslations?: Record<number, string>;
+  /** When true, omits outer page padding & H1 (for embedding inside `/videos/[slug]`). */
+  embedded?: boolean;
+  /** Optional auth redirect path when guest clicks Sign in to sync. */
+  authNextPath?: string;
 }
 
 export function YouTubeDictationPlayer({
   videoId,
   initialMeta,
   isAuthenticated,
+  initialCues,
+  initialTranslations,
+  embedded = false,
+  authNextPath,
 }: YouTubeDictationPlayerProps) {
   const locale = useLocale();
   const isEn = locale === "en";
+  const hasInitialCues = Array.isArray(initialCues) && initialCues.length > 0;
 
   const [videoMeta, setVideoMeta] = useState<YouTubeVideoMeta>(initialMeta);
-  const [cues, setCues] = useState<DictationCue[]>([]);
-  const [loadingTranscript, setLoadingTranscript] = useState(true);
+  const [cues, setCues] = useState<DictationCue[]>(() =>
+    hasInitialCues ? initialCues : []
+  );
+  const [loadingTranscript, setLoadingTranscript] = useState(!hasInitialCues);
   const [transcriptError, setTranscriptError] = useState<string>("");
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualText, setManualText] = useState("");
@@ -246,8 +261,15 @@ export function YouTubeDictationPlayer({
     [computeCueBounds]
   );
 
-  // 1. Fetch transcript from /api/dictation/transcript
+  // 1. Fetch transcript from /api/dictation/transcript (skipped when initialCues provided from Admin CMS)
   useEffect(() => {
+    if (hasInitialCues) {
+      setCues(initialCues ?? []);
+      setLoadingTranscript(false);
+      setTranscriptError("");
+      return;
+    }
+
     let cancelled = false;
 
     const loadTranscript = async () => {
@@ -289,7 +311,7 @@ export function YouTubeDictationPlayer({
     return () => {
       cancelled = true;
     };
-  }, [videoId]);
+  }, [videoId, hasInitialCues, initialCues]);
 
   // 2. Load saved progress (localStorage first, then Supabase if authenticated)
   useEffect(() => {
@@ -658,6 +680,12 @@ export function YouTubeDictationPlayer({
 
   const handleTranslate = useCallback(async () => {
     if (!currentCue) return;
+    const preTranslated = initialTranslations?.[safeIndex]?.trim();
+    if (preTranslated) {
+      setTranslation(preTranslated);
+      setTranslateError("");
+      return;
+    }
     const cached = translationCacheRef.current.get(currentCue.text);
     if (cached) {
       setTranslation(cached);
@@ -691,7 +719,7 @@ export function YouTubeDictationPlayer({
     } finally {
       setTranslating(false);
     }
-  }, [currentCue]);
+  }, [currentCue, initialTranslations, safeIndex]);
 
   const speakFallback = useCallback((word: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -851,23 +879,27 @@ export function YouTubeDictationPlayer({
   const currentNote = notes[String(currentIndex)] ?? "";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-5">
+    <div className={embedded ? "space-y-5" : "mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-5"}>
       {/* Header Bar */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
-            <Link
-              href="/luyen-nghe?tab=video"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {isEn ? "Back to Listening Videos" : "Quay lại Luyện nghe · Video"}
-            </Link>
-            <h1 className="line-clamp-2 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {videoMeta.title}
-            </h1>
+            {!embedded && (
+              <>
+                <Link
+                  href="/luyen-nghe?tab=video"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  {isEn ? "Back to Listening Videos" : "Quay lại Luyện nghe · Video"}
+                </Link>
+                <h1 className="line-clamp-2 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  {videoMeta.title}
+                </h1>
+              </>
+            )}
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <Badge variant="secondary">{videoMeta.channelName}</Badge>
+              {!embedded && <Badge variant="secondary">{videoMeta.channelName}</Badge>}
               {cues.length > 0 && (
                 <span>
                   {isEn
@@ -912,15 +944,17 @@ export function YouTubeDictationPlayer({
               </button>
             </div>
 
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setShowManualModal((v) => !v)}
-            >
-              <Upload className="h-3.5 w-3.5" />
-              {isEn ? "Paste SRT / Transcript" : "Dán SRT / Phụ đề"}
-            </Button>
+            {!hasInitialCues && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowManualModal((v) => !v)}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {isEn ? "Paste SRT / Transcript" : "Dán SRT / Phụ đề"}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -933,7 +967,7 @@ export function YouTubeDictationPlayer({
                 : "Tiến độ và ghi chú đang được lưu tạm trên trình duyệt này. Đăng nhập để đồng bộ lên tài khoản của bạn."}
             </span>
             <Link
-              href={`/auth?next=${encodeURIComponent(`/dictation/${videoId}`)}`}
+              href={`/auth?next=${encodeURIComponent(authNextPath || `/dictation/${videoId}`)}`}
               className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
             >
               <LogIn className="h-3 w-3" />
