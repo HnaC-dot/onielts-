@@ -161,6 +161,10 @@ describe("IELTS Practice Tests & Auto-Grading Engine", () => {
       expect(doesAnswerExceedWordLimit(answer, limit)).toBe(false);
       expect(checkWordLimitSoftWarning(answer, limit).exceeded).toBe(false);
     }
+    const oneNumber = { maxWords: 3, maxNumbers: 1, allowNumber: true, numberMode: "word_or_number" as const };
+    expect(formatWordLimitDirective(oneNumber)).toBe("Choose NO MORE THAN THREE WORDS AND/OR A NUMBER");
+    expect(doesAnswerExceedWordLimit("29 cm", oneNumber)).toBe(false);
+    expect(checkWordLimitSoftWarning("29 31 cm", oneNumber).exceeded).toBe(true);
     for (const answer of ["10 20 30", "50 light years"]) {
       expect(doesAnswerExceedWordLimit(answer, limit)).toBe(true);
       expect(checkWordLimitSoftWarning(answer, limit).exceeded).toBe(true);

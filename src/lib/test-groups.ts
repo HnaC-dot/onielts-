@@ -227,9 +227,9 @@ export function formatWordLimitDirective(
   const prefixVi = n === 1 ? "Chỉ điền tối đa" : "Điền không quá";
 
   if (wordLimit.allowNumber) {
-    if (wordLimit.maxNumbers !== undefined) {
+    if (wordLimit.maxNumbers !== undefined && wordLimit.maxNumbers > 1) {
       const { maxNumbers } = wordLimit;
-      const numbersEn = maxNumbers === 1 ? "ONE NUMBER" : maxNumbers === 2 ? "TWO NUMBERS" : `${maxNumbers} NUMBERS`;
+      const numbersEn = maxNumbers === 2 ? "TWO NUMBERS" : `${maxNumbers} NUMBERS`;
       return locale === "vi"
         ? `Điền tối đa ${maxNumbers} SỐ và ${wordVi}`
         : `Choose NO MORE THAN ${numbersEn} AND ${wordEn}`;
