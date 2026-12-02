@@ -164,6 +164,18 @@ export function parseWordLimitFromText(text?: string): QuestionWordLimit | undef
     return { maxWords: 0, allowNumber: true, numberMode: "number_only" };
   }
 
+  const numberAndWordMatch = upper.match(
+    /\bNO\s+MORE\s+THAN\s+(ONE|TWO|THREE|FOUR|[1-4])\s+NUMBERS?\s+AND\s+(ONE|TWO|THREE|FOUR|[1-4])\s+WORDS?\b/
+  );
+  if (numberAndWordMatch) {
+    return {
+      maxNumbers: WORD_NUM_MAP[numberAndWordMatch[1].toLowerCase()],
+      maxWords: WORD_NUM_MAP[numberAndWordMatch[2].toLowerCase()],
+      allowNumber: true,
+      numberMode: "word_or_number",
+    };
+  }
+
   const noMoreThanMatch = upper.match(
     /\bNO\s+MORE\s+THAN\s+(ONE|TWO|THREE|FOUR|1|2|3|4)\s+WORDS?(?:\s+(AND\/OR|OR)\s+(?:A\s+)?NUMBERS?)?/
   );
@@ -215,6 +227,13 @@ export function formatWordLimitDirective(
   const prefixVi = n === 1 ? "Chỉ điền tối đa" : "Điền không quá";
 
   if (wordLimit.allowNumber) {
+    if (wordLimit.maxNumbers !== undefined) {
+      const { maxNumbers } = wordLimit;
+      const numbersEn = maxNumbers === 1 ? "ONE NUMBER" : maxNumbers === 2 ? "TWO NUMBERS" : `${maxNumbers} NUMBERS`;
+      return locale === "vi"
+        ? `Điền tối đa ${maxNumbers} SỐ và ${wordVi}`
+        : `Choose NO MORE THAN ${numbersEn} AND ${wordEn}`;
+    }
     return locale === "vi"
       ? `${prefixVi} ${wordVi} VÀ/HOẶC 1 CON SỐ`
       : `${prefixEn} ${wordEn} AND/OR A NUMBER`;
@@ -344,16 +363,19 @@ function mergeWordLimits(limits: Array<QuestionWordLimit | undefined>): Question
   if (present.length === 0) return undefined;
   let maxWords = 0;
   let allowNumber = false;
+  let maxNumbers: number | undefined;
   let allNumberOnly = true;
 
   for (const lim of present) {
     if ((lim.maxWords ?? 0) > maxWords) maxWords = lim.maxWords ?? 0;
     if (lim.allowNumber) allowNumber = true;
+    if (lim.maxNumbers !== undefined) maxNumbers = Math.max(maxNumbers ?? 0, lim.maxNumbers);
     if (lim.numberMode !== "number_only") allNumberOnly = false;
   }
 
   return {
     maxWords,
+    ...(maxNumbers !== undefined && { maxNumbers }),
     allowNumber,
     numberMode: allNumberOnly
       ? "number_only"
@@ -914,7 +936,7 @@ export function deduplicateQuestionTemplates(
   return kept;
 }
 
-const NUMERIC_TOKEN_REGEX = /^[$£€¥+-]?\d[\d,./:%-]*(?:st|nd|rd|th)?$/i;
+const NUMERIC_TOKEN_REGEX = /^[$£€¥+-]?\d[\d,./:%–—-]*(?:st|nd|rd|th)?$/i;
 const NUMBER_WORD_TOKEN_REGEX =
   /^(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|and|half|quarter|percent)(?:-(?:one|two|three|four|five|six|seven|eight|nine|first|second|third|fourth|fifth))?$/i;
 
@@ -922,6 +944,14 @@ export interface WordLimitWarningResult {
   wordCount: number;
   exceeded: boolean;
   message?: string;
+}
+
+/** Explicit combined limits cap numeric and word tokens separately. */
+export function exceedsCombinedWordLimit(tokens: string[], maxWords: number, maxNumbers: number): boolean {
+  const numberCount = tokens.filter((token) =>
+    NUMERIC_TOKEN_REGEX.test(token.replace(/[.,!?]+$/, ""))
+  ).length;
+  return numberCount > maxNumbers || tokens.length - numberCount > maxWords;
 }
 
 /**
@@ -961,6 +991,14 @@ export function checkWordLimitSoftWarning(
   }
 
   const maxWords = wordLimit.maxWords ?? 1;
+  if (wordLimit.allowNumber && wordLimit.maxNumbers !== undefined) {
+    const exceeded = exceedsCombinedWordLimit(tokens, maxWords, wordLimit.maxNumbers);
+    return {
+      wordCount,
+      exceeded,
+      message: exceeded ? formatWordLimitDirective(wordLimit, isEn ? "en" : "vi") : undefined,
+    };
+  }
   if (wordLimit.allowNumber) {
     const nonNumericCount = tokens.filter(
       (tok) => !NUMERIC_TOKEN_REGEX.test(tok.replace(/[.,!?]+$/, ""))

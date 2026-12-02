@@ -10,6 +10,8 @@ import {
   isAnswerCorrect,
 } from "@/lib/test-grader";
 
+import { checkWordLimitSoftWarning, formatWordLimitDirective, parseWordLimitFromText } from "@/lib/test-groups";
+
 describe("IELTS Practice Tests & Auto-Grading Engine", () => {
   it("seeds at least 3 original tests for EVERY skill (Reading, Listening, Writing, Speaking)", () => {
     const counts = { reading: 0, listening: 0, writing: 0, speaking: 0 };
@@ -149,5 +151,19 @@ describe("IELTS Practice Tests & Auto-Grading Engine", () => {
         wordLimit: oneWordOrNum,
       }).isCorrect
     ).toBe(true);
+  });
+  it("applies separate word and number caps in the warning and grader", () => {
+    const limit = parseWordLimitFromText("Choose NO MORE THAN TWO NUMBERS AND ONE WORD.");
+    expect(limit).toEqual({ maxWords: 1, maxNumbers: 2, allowNumber: true, numberMode: "word_or_number" });
+    expect(formatWordLimitDirective(limit)).toBe("Choose NO MORE THAN TWO NUMBERS AND ONE WORD");
+
+    for (const answer of ["29.7 kilometres", "54 000 kilometres", "20 to 30", "20–30", "1 200"]) {
+      expect(doesAnswerExceedWordLimit(answer, limit)).toBe(false);
+      expect(checkWordLimitSoftWarning(answer, limit).exceeded).toBe(false);
+    }
+    for (const answer of ["10 20 30", "50 light years"]) {
+      expect(doesAnswerExceedWordLimit(answer, limit)).toBe(true);
+      expect(checkWordLimitSoftWarning(answer, limit).exceeded).toBe(true);
+    }
   });
 });

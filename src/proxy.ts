@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
 import { featureApiForPath, legacyListeningRedirect, publicFeatureForPath } from "@/lib/public-navigation";
+import { isPublishedTestSlug } from "@/lib/test-public-availability";
 import { updateSession } from "@/lib/supabase/proxy";
 import { findMatchingActiveRedirect } from "@/lib/seo-redirects-edge";
 import {
@@ -55,6 +56,26 @@ export async function proxy(request: NextRequest) {
         targetUrl.search = request.nextUrl.search;
       }
       return NextResponse.redirect(targetUrl, { status: matched.status_code });
+    }
+    // Resolve missing public tests before the App Router can stream its loading shell.
+    const testSlug = pathname.match(/^\/tests\/([a-z0-9-]+)\/?$/i)?.[1];
+    if (
+      testSlug &&
+      request.nextUrl.searchParams.get("preview") !== "1" &&
+      (await isPublishedTestSlug(testSlug)) === false
+    ) {
+      const isEn = request.cookies.get("onielts_locale")?.value === "en";
+      const title = isEn ? "IELTS test not found" : "Không tìm thấy đề thi IELTS này";
+      const back = isEn ? "Back to the test catalog" : "Quay lại kho đề thi";
+      const html = `<!doctype html><html lang="${isEn ? "en" : "vi"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex, nofollow"><title>${title}</title><body><main><h1>${title}</h1><a href="/tests">${back}</a></main></body></html>`;
+      return new NextResponse(request.method === "HEAD" ? null : html, {
+        status: 404,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "private, no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
     }
   }
 

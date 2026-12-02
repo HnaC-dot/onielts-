@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import {
@@ -34,6 +34,7 @@ import {
   type BrandingConfig,
   type PublicHeaderMenuItem,
 } from "@/lib/appearance-shared";
+import { internalNavigationPath, LISTENING_HUB } from "@/lib/public-navigation";
 import type { AuthResolutionStatus, SessionUser } from "@/lib/types";
 
 interface SiteHeaderProps {
@@ -63,6 +64,8 @@ export function SiteHeader({
   const locale = useLocale();
   const isEn = locale === "en";
   const router = useRouter();
+  const pathname = usePathname();
+  const onDictationVideoPage = pathname === LISTENING_HUB || pathname.startsWith("/videos/");
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -76,9 +79,17 @@ export function SiteHeader({
 
   const headerRef = useRef<HTMLDivElement>(null);
 
+  const isWritingLink = (href: string) => {
+    const path = internalNavigationPath(href);
+    return path === "/writing" || path?.startsWith("/writing/");
+  };
   const visibleNavItems = headerMenu.filter(
-    (item) => item.visible && isSafeNavHref(item.href)
-  );
+    (item) => item.visible && isSafeNavHref(item.href) &&
+      !(onDictationVideoPage && isWritingLink(item.href))
+  ).map((item) => onDictationVideoPage ? {
+    ...item,
+    children: item.children?.filter((child) => !isWritingLink(child.href)),
+  } : item);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));

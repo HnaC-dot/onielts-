@@ -597,6 +597,7 @@ export const cmsQuestionGroupSchema = z.object({
   wordLimit: z
     .object({
       maxWords: z.coerce.number().int().min(0).max(10).optional(),
+      maxNumbers: z.coerce.number().int().min(1).max(10).optional(),
       allowNumber: z.boolean().optional(),
       numberMode: z.enum(["word_or_number", "word_only", "number_only"]).optional(),
     })

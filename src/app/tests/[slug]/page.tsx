@@ -23,7 +23,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const test = await getIeltsTestBySlug(slug, false);
-  if (!test) return {};
+  if (!test) return { robots: { index: false, follow: false } };
   const actualQ =
     test.skill === "reading" || test.skill === "listening"
       ? test.sections.reduce((sum, s) => sum + s.questions.length, 0) || test.questionCount
@@ -35,6 +35,9 @@ export async function generateMetadata({
       `Luyện đề thi IELTS ${test.skill.toUpperCase()} (${test.module === "academic" ? "Academic" : "General"}) ${actualQ} câu, ${test.duration_minutes} phút tự chấm điểm trên Ôn IELTS.`,
     pathname: `/tests/${test.slug}`,
     seoMeta: test.seo_meta,
+    keywords: test.skill === "reading"
+      ? test.sections.map(({ title }) => title.trim()).filter(Boolean)
+      : undefined,
     type: "website",
   });
 }

@@ -7,7 +7,7 @@ import type {
   TestQuestion,
 } from "./types";
 import { convertRawToBand } from "./band-calculator";
-import { normalizeSectionToGroups } from "./test-groups";
+import { exceedsCombinedWordLimit, normalizeSectionToGroups } from "./test-groups";
 
 export interface QuestionGradeDetail {
   questionId: string;
@@ -278,6 +278,9 @@ export function doesAnswerExceedWordLimit(
   }
 
   const maxWords = wordLimit.maxWords ?? 1;
+  if (wordLimit.allowNumber && wordLimit.maxNumbers !== undefined) {
+    return exceedsCombinedWordLimit(tokens, maxWords, wordLimit.maxNumbers);
+  }
   if (wordLimit.allowNumber) {
     let numericCount = 0;
     let nonNumericCount = 0;

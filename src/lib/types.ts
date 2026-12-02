@@ -196,6 +196,7 @@ export interface QuestionGroupOption {
 
 export interface QuestionWordLimit {
   maxWords?: number;
+  maxNumbers?: number;
   allowNumber?: boolean;
   numberMode?: "word_or_number" | "word_only" | "number_only";
 }

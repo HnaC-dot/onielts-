@@ -678,6 +678,7 @@ export function QuestionGroupEditor({
                                             ...g,
                                             wordLimit: {
                                               maxWords,
+                                              maxNumbers: maxWords > 0 && allowNum ? g.wordLimit?.maxNumbers : undefined,
                                               allowNumber: allowNum,
                                               numberMode:
                                                 maxWords === 0
@@ -711,6 +712,7 @@ export function QuestionGroupEditor({
                                             ...g,
                                             wordLimit: {
                                               maxWords: g.wordLimit?.maxWords ?? 1,
+                                              maxNumbers: allowNumber ? g.wordLimit?.maxNumbers : undefined,
                                               allowNumber,
                                               numberMode: allowNumber
                                                 ? "word_or_number"
@@ -719,7 +721,28 @@ export function QuestionGroupEditor({
                                           }));
                                         }}
                                       />
-                                      <span>Cho phép kèm số (AND/OR A NUMBER)</span>
+                                      <span>Cho phép kèm số</span>
+                                    </label>
+                                  )}
+                                  {group.wordLimit?.allowNumber && (group.wordLimit.maxWords ?? 1) > 0 && (
+                                    <label className="inline-flex items-center gap-1.5">
+                                      <span>Số lượng số tối đa</span>
+                                      <select
+                                        value={group.wordLimit.maxNumbers ?? ""}
+                                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-950"
+                                        onChange={(e) => {
+                                          const maxNumbers = e.target.value ? Number(e.target.value) : undefined;
+                                          updateGroup(group.id, (g) => ({
+                                            ...g,
+                                            wordLimit: { ...g.wordLimit, maxNumbers },
+                                          }));
+                                        }}
+                                      >
+                                        <option value="">Mặc định</option>
+                                        {Array.from({ length: 10 }, (_, i) => (
+                                          <option key={i + 1} value={i + 1}>{i + 1}</option>
+                                        ))}
+                                      </select>
                                     </label>
                                   )}
                                 </div>

@@ -19,7 +19,12 @@ function pageText(isEn: boolean) {
 
 export async function generateMetadata() {
   const text = pageText((await getLocale()) === "en");
-  return buildPublicPageMetadata({ title: text.name, description: text.description, pathname: LISTENING_HUB });
+  return buildPublicPageMetadata({
+    title: text.name,
+    description: text.description,
+    pathname: LISTENING_HUB,
+    keywords: ["video chép chính tả", "luyện nghe IELTS", "IELTS listening dictation"],
+  });
 }
 
 type Query = Record<string, string | string[] | undefined>;
