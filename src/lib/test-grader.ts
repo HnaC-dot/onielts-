@@ -54,7 +54,8 @@ const COMPLETION_WORD_LIMIT_TYPES = new Set<QuestionType>([
   "map_labelling",
 ]);
 
-const NUMERIC_TOKEN_REGEX = /^[$£€¥+-]?\d[\d,./:%-]*(?:st|nd|rd|th)?$/i;
+const NUMERIC_TOKEN_REGEX =
+  /^(?:[$£€¥+-]?\d[\d,./:%-]*(?:st|nd|rd|th)?|(?:1\d|20)?\d0s)$/i;
 
 const UNITS_MAP: Record<string, number> = {
   zero: 0,
@@ -105,13 +106,17 @@ const ORDINAL_MAP: Record<string, string> = {
   twelfth: "12th",
 };
 
-const NUMBER_WORD_SET = new Set<string>([
+const WRITTEN_NUMBER_CORE_SET = new Set<string>([
   ...Object.keys(UNITS_MAP),
   ...Object.keys(TENS_MAP),
   ...Object.keys(ORDINAL_MAP),
   "hundred",
   "thousand",
   "million",
+]);
+
+const NUMBER_WORD_SET = new Set<string>([
+  ...WRITTEN_NUMBER_CORE_SET,
   "and",
 ]);
 
@@ -236,7 +241,11 @@ function isWrittenNumberToken(rawToken: string): boolean {
     .replace(/[.,!?]+$/, "")
     .split(/[-–—]/)
     .filter(Boolean);
-  return parts.length > 0 && parts.every((p) => NUMBER_WORD_SET.has(p));
+  return (
+    parts.length > 0 &&
+    parts.every((p) => NUMBER_WORD_SET.has(p)) &&
+    parts.some((p) => WRITTEN_NUMBER_CORE_SET.has(p))
+  );
 }
 
 /**
@@ -274,7 +283,7 @@ export function doesAnswerExceedWordLimit(
     let nonNumericCount = 0;
     for (const tok of tokens) {
       const clean = tok.replace(/[.,!?]+$/, "");
-      if (NUMERIC_TOKEN_REGEX.test(clean)) {
+      if (NUMERIC_TOKEN_REGEX.test(clean) || isWrittenNumberToken(clean)) {
         numericCount += 1;
       } else {
         nonNumericCount += 1;

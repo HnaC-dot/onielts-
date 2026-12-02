@@ -3,7 +3,12 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FULL_SEED_TESTS } from "@/lib/seed-tests";
 import { DEFAULT_BAND_CONVERSIONS } from "@/lib/seed-data";
-import { gradeObjectiveTest, isAnswerCorrect } from "@/lib/test-grader";
+import {
+  doesAnswerExceedWordLimit,
+  evaluateAnswer,
+  gradeObjectiveTest,
+  isAnswerCorrect,
+} from "@/lib/test-grader";
 
 describe("IELTS Practice Tests & Auto-Grading Engine", () => {
   it("seeds at least 3 original tests for EVERY skill (Reading, Listening, Writing, Speaking)", () => {
@@ -116,5 +121,33 @@ describe("IELTS Practice Tests & Auto-Grading Engine", () => {
     expect(graded.accuracyPercent).toBe(100);
     expect(graded.isFullIeltsTest).toBe(false);
     expect(graded.bandScore).toBeNull();
+  });
+
+  it("handles decades and written numbers accurately under word_or_number limits", () => {
+    const oneWordOrNum = { maxWords: 1, allowNumber: true, numberMode: "word_or_number" as const };
+    const twoWordsOrNum = { maxWords: 2, allowNumber: true, numberMode: "word_or_number" as const };
+    const twoWordsOnly = { maxWords: 2, allowNumber: false, numberMode: "word_only" as const };
+
+    expect(doesAnswerExceedWordLimit("Four sides", oneWordOrNum)).toBe(false);
+    expect(doesAnswerExceedWordLimit("ten times", oneWordOrNum)).toBe(false);
+    expect(doesAnswerExceedWordLimit("eighteen to thirty-two", twoWordsOrNum)).toBe(false);
+    expect(doesAnswerExceedWordLimit("in the 1960s", twoWordsOrNum)).toBe(false);
+    expect(doesAnswerExceedWordLimit("1976 and 1995", twoWordsOrNum)).toBe(false);
+
+    // Must still reject genuinely over-limit answers
+    expect(doesAnswerExceedWordLimit("parental guidance", oneWordOrNum)).toBe(true);
+    expect(doesAnswerExceedWordLimit("the architect's name", twoWordsOnly)).toBe(true);
+    expect(doesAnswerExceedWordLimit("voice mail", { maxWords: 1, allowNumber: false, numberMode: "word_only" })).toBe(true);
+
+    expect(
+      evaluateAnswer("in the 1960s", ["in the 1960s", "the 1960s", "1960s"], "short_answer", {
+        wordLimit: twoWordsOrNum,
+      }).isCorrect
+    ).toBe(true);
+    expect(
+      evaluateAnswer("Four sides", ["Four sides", "4 sides"], "table_completion", {
+        wordLimit: oneWordOrNum,
+      }).isCorrect
+    ).toBe(true);
   });
 });
