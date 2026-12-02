@@ -13,11 +13,9 @@ import {
   FileCode2,
   FileText,
   Globe,
-  GraduationCap,
   Headphones,
   Image as ImageIcon,
   Inbox,
-  MessageSquare,
   Palette,
   PenTool,
   Settings,
@@ -65,10 +63,10 @@ const ROADMAP_MODULES = [
   {
     phase: "GĐ4",
     status: "active" as const,
-    title: "6 Module Học tập & Luyện tập",
-    desc: "Khóa học kéo-thả bài, Hội thoại AI (system_prompt), Nâng cấp câu viết, Phát âm IPA, Chép chính tả, Video tương tác (.srt/.vtt).",
-    href: "/admin/courses",
-    icon: GraduationCap,
+    title: "Luyện viết, Phát âm & Luyện nghe",
+    desc: "Bài tập nâng cấp câu viết, Phát âm IPA, Chép chính tả & Shadowing và Video tương tác (.srt/.vtt).",
+    href: "/admin/dictation",
+    icon: Headphones,
   },
   {
     phase: "GĐ5",
@@ -242,14 +240,14 @@ export default async function AdminDashboardPage() {
           </div>
           <p className="text-3xl font-bold text-slate-900 dark:text-white">
             {counts.blogPosts +
-              counts.courses +
+              counts.writingExercises +
               counts.videos +
               counts.dictations +
               counts.ipaSounds}
           </p>
           <p className="text-[11px] text-slate-500">
-            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.courses} Khóa ·{" "}
-            {counts.videos} Video · {counts.dictations} Dictation · {counts.ipaSounds} IPA
+            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.writingExercises} Viết ·{" "}
+            {counts.dictations} Dictation · {counts.videos} Video · {counts.ipaSounds} IPA
           </p>
         </Card>
 
@@ -314,10 +312,10 @@ export default async function AdminDashboardPage() {
       {/* Secondary quick counts strip */}
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: "Khóa học", count: counts.courses, icon: GraduationCap, href: "/admin/courses" },
-          { label: "Video tương tác", count: counts.videos, icon: Video, href: "/admin/videos" },
-          { label: "Chép chính tả", count: counts.dictations, icon: Headphones, href: "/admin/dictation" },
+          { label: "Nâng cấp câu viết", count: counts.writingExercises, icon: PenTool, href: "/admin/writing-exercises" },
           { label: "Phát âm IPA", count: counts.ipaSounds, icon: Volume2, href: "/admin/pronunciation" },
+          { label: "Chép chính tả", count: counts.dictations, icon: Headphones, href: "/admin/dictation" },
+          { label: "Video tương tác", count: counts.videos, icon: Video, href: "/admin/videos" },
           { label: "Tệp Media", count: counts.mediaAssets, icon: ImageIcon, href: "/admin/media" },
           {
             label: "Liên hệ / Đề xuất",
@@ -454,11 +452,15 @@ export default async function AdminDashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1">
-              <MessageSquare className="h-3.5 w-3.5" /> Hội thoại AI
+              <Headphones className="h-3.5 w-3.5" /> Luyện nghe (Chép chính tả &amp; Video)
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1">
               <PenTool className="h-3.5 w-3.5" /> Nâng cấp câu viết
+            </span>
+            <span>·</span>
+            <span className="inline-flex items-center gap-1">
+              <Volume2 className="h-3.5 w-3.5" /> Phát âm IPA
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1">

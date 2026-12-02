@@ -589,14 +589,12 @@ export const DEFAULT_ADMIN_SIDEBAR_MENU: AdminMenuGroup[] = [
   },
   {
     id: "grp-learning",
-    labelVi: "Học tập & Luyện tập",
-    labelEn: "Learning Hub",
+    labelVi: "Luyện viết & Phát âm",
+    labelEn: "Writing & Pronunciation",
     visible: true,
     isSystem: true,
     items: [
-      { id: "adm-courses", labelVi: "Khóa học & Bài học", labelEn: "Courses & Lessons", href: "/admin/courses", icon: "GraduationCap", visible: true, isSystem: true },
-      { id: "adm-conv", labelVi: "Hội thoại AI", labelEn: "AI Conversations", href: "/admin/conversations", icon: "MessageSquare", visible: true, isSystem: true },
-      { id: "adm-writing-ex", labelVi: "Nâng cấp câu viết", labelEn: "Writing Exercises", href: "/admin/writing-exercises", icon: "PenTool", visible: true, isSystem: true },
+      { id: "adm-writing-ex", labelVi: "Bài tập nâng cấp câu viết", labelEn: "Writing Exercises", href: "/admin/writing-exercises", icon: "PenTool", visible: true, isSystem: true },
       { id: "adm-ipa", labelVi: "Phát âm IPA", labelEn: "IPA Pronunciation", href: "/admin/pronunciation", icon: "Volume2", visible: true, isSystem: true },
     ],
   },
@@ -607,7 +605,7 @@ export const DEFAULT_ADMIN_SIDEBAR_MENU: AdminMenuGroup[] = [
     visible: true,
     isSystem: true,
     items: [
-      { id: "adm-dictation", labelVi: "Chép chính tả", labelEn: "Dictation", href: "/admin/dictation", icon: "Headphones", visible: true, isSystem: true },
+      { id: "adm-dictation", labelVi: "Chép chính tả & Shadowing", labelEn: "Dictation & Shadowing", href: "/admin/dictation", icon: "Headphones", visible: true, isSystem: true },
       { id: "adm-videos", labelVi: "Video tương tác", labelEn: "Interactive Videos", href: "/admin/videos", icon: "Video", visible: true, isSystem: true },
     ],
   },
