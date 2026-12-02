@@ -39,8 +39,6 @@ const ADMIN_QUICK_LINKS: Array<{
   { title: "Viết bài Blog mới (4 Mẫu bài & Gợi ý Link)", keywords: "viet bai blog moi tao bai viet new template", href: "/admin/blog/new" },
   { title: "Lịch sản xuất nội dung (Tháng · Quy trình 5 bước)", keywords: "lich noi dung content calendar y tuong dang viet cho duyet len lich", href: "/admin/calendar" },
   { title: "Email đăng ký nhận bài Blog (Xuất CSV)", keywords: "subscribers newsletter email dang ky xuat csv", href: "/admin/subscribers" },
-  { title: "Bài tập nâng cấp câu viết (Band 5.5 → 8.0)", keywords: "nang cap cau viet luyen viet writing exercises band 8", href: "/admin/writing-exercises" },
-  { title: "Phát âm IPA (Khẩu hình & Audio)", keywords: "phat am ipa pronunciation vowel consonant", href: "/admin/pronunciation" },
   { title: "Luyện nghe · Chép chính tả & Shadowing", keywords: "luyen nghe chep chinh ta dictation shadowing mp3", href: "/admin/dictation" },
   { title: "Luyện nghe · Video tương tác (YouTube & .SRT/.VTT)", keywords: "luyen nghe video tuong tac youtube phu de srt vtt transcript", href: "/admin/videos" },
   { title: "Nhật ký hoạt động (Audit Logs)", keywords: "audit log nhat ky lich su", href: "/admin/audit", adminOnly: true },

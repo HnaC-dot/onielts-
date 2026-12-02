@@ -17,11 +17,9 @@ import {
   Image as ImageIcon,
   Inbox,
   Palette,
-  PenTool,
   Settings,
   Users,
   Video,
-  Volume2,
 } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
 import { getAdminDashboardSummary } from "@/lib/admin-auth";
@@ -63,9 +61,9 @@ const ROADMAP_MODULES = [
   {
     phase: "GĐ4",
     status: "active" as const,
-    title: "Luyện viết, Phát âm & Luyện nghe",
-    desc: "Bài tập nâng cấp câu viết, Phát âm IPA, Chép chính tả & Shadowing và Video tương tác (.srt/.vtt).",
-    href: "/admin/dictation",
+    title: "Luyện nghe (Chép chính tả & Video)",
+    desc: "Quản lý bài Chép chính tả & Shadowing và Video tương tác (.srt/.vtt) hiển thị trên mục Luyện nghe.",
+    href: "/admin/videos",
     icon: Headphones,
   },
   {
@@ -239,15 +237,11 @@ export default async function AdminDashboardPage() {
             <FileText className="h-4 w-4 text-sky-600" />
           </div>
           <p className="text-3xl font-bold text-slate-900 dark:text-white">
-            {counts.blogPosts +
-              counts.writingExercises +
-              counts.videos +
-              counts.dictations +
-              counts.ipaSounds}
+            {counts.blogPosts + counts.videos + counts.dictations}
           </p>
           <p className="text-[11px] text-slate-500">
-            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.writingExercises} Viết ·{" "}
-            {counts.dictations} Dictation · {counts.videos} Video · {counts.ipaSounds} IPA
+            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.dictations} Dictation ·{" "}
+            {counts.videos} Video
           </p>
         </Card>
 
@@ -310,10 +304,8 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Secondary quick counts strip */}
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Nâng cấp câu viết", count: counts.writingExercises, icon: PenTool, href: "/admin/writing-exercises" },
-          { label: "Phát âm IPA", count: counts.ipaSounds, icon: Volume2, href: "/admin/pronunciation" },
           { label: "Chép chính tả", count: counts.dictations, icon: Headphones, href: "/admin/dictation" },
           { label: "Video tương tác", count: counts.videos, icon: Video, href: "/admin/videos" },
           { label: "Tệp Media", count: counts.mediaAssets, icon: ImageIcon, href: "/admin/media" },
@@ -453,14 +445,6 @@ export default async function AdminDashboardPage() {
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1">
               <Headphones className="h-3.5 w-3.5" /> Luyện nghe (Chép chính tả &amp; Video)
-            </span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <PenTool className="h-3.5 w-3.5" /> Nâng cấp câu viết
-            </span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <Volume2 className="h-3.5 w-3.5" /> Phát âm IPA
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1">

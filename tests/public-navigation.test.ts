@@ -57,7 +57,10 @@ describe("Feature visibility and navigation", () => {
   it("groups existing admin content links while retaining their routes", () => {
     const groups = structuredClone(DEFAULT_APPEARANCE_CONFIG.menus.adminSidebar);
     const children = groups.find(g => g.id === "grp-listening")!.items;
-    const legacy = groups.filter(g => g.id !== "grp-listening").map((g) => g.id === "grp-learning" ? { ...g, items: [...g.items, ...children] } : g);
+    const legacy = [
+      ...groups.filter(g => g.id !== "grp-listening"),
+      { id: "grp-learning", labelVi: "Học tập", labelEn: "Learning", visible: true, isSystem: true, items: [...children] },
+    ];
     const result = adminListeningNavigation(legacy);
     expect(result.find(g => g.id === "grp-listening")?.items.map(i => i.href)).toEqual(["/admin/dictation", "/admin/videos"]);
     expect(result.find(g => g.id === "grp-learning")?.items).not.toContainEqual(children[0]);

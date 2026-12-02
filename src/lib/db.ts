@@ -8,18 +8,11 @@ import {
 import { readStore, updateStore } from "./store";
 import {
   DEFAULT_BAND_CONVERSIONS,
-  DEFAULT_BLOG_POSTS,
-  DEFAULT_CONVERSATION_TOPICS,
-  DEFAULT_COURSES,
-  DEFAULT_DICTATION_LESSONS,
   DEFAULT_FEATURE_REQUESTS,
-  DEFAULT_IPA_SOUNDS,
-  DEFAULT_LEARN_VIDEOS,
   DEFAULT_PRICING_PLANS,
   DEFAULT_PROMO_BANNER,
   DEFAULT_PROMO_CODES,
   DEFAULT_TESTIMONIALS,
-  DEFAULT_WRITING_EXERCISES,
 } from "./seed-data";
 import { FULL_SEED_TESTS } from "./seed-tests";
 import {
@@ -39,14 +32,12 @@ import { computeNextStreak } from "./progress-shared";
 import { getVietnamDateString } from "./utils";
 import type { QuestionGradeDetail } from "./test-grader";
 import {
-  conversationTopicToDbRow,
   mapConversationRow,
   mapCourseRow,
   mapDictationRow,
   mapPronunciationRow,
   mapVideoRow,
   mapWritingExerciseRow,
-  writingExerciseToDbRow,
 } from "./learning-mappers";
 import type {
   AiUsageLog,
@@ -120,13 +111,6 @@ export async function ensureSupabaseCatalogSeeded(): Promise<void> {
           bannerRes,
           codeRes,
           testsMetaRes,
-          courseRes,
-          blogRes,
-          dictRes,
-          ipaRes,
-          vidRes,
-          convRes,
-          weRes,
           deletedSeedSlugs,
         ] = await Promise.all([
           admin.from("band_conversion_tables").select("id", { count: "exact", head: true }),
@@ -134,13 +118,6 @@ export async function ensureSupabaseCatalogSeeded(): Promise<void> {
           admin.from("promo_banners").select("id", { count: "exact", head: true }),
           admin.from("promo_codes").select("id", { count: "exact", head: true }),
           admin.from("ielts_tests").select("id, slug, skill, is_published, question_count:test_data->>questionCount"),
-          admin.from("courses").select("id", { count: "exact", head: true }),
-          admin.from("blog_posts").select("id", { count: "exact", head: true }),
-          admin.from("dictation_lessons").select("id", { count: "exact", head: true }),
-          admin.from("pronunciation_sounds").select("id", { count: "exact", head: true }),
-          admin.from("learn_videos").select("id", { count: "exact", head: true }),
-          admin.from("conversation_topics").select("id", { count: "exact", head: true }),
-          admin.from("writing_exercises").select("id", { count: "exact", head: true }),
           readDeletedSeedTestSlugsStrict().catch(() => null),
         ]);
 
@@ -312,144 +289,9 @@ export async function ensureSupabaseCatalogSeeded(): Promise<void> {
           );
         }
 
-        if (!courseRes.count || courseRes.count === 0) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("courses").upsert(
-                DEFAULT_COURSES.map((c, idx) => ({
-                  slug: c.slug,
-                  title_vi: c.title_vi,
-                  title_en: c.title_en,
-                  description_vi: c.description_vi,
-                  description_en: c.description_en,
-                  level: c.level,
-                  target_band: c.target_band,
-                  lessons: c.lessons,
-                  is_published: c.is_published,
-                  sort_order: idx + 1,
-                })),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
-
-        if (!blogRes.count || blogRes.count === 0) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("blog_posts").upsert(
-                DEFAULT_BLOG_POSTS.map((p) => ({
-                  slug: p.slug,
-                  title_vi: p.title_vi,
-                  title_en: p.title_en,
-                  excerpt_vi: p.excerpt_vi,
-                  excerpt_en: p.excerpt_en,
-                  content_vi: p.content_vi,
-                  content_en: p.content_en,
-                  category: p.category,
-                  author_name: p.author_name,
-                  read_minutes: p.read_minutes,
-                  is_published: p.is_published,
-                  published_at: p.published_at,
-                })),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
-
-        if (!dictRes.count || dictRes.count === 0) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("dictation_lessons").upsert(
-                DEFAULT_DICTATION_LESSONS.map((d) => ({
-                  slug: d.slug,
-                  title_vi: d.title_vi,
-                  title_en: d.title_en,
-                  category: d.category,
-                  difficulty: d.difficulty,
-                  accent: d.accent,
-                  sentences: d.sentences,
-                  is_published: true,
-                })),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
-
-        if (!ipaRes.count || ipaRes.count === 0) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("pronunciation_sounds").upsert(
-                DEFAULT_IPA_SOUNDS.map((s, idx) => ({
-                  slug: s.slug,
-                  symbol: s.symbol,
-                  category: s.category,
-                  title_vi: s.title_vi,
-                  title_en: s.title_en,
-                  tip_vi: s.vietnameseTip_vi,
-                  tip_en: s.tip_en,
-                  examples: {
-                    mouthPosition_vi: s.mouthPosition_vi,
-                    practiceSentence: s.practiceSentence,
-                    words: s.examples,
-                  },
-                  sort_order: idx + 1,
-                })),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
-
-        if (!vidRes.count || vidRes.count === 0) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("learn_videos").upsert(
-                DEFAULT_LEARN_VIDEOS.map((v) => ({
-                  slug: v.slug,
-                  youtube_id: v.youtube_id,
-                  title_vi: v.title_vi,
-                  title_en: v.title_en,
-                  description_vi: v.description_vi,
-                  description_en: v.description_en,
-                  level: v.level,
-                  duration_label: v.duration_label,
-                  transcript: v.transcript,
-                  is_published: true,
-                })),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
-
-        if (!convRes.error && (!convRes.count || convRes.count === 0)) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("conversation_topics").upsert(
-                DEFAULT_CONVERSATION_TOPICS.map((c, idx) =>
-                  conversationTopicToDbRow(c, idx + 1)
-                ),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
-
-        if (!weRes.error && (!weRes.count || weRes.count === 0)) {
-          seedTasks.push(
-            Promise.resolve(
-              admin.from("writing_exercises").upsert(
-                DEFAULT_WRITING_EXERCISES.map((w, idx) =>
-                  writingExerciseToDbRow(w, idx + 1)
-                ),
-                { onConflict: "slug", ignoreDuplicates: true }
-              )
-            )
-          );
-        }
+        // Editorial & learning catalog tables (courses, blog_posts, dictation_lessons,
+        // pronunciation_sounds, learn_videos, conversation_topics, writing_exercises) are
+        // managed solely by Admin CMS — never auto-reseed sample rows after an admin deletes them.
 
         if (seedTasks.length > 0) {
           await Promise.all(seedTasks);
@@ -3622,7 +3464,7 @@ const getCoursesCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_COURSES;
+    if (!sb) return [];
 
     let query = sb
       .from("courses")
@@ -3633,7 +3475,7 @@ const getCoursesCached = cache(
       query = query.eq("is_published", true);
     }
     const { data } = await query;
-    if (!data || data.length === 0) return includeUnpublished ? [] : DEFAULT_COURSES;
+    if (!data || data.length === 0) return [];
     return data.map((r) => mapCourseRow(r as Record<string, unknown>));
   }
 );
@@ -3654,14 +3496,10 @@ export async function getCourseBySlug(
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_COURSES.find((c) => c.slug === slug) ?? null;
+  if (!sb) return null;
 
   const { data } = await sb.from("courses").select("*").eq("slug", slug).maybeSingle();
-  if (!data) {
-    return includeUnpublished
-      ? null
-      : DEFAULT_COURSES.find((c) => c.slug === slug) ?? null;
-  }
+  if (!data) return null;
   const mapped = mapCourseRow(data as Record<string, unknown>);
   if (!includeUnpublished && !mapped.is_published) return null;
   return mapped;
@@ -3857,13 +3695,13 @@ const getBlogPostsCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_BLOG_POSTS;
+    if (!sb) return [];
 
     const { data } = await sb
       .from("blog_posts")
       .select("*")
       .order("published_at", { ascending: false });
-    if (!data || data.length === 0) return DEFAULT_BLOG_POSTS;
+    if (!data || data.length === 0) return [];
 
     const mapped = data.map((p) => mapDbBlogPost(p as Record<string, unknown>));
     return includeUnpublished
@@ -3889,7 +3727,7 @@ export async function getBlogPostBySlug(
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
   if (!sb) {
-    return DEFAULT_BLOG_POSTS.find((p) => p.slug === slug) ?? null;
+    return null;
   }
   const { data } = await sb
     .from("blog_posts")
@@ -3966,7 +3804,7 @@ const getDictationLessonsCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_DICTATION_LESSONS;
+    if (!sb) return [];
     let query = sb
       .from("dictation_lessons")
       .select("*")
@@ -3975,7 +3813,7 @@ const getDictationLessonsCached = cache(
       query = query.eq("is_published", true);
     }
     const { data } = await query;
-    if (!data || data.length === 0) return includeUnpublished ? [] : DEFAULT_DICTATION_LESSONS;
+    if (!data || data.length === 0) return [];
     return data.map((d) => mapDictationRow(d as Record<string, unknown>));
   }
 );
@@ -3994,7 +3832,7 @@ const getPronunciationSoundsCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_IPA_SOUNDS;
+    if (!sb) return [];
 
     let query = sb
       .from("pronunciation_sounds")
@@ -4004,7 +3842,7 @@ const getPronunciationSoundsCached = cache(
       query = query.eq("is_published", true);
     }
     const { data } = await query;
-    if (!data || data.length === 0) return includeUnpublished ? [] : DEFAULT_IPA_SOUNDS;
+    if (!data || data.length === 0) return [];
     return data.map((row) => mapPronunciationRow(row as Record<string, unknown>));
   }
 );
@@ -4027,18 +3865,14 @@ export async function getPronunciationSoundBySlug(
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_IPA_SOUNDS.find((s) => s.slug === slug) ?? null;
+  if (!sb) return null;
 
   const { data } = await sb
     .from("pronunciation_sounds")
     .select("*")
     .eq("slug", slug)
     .maybeSingle();
-  if (!data) {
-    return includeUnpublished
-      ? null
-      : DEFAULT_IPA_SOUNDS.find((s) => s.slug === slug) ?? null;
-  }
+  if (!data) return null;
   const mapped = mapPronunciationRow(data as Record<string, unknown>);
   if (!includeUnpublished && mapped.is_published === false) return null;
   return mapped;
@@ -4052,7 +3886,7 @@ const getLearnVideosCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_LEARN_VIDEOS;
+    if (!sb) return [];
     let query = sb
       .from("learn_videos")
       .select("*")
@@ -4061,7 +3895,7 @@ const getLearnVideosCached = cache(
       query = query.eq("is_published", true);
     }
     const { data } = await query;
-    if (!data || data.length === 0) return includeUnpublished ? [] : DEFAULT_LEARN_VIDEOS;
+    if (!data || data.length === 0) return [];
     return data.map((v) => mapVideoRow(v as Record<string, unknown>));
   }
 );
@@ -4082,18 +3916,14 @@ export async function getLearnVideoBySlug(
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_LEARN_VIDEOS.find((v) => v.slug === slug) ?? null;
+  if (!sb) return null;
 
   const { data } = await sb
     .from("learn_videos")
     .select("*")
     .eq("slug", slug)
     .maybeSingle();
-  if (!data) {
-    return includeUnpublished
-      ? null
-      : DEFAULT_LEARN_VIDEOS.find((v) => v.slug === slug) ?? null;
-  }
+  if (!data) return null;
   const mapped = mapVideoRow(data as Record<string, unknown>);
   if (!includeUnpublished && mapped.is_published === false) return null;
   return mapped;
@@ -4107,7 +3937,7 @@ const getWritingExercisesCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_WRITING_EXERCISES;
+    if (!sb) return [];
 
     let query = sb
       .from("writing_exercises")
@@ -4119,7 +3949,7 @@ const getWritingExercisesCached = cache(
     }
     const { data, error } = await query;
     if (error || !data || data.length === 0) {
-      return includeUnpublished ? [] : DEFAULT_WRITING_EXERCISES;
+      return [];
     }
     return data.map((row) => mapWritingExerciseRow(row as Record<string, unknown>));
   }
@@ -4139,7 +3969,7 @@ const getConversationTopicsCached = cache(
     }
     await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return DEFAULT_CONVERSATION_TOPICS;
+    if (!sb) return [];
 
     let query = sb
       .from("conversation_topics")
@@ -4151,7 +3981,7 @@ const getConversationTopicsCached = cache(
     }
     const { data, error } = await query;
     if (error || !data || data.length === 0) {
-      return includeUnpublished ? [] : DEFAULT_CONVERSATION_TOPICS;
+      return [];
     }
     return data.map((row) => mapConversationRow(row as Record<string, unknown>));
   }
@@ -4176,18 +4006,14 @@ export async function getConversationTopicBySlug(
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_CONVERSATION_TOPICS.find((c) => c.slug === slug) ?? null;
+  if (!sb) return null;
 
   const { data, error } = await sb
     .from("conversation_topics")
     .select("*")
     .eq("slug", slug)
     .maybeSingle();
-  if (error || !data) {
-    return includeUnpublished
-      ? null
-      : DEFAULT_CONVERSATION_TOPICS.find((c) => c.slug === slug) ?? null;
-  }
+  if (error || !data) return null;
   const mapped = mapConversationRow(data as Record<string, unknown>);
   if (!includeUnpublished && mapped.status === "draft") return null;
   return mapped;

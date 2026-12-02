@@ -588,17 +588,6 @@ export const DEFAULT_ADMIN_SIDEBAR_MENU: AdminMenuGroup[] = [
     ],
   },
   {
-    id: "grp-learning",
-    labelVi: "Luyện viết & Phát âm",
-    labelEn: "Writing & Pronunciation",
-    visible: true,
-    isSystem: true,
-    items: [
-      { id: "adm-writing-ex", labelVi: "Bài tập nâng cấp câu viết", labelEn: "Writing Exercises", href: "/admin/writing-exercises", icon: "PenTool", visible: true, isSystem: true },
-      { id: "adm-ipa", labelVi: "Phát âm IPA", labelEn: "IPA Pronunciation", href: "/admin/pronunciation", icon: "Volume2", visible: true, isSystem: true },
-    ],
-  },
-  {
     id: "grp-listening",
     labelVi: "Luyện nghe",
     labelEn: "Listening Practice",
