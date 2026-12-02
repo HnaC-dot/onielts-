@@ -879,7 +879,7 @@ export function YouTubeDictationPlayer({
   const currentNote = notes[String(currentIndex)] ?? "";
 
   return (
-    <div className={embedded ? "space-y-5" : "mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-5"}>
+    <div className={embedded ? "space-y-5" : "mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 space-y-5"}>
       {/* Header Bar */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -978,9 +978,9 @@ export function YouTubeDictationPlayer({
       </div>
 
       {/* Main 2-Column Layout */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* LEFT COLUMN: YouTube IFrame Player */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-7 lg:sticky lg:top-20 space-y-4">
           <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
             <div className="relative aspect-video w-full bg-slate-950">
               <div ref={playerContainerRef} className="h-full w-full" />
@@ -1044,7 +1044,7 @@ export function YouTubeDictationPlayer({
         </div>
 
         {/* RIGHT COLUMN: Dictation Practice / Manual Fallback / Full Transcript */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-5 space-y-4">
           {loadingTranscript ? (
             <Card className="flex flex-col items-center justify-center gap-3 p-10 text-center">
               <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
