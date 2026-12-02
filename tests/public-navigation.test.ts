@@ -42,7 +42,7 @@ describe("Feature visibility and navigation", () => {
     ];
     const copy = structuredClone(legacy);
     const header = publicHeaderNavigation(legacy);
-    expect(header.map(({ href }) => href)).toEqual(["/tests", "/luyen-nghe"]);
+    expect(header.map(({ href }) => href)).toEqual(["/tests?skill=reading", "/luyen-nghe"]);
     expect(header[0].children?.some(({ id }) => id === "cta")).toBe(false);
     expect(legacy).toEqual(copy);
     const footer = publicFooterNavigation(base.publicFooter);
@@ -62,7 +62,7 @@ describe("Feature visibility and navigation", () => {
       { id: "grp-learning", labelVi: "Học tập", labelEn: "Learning", visible: true, isSystem: true, items: [...children] },
     ];
     const result = adminListeningNavigation(legacy);
-    expect(result.find(g => g.id === "grp-listening")?.items.map(i => i.href)).toEqual(["/admin/dictation", "/admin/videos"]);
+    expect(result.find(g => g.id === "grp-listening")?.items.map(i => i.href)).toEqual(["/admin/videos"]);
     expect(result.find(g => g.id === "grp-learning")?.items).not.toContainEqual(children[0]);
   });
 

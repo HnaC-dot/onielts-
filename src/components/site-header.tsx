@@ -164,7 +164,7 @@ export function SiteHeader({
   };
 
   const navLinkCls =
-    "inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12.5px] font-medium text-slate-700 transition hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400 whitespace-nowrap";
+    "inline-flex items-center gap-1 rounded-lg px-1.5 xl:px-2.5 py-1.5 text-[12px] xl:text-[13px] font-medium text-slate-700 transition hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400 whitespace-nowrap";
 
   return (
     <header
@@ -182,7 +182,7 @@ export function SiteHeader({
           </Link>
 
           {/* Dynamic Desktop Navigation (CMS-driven) */}
-          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main navigation">
             {visibleNavItems.map((item, idx) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
               const visibleChildren = (item.children ?? []).filter(
@@ -470,7 +470,7 @@ export function SiteHeader({
             id="header-mobile-menu-btn"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Open menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 md:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -479,7 +479,7 @@ export function SiteHeader({
 
       {/* Dynamic Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 md:hidden dark:border-slate-800 dark:bg-slate-950">
+        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
           <div className="grid grid-cols-2 gap-2 text-sm font-medium">
             {visibleNavItems.map((item) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;

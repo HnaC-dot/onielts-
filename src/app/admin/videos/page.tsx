@@ -5,7 +5,7 @@ import { VideosCmsClient } from "@/components/admin/videos-cms-client";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Quản lý Video tương tác · Admin CMS",
+  title: "Quản lý Video chép chính tả · Admin CMS",
   robots: { index: false, follow: false },
 };
 

@@ -887,11 +887,11 @@ export function YouTubeDictationPlayer({
             {!embedded && (
               <>
                 <Link
-                  href="/luyen-nghe?tab=video"
+                  href="/luyen-nghe"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  {isEn ? "Back to Listening Videos" : "Quay lại Luyện nghe · Video"}
+                  {isEn ? "Back to Video Dictation" : "Quay lại Video chép chính tả"}
                 </Link>
                 <h1 className="line-clamp-2 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                   {videoMeta.title}

@@ -319,7 +319,7 @@ export function VideosCmsClient({
             </Button>
             <div>
               <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-                {editing.id ? "Chỉnh sửa Video tương tác" : "Thêm Video tương tác mới"}
+                {editing.id ? "Chỉnh sửa Video chép chính tả" : "Thêm Video chép chính tả mới"}
               </h1>
               <p className="text-xs text-slate-500">
                 {editing.transcript.length} dòng phụ đề · YouTube ID:{" "}
@@ -750,7 +750,7 @@ export function VideosCmsClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý Video tương tác (YouTube + Phụ đề song ngữ)
+            Quản lý Video chép chính tả (YouTube + Phụ đề từng câu)
           </h1>
           <p className="mt-0.5 text-xs text-slate-500">
             Quản lý video YouTube, nhập phụ đề trực tiếp từ file .SRT / .VTT và tự sinh schema VideoObject chuẩn SEO.
@@ -873,7 +873,7 @@ export function VideosCmsClient({
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Xóa Video tương tác?"
+        title="Xóa Video chép chính tả?"
         description={`Video "${deleteTarget?.title_vi ?? ""}" và toàn bộ phụ đề song ngữ sẽ bị xóa vĩnh viễn.`}
         confirmLabel="Xóa Video"
         loading={deleting}

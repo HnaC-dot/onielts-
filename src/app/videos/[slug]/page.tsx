@@ -58,7 +58,7 @@ export default async function VideoDetailPage({
   const videoJsonLd = buildVideoObjectJsonLd(video);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
-    { name: isEn ? "Listening Practice" : "Luyện nghe", pathname: listeningHubHref() },
+    { name: isEn ? "Video Dictation" : "Video chép chính tả", pathname: listeningHubHref() },
     { name: video.title_vi, pathname: `/videos/${video.slug}` },
   ]);
 
@@ -101,8 +101,8 @@ export default async function VideoDetailPage({
         </div>
       )}
 
-      <Link href={listeningHubHref("video")} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-        ← {isEn ? "Listening Practice · Video" : "Luyện nghe · Video"}
+      <Link href={listeningHubHref()} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+        ← {isEn ? "Video Dictation" : "Video chép chính tả"}
       </Link>
 
       <div>

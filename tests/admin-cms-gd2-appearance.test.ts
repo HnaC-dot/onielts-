@@ -119,19 +119,17 @@ describe("GĐ2 Unlocked Menu Management, Self-Lockout Guard & Restore", () => {
     const contentGroup = mutated.menus.adminSidebar.find((g) => g.id === "grp-content")!;
     contentGroup.items = contentGroup.items.filter((i) => i.id !== "adm-tests");
 
-    // 2. Delete a system main item & a system sub-item from Header Public
+    // 2. Delete a system main item from Header Public
     mutated.menus.publicHeader = mutated.menus.publicHeader.filter(
-      (m) => m.id !== "hdr-courses"
+      (m) => m.id !== "hdr-ielts-lb"
     );
-    const ieltsMenu = mutated.menus.publicHeader.find((m) => m.id === "hdr-ielts")!;
-    ieltsMenu.children = (ieltsMenu.children ?? []).filter((c) => c.id !== "hdr-ielts-lb");
 
     // 3. Delete a system column and a system link from Footer Public
     mutated.menus.publicFooter = mutated.menus.publicFooter.filter(
       (c) => c.id !== "fcol-legal"
     );
     const resCol = mutated.menus.publicFooter.find((c) => c.id === "fcol-resources")!;
-    resCol.links = resCol.links.filter((l) => l.id !== "fl-daily");
+    resCol.links = resCol.links.filter((l) => l.id !== "fl-blog");
 
     expect(siteAppearanceSchema.safeParse(mutated).success).toBe(true);
 
@@ -147,17 +145,13 @@ describe("GĐ2 Unlocked Menu Management, Self-Lockout Guard & Restore", () => {
         )
       ).toBe(false);
 
-      // Deleted header main & sub-item MUST stay deleted
-      expect(result.menus.publicHeader.some((m) => m.id === "hdr-courses")).toBe(false);
-      const nextIelts = result.menus.publicHeader.find((m) => m.id === "hdr-ielts")!;
-      expect(
-        (nextIelts.children ?? []).some((c) => c.id === "hdr-ielts-lb")
-      ).toBe(false);
+      // Deleted header main item MUST stay deleted
+      expect(result.menus.publicHeader.some((m) => m.id === "hdr-ielts-lb")).toBe(false);
 
       // Deleted footer column & link MUST stay deleted
       expect(result.menus.publicFooter.some((c) => c.id === "fcol-legal")).toBe(false);
       const nextRes = result.menus.publicFooter.find((c) => c.id === "fcol-resources")!;
-      expect(nextRes.links.some((l) => l.id === "fl-daily")).toBe(false);
+      expect(nextRes.links.some((l) => l.id === "fl-blog")).toBe(false);
     }
 
     // Even emptying all Header items & Footer columns is valid and preserved
@@ -277,14 +271,12 @@ describe("GĐ2 Unlocked Menu Management, Self-Lockout Guard & Restore", () => {
     expect(restoredGrp.items.some((i) => i.id === "adm-tests")).toBe(true);
     expect(restoredGrp.items.some((i) => i.id === "adm-blog")).toBe(true);
 
-    // Header sub-items per-group restore
+    // Header per-item restore handles flat default header items cleanly
     const hdr = structuredClone(custom.menus.publicHeader);
-    const ielts = hdr.find((m) => m.id === "hdr-ielts")!;
-    ielts.children = [];
-    const restoredHdr = restoreDefaultHeaderSubItems(hdr, "hdr-ielts");
-    expect(
-      restoredHdr.find((m) => m.id === "hdr-ielts")!.children!.length
-    ).toBeGreaterThanOrEqual(5);
+    const firstHdr = hdr[0];
+    firstHdr.children = [];
+    const restoredHdr = restoreDefaultHeaderSubItems(hdr, firstHdr.id);
+    expect(restoredHdr.find((m) => m.id === firstHdr.id)).toBeDefined();
 
     // Footer column per-group restore
     const ft = structuredClone(custom.menus.publicFooter);

@@ -5,15 +5,11 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
-  CalendarDays,
-  CheckCircle2,
   Cpu,
   CreditCard,
-  ExternalLink,
   FileCode2,
   FileText,
   Globe,
-  Headphones,
   Image as ImageIcon,
   Inbox,
   Palette,
@@ -53,18 +49,18 @@ const ROADMAP_MODULES = [
   {
     phase: "GĐ3",
     status: "active" as const,
-    title: "Trình tạo Đề thi & Đề mỗi ngày",
-    desc: "Form tạo đủ 13 dạng câu hỏi, tự kiểm tra 40 câu trước xuất bản, lịch đề UTC+7, quản lý bảng quy đổi Band.",
+    title: "Trình tạo Đề thi IELTS",
+    desc: "Form tạo đủ 13 dạng câu hỏi, tự kiểm tra 40 câu trước xuất bản, quản lý bảng quy đổi Band.",
     href: "/admin/tests",
     icon: BookOpen,
   },
   {
     phase: "GĐ4",
     status: "active" as const,
-    title: "Luyện nghe (Chép chính tả & Video)",
-    desc: "Quản lý bài Chép chính tả & Shadowing và Video tương tác (.srt/.vtt) hiển thị trên mục Luyện nghe.",
+    title: "Video chép chính tả",
+    desc: "Quản lý danh sách Video YouTube kèm phụ đề chuẩn từng câu (.srt/.vtt) hiển thị trên mục Video chép chính tả.",
     href: "/admin/videos",
-    icon: Headphones,
+    icon: Video,
   },
   {
     phase: "GĐ5",
@@ -126,10 +122,10 @@ export default async function AdminDashboardPage() {
               Tạo đề thi mới
             </Button>
           </Link>
-          <Link href="/admin/daily-exam">
+          <Link href="/admin/videos">
             <Button size="sm" variant="outline">
-              <CalendarDays className="h-4 w-4" />
-              Lịch đề mỗi ngày
+              <Video className="h-4 w-4" />
+              Video chép chính tả
             </Button>
           </Link>
           <Link href="/admin/blog/new">
@@ -168,52 +164,6 @@ export default async function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Daily Exam (UTC+7) status */}
-      <Card
-        id="daily-exam"
-        className={`p-4 border ${
-          summary.hasDailyExamToday
-            ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20"
-            : "border-amber-200 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20"
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {summary.hasDailyExamToday ? (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            ) : (
-              <CalendarDays className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-            )}
-            <div className="text-xs">
-              <p className="font-bold text-slate-900 dark:text-white">
-                Đề thi mỗi ngày ({summary.vnToday} · UTC+7):{" "}
-                {summary.hasDailyExamToday ? (
-                  <span className="text-emerald-700 dark:text-emerald-400">
-                    Đang hoạt động — {summary.dailyExamTitle}
-                  </span>
-                ) : (
-                  <span className="text-amber-700 dark:text-amber-300">
-                    Chưa có đề gán cho hôm nay
-                  </span>
-                )}
-              </p>
-              <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-                Số lượt nộp bài trên bảng xếp hạng hôm nay:{" "}
-                <strong>{summary.dailySubmissionsToday}</strong>
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/daily-exam"
-            target="_blank"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-          >
-            Xem trang Đề mỗi ngày
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </Card>
-
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-5 space-y-2">
@@ -237,11 +187,10 @@ export default async function AdminDashboardPage() {
             <FileText className="h-4 w-4 text-sky-600" />
           </div>
           <p className="text-3xl font-bold text-slate-900 dark:text-white">
-            {counts.blogPosts + counts.videos + counts.dictations}
+            {counts.blogPosts + counts.videos}
           </p>
           <p className="text-[11px] text-slate-500">
-            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.dictations} Dictation ·{" "}
-            {counts.videos} Video
+            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.videos} Video chép chính tả
           </p>
         </Card>
 
@@ -304,10 +253,9 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Secondary quick counts strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { label: "Chép chính tả", count: counts.dictations, icon: Headphones, href: "/admin/dictation" },
-          { label: "Video tương tác", count: counts.videos, icon: Video, href: "/admin/videos" },
+          { label: "Video chép chính tả", count: counts.videos, icon: Video, href: "/admin/videos" },
           { label: "Tệp Media", count: counts.mediaAssets, icon: ImageIcon, href: "/admin/media" },
           {
             label: "Liên hệ / Đề xuất",
@@ -444,7 +392,7 @@ export default async function AdminDashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1">
-              <Headphones className="h-3.5 w-3.5" /> Luyện nghe (Chép chính tả &amp; Video)
+              <Video className="h-3.5 w-3.5" /> Video chép chính tả
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1">
