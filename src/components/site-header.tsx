@@ -182,7 +182,7 @@ export function SiteHeader({
           </Link>
 
           {/* Dynamic Desktop Navigation (CMS-driven) */}
-          <nav className="hidden xl:flex items-center gap-0" aria-label="Main navigation">
+          <nav className="hidden md:flex items-center gap-0.5 lg:gap-1" aria-label="Main navigation">
             {visibleNavItems.map((item, idx) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
               const visibleChildren = (item.children ?? []).filter(
@@ -470,7 +470,7 @@ export function SiteHeader({
             id="header-mobile-menu-btn"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Open menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 xl:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 md:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -479,7 +479,7 @@ export function SiteHeader({
 
       {/* Dynamic Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 xl:hidden dark:border-slate-800 dark:bg-slate-950">
+        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 md:hidden dark:border-slate-800 dark:bg-slate-950">
           <div className="grid grid-cols-2 gap-2 text-sm font-medium">
             {visibleNavItems.map((item) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
