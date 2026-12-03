@@ -1,6 +1,8 @@
 "use client";
 
 import { ListeningPlayer } from "./exam/listening-player";
+import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
+import { ListeningReviewSummary } from "./exam/listening-review-summary";
 import type { ListeningEvidence } from "@/lib/types";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -1395,7 +1397,8 @@ function ExamSession({
 
   const listeningExam = isListening && !graded && practiceMode === "full" && !isPreview;
   const reviewAudio = graded?.listeningSections?.find(section => section.id === currentSection?.id);
-  const listeningSection = currentSection && { ...currentSection, transcript: reviewAudio?.transcript, audioScript: reviewAudio?.audioScript };
+  const listeningSection = currentSection && { ...currentSection, transcript: undefined, audioScript: undefined };
+  const isListeningReview = isListening && Boolean(graded);
 
   return (
     <div onFocusCapture={event => {
@@ -1670,9 +1673,6 @@ function ExamSession({
               else submitDialogRef.current?.showModal();
             }}
           />
-          {!listeningExam && !listeningSection.transcript?.length && listeningSection.audioScript && <details className="text-sm">
-            <summary>Transcript</summary><p className="whitespace-pre-line">{listeningSection.audioScript}</p>
-          </details>}
         </div>
       )}
 
@@ -1887,7 +1887,8 @@ function ExamSession({
       )}
 
       {/* GRADED RESULT SUMMARY + MISTAKE ANALYTICS */}
-      {graded && (
+      {graded && isListening && <ListeningReviewSummary graded={graded} isEn={isEn} />}
+      {graded && !isListening && (
         <div
           id="test-result-summary"
           className="shrink-0 grid gap-5 lg:grid-cols-12"
@@ -1905,7 +1906,7 @@ function ExamSession({
             ) : graded.isFullIeltsTest && graded.bandScore !== null ? (
               <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
                 <span className="text-[11px] font-semibold uppercase opacity-85">
-                  {isListening ? (isEn ? "Est. Band" : "Band ước tính") : "Band"}
+                  Band
                 </span>
                 <span className="text-4xl font-bold">
                   {graded.bandScore.toFixed(1)}
@@ -1978,16 +1979,6 @@ function ExamSession({
             </div>
           </Card>
 
-          {isListening && graded.breakdownByPart && <Card className="p-4 lg:col-span-12">
-            <h3 className="font-semibold">{isEn ? "Results by Part" : "Kết quả theo Part"}</h3>
-            <p className="text-sm">{[
-              [isEn ? "Correct" : "Đúng", graded.rawScore],
-              [isEn ? "Incorrect" : "Sai", graded.details.filter(d => !d.isCorrect && d.userAnswer.trim()).length],
-              [isEn ? "Unanswered" : "Bỏ trống", graded.details.filter(d => !d.userAnswer.trim()).length],
-              [isEn ? "Accuracy" : "Độ chính xác", `${graded.accuracyPercent}%`],
-            ].map(([label, value]) => `${label} ${value}`).join(" · ")}</p>
-            <ul className="text-sm">{graded.breakdownByPart.map(p => <li key={p.sectionId}>{p.title} · {p.correct}/{p.total}</li>)}</ul>
-          </Card>}
           <Card className="p-6 lg:col-span-7 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               {isEn
@@ -2083,14 +2074,24 @@ function ExamSession({
           key={currentSection.id}
           ref={splitContainerRef}
           style={{ "--exam-split": `${splitRatio}%` } as React.CSSProperties}
-          className={isListening ? "w-full space-y-4" : `flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-0 ${
+          className={isListeningReview ? "grid w-full items-start gap-4 lg:grid-cols-2"
+            : isListening ? "w-full space-y-4" : `flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-0 ${
             focusMode
               ? "flex-1 min-h-0"
               : "lg:h-[calc(100vh-14rem)] lg:min-h-[540px] lg:max-h-[820px]"
           }`}
         >
+          {isListeningReview && <ListeningReviewTranscript
+            cues={reviewAudio?.transcript}
+            script={reviewAudio?.audioScript}
+            details={graded?.details.filter(detail => detail.sectionId === currentSection.id) ?? []}
+            playerRef={listeningAudioRef}
+            isEn={isEn}
+            focusMode={focusMode}
+            onListen={evidence => setListeningEvidence({ ...evidence })}
+          />}
           {/* Reading passage and optional legacy section material */}
-          {(!isListening || currentSection.passage || currentSection.audioScript && !currentSection.audioUrl ||
+          {!isListeningReview && (!isListening || currentSection.passage || currentSection.audioScript && !currentSection.audioUrl ||
             currentSection.headingBank || sectionGroupsList[effectiveSectionIdx]?.passageDiagram) && <Card
             className={`${
               isListening ? "block" : mobilePane === "passage" ? "block" : "hidden lg:block"
@@ -2473,6 +2474,7 @@ function ExamSession({
               focusMode ? "flex-1 min-h-0 overflow-y-auto" : ""
             }`}
           >
+            {isListeningReview && <h2 className="text-base font-bold">{isEn ? "Answer review" : "Chữa bài"}</h2>}
             {visibleGroupEntries.map((entry) => (
               <AnnotationSurface key={entry.group.id} contextId={`${currentSection.id}::questions:${entry.group.id}`}
                 source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Q${entry.startNumber}–${entry.endNumber}`}

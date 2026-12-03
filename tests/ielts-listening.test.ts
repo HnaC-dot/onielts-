@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { listeningSchema, listeningShape, listeningTypes, toListeningTest, type ListeningImport } from "../src/lib/listening/schema";
 import { readListeningFiles, validateListeningFiles } from "../src/lib/listening/import-files";
-import { activeListeningCue, listeningEvidenceRange } from "../src/lib/listening/playback";
+import { activeListeningCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers, listeningEvidenceRange } from "../src/lib/listening/playback";
 import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
 import { gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
 import { DEFAULT_BAND_CONVERSIONS } from "../src/lib/seed-data";
@@ -133,5 +133,26 @@ describe("Listening dictation", () => {
     expect(normalizeDictationPhrase("Seventy-six restaurants worldwide!")).toBe(normalizeDictationPhrase("76 restaurants worldwide"));
     expect(normalizeDictationPhrase("  LEIGH  ")).toBe("leigh");
     expect(normalizeDictationPhrase("Lee")).not.toBe("leigh");
+  });
+});
+
+describe("Listening review transcript", () => {
+  const cues = [
+    { id: "intro", speaker: "NARRATOR", text: "First sentence.", startTime: 1, endTime: 5 },
+    { id: "answer", speaker: " narrator ", text: "Second sentence.", startTime: 5, endTime: 10 },
+    { id: "next", speaker: "NARRATOR", text: "Different paragraph.", startTime: 35, endTime: 39 },
+  ];
+
+  it("flows one speaker as prose while keeping dialogue in separate turns", () => {
+    expect(groupListeningReviewCues(cues).map(block => [block.inline, block.cues.length])).toEqual([[true, 2], [true, 1]]);
+    expect(groupListeningReviewCues([cues[0], { ...cues[1], speaker: "GUEST" }])
+      .map(block => [block.inline, block.cues.length])).toEqual([[false, 1], [false, 1]]);
+  });
+
+  it("links every graded evidence cue to its question even without playback", () => {
+    const item = { transcriptId: "answer", text: "Second sentence.", startTime: 5, endTime: 10 };
+    const marks = listeningEvidenceQuestionNumbers([{ number: 1, evidence: [item, item] }, { number: 2, evidence: [item] }]);
+    expect(marks.get("answer")).toEqual([1, 2]);
+    expect(marks.has("intro")).toBe(false);
   });
 });

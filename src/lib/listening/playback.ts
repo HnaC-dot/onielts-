@@ -49,3 +49,34 @@ export function listeningGroupStarts(
     return [group.id, cues[start].startTime];
   }));
 }
+
+/** Dialogue stays in turns. One speaker reads as prose with breaks at long pauses or natural sentence boundaries. */
+export function groupListeningReviewCues(cues: readonly ListeningCue[]) {
+  const inline = new Set(cues.map(cue => cue.speaker.trim().toLowerCase())).size === 1;
+  if (!inline) return cues.map(cue => ({ inline, cues: [cue] }));
+
+  const blocks: { inline: boolean; cues: ListeningCue[] }[] = [];
+  for (const cue of cues) {
+    const block = blocks.at(-1);
+    const previous = block?.cues.at(-1);
+    if (!block || !previous || cue.startTime - previous.endTime > 8 ||
+        (block.cues.length >= 5 && /[.!?]['"’”]?$/.test(previous.text.trim()))) {
+      blocks.push({ inline, cues: [cue] });
+    } else {
+      block.cues.push(cue);
+    }
+  }
+  return blocks;
+}
+
+export function listeningEvidenceQuestionNumbers(details: readonly { number: number; evidence?: ListeningEvidence[] }[]) {
+  const map = new Map<string, number[]>();
+  for (const detail of details) {
+    for (const item of detail.evidence ?? []) {
+      const numbers = map.get(item.transcriptId) ?? [];
+      if (!numbers.includes(detail.number)) numbers.push(detail.number);
+      map.set(item.transcriptId, numbers);
+    }
+  }
+  return map;
+}
