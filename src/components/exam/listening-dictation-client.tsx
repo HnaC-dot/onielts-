@@ -12,16 +12,17 @@ import { ListeningPlayer } from "./listening-player";
 const modeClass = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold";
 const inactiveMode = `${modeClass} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`;
 
-export function ListeningDictationClient({ title, slug, parts, initialPart, isEn }: {
-  title: string; slug: string; parts: ClozePart[]; initialPart: number; isEn: boolean;
+export function ListeningDictationClient({ title, slug, parts, initialPart, questionCount, isEn }: {
+  title: string; slug: string; parts: ClozePart[]; initialPart: number; questionCount: number; isEn: boolean;
 }) {
-  const [index, setIndex] = useState(initialPart);
+  const [index, setIndex] = useState(Math.max(0, parts.findIndex(part => part.partNumber === initialPart + 1)));
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<number, { expected: string; correct: boolean }>>();
   const [evidence, setEvidence] = useState<ListeningEvidence>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const part = parts[index];
+  const total = parts.reduce((count, part) => count + part.questions.length, 0);
   const completed = Object.values(answers).filter(value => value.trim()).length;
   const score = results ? Object.values(results).filter(r => r.correct).length : 0;
 
@@ -51,37 +52,45 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, isEn
       <div>
         <h1 className="text-xl font-bold">{title}</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          {isEn ? "Listen and fill the 40 numbered blanks with the words you hear. They may express the correct IELTS answer in different words." : "Nghe và điền đúng từ hoặc cụm từ trong audio. Với câu chọn đáp án, lời thoại có thể diễn đạt cùng ý bằng từ khác."}
+          {isEn ? "Listen and fill the numbered blanks with the words you hear. They may express the correct IELTS answer in different words." : "Nghe và điền đúng từ hoặc cụm từ trong audio. Với câu chọn đáp án, lời thoại có thể diễn đạt cùng ý bằng từ khác."}
         </p>
       </div>
       <Button type="button" disabled={busy || completed === 0} onClick={checkAnswers}>
-        {isEn ? "Check answers" : "Kiểm tra đáp án"} ({completed}/40)
+        {isEn ? "Check answers" : "Kiểm tra đáp án"} ({completed}/{total})
       </Button>
     </header>
-    <div className="sticky top-[65px] z-30 rounded-xl bg-white dark:bg-slate-950">
+    {part && <div className="sticky top-[65px] z-30 rounded-xl bg-white dark:bg-slate-950">
       <ListeningPlayer key={part.id}
         section={{ ...part, questions: [], audioContentStart: part.cues[0]?.startTime }}
         exam={false} autoplay={false} initialTime={0} evidence={evidence}
         onEnded={() => {}} onProgress={() => {}} />
-    </div>
+    </div>}
     <Card className="space-y-3 rounded-2xl bg-slate-50/90 p-3 dark:bg-slate-900/70">
       <nav aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"} className="inline-flex flex-wrap items-center gap-1 rounded-xl border bg-white p-1 dark:bg-slate-950">
-        <Link className={inactiveMode} href={examUrl}><CheckCircle2 className="size-3.5" />{isEn ? "Full Test (40Q)" : "Thi đủ đề (40 câu)"}</Link>
-        <Link className={inactiveMode} href={`${examUrl}?mode=group&part=${index + 1}`}><ListChecks className="size-3.5" />{isEn ? "Practice by Question Type" : "Luyện theo dạng"}</Link>
+        <Link className={inactiveMode} href={examUrl}><CheckCircle2 className="size-3.5" />{isEn ? `Full Test (${questionCount}Q)` : `Thi đủ đề (${questionCount} câu)`}</Link>
+        <Link className={inactiveMode} href={`${examUrl}?mode=group&part=${part?.partNumber ?? initialPart + 1}`}><ListChecks className="size-3.5" />{isEn ? "Practice by Question Type" : "Luyện theo dạng"}</Link>
         <span aria-current="page" className={`${modeClass} bg-emerald-600 text-white`}><Headphones className="size-3.5" />{isEn ? "Dictation" : "Nghe chép"}</span>
       </nav>
       <nav aria-label="Parts" className="flex flex-wrap gap-1.5">
         {parts.map((entry, i) => <button type="button" key={entry.id} aria-pressed={i === index}
           className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${i === index ? "border-emerald-700 bg-emerald-600 text-white" : "bg-white hover:border-emerald-500 dark:bg-slate-950"}`}
           onClick={() => { setEvidence(undefined); setIndex(i); }}>
-          Part {i + 1} (Q{entry.questions[0]}–{entry.questions.at(-1)})
+          Part {entry.partNumber}{entry.questions.length > 0 && ` · ${entry.questions.length} ${isEn ? "blanks" : "ô trống"}`}
         </button>)}
       </nav>
     </Card>
     {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-    {results && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{isEn ? "Dictation score" : "Điểm nghe chép"} · {score}/40</p>}
-    <Card className="space-y-4 p-4 sm:p-6">
-      <h2 className="text-lg font-bold">Part {index + 1} · {part.title}</h2>
+    {results && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{isEn ? "Dictation score" : "Điểm nghe chép"} · {score}/{total}</p>}
+    {total < questionCount && <p className="text-sm text-slate-600 dark:text-slate-300">
+      {total > 0
+        ? (isEn ? `${total}/${questionCount} blanks have a matching transcript cue.` : `Đã đối chiếu được ${total}/${questionCount} ô với transcript.`)
+        : (isEn ? "No numbered blanks have been matched to the transcript yet." : "Đề này chưa có ô trống đã đối chiếu với transcript.")}
+    </p>}
+    {part && <Card className="space-y-4 p-4 sm:p-6">
+      <h2 className="text-lg font-bold">Part {part.partNumber} · {part.title}</h2>
+      {!part.cues.length && <p className="text-sm text-slate-600 dark:text-slate-300">
+        {isEn ? "This Part does not have a transcript yet." : "Part này chưa có transcript."}
+      </p>}
       <ol className="space-y-2">
         {part.cues.map(cue => <li key={cue.id} className="flex items-start gap-2 rounded-lg border border-slate-100 px-2 py-1.5 dark:border-slate-800">
           <button type="button" className="mt-1 rounded p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-950"
@@ -111,6 +120,6 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, isEn
           </p>
         </li>)}
       </ol>
-    </Card>
+    </Card>}
   </div>;
 }

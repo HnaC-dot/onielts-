@@ -42,3 +42,95 @@ export const cambridge21Test4Dictation: Readonly<Record<number, readonly [string
   39: ["p4-sid-29", "nature"],
   40: ["p4-sid-31", "volume"],
 };
+
+type Target = readonly [number, number, string];
+
+// Part, transcript line, and the words used in the recording. Exact matches
+// from the question evidence are used for positions that need no override.
+const cambridge21ImportedTargets: Readonly<Record<string, Readonly<Record<number, Target>>>> = {
+  "cam21-academic-listening-test1": {
+    7: [1, 40, "towel"],
+    8: [1, 43, "café"],
+    9: [1, 48, "videos"],
+    10: [1, 53, "lockers"],
+    11: [2, 7, "transport costs"],
+    12: [2, 10, "different ethnicities"],
+    13: [2, 14, "directors who are impatient"],
+    14: [2, 17, "could hardly speak"],
+    15: [2, 22, "the essentials"],
+    16: [2, 26, "get approval"],
+    17: [2, 33, "without wasting any time"],
+    18: [2, 36, "kept in good order"],
+    19: [2, 38, "whatever is asked of you"],
+    20: [2, 40, "a swift pace"],
+    21: [3, 8, "at a more global level"],
+    22: [3, 2, "more long-term issues"],
+    23: [3, 21, "robotics"],
+    24: [3, 12, "different backgrounds"],
+    25: [3, 27, "didn't really provide much information"],
+    27: [3, 35, "everybody knows that anyway"],
+    28: [3, 38, "a much better understanding"],
+    29: [3, 41, "way above my head"],
+    30: [3, 44, "ignored the effects on the environment"],
+    31: [4, 3, "metal"],
+  },
+  "cam21-academic-listening-test2": {
+    1: [1, 6, "13th of January"],
+    6: [1, 31, "6th"],
+    10: [1, 53, "hammer"],
+    11: [2, 7, "just a pile of stones"],
+    12: [2, 5, "clear signposts"],
+    13: [2, 15, "back down to the starting point"],
+    14: [2, 14, "seventeenth century hunting lodge"],
+    15: [2, 21, "exhibition"],
+    16: [2, 24, "tin baths"],
+    17: [2, 26, "L-shaped building"],
+    18: [2, 28, "southwest corner"],
+    19: [2, 29, "north-eastern boundary"],
+    20: [2, 32, "connected to the ticket office"],
+    21: [3, 6, "more than 200 different diseases"],
+    22: [3, 9, "get into the food chain"],
+    23: [3, 20, "at different stages"],
+    24: [3, 17, "so many different groups"],
+    25: [3, 27, "keeping stocks up"],
+    26: [3, 31, "eating habits around the world"],
+    27: [3, 40, "made up our minds about that pretty quickly"],
+    28: [3, 43, "the handout with advice"],
+    29: [3, 46, "ever tasted before"],
+    30: [3, 52, "had a lot of fun"],
+    37: [4, 27, "diving"],
+  },
+  "cam21-academic-listening-test3": {
+    4: [1, 22, "voucher"],
+    11: [2, 12, "prepared in front of them"],
+    12: [2, 11, "something they can't get anywhere else"],
+    13: [2, 16, "Food markets"],
+    14: [2, 17, "your local park"],
+    15: [2, 22, "second hand"],
+    16: [2, 32, "look attractive"],
+    17: [2, 36, "working til midnight"],
+    18: [2, 37, "the price of fish"],
+    19: [2, 41, "for more than 15 minutes"],
+    20: [2, 44, "a special licence"],
+    21: [3, 5, "use these terms interchangeably"],
+    22: [3, 10, "deliberately vague"],
+    23: [3, 15, "fungicides and insecticides"],
+    24: [3, 16, "better for the environment than cattle farming"],
+    25: [3, 26, "are used again"],
+    26: [3, 31, "doesn't compare favourably"],
+    27: [3, 33, "only organic bamboo"],
+    28: [3, 36, "half as much energy"],
+    29: [3, 40, "fundamentally sustainable"],
+    30: [3, 44, "protect the wearer from the sun"],
+    38: [4, 33, "behaviour"],
+  },
+};
+
+export function listeningDictationTarget(slug: string, number: number): readonly [string, string] | undefined {
+  if (slug === "cambridge-ielts-21-academic-listening-test-4") return cambridge21Test4Dictation[number];
+  const target = cambridge21ImportedTargets[slug]?.[number];
+  if (!target) return;
+  const [part, line, phrase] = target;
+  const test = slug.at(-1);
+  return [`cam21-t${test}-p${part}-sid-${line}`, phrase];
+}

@@ -129,6 +129,17 @@ describe("Listening dictation", () => {
     expect(exercise?.key[5]).toBe("twelve");
   });
 
+  it("keeps dictation available when an imported question has no matching spoken answer", () => {
+    const source = fixture("ielts-listening-example");
+    source.sections[0].groups[0].questions[4].correctAnswers = ["twelve", "12"];
+    source.sections[0].groups[0].questions[0].evidence = [];
+    const exercise = buildListeningDictation(toListeningTest(listeningSchema.parse(source)));
+    expect(Object.keys(exercise?.key ?? {})).toHaveLength(39);
+    expect(exercise?.key[1]).toBeUndefined();
+    expect(exercise?.parts.map(part => part.questions.length)).toEqual([9, 10, 10, 10]);
+    expect(exercise?.parts[0].cues[0].segments.every(segment => "text" in segment)).toBe(true);
+  });
+
   it("uses edited transcript timestamps for dictation and review evidence", () => {
     const source = fixture("ielts-listening-example");
     const section = source.sections[0];

@@ -1,11 +1,12 @@
 import { canonicalizeNumberWords } from "../test-grader";
-import { cambridge21Test4Dictation } from "./dictation-targets";
+import { listeningDictationTarget } from "./dictation-targets";
 import type { IeltsTest, ListeningCue, TestQuestion } from "../types";
 
 export type ClozeSegment = { text: string } | { blank: number };
 export type ClozeCue = Omit<ListeningCue, "text"> & { segments: ClozeSegment[] };
 export interface ClozePart {
   id: string;
+  partNumber: number;
   title: string;
   audioUrl: string;
   audioDuration?: number;
@@ -48,26 +49,27 @@ function answerCandidates(q: TestQuestion, testPart: IeltsTest["sections"][numbe
   });
 }
 
-/** Return a complete 40-blank exercise or no exercise if the source cannot support it. */
+/** Build numbered blanks from cues that contain the actual spoken answer. */
 export function buildListeningDictation(test: IeltsTest) {
-  if (test.skill !== "listening" || test.sections.length !== 4 || test.questionCount !== 40) return null;
-  const authored = test.slug === "cambridge-ielts-21-academic-listening-test-4" ? cambridge21Test4Dictation : undefined;
+  if (test.skill !== "listening") return null;
   const key: Record<number, string> = {};
   const parts: ClozePart[] = [];
 
-  for (const section of test.sections) {
-    if (!section.audioUrl || !section.transcript?.length || section.questions.length !== 10) return null;
-    const cues = new Map(section.transcript.map(cue => [cue.id, cue]));
+  for (const [index, section] of test.sections.entries()) {
+    if (!section.audioUrl) continue;
+    const transcript = section.transcript ?? [];
+    const cues = new Map(transcript.map(cue => [cue.id, cue]));
     const locations = new Map<string, BlankLocation[]>();
 
     for (const question of section.questions) {
-      const chosen = authored?.[question.number];
-      const evidenceIds = chosen ? [chosen[0]] : (question.evidence ?? []).map(e => e.transcriptId);
+      const chosen = listeningDictationTarget(test.slug, question.number);
       const accepted = answerCandidates(question, section).filter(value => value.trim());
-      if (!accepted.length) return null;
-      const phrases = chosen ? [chosen[1]] : accepted;
+      const candidates = [
+        ...(chosen ? [{ cueId: chosen[0], phrases: [chosen[1]] }] : []),
+        ...(question.evidence ?? []).map(e => ({ cueId: e.transcriptId, phrases: accepted })),
+      ];
       let found = false;
-      for (const cueId of evidenceIds) {
+      for (const { cueId, phrases } of candidates) {
         const cue = cues.get(cueId);
         if (!cue) continue;
         const existing = locations.get(cueId) ?? [];
@@ -86,13 +88,12 @@ export function buildListeningDictation(test: IeltsTest) {
         }
         if (found) break;
       }
-      if (!found) return null;
     }
 
     parts.push({
-      id: section.id, title: section.title, audioUrl: section.audioUrl, audioDuration: section.audioDuration,
-      fallbackAudioUrls: section.fallbackAudioUrls, questions: section.questions.map(q => q.number),
-      cues: section.transcript.map(({ text, ...cue }) => {
+      id: section.id, partNumber: index + 1, title: section.title, audioUrl: section.audioUrl, audioDuration: section.audioDuration,
+      fallbackAudioUrls: section.fallbackAudioUrls, questions: section.questions.filter(q => key[q.number]).map(q => q.number),
+      cues: transcript.map(({ text, ...cue }) => {
         const segments: ClozeSegment[] = [];
         let cursor = 0;
         for (const item of [...locations.get(cue.id) ?? []].sort((a, b) => a.start - b.start)) {
@@ -105,6 +106,5 @@ export function buildListeningDictation(test: IeltsTest) {
       }),
     });
   }
-  if (Array.from({ length: 40 }, (_, i) => i + 1).some(number => !key[number])) return null;
   return { parts, key };
 }

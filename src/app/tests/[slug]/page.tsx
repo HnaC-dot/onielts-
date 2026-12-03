@@ -85,10 +85,11 @@ export default async function TestDetailPage({
   if (test.skill === "reading" || test.skill === "listening") {
     // Strip answer keys & explanations before sending to the browser
     const resolvedMode = parsePracticeModeQuery(query, test);
-    const dictation = test.is_published ? buildListeningDictation(test) : null;
-    if (query.mode === "dictation" && dictation) {
+    const hasListeningDictation = test.skill === "listening" && test.is_published;
+    if (query.mode === "dictation" && hasListeningDictation) {
+      const dictation = buildListeningDictation(test);
       return <ListeningDictationClient title={isEn ? test.title_en : test.title_vi}
-        slug={test.slug} parts={dictation.parts} initialPart={resolvedMode.sectionIdx} isEn={isEn} />;
+        slug={test.slug} parts={dictation?.parts ?? []} initialPart={resolvedMode.sectionIdx} questionCount={test.questionCount} isEn={isEn} />;
     }
     const safeTest = sanitizeTestForClient(test);
     return (
@@ -116,7 +117,7 @@ export default async function TestDetailPage({
           initialSectionIdx={resolvedMode.sectionIdx}
           initialGroupId={resolvedMode.groupId}
           isAuthenticated={isAuthenticated}
-          hasListeningDictation={Boolean(dictation)}
+          hasListeningDictation={hasListeningDictation}
         />
       </>
     );

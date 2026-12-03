@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Dữ liệu nghe chép không hợp lệ." }, { status: 400 });
   const test = await getIeltsTestBySlug(parsed.data.slug);
   const exercise = test && buildListeningDictation(test);
-  if (!exercise) return NextResponse.json({ error: "Đề này chưa có bài nghe chép." }, { status: 404 });
+  if (!exercise || !Object.keys(exercise.key).length) return NextResponse.json({ error: "Đề này chưa có bài nghe chép." }, { status: 404 });
 
   const results = Object.fromEntries(Object.entries(exercise.key).map(([number, expected]) => [
     number,
