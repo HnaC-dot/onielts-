@@ -1,5 +1,5 @@
 import React from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAdminTestById } from "@/lib/cms-tests";
 import { TestBuilderClient } from "@/components/admin/test-builder-client";
 
@@ -16,6 +16,7 @@ export default async function AdminTestEditPage({
   const { id } = await params;
   const test = await getAdminTestById(id);
   if (!test) notFound();
+  if (test.listening) redirect(`/admin/tests/listening?edit=${encodeURIComponent(id)}`);
 
   return <TestBuilderClient initialTest={test} />;
 }

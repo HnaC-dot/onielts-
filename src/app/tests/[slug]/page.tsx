@@ -82,8 +82,8 @@ export default async function TestDetailPage({
 
   if (test.skill === "reading" || test.skill === "listening") {
     // Strip answer keys & explanations before sending to the browser
-    const safeTest = sanitizeTestForClient(test);
-    const resolvedMode = parsePracticeModeQuery(query, safeTest);
+    const resolvedMode = parsePracticeModeQuery(query, test);
+    const safeTest = sanitizeTestForClient(test, test.skill === "listening" && resolvedMode.practiceMode !== "full");
     return (
       <>
         <script

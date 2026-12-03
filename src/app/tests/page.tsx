@@ -31,7 +31,7 @@ const SKILL_CONFIG = {
 export default async function TestsCatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ skill?: string | string[]; source?: string | string[]; module?: string | string[] }>;
+  searchParams: Promise<{ book?: string; skill?: string | string[]; source?: string | string[]; module?: string | string[] }>;
 }) {
   const [locale, params, published] = await Promise.all([
     getLocale(),
@@ -43,14 +43,16 @@ export default async function TestsCatalogPage({
     ? params.skill : "all";
   const selectedSource = parseTestSource(params.source);
   const selectedModule = selectedSource === "all" ? "all" : parseTestModule(params.module);
-  const items = published.map((test) => ({ test, source: getTestSource(test) }));
+  const items = published.map((test) => ({ test, source: test.listening && /^cambridge\b/i.test(test.listening.source) ? "cambridge" as const : getTestSource(test) }));
+  const bookFilter = selectedSkill === "listening" && selectedSource === "cambridge" && /^\d+$/.test(params.book ?? "") ? Number(params.book) : undefined;
+  const books = [...new Set(items.flatMap(({test, source}) => test.skill === "listening" && source === "cambridge" && test.listening?.bookNumber ? [test.listening.bookNumber] : []))].sort((a, b) => b - a);
   const byCollection = items.filter(({ test, source }) =>
     (selectedSource === "all" || source === selectedSource) &&
     (selectedModule === "all" || test.module === selectedModule)
   );
   const inSkill = items.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill);
   const filtered = sortTestsByCollection(
-    byCollection.filter(({ test }) => selectedSkill === "all" || test.skill === selectedSkill)
+    byCollection.filter(({ test }) => (selectedSkill === "all" || test.skill === selectedSkill) && (bookFilter === undefined || test.listening?.bookNumber === bookFilter))
   );
   const counts = new Map<string, number>();
   for (const { test, source } of inSkill) {
@@ -93,6 +95,10 @@ export default async function TestsCatalogPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      {selectedSkill === "listening" && selectedSource === "cambridge" && books.length > 0 && <nav className="flex flex-wrap gap-2" aria-label="Cambridge books">
+        <Link className={collectionLinkClass(!bookFilter)} href={catalogLink("listening")}>{isEn ? "All books" : "Tất cả các cuốn"}</Link>
+        {books.map(book => <Link key={book} className={collectionLinkClass(bookFilter === book)} href={`${catalogLink("listening")}&book=${book}`}>Cambridge {book}</Link>)}
+      </nav>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">

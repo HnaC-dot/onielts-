@@ -30,6 +30,7 @@ export interface ExamTextAnnotation {
 }
 
 export interface ExamDraftPayload {
+  listeningAudio?: { part: number; seconds: number };
   activeQuestionId?: string;
   timerPaused?: boolean;
   testSlug: string;

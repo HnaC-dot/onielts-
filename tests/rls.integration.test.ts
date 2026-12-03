@@ -129,6 +129,37 @@ describe.skipIf(!DB_URL)(
   () => {
     let client: Client;
 
+    it("Listening import is service-only and conflicts roll back the entire test row", async () => {
+      const input = {
+        slug: "listening-rpc-test", module: "academic", title_vi: "Listening", title_en: "Listening",
+        duration_minutes: 30, difficulty: "band_6_7",
+        test_data: {
+          listening: { sourceId: "listening-rpc-source" },
+          listeningImport: { schemaVersion: 1 },
+          sections: [{ id: "part1", questions: [{ correctAnswers: ["secret"] }] }],
+        },
+      };
+      const call = (payload: unknown, update: boolean) => client.query(
+        "SELECT public.import_listening_test($1::jsonb, $2, $3) AS id", [JSON.stringify(payload), update, ADMIN_ID]
+      );
+      await expect(withSessionRole(client, "authenticated", LEARNER_A, () => call(input, false))).rejects.toThrow(/permission denied/i);
+      try {
+        const id = (await call(input, false)).rows[0].id;
+        expect(id).toBeTruthy();
+        expect((await call(input, false)).rows[0].id).toBeNull();
+        expect((await call(input, true)).rows[0].id).toBe(id);
+        await expect(call({ ...input, slug: "listening-rpc-conflict" }, false)).rejects.toThrow(/duplicate key/i);
+        expect((await client.query("SELECT slug FROM public.ielts_tests WHERE slug LIKE 'listening-rpc-%'")).rows).toEqual([{ slug: input.slug }]);
+        const authorize = await client.query("SELECT public.publish_listening_test($1, true, $2::jsonb) AS published",
+          [id, JSON.stringify(input.test_data.listeningImport)]);
+        expect(authorize.rows[0].published).toBe(true);
+        await expect(withSessionRole(client, "anon", null, () =>
+          client.query("SELECT test_data FROM public.ielts_tests WHERE slug = $1", [input.slug]))).rejects.toThrow(/permission denied/i);
+      } finally {
+        await client.query("DELETE FROM public.ielts_tests WHERE slug LIKE 'listening-rpc-%'");
+      }
+    });
+
     beforeAll(async () => {
       client = new Client({ connectionString: DB_URL });
       await client.connect();

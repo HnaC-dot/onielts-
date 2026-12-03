@@ -30,6 +30,7 @@ export default async function AdminTestsPage() {
         </p>
       </div>
 
+      <Link className="text-sm font-semibold underline" href="/admin/tests/listening">Quản lý và nhập IELTS Listening</Link>
       <TestsListClient
         initialItems={initial.items}
         initialTotal={initial.total}

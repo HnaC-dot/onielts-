@@ -45,6 +45,7 @@ function mapAdminTestRow(row: Record<string, unknown>): IeltsTest {
       row.seo_meta && typeof row.seo_meta === "object"
         ? (row.seo_meta as SeoMeta)
         : {},
+    listening: td.listening as IeltsTest["listening"],
     sections,
     writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
     speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
@@ -500,6 +501,9 @@ export async function updateCmsTest(
     return { ok: false, status: 404, error: "Không tìm thấy đề thi." };
   }
 
+  if (existing.listening) {
+    return { ok: false, status: 409, error: "Chỉnh sửa đề Listening phiên bản 1 trong /admin/tests/listening." };
+  }
   const normalized = normalizeTestPayload(parsed.data);
 
   if (normalized.is_published) {

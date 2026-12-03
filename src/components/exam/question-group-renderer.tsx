@@ -53,6 +53,7 @@ export interface QuestionGroupRendererProps {
   onAnswerChange: (questionId: string, value: string) => void;
   onAnswersPatch: (patch: Record<string, string>) => void;
   onToggleFlag: (questionId: string) => void;
+  onListenEvidence?: (detail: QuestionGradeDetail, evidence: NonNullable<QuestionGradeDetail["evidence"]>[number]) => void;
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
   canLocateEvidence?: boolean;
 }
@@ -139,6 +140,7 @@ export function QuestionGroupRenderer({
   onAnswersPatch,
   onToggleFlag,
   onLocateEvidence,
+  onListenEvidence,
   canLocateEvidence = false,
 }: QuestionGroupRendererProps) {
   const [activeDiagramQuestion, setActiveDiagramQuestion] = useState<string | null>(null);
@@ -245,7 +247,7 @@ export function QuestionGroupRenderer({
   };
 
   const renderLocateEvidenceButton = (detail: QuestionGradeDetail) => {
-    if (!onLocateEvidence || !canLocateEvidence) return null;
+    if (detail.sectionId || !onLocateEvidence || !canLocateEvidence) return null;
     if (!detail.sectionRef && detail.acceptedAnswers.length === 0) return null;
     return (
       <button
@@ -261,6 +263,17 @@ export function QuestionGroupRenderer({
   };
 
   const renderExplanationText = (detail: QuestionGradeDetail) => {
+    if (detail.sectionId) return <div className="space-y-1">
+      <p><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
+      <p><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
+      {detail.explanation_vi && <p lang="vi"><strong>Giải thích</strong> · {detail.explanation_vi}</p>}
+      {detail.explanation_en && <p lang="en"><strong>Explanation</strong> · {detail.explanation_en}</p>}
+      {detail.evidence?.map(e => <div key={e.transcriptId}>
+        <p>{e.text}</p>
+        {onListenEvidence && <button type="button" className="font-semibold underline" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
+      </div>)}
+      {detail.distractors?.map((option, i) => <div key={i}><strong>{option.value}</strong> · <span lang="vi">{option.explanation_vi}</span><p lang="en">{option.explanation_en}</p></div>)}
+    </div>;
     const explanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
     return explanation ? (
       <p className="text-slate-700 dark:text-slate-300" data-annotatable>

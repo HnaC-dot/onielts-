@@ -331,6 +331,7 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
       row.seo_meta && typeof row.seo_meta === "object"
         ? (row.seo_meta as SeoMeta)
         : {},
+    listening: td.listening as IeltsTest["listening"],
     sections,
     writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
     speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
@@ -640,6 +641,7 @@ function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
 function mapTestSummaryRow(row: Record<string, unknown>): IeltsTest {
   const rawSeo = row.seo_meta;
   return {
+    listening: row.listening as IeltsTest["listening"],
     id: String(row.id),
     slug: String(row.slug),
     skill: row.skill as IeltsTest["skill"],
@@ -691,7 +693,7 @@ const getIeltsTestSummariesCached = cache(
     let query = sb
       .from("ielts_tests")
       .select(
-        "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, question_count:test_data->>questionCount"
+        "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, question_count:test_data->>questionCount, listening:test_data->listening"
       )
       .order("created_at", { ascending: true });
     if (!includeUnpublished) {

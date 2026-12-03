@@ -16,6 +16,7 @@ import { getVietnamDateString } from "@/lib/utils";
 const submitSchema = z.object({
   testSlug: z.string().min(1),
   answers: z.record(z.string(), z.string()),
+  listeningSectionId: z.string().max(100).optional(),
   durationSeconds: z.number().min(0).max(7200),
 });
 
@@ -65,8 +66,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Không tìm thấy đề thi." }, { status: 404 });
     }
 
-    const answers = getScopedExamAnswers(test.sections.flatMap((section) => section.questions), parsed.data.answers);
-    const graded = gradeObjectiveTest(test, answers, conversionTable);
+    const selectedPart = parsed.data.listeningSectionId;
+    const sections = selectedPart && test.skill === "listening" ? test.sections.filter(section => section.id === selectedPart) : test.sections;
+    if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi." }, { status: 400 });
+    const answers = getScopedExamAnswers(sections.flatMap(section => section.questions), parsed.data.answers);
+    const graded = gradeObjectiveTest({ ...test, sections }, answers, conversionTable);
     const vnToday = getVietnamDateString();
 
     const attempt = await saveTestAttempt({

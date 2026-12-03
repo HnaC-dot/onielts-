@@ -1,0 +1,1303 @@
+{
+  "schemaVersion": 1,
+  "id": "onielts-original-listening-types",
+  "slug": "onielts-original-listening-types",
+  "title": "Ôn IELTS Listening Question Types",
+  "source": "Ôn IELTS Originals",
+  "testNumber": 1,
+  "module": "academic",
+  "difficulty": "band_5_6",
+  "totalQuestions": 40,
+  "duration": 30,
+  "sections": [
+    {
+      "id": "part1",
+      "partNumber": 1,
+      "title": "Community garden registration",
+      "audioUrl": "/audio/listening-example/part1.m4a",
+      "fallbackAudioUrls": [],
+      "audioDuration": 38.348,
+      "transcript": [
+        {
+          "id": "p1-cue1",
+          "speaker": "COORDINATOR",
+          "text": "Your surname is recorded as Leigh, spelled L E I G H.",
+          "startTime": 0.0,
+          "endTime": 5.516
+        },
+        {
+          "id": "p1-cue2",
+          "speaker": "COORDINATOR",
+          "text": "Your induction takes place on Tuesday.",
+          "startTime": 6.366,
+          "endTime": 9.712
+        },
+        {
+          "id": "p1-cue3",
+          "speaker": "COORDINATOR",
+          "text": "Please meet outside the library.",
+          "startTime": 10.562,
+          "endTime": 13.511
+        },
+        {
+          "id": "p1-cue4",
+          "speaker": "COORDINATOR",
+          "text": "You should bring a pair of gloves.",
+          "startTime": 14.361,
+          "endTime": 17.207
+        },
+        {
+          "id": "p1-cue5",
+          "speaker": "COORDINATOR",
+          "text": "The deposit is twelve pounds.",
+          "startTime": 18.057,
+          "endTime": 20.577
+        },
+        {
+          "id": "p1-cue6",
+          "speaker": "COORDINATOR",
+          "text": "Your locker has a blue door.",
+          "startTime": 21.427,
+          "endTime": 23.856
+        },
+        {
+          "id": "p1-cue7",
+          "speaker": "COORDINATOR",
+          "text": "Your first crop will be beans.",
+          "startTime": 24.706,
+          "endTime": 27.018
+        },
+        {
+          "id": "p1-cue8",
+          "speaker": "COORDINATOR",
+          "text": "The password for the booking page is rose.",
+          "startTime": 27.868,
+          "endTime": 31.282
+        },
+        {
+          "id": "p1-cue9",
+          "speaker": "COORDINATOR",
+          "text": "Use the west entrance.",
+          "startTime": 32.132,
+          "endTime": 34.247
+        },
+        {
+          "id": "p1-cue10",
+          "speaker": "COORDINATOR",
+          "text": "I suggest coming by train.",
+          "startTime": 35.097,
+          "endTime": 37.498
+        }
+      ],
+      "groups": [
+        {
+          "id": "g1",
+          "type": "multiple_choice",
+          "instruction": "Choose the correct answer.",
+          "questionRange": {
+            "start": 1,
+            "end": 1
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q1",
+              "questionNumber": 1,
+              "prompt": "How is the surname recorded?",
+              "correctAnswers": [
+                "A"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “Leigh”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “Leigh” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue1"
+                }
+              ],
+              "points": 1,
+              "options": [
+                {
+                  "id": "A",
+                  "text": "Leigh"
+                },
+                {
+                  "id": "B",
+                  "text": "Lee"
+                },
+                {
+                  "id": "C",
+                  "text": "Lane"
+                }
+              ],
+              "distractors": [
+                {
+                  "value": "B",
+                  "explanation_vi": "Bản thu đánh vần L E I G H.",
+                  "explanation_en": "The recording spells out L E I G H."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g2",
+          "type": "multiple_choice_multiple",
+          "instruction": "Choose TWO details given for the induction.",
+          "questionRange": {
+            "start": 2,
+            "end": 3
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q2",
+              "questionNumber": 2,
+              "questionNumbers": [
+                2,
+                3
+              ],
+              "prompt": "Which two induction details are given?",
+              "options": [
+                {
+                  "id": "A",
+                  "text": "Tuesday"
+                },
+                {
+                  "id": "B",
+                  "text": "Outside the library"
+                },
+                {
+                  "id": "C",
+                  "text": "Saturday"
+                },
+                {
+                  "id": "D",
+                  "text": "At the station"
+                }
+              ],
+              "correctAnswers": [
+                "A",
+                "B"
+              ],
+              "explanation_vi": "Buổi hướng dẫn diễn ra vào thứ Ba và mọi người gặp nhau bên ngoài thư viện.",
+              "explanation_en": "The induction is on Tuesday. Participants meet outside the library.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue2"
+                },
+                {
+                  "transcriptId": "p1-cue3"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "selectionLimit": 2
+        },
+        {
+          "id": "g4",
+          "type": "form_completion",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 4,
+            "end": 7
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q4",
+              "questionNumber": 4,
+              "prompt": "You should bring a pair of {{4}}.",
+              "correctAnswers": [
+                "gloves"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “gloves”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “gloves” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue4"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q5",
+              "questionNumber": 5,
+              "prompt": "The deposit is {{5}} pounds.",
+              "correctAnswers": [
+                "12"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “12”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “12” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue5"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q6",
+              "questionNumber": 6,
+              "prompt": "Your locker has a {{6}} door.",
+              "correctAnswers": [
+                "blue"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “blue”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “blue” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue6"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q7",
+              "questionNumber": 7,
+              "prompt": "Your first crop will be {{7}}.",
+              "correctAnswers": [
+                "beans"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “beans”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “beans” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue7"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "sharedContent": {
+            "kind": "notes",
+            "notes": {
+              "title": "Registration form",
+              "sections": [
+                {
+                  "bullets": [
+                    "You should bring a pair of {{4}}.",
+                    "The deposit is {{5}} pounds.",
+                    "Your locker has a {{6}} door.",
+                    "Your first crop will be {{7}}."
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "g8",
+          "type": "sentence_completion",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 8,
+            "end": 10
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q8",
+              "questionNumber": 8,
+              "prompt": "The password for the booking page is {{8}}.",
+              "correctAnswers": [
+                "rose"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “rose”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “rose” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue8"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q9",
+              "questionNumber": 9,
+              "prompt": "Use the {{9}} entrance.",
+              "correctAnswers": [
+                "west"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “west”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “west” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue9"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q10",
+              "questionNumber": 10,
+              "prompt": "I suggest coming by {{10}}.",
+              "correctAnswers": [
+                "train"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “train”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “train” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p1-cue10"
+                }
+              ],
+              "points": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part2",
+      "partNumber": 2,
+      "title": "Museum orientation",
+      "audioUrl": "/audio/listening-example/part2.m4a",
+      "fallbackAudioUrls": [],
+      "audioDuration": 40.35,
+      "transcript": [
+        {
+          "id": "p2-cue1",
+          "speaker": "GUIDE",
+          "text": "The cafe is on the left of reception.",
+          "startTime": 0.0,
+          "endTime": 4.03
+        },
+        {
+          "id": "p2-cue2",
+          "speaker": "GUIDE",
+          "text": "Find the stairs on the right of reception.",
+          "startTime": 4.88,
+          "endTime": 8.944
+        },
+        {
+          "id": "p2-cue3",
+          "speaker": "GUIDE",
+          "text": "The shop is behind the cafe.",
+          "startTime": 9.794,
+          "endTime": 12.604
+        },
+        {
+          "id": "p2-cue4",
+          "speaker": "GUIDE",
+          "text": "The garden lies beyond the shop.",
+          "startTime": 13.454,
+          "endTime": 16.137
+        },
+        {
+          "id": "p2-cue5",
+          "speaker": "GUIDE",
+          "text": "For lost property, go to the desk.",
+          "startTime": 16.987,
+          "endTime": 20.273
+        },
+        {
+          "id": "p2-cue6",
+          "speaker": "GUIDE",
+          "text": "The lift is beside the stairs.",
+          "startTime": 21.123,
+          "endTime": 23.76
+        },
+        {
+          "id": "p2-cue7",
+          "speaker": "GUIDE",
+          "text": "The gallery is opposite reception.",
+          "startTime": 24.61,
+          "endTime": 28.291
+        },
+        {
+          "id": "p2-cue8",
+          "speaker": "GUIDE",
+          "text": "Cross the bridge to reach the garden.",
+          "startTime": 29.141,
+          "endTime": 32.07
+        },
+        {
+          "id": "p2-cue9",
+          "speaker": "GUIDE",
+          "text": "Do not take food onto the carpet.",
+          "startTime": 32.92,
+          "endTime": 35.898
+        },
+        {
+          "id": "p2-cue10",
+          "speaker": "GUIDE",
+          "text": "Please close the door when you leave.",
+          "startTime": 36.748,
+          "endTime": 39.5
+        }
+      ],
+      "groups": [
+        {
+          "id": "g11",
+          "type": "map_labelling",
+          "instruction": "Label the illustration.",
+          "questionRange": {
+            "start": 11,
+            "end": 12
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q11",
+              "questionNumber": 11,
+              "prompt": "Label 11",
+              "correctAnswers": [
+                "A"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “cafe”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “cafe” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue1"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q12",
+              "questionNumber": 12,
+              "prompt": "Label 12",
+              "correctAnswers": [
+                "B"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “stairs”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “stairs” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue2"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "diagram": {
+            "svgType": "museum_floor",
+            "alt": "Illustrative floor plan"
+          },
+          "answerBank": [
+            {
+              "id": "A",
+              "text": "cafe"
+            },
+            {
+              "id": "B",
+              "text": "stairs"
+            }
+          ]
+        },
+        {
+          "id": "g13",
+          "type": "plan_labelling",
+          "instruction": "Label the illustration.",
+          "questionRange": {
+            "start": 13,
+            "end": 14
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q13",
+              "questionNumber": 13,
+              "prompt": "The {{13}} is behind the cafe.",
+              "correctAnswers": [
+                "shop"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “shop”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “shop” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue3"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q14",
+              "questionNumber": 14,
+              "prompt": "The {{14}} lies beyond the shop.",
+              "correctAnswers": [
+                "garden"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “garden”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “garden” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue4"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "diagram": {
+            "svgType": "museum_floor",
+            "alt": "Illustrative floor plan"
+          }
+        },
+        {
+          "id": "g15",
+          "type": "diagram_labelling",
+          "instruction": "Label the illustration.",
+          "questionRange": {
+            "start": 15,
+            "end": 16
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q15",
+              "questionNumber": 15,
+              "prompt": "Label 15",
+              "correctAnswers": [
+                "A"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “desk”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “desk” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue5"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q16",
+              "questionNumber": 16,
+              "prompt": "Label 16",
+              "correctAnswers": [
+                "B"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “lift”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “lift” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue6"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "diagram": {
+            "svgType": "museum_floor",
+            "alt": "Illustrative floor plan"
+          },
+          "answerBank": [
+            {
+              "id": "A",
+              "text": "desk"
+            },
+            {
+              "id": "B",
+              "text": "lift"
+            }
+          ]
+        },
+        {
+          "id": "g17",
+          "type": "matching",
+          "instruction": "Match each location description to the place.",
+          "questionRange": {
+            "start": 17,
+            "end": 18
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q17",
+              "questionNumber": 17,
+              "prompt": "The {{17}} is opposite reception.",
+              "correctAnswers": [
+                "A"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “gallery”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “gallery” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue7"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q18",
+              "questionNumber": 18,
+              "prompt": "Cross the {{18}} to reach the garden.",
+              "correctAnswers": [
+                "B"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “bridge”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “bridge” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue8"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "answerBank": [
+            {
+              "id": "A",
+              "text": "gallery"
+            },
+            {
+              "id": "B",
+              "text": "bridge"
+            },
+            {
+              "id": "C",
+              "text": "desk"
+            }
+          ]
+        },
+        {
+          "id": "g19",
+          "type": "short_answer",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 19,
+            "end": 20
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q19",
+              "questionNumber": 19,
+              "prompt": "Where is food prohibited?",
+              "correctAnswers": [
+                "carpet"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “carpet”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “carpet” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue9"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q20",
+              "questionNumber": 20,
+              "prompt": "What should visitors close?",
+              "correctAnswers": [
+                "door"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “door”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “door” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p2-cue10"
+                }
+              ],
+              "points": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part3",
+      "partNumber": 3,
+      "title": "Campus fieldwork meeting",
+      "audioUrl": "/audio/listening-example/part3.m4a",
+      "fallbackAudioUrls": [],
+      "audioDuration": 37.93,
+      "transcript": [
+        {
+          "id": "p3-cue1",
+          "speaker": "STUDENT",
+          "text": "We will record the temperature.",
+          "startTime": 0.0,
+          "endTime": 2.817
+        },
+        {
+          "id": "p3-cue2",
+          "speaker": "STUDENT",
+          "text": "We will also record the humidity.",
+          "startTime": 3.667,
+          "endTime": 7.285
+        },
+        {
+          "id": "p3-cue3",
+          "speaker": "SUPERVISOR",
+          "text": "Measurements begin on Monday.",
+          "startTime": 8.135,
+          "endTime": 10.936
+        },
+        {
+          "id": "p3-cue4",
+          "speaker": "SUPERVISOR",
+          "text": "The equipment is on the roof.",
+          "startTime": 11.786,
+          "endTime": 14.516
+        },
+        {
+          "id": "p3-cue5",
+          "speaker": "STUDENT",
+          "text": "The results go into a notebook.",
+          "startTime": 15.366,
+          "endTime": 18.084
+        },
+        {
+          "id": "p3-cue6",
+          "speaker": "SUPERVISOR",
+          "text": "Check that the battery is charged.",
+          "startTime": 18.934,
+          "endTime": 21.721
+        },
+        {
+          "id": "p3-cue7",
+          "speaker": "STUDENT",
+          "text": "We will create a graph for the report.",
+          "startTime": 22.571,
+          "endTime": 25.794
+        },
+        {
+          "id": "p3-cue8",
+          "speaker": "SUPERVISOR",
+          "text": "Take photos of the instruments.",
+          "startTime": 26.644,
+          "endTime": 29.795
+        },
+        {
+          "id": "p3-cue9",
+          "speaker": "SUPERVISOR",
+          "text": "Submit the draft on Friday.",
+          "startTime": 30.645,
+          "endTime": 33.387
+        },
+        {
+          "id": "p3-cue10",
+          "speaker": "STUDENT",
+          "text": "I will send updates by email.",
+          "startTime": 34.237,
+          "endTime": 37.08
+        }
+      ],
+      "groups": [
+        {
+          "id": "g21",
+          "type": "table_completion",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 21,
+            "end": 24
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q21",
+              "questionNumber": 21,
+              "prompt": "We will record the {{21}}.",
+              "correctAnswers": [
+                "temperature"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “temperature”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “temperature” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue1"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q22",
+              "questionNumber": 22,
+              "prompt": "We will also record the {{22}}.",
+              "correctAnswers": [
+                "humidity"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “humidity”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “humidity” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue2"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q23",
+              "questionNumber": 23,
+              "prompt": "Measurements begin on {{23}}.",
+              "correctAnswers": [
+                "Monday"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “Monday”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “Monday” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue3"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q24",
+              "questionNumber": 24,
+              "prompt": "The equipment is on the {{24}}.",
+              "correctAnswers": [
+                "roof"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “roof”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “roof” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue4"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "sharedContent": {
+            "kind": "table",
+            "table": {
+              "headers": [
+                "Fieldwork details"
+              ],
+              "rows": [
+                [
+                  "We will record the {{21}}."
+                ],
+                [
+                  "We will also record the {{22}}."
+                ],
+                [
+                  "Measurements begin on {{23}}."
+                ],
+                [
+                  "The equipment is on the {{24}}."
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": "g25",
+          "type": "flow_chart_completion",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 25,
+            "end": 27
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q25",
+              "questionNumber": 25,
+              "prompt": "The results go into a {{25}}.",
+              "correctAnswers": [
+                "notebook"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “notebook”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “notebook” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue5"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q26",
+              "questionNumber": 26,
+              "prompt": "Check that the {{26}} is charged.",
+              "correctAnswers": [
+                "battery"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “battery”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “battery” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue6"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q27",
+              "questionNumber": 27,
+              "prompt": "We will create a {{27}} for the report.",
+              "correctAnswers": [
+                "graph"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “graph”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “graph” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue7"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "sharedContent": {
+            "kind": "flowchart",
+            "flowchart": {
+              "steps": [
+                "The results go into a {{25}}.",
+                "Check that the {{26}} is charged.",
+                "We will create a {{27}} for the report."
+              ]
+            }
+          }
+        },
+        {
+          "id": "g28",
+          "type": "summary_completion",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 28,
+            "end": 30
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q28",
+              "questionNumber": 28,
+              "prompt": "Take {{28}} of the instruments.",
+              "correctAnswers": [
+                "photos"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “photos”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “photos” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue8"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q29",
+              "questionNumber": 29,
+              "prompt": "Submit the draft on {{29}}.",
+              "correctAnswers": [
+                "Friday"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “Friday”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “Friday” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue9"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q30",
+              "questionNumber": 30,
+              "prompt": "I will send updates by {{30}}.",
+              "correctAnswers": [
+                "email"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “email”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “email” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p3-cue10"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "sharedContent": {
+            "kind": "summary",
+            "text": "Take {{28}} of the instruments. Submit the draft on {{29}}. I will send updates by {{30}}."
+          }
+        }
+      ]
+    },
+    {
+      "id": "part4",
+      "partNumber": 4,
+      "title": "Lecture on coastal restoration",
+      "audioUrl": "/audio/listening-example/part4.m4a",
+      "fallbackAudioUrls": [],
+      "audioDuration": 39.996,
+      "transcript": [
+        {
+          "id": "p4-cue1",
+          "speaker": "LECTURER",
+          "text": "The first barrier is made of sand.",
+          "startTime": 0.0,
+          "endTime": 3.113
+        },
+        {
+          "id": "p4-cue2",
+          "speaker": "LECTURER",
+          "text": "We stabilise the dunes with grass.",
+          "startTime": 3.963,
+          "endTime": 7.708
+        },
+        {
+          "id": "p4-cue3",
+          "speaker": "LECTURER",
+          "text": "Use a fence to protect young plants.",
+          "startTime": 8.558,
+          "endTime": 11.66
+        },
+        {
+          "id": "p4-cue4",
+          "speaker": "LECTURER",
+          "text": "We will start planting in spring.",
+          "startTime": 12.51,
+          "endTime": 15.35
+        },
+        {
+          "id": "p4-cue5",
+          "speaker": "LECTURER",
+          "text": "The project aims to provide space for birds.",
+          "startTime": 16.2,
+          "endTime": 19.672
+        },
+        {
+          "id": "p4-cue6",
+          "speaker": "LECTURER",
+          "text": "Visitors should stay on the path.",
+          "startTime": 20.522,
+          "endTime": 23.371
+        },
+        {
+          "id": "p4-cue7",
+          "speaker": "LECTURER",
+          "text": "Read the signs for access information.",
+          "startTime": 24.221,
+          "endTime": 27.638
+        },
+        {
+          "id": "p4-cue8",
+          "speaker": "LECTURER",
+          "text": "Our surveys track the tides.",
+          "startTime": 28.488,
+          "endTime": 31.655
+        },
+        {
+          "id": "p4-cue9",
+          "speaker": "LECTURER",
+          "text": "We collect more data after a storm.",
+          "startTime": 32.505,
+          "endTime": 35.775
+        },
+        {
+          "id": "p4-cue10",
+          "speaker": "LECTURER",
+          "text": "The team will publish a report.",
+          "startTime": 36.625,
+          "endTime": 39.146
+        }
+      ],
+      "groups": [
+        {
+          "id": "g31",
+          "type": "note_completion",
+          "instruction": "Write ONE WORD AND/OR A NUMBER for each answer.",
+          "questionRange": {
+            "start": 31,
+            "end": 40
+          },
+          "wordLimit": 1,
+          "numberAllowed": true,
+          "questions": [
+            {
+              "id": "q31",
+              "questionNumber": 31,
+              "prompt": "The first barrier is made of {{31}}.",
+              "correctAnswers": [
+                "sand"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “sand”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “sand” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue1"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q32",
+              "questionNumber": 32,
+              "prompt": "We stabilise the dunes with {{32}}.",
+              "correctAnswers": [
+                "grass"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “grass”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “grass” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue2"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q33",
+              "questionNumber": 33,
+              "prompt": "Use a {{33}} to protect young plants.",
+              "correctAnswers": [
+                "fence"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “fence”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “fence” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue3"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q34",
+              "questionNumber": 34,
+              "prompt": "We will start planting in {{34}}.",
+              "correctAnswers": [
+                "spring"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “spring”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “spring” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue4"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q35",
+              "questionNumber": 35,
+              "prompt": "The project aims to provide space for {{35}}.",
+              "correctAnswers": [
+                "birds"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “birds”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “birds” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue5"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q36",
+              "questionNumber": 36,
+              "prompt": "Visitors should stay on the {{36}}.",
+              "correctAnswers": [
+                "path"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “path”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “path” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue6"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q37",
+              "questionNumber": 37,
+              "prompt": "Read the {{37}} for access information.",
+              "correctAnswers": [
+                "signs"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “signs”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “signs” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue7"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q38",
+              "questionNumber": 38,
+              "prompt": "Our surveys track the {{38}}.",
+              "correctAnswers": [
+                "tides"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “tides”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “tides” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue8"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q39",
+              "questionNumber": 39,
+              "prompt": "We collect more data after a {{39}}.",
+              "correctAnswers": [
+                "storm"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “storm”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “storm” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue9"
+                }
+              ],
+              "points": 1
+            },
+            {
+              "id": "q40",
+              "questionNumber": 40,
+              "prompt": "The team will publish a {{40}}.",
+              "correctAnswers": [
+                "report"
+              ],
+              "explanation_vi": "Từ khóa trong đoạn này là “report”. Nghe câu tương ứng để xác nhận chi tiết.",
+              "explanation_en": "The recording gives the detail “report” in the linked transcript cue.",
+              "evidence": [
+                {
+                  "transcriptId": "p4-cue10"
+                }
+              ],
+              "points": 1
+            }
+          ],
+          "sharedContent": {
+            "kind": "notes",
+            "notes": {
+              "sections": [
+                {
+                  "heading": "Restoration",
+                  "bullets": [
+                    "The first barrier is made of {{31}}.",
+                    "We stabilise the dunes with {{32}}.",
+                    "Use a {{33}} to protect young plants.",
+                    "We will start planting in {{34}}.",
+                    "The project aims to provide space for {{35}}.",
+                    "Visitors should stay on the {{36}}.",
+                    "Read the {{37}} for access information.",
+                    "Our surveys track the {{38}}.",
+                    "We collect more data after a {{39}}.",
+                    "The team will publish a {{40}}."
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

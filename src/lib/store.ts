@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
@@ -123,7 +124,7 @@ export interface LocalStoreData {
   };
 }
 
-const STORE_DIR = path.join(process.cwd(), ".local-data");
+const STORE_DIR = process.env.ONIELTS_LOCAL_STORE_DIR ?? path.join(process.cwd(), ".local-data");
 const STORE_PATH = path.join(STORE_DIR, "store.json");
 const CURRENT_STORE_VERSION = 10;
 
@@ -209,12 +210,22 @@ function buildInitialStore(): LocalStoreData {
 }
 
 let cachedStore: LocalStoreData | null = null;
+let cachedFileRevision: string | null = null;
+
+function storeFileRevision(): string | null {
+  try {
+    const stat = fs.statSync(STORE_PATH, { bigint: true });
+    return `${stat.ino}:${stat.mtimeNs}`;
+  } catch { return null; }
+}
 
 function ensureStoreFile(): LocalStoreData {
-  if (cachedStore) return cachedStore;
+  const revision = storeFileRevision();
+  if (cachedStore && revision === cachedFileRevision) return cachedStore;
   try {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, "utf-8");
+      cachedFileRevision = revision;
       const parsed = JSON.parse(raw) as LocalStoreData;
       if (parsed && typeof parsed === "object" && Array.isArray(parsed.profiles)) {
         let dirty = false;
@@ -310,7 +321,14 @@ function writeStoreFile(data: LocalStoreData): void {
     if (!fs.existsSync(STORE_DIR)) {
       fs.mkdirSync(STORE_DIR, { recursive: true });
     }
-    fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), "utf-8");
+    const temp = path.join(STORE_DIR, `store-${randomUUID()}.tmp`);
+    try {
+      fs.writeFileSync(temp, JSON.stringify(data, null, 2), { mode: 0o600 });
+      fs.renameSync(temp, STORE_PATH);
+      cachedFileRevision = storeFileRevision();
+    } finally {
+      fs.rmSync(temp, { force: true });
+    }
   } catch {
     // On read-only serverless filesystems, keep in-memory cache
   }

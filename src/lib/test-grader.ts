@@ -5,6 +5,7 @@ import type {
   QuestionType,
   QuestionWordLimit,
   TestQuestion,
+  TestSection,
 } from "./types";
 import { convertRawToBand } from "./band-calculator";
 import { exceedsCombinedWordLimit, normalizeSectionToGroups } from "./test-groups";
@@ -21,6 +22,9 @@ export interface QuestionGradeDetail {
   explanation_vi: string;
   explanation_en: string;
   sectionRef?: string;
+  sectionId?: string;
+  evidence?: TestQuestion["evidence"];
+  distractors?: TestQuestion["distractors"];
 }
 
 export interface GradedTestResult {
@@ -36,9 +40,12 @@ export interface GradedTestResult {
   bandScore: number | null;
   breakdownByType: Record<string, { correct: number; total: number }>;
   details: QuestionGradeDetail[];
+  listeningSections?: Pick<TestSection, "id" | "transcript" | "audioScript">[];
+  breakdownByPart?: { sectionId: string; title: string; correct: number; total: number }[];
 }
 
 export interface AnswerCheckOptions {
+  exactText?: boolean;
   wordLimit?: QuestionWordLimit;
   allowNumberWordEquivalence?: boolean;
   hasAnswerBank?: boolean;
@@ -355,6 +362,11 @@ export function evaluateAnswer(
     return { isCorrect: false, wordLimitExceeded: true };
   }
 
+  if (options?.exactText) {
+    const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
+    return { isCorrect: acceptedAnswers.some(answer => normalize(answer) === normalize(userAnswer)), wordLimitExceeded: false };
+  }
+
   if (questionType === "mcq_multi") {
     const userTokens = normalizeMultiTokens(userAnswer);
     if (userTokens.length === 0) {
@@ -417,13 +429,18 @@ export function isAnswerCorrect(
  * before serializing a test into a client component (prevents answer leakage via DevTools/SSR HTML).
  * Also converts legacy sections into normalized `QuestionGroup[]` at read time without mutating DB data.
  */
-export function sanitizeTestForClient(test: IeltsTest): IeltsTest {
+export function sanitizeTestForClient(test: IeltsTest, listeningPractice = false): IeltsTest {
+  const { listeningImport: _import, ...publicTest } = test;
+  void _import;
   return {
-    ...test,
+    ...publicTest,
     sections: test.sections.map((section) => {
       const groups = normalizeSectionToGroups(section);
       return {
         ...section,
+        ...(test.skill === "listening" && !listeningPractice
+          ? { transcript: undefined, audioScript: undefined }
+          : {}),
         groups,
         questions: section.questions.map((q) => ({
           id: q.id,
@@ -556,11 +573,11 @@ export function gradeObjectiveTest(
         correct = Boolean(multiGroupScores.get(q.id));
       } else {
         const evalRes = evaluateAnswer(userAns, q.correctAnswers, q.type, {
+          exactText: Boolean(test.listening && COMPLETION_WORD_LIMIT_TYPES.has(q.type) &&
+            !parentGroup?.answerBank?.length && !q.options?.length),
           wordLimit: parentGroup?.wordLimit,
           allowNumberWordEquivalence: parentGroup?.allowNumberWordEquivalence,
-          hasAnswerBank: Boolean(
-            parentGroup?.answerBank && parentGroup.answerBank.length > 0
-          ),
+          hasAnswerBank: Boolean(parentGroup?.answerBank?.length || (test.listening && q.options?.length)),
         });
         correct = evalRes.isCorrect;
         wordLimitExceeded = evalRes.wordLimitExceeded;
@@ -568,11 +585,10 @@ export function gradeObjectiveTest(
 
       if (correct) rawScore += 1;
 
-      if (!breakdownByType[q.type]) {
-        breakdownByType[q.type] = { correct: 0, total: 0 };
-      }
-      breakdownByType[q.type].total += 1;
-      if (correct) breakdownByType[q.type].correct += 1;
+      const breakdownType = test.skill === "listening" ? q.listeningType ?? q.type : q.type;
+      breakdownByType[breakdownType] ??= { correct: 0, total: 0 };
+      breakdownByType[breakdownType].total += 1;
+      if (correct) breakdownByType[breakdownType].correct += 1;
 
       const detail: QuestionGradeDetail = {
         questionId: q.id,
@@ -584,6 +600,7 @@ export function gradeObjectiveTest(
         explanation_vi: q.explanation_vi,
         explanation_en: q.explanation_en,
         sectionRef: q.sectionRef,
+        ...(test.skill === "listening" ? { sectionId: section.id, evidence: q.evidence, distractors: q.distractors } : {}),
       };
       if (wordLimitExceeded) {
         detail.wordLimitExceeded = true;
@@ -616,5 +633,12 @@ export function gradeObjectiveTest(
     bandScore,
     breakdownByType,
     details,
+    ...(test.skill === "listening" ? {
+      listeningSections: test.sections.map(({id, transcript, audioScript}) => ({ id, transcript, audioScript })),
+      breakdownByPart: test.sections.map(section => ({
+        sectionId: section.id, title: section.title, total: section.questions.length,
+        correct: details.filter(detail => detail.sectionId === section.id && detail.isCorrect).length,
+      })),
+    } : {}),
   };
 }

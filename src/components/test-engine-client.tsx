@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { ListeningPlayer } from "./exam/listening-player";
+import type { ListeningEvidence } from "@/lib/types";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
@@ -127,6 +130,9 @@ function readLocalDraft(storageKey: string): ExamDraftPayload | null {
     const parsed = JSON.parse(raw) as Partial<ExamDraftPayload>;
     if (!parsed || typeof parsed !== "object") return null;
     return {
+      listeningAudio: parsed.listeningAudio && Number.isInteger(parsed.listeningAudio.part) &&
+        Number.isFinite(parsed.listeningAudio.seconds) && parsed.listeningAudio.part >= 0 && parsed.listeningAudio.seconds >= 0
+        ? parsed.listeningAudio : undefined,
       activeQuestionId: typeof parsed.activeQuestionId === "string" ? parsed.activeQuestionId : undefined,
       timerPaused: parsed.timerPaused === true,
       testSlug: typeof parsed.testSlug === "string" ? parsed.testSlug : "",
@@ -193,7 +199,16 @@ function ExamSession({
   const locale = useLocale();
   const isEn = locale === "en";
 
+  const router = useRouter();
   const isDaily = mode === "daily";
+  const isListening = test.skill === "listening";
+  const [examAudioPart, setExamAudioPart] = useState(0);
+  const [initialAudioTime, setInitialAudioTime] = useState(0);
+  const listeningTime = useRef(0);
+  const [advancePlayback, setAdvancePlayback] = useState(false);
+  const [audioEpoch, setAudioEpoch] = useState(0);
+  const [listeningEvidence, setListeningEvidence] = useState<ListeningEvidence>();
+  const listeningAudioRef = useRef<HTMLDivElement>(null);
   const isPreview = Boolean(onPreviewSubmit);
   const totalSeconds = initialSecondsLeft ?? test.duration_minutes * 60;
 
@@ -566,6 +581,16 @@ function ExamSession({
     return () => clearInterval(id);
   }, [graded, dialog, draftReady, isCountdown, isTimerPaused]);
 
+  const restoreListeningAudio = useEffectEvent((saved: ExamDraftPayload | null) => {
+    const position = saved?.listeningAudio;
+    const part = position && test.sections[position.part];
+    if (!isListening || !position || !part) return;
+    const seconds = Math.min(position.seconds, part.audioDuration ?? position.seconds);
+    listeningTime.current = seconds;
+    setExamAudioPart(position.part);
+    setInitialAudioTime(seconds);
+  });
+
   const readScopedDraft = useEffectEvent((draft: ExamDraftPayload | null, key: string) =>
     scopeExamDraft(draft, test.slug, key, scopedQuestions)
   );
@@ -646,6 +671,7 @@ function ExamSession({
       discarded.current = false;
       setQuestionId(merged?.activeQuestionId ?? localDraft?.activeQuestionId ?? "");
       if (merged) {
+        restoreListeningAudio(localDraft ?? merged);
         if (hasMeaningfulDraftContent(merged) || merged.timerSeconds !== (isCountdown ? totalSeconds : 0)) setDialog("restore");
         setAnswers(merged.answers);
         setFlagged(merged.flagged);
@@ -715,6 +741,7 @@ function ExamSession({
     return {
       testSlug: test.slug,
       modeKey: attemptModeKey ?? modeKey,
+      listeningAudio: isListening && practiceMode === "full" ? { part: examAudioPart, seconds: listeningTime.current } : undefined,
       activeQuestionId: questionId,
       timerPaused: isTimerPaused,
       answers: scopedAnswers,
@@ -727,6 +754,9 @@ function ExamSession({
     };
   }, [
     test.slug,
+    isListening,
+    practiceMode,
+    examAudioPart,
     attemptModeKey,
     modeKey,
     scopedAnswers,
@@ -931,6 +961,7 @@ function ExamSession({
   }, [audioRate, effectiveSectionIdx]);
 
   const stopAllAudio = () => {
+    listeningAudioRef.current?.querySelector("audio")?.pause();
     if (audioRef.current) {
       audioRef.current.pause();
     }
@@ -950,7 +981,8 @@ function ExamSession({
       setGraded(null);
       setSubmitError("");
     }
-    stopAllAudio();
+    if (!isListening || practiceMode !== "full" || graded) stopAllAudio();
+    setListeningEvidence(undefined);
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
@@ -960,6 +992,20 @@ function ExamSession({
 
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
     if (isDaily || submitting || nextMode === practiceMode) return;
+    if (isListening && !isPreview) {
+      persistCurrentLocalDraft();
+      stopAllAudio();
+      const params = new URLSearchParams(window.location.search);
+      params.delete("group");
+      params.delete("part");
+      if (nextMode === "full") params.delete("mode");
+      else {
+        params.set("mode", "part");
+        params.set("part", String(effectiveSectionIdx + 1));
+      }
+      router.push(`/tests/${test.slug}${params.size ? `?${params}` : ""}`);
+      return;
+    }
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
@@ -1030,6 +1076,12 @@ function ExamSession({
     } else {
       saveAttemptSnapshot();
     }
+    setExamAudioPart(0);
+    setInitialAudioTime(0);
+    listeningTime.current = 0;
+    setAdvancePlayback(false);
+    setAudioEpoch(epoch => epoch + 1);
+    setListeningEvidence(undefined);
     clearDraft();
     startNextAttempt(true);
     setQuestionId("");
@@ -1259,6 +1311,7 @@ function ExamSession({
           testSlug: test.slug,
           answers: scopedAnswers,
           durationSeconds,
+          listeningSectionId: isListening && practiceMode === "part" ? currentSection?.id : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1335,6 +1388,11 @@ function ExamSession({
     });
     return map;
   }, [test.sections, sectionUnitLabel]);
+
+  const listeningExam = isListening && !graded && practiceMode === "full" && !isPreview;
+  const playingSection = listeningExam ? test.sections[examAudioPart] : currentSection;
+  const reviewAudio = graded?.listeningSections?.find(section => section.id === playingSection?.id);
+  const listeningSection = playingSection && { ...playingSection, ...reviewAudio };
 
   return (
     <div onFocusCapture={event => {
@@ -1620,7 +1678,7 @@ function ExamSession({
                     icon: ListChecks,
                   },
                 ] as const
-              ).map((item) => {
+              ).filter(item => !isListening || item.id !== "group").map((item) => {
                 const Icon = item.icon;
                 const active = practiceMode === item.id;
                 return (
@@ -1808,7 +1866,7 @@ function ExamSession({
             ) : graded.isFullIeltsTest && graded.bandScore !== null ? (
               <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
                 <span className="text-[11px] font-semibold uppercase opacity-85">
-                  Band
+                  {isListening ? (isEn ? "Est. Band" : "Band ước tính") : "Band"}
                 </span>
                 <span className="text-4xl font-bold">
                   {graded.bandScore.toFixed(1)}
@@ -1881,6 +1939,16 @@ function ExamSession({
             </div>
           </Card>
 
+          {isListening && graded.breakdownByPart && <Card className="p-4 lg:col-span-12">
+            <h3 className="font-semibold">{isEn ? "Results by Part" : "Kết quả theo Part"}</h3>
+            <p className="text-sm">{[
+              [isEn ? "Correct" : "Đúng", graded.rawScore],
+              [isEn ? "Incorrect" : "Sai", graded.details.filter(d => !d.isCorrect && d.userAnswer.trim()).length],
+              [isEn ? "Unanswered" : "Bỏ trống", graded.details.filter(d => !d.userAnswer.trim()).length],
+              [isEn ? "Accuracy" : "Độ chính xác", `${graded.accuracyPercent}%`],
+            ].map(([label, value]) => `${label} ${value}`).join(" · ")}</p>
+            <ul className="text-sm">{graded.breakdownByPart.map(p => <li key={p.sectionId}>{p.title} · {p.correct}/{p.total}</li>)}</ul>
+          </Card>}
           <Card className="p-6 lg:col-span-7 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               {isEn
@@ -2012,7 +2080,34 @@ function ExamSession({
             </div>
 
             {/* REAL MP3 AUDIO PLAYER (Preferred when audioUrl is present) */}
-            {currentSection.audioUrl ? (
+            {isListening && listeningSection?.audioUrl ? (
+              <div ref={listeningAudioRef} className="space-y-3">
+                {listeningExam && <p className="text-sm font-semibold">Audio · {listeningSection.title}</p>}
+                <ListeningPlayer
+                  key={`${listeningSection.id}:${listeningExam}:${audioEpoch}:${draftReady}`}
+                  section={listeningSection}
+                  exam={listeningExam}
+                  autoplay={listeningExam && advancePlayback && dialog !== "restore"}
+                  initialTime={listeningExam && draftReady ? initialAudioTime : 0}
+                  onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
+                  evidence={listeningEvidence}
+                  onEnded={() => {
+                    if (!listeningExam) return;
+                    const next = examAudioPart + 1;
+                    if (next < test.sections.length) {
+                      setExamAudioPart(next);
+                      setInitialAudioTime(0);
+                      listeningTime.current = 0;
+                      setAdvancePlayback(true);
+                      switchSection(next);
+                    } else submitDialogRef.current?.showModal();
+                  }}
+                />
+                {!listeningExam && !listeningSection.transcript?.length && listeningSection.audioScript && <details className="text-sm">
+                  <summary>Transcript</summary><p className="whitespace-pre-line">{listeningSection.audioScript}</p>
+                </details>}
+              </div>
+            ) : currentSection.audioUrl ? (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3 dark:border-emerald-900 dark:bg-emerald-950/30">
                 <audio
                   ref={audioRef}
@@ -2398,6 +2493,12 @@ function ExamSession({
                   draftReady && setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))
                 }
                 onLocateEvidence={handleLocateEvidence}
+                onListenEvidence={isListening ? (detail, evidence) => {
+                  const index = test.sections.findIndex(section => section.id === detail.sectionId);
+                  if (index >= 0 && index !== effectiveSectionIdx) switchSection(index);
+                  setMobilePane("passage");
+                  setListeningEvidence({ ...evidence });
+                } : undefined}
                 canLocateEvidence={Boolean(
                   currentSection.passage || currentSection.audioScript
                 )}
