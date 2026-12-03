@@ -1,5 +1,4 @@
 import { buildListeningDictation, normalizeDictationPhrase } from "../src/lib/listening/dictation";
-import { correctCambridge21Test4DictationTiming } from "../src/lib/listening/dictation-targets";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -130,16 +129,27 @@ describe("Listening dictation", () => {
     expect(exercise?.key[5]).toBe("twelve");
   });
 
-  it("plays Part 1's opening dialogue and full surname on the recording used by Cambridge 21 Test 4", () => {
-    const audioUrl = "https://example.test/3178707-cambridge-ielts-21-academic-listening-test-4-1.mp3";
-    const opening = { id: "p1-sid-0", startTime: 48.12, endTime: 50.60 };
-    const name = { id: "p1-sid-9", startTime: 127.33, endTime: 128.28 };
-    expect(correctCambridge21Test4DictationTiming(audioUrl, opening)).toEqual({ startTime: 100.8, endTime: 104.65 });
-    expect(correctCambridge21Test4DictationTiming(audioUrl, name)).toEqual({ startTime: 125.2, endTime: 128.12 });
-    expect(correctCambridge21Test4DictationTiming("https://example.test/replacement.mp3", opening))
-      .toEqual({ startTime: opening.startTime, endTime: opening.endTime });
-    expect(correctCambridge21Test4DictationTiming(audioUrl, { ...opening, startTime: 101 }))
-      .toEqual({ startTime: 101, endTime: opening.endTime });
+  it("uses edited transcript timestamps for dictation and review evidence", () => {
+    const source = fixture("ielts-listening-example");
+    const section = source.sections[0];
+    section.groups[0].questions[4].correctAnswers = ["twelve", "12"];
+    const cue = section.transcript[0];
+    cue.startTime += 0.1;
+    cue.endTime -= 0.1;
+    for (const group of section.groups) {
+      for (const q of group.questions) {
+        for (const evidence of q.evidence ?? []) {
+          if (evidence.transcriptId === cue.id) {
+            delete evidence.startTime;
+            delete evidence.endTime;
+          }
+        }
+      }
+    }
+    const test = toListeningTest(listeningSchema.parse(source));
+    const timing = { startTime: cue.startTime, endTime: cue.endTime };
+    expect(buildListeningDictation(test)?.parts[0].cues[0]).toMatchObject(timing);
+    expect(test.sections[0].questions[0].evidence?.[0]).toMatchObject(timing);
   });
 
   it("accepts punctuation, casing and written numbers while preserving spelling", () => {

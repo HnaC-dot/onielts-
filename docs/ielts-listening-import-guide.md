@@ -16,6 +16,12 @@
 5. Click **Xác nhận nhập**. The server validates the files again. Each valid test is written atomically, with its own status. An invalid or failed test has no partial row. Other valid documents in the same batch can succeed.
 6. Open **Sửa JSON** to manage audio URLs, transcript, questions, keys and bilingual explanations. Use **Kiểm tra audio trong JSON** for browser playback checks and **Xem trước** to try the draft. After reviewing, click **Xuất bản**. New imports are Draft by default.
 
+## Fix playback timing for an existing test
+
+1. Click **Sửa JSON** next to the test. In the affected Part's `transcript`, find the cue by `id` or `text` and edit `startTime` and `endTime` in seconds. **Kiểm tra audio trong JSON** opens the Part player so you can check the time against the recording.
+2. Keep the cue inside the Part's audio duration and keep it from overlapping adjacent cues. Question evidence can reference the cue with only `transcriptId`. If it also contains `startTime` or `endTime`, update those values to match the cue.
+3. Keep **Update** selected. Click **Kiểm tra trước**, then **Xác nhận nhập**. Review the changed draft, then click **Xuất bản** to make it public again. Dictation and answer review use the saved transcript times.
+
 ## Use and review
 
 Open `/tests?skill=listening` to find published tests. Choose Cambridge and then a book to filter the imported catalog. Full Test plays the Parts in sequence and hides transcript, seeking and speed controls before submission. Question Type Practice enables replay, seeking and speed. The timestamped transcript is available after submitting the selected group. The result shows estimated band on 40-position submissions and provides **Listen to Evidence** where the data includes an evidence cue.
