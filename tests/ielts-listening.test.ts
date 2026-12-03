@@ -125,8 +125,8 @@ describe("Listening dictation", () => {
     )))).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
     expect(exercise?.parts[0].cues[0].segments).toContainEqual({ blank: 1 });
     expect(exercise?.parts[0].cues[0].segments).not.toContainEqual(expect.objectContaining({ text: expect.stringMatching(/Leigh/) }));
-    expect(exercise?.key[1]).toEqual({ expected: "Leigh", accepted: ["Leigh"] });
-    expect(exercise?.key[5].accepted).toEqual(["twelve", "12"]);
+    expect(exercise?.key[1]).toBe("Leigh");
+    expect(exercise?.key[5]).toBe("twelve");
   });
 
   it("accepts punctuation, casing and written numbers while preserving spelling", () => {

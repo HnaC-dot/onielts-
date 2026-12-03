@@ -52,7 +52,7 @@ function answerCandidates(q: TestQuestion, testPart: IeltsTest["sections"][numbe
 export function buildListeningDictation(test: IeltsTest) {
   if (test.skill !== "listening" || test.sections.length !== 4 || test.questionCount !== 40) return null;
   const authored = test.slug === "cambridge-ielts-21-academic-listening-test-4" ? cambridge21Test4Dictation : undefined;
-  const key: Record<number, { expected: string; accepted: string[] }> = {};
+  const key: Record<number, string> = {};
   const parts: ClozePart[] = [];
 
   for (const section of test.sections) {
@@ -80,7 +80,7 @@ export function buildListeningDictation(test: IeltsTest) {
           if (existing.some(item => start < item.end && end > item.start)) continue;
           existing.push({ number: question.number, start, end });
           locations.set(cueId, existing);
-          key[question.number] = { expected: accepted[0], accepted };
+          key[question.number] = match[0];
           found = true;
           break;
         }

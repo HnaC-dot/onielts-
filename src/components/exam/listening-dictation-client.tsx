@@ -51,7 +51,7 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, isEn
       <div>
         <h1 className="text-xl font-bold">{title}</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          {isEn ? "Listen and fill the 40 numbered blanks with the answers from the test. A correct choice may be phrased differently in the recording." : "Nghe audio rồi điền đáp án của đề vào 40 ô trống. Với câu chọn đáp án, hãy điền nội dung đáp án. Audio có thể diễn đạt cùng ý bằng cách khác."}
+          {isEn ? "Listen and fill the 40 numbered blanks with the words you hear. They may express the correct IELTS answer in different words." : "Nghe và điền đúng từ hoặc cụm từ trong audio. Với câu chọn đáp án, lời thoại có thể diễn đạt cùng ý bằng từ khác."}
         </p>
       </div>
       <Button type="button" disabled={busy || completed === 0} onClick={checkAnswers}>
