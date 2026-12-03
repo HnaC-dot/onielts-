@@ -23,9 +23,9 @@ export async function POST(req: Request) {
   const exercise = test && buildListeningDictation(test);
   if (!exercise) return NextResponse.json({ error: "Đề này chưa có bài nghe chép." }, { status: 404 });
 
-  const results = Object.fromEntries(Object.entries(exercise.key).map(([number, expected]) => [
+  const results = Object.fromEntries(Object.entries(exercise.key).map(([number, { expected, accepted }]) => [
     number,
-    { expected, correct: normalizeDictationPhrase(parsed.data.answers[number] ?? "") === normalizeDictationPhrase(expected) },
+    { expected, correct: accepted.some(answer => normalizeDictationPhrase(parsed.data.answers[number] ?? "") === normalizeDictationPhrase(answer)) },
   ]));
   return NextResponse.json(results, { headers: { "Cache-Control": "private, no-store" } });
 }

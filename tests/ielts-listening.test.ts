@@ -117,7 +117,7 @@ describe("Listening playback and grading", () => {
 describe("Listening dictation", () => {
   it("returns exactly one numbered blank per question without serializing the answer key", () => {
     const source = fixture("ielts-listening-example");
-    source.sections[0].groups[0].questions[4].correctAnswers = ["twelve"];
+    source.sections[0].groups[0].questions[4].correctAnswers = ["twelve", "12"];
     const exercise = buildListeningDictation(toListeningTest(listeningSchema.parse(source)));
     expect(exercise).not.toBeNull();
     expect(exercise?.parts.flatMap(part => part.cues.flatMap(cue => cue.segments.flatMap(segment =>
@@ -125,7 +125,8 @@ describe("Listening dictation", () => {
     )))).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
     expect(exercise?.parts[0].cues[0].segments).toContainEqual({ blank: 1 });
     expect(exercise?.parts[0].cues[0].segments).not.toContainEqual(expect.objectContaining({ text: expect.stringMatching(/Leigh/) }));
-    expect(exercise?.key[1]).toBe("Leigh");
+    expect(exercise?.key[1]).toEqual({ expected: "Leigh", accepted: ["Leigh"] });
+    expect(exercise?.key[5].accepted).toEqual(["twelve", "12"]);
   });
 
   it("accepts punctuation, casing and written numbers while preserving spelling", () => {

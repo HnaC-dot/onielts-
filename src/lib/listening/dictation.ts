@@ -34,11 +34,17 @@ function phraseMatch(text: string, phrase: string) {
 
 function answerCandidates(q: TestQuestion, testPart: IeltsTest["sections"][number]) {
   const group = testPart.groups?.find(g => g.questionIds.includes(q.id));
-  return q.correctAnswers.flatMap(answer => {
-    if (!/^[a-z]$/i.test(answer)) return [answer];
-    const item = group?.answerBank?.find(option => option.id === answer);
-    const option = q.options?.find(o => o.startsWith(`${answer}. `));
-    return item ? [item.text] : option ? [option.slice(3)] : [];
+  // Multi-select stores a shared answer list per row. Use the original slot order.
+  const keys = group?.type === "mcq_multi"
+    ? q.correctAnswers.slice(group.questionIds.indexOf(q.id), group.questionIds.indexOf(q.id) + 1)
+    : q.correctAnswers;
+  const isChoice = Boolean(q.options?.length || group?.answerBank?.length);
+  return keys.flatMap(answer => {
+    if (!isChoice || !/^[a-z]$/i.test(answer)) return [answer];
+    const id = answer.toUpperCase();
+    const option = q.options?.find(item => item.startsWith(`${id}. `));
+    const item = group?.answerBank?.find(option => option.id === id);
+    return option ? [option.slice(3)] : item ? [item.text] : [];
   });
 }
 
@@ -46,7 +52,7 @@ function answerCandidates(q: TestQuestion, testPart: IeltsTest["sections"][numbe
 export function buildListeningDictation(test: IeltsTest) {
   if (test.skill !== "listening" || test.sections.length !== 4 || test.questionCount !== 40) return null;
   const authored = test.slug === "cambridge-ielts-21-academic-listening-test-4" ? cambridge21Test4Dictation : undefined;
-  const key: Record<number, string> = {};
+  const key: Record<number, { expected: string; accepted: string[] }> = {};
   const parts: ClozePart[] = [];
 
   for (const section of test.sections) {
@@ -57,7 +63,9 @@ export function buildListeningDictation(test: IeltsTest) {
     for (const question of section.questions) {
       const chosen = authored?.[question.number];
       const evidenceIds = chosen ? [chosen[0]] : (question.evidence ?? []).map(e => e.transcriptId);
-      const phrases = chosen ? [chosen[1]] : answerCandidates(question, section);
+      const accepted = answerCandidates(question, section).filter(value => value.trim());
+      if (!accepted.length) return null;
+      const phrases = chosen ? [chosen[1]] : accepted;
       let found = false;
       for (const cueId of evidenceIds) {
         const cue = cues.get(cueId);
@@ -72,7 +80,7 @@ export function buildListeningDictation(test: IeltsTest) {
           if (existing.some(item => start < item.end && end > item.start)) continue;
           existing.push({ number: question.number, start, end });
           locations.set(cueId, existing);
-          key[question.number] = match[0];
+          key[question.number] = { expected: accepted[0], accepted };
           found = true;
           break;
         }
