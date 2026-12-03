@@ -1,5 +1,5 @@
 import { canonicalizeNumberWords } from "../test-grader";
-import { cambridge21Test4Dictation } from "./dictation-targets";
+import { cambridge21Test4Dictation, correctCambridge21Test4DictationTiming } from "./dictation-targets";
 import type { IeltsTest, ListeningCue, TestQuestion } from "../types";
 
 export type ClozeSegment = { text: string } | { blank: number };
@@ -89,8 +89,9 @@ export function buildListeningDictation(test: IeltsTest) {
       if (!found) return null;
     }
 
+    const audioUrl = section.audioUrl;
     parts.push({
-      id: section.id, title: section.title, audioUrl: section.audioUrl, audioDuration: section.audioDuration,
+      id: section.id, title: section.title, audioUrl, audioDuration: section.audioDuration,
       fallbackAudioUrls: section.fallbackAudioUrls, questions: section.questions.map(q => q.number),
       cues: section.transcript.map(({ text, ...cue }) => {
         const segments: ClozeSegment[] = [];
@@ -101,7 +102,8 @@ export function buildListeningDictation(test: IeltsTest) {
           cursor = item.end;
         }
         if (cursor < text.length) segments.push({ text: text.slice(cursor) });
-        return { ...cue, segments };
+        const timing = authored ? correctCambridge21Test4DictationTiming(audioUrl, cue) : undefined;
+        return { ...cue, ...timing, segments };
       }),
     });
   }
