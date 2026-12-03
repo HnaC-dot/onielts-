@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, SkipForward } from "lucide-react";
+import { Gauge, Pause, Play, RotateCcw, SkipForward, Volume2 } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { ListeningCue, ListeningEvidence, TestSection } from "@/lib/types";
 import { activeListeningCue, listeningEvidenceRange } from "@/lib/listening/playback";
@@ -21,11 +21,9 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   const audio = useRef<HTMLAudioElement>(null);
   const transcript = useRef<HTMLOListElement>(null);
   const transcriptDisclosure = useRef<HTMLDetailsElement>(null);
-  const initPosition = useRef<"loaded" | null>(null);
   const seekTarget = useRef<number | null>(initialTime > 0 ? initialTime : null);
   const clipEnd = useRef<number | null>(null);
   const continueAfterFallback = useRef(false);
-  const examPosition = useRef(0);
   const [source, setSource] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [playError, setPlayError] = useState(false);
@@ -38,7 +36,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   const cues = exam ? EMPTY_CUES : section.transcript ?? EMPTY_CUES;
   const cueIndex = activeListeningCue(cues, time);
   const contentStart = section.audioContentStart ?? 0;
-  const canSkipIntro = Number.isFinite(contentStart) && contentStart > time &&
+  const canSkipIntro = Number.isFinite(contentStart) && contentStart > time + 0.1 &&
     (status !== "ready" || contentStart < duration);
   const sources = [section.audioUrl, ...section.fallbackAudioUrls ?? []].filter((url): url is string => Boolean(url));
 
@@ -54,12 +52,14 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
     return () => row?.removeAttribute("aria-current");
   }, [cueIndex, autoScroll]);
 
-  const play = () => {
+  const play = useCallback(() => {
     if (!audio.current) return;
     continueAfterFallback.current = true;
     setPlayError(false);
-    void audio.current.play().catch(() => setPlayError(true));
-  };
+    void audio.current.play().catch(error => {
+      if (error?.name !== "AbortError") setPlayError(true);
+    });
+  }, []);
   useEffect(() => {
     const el = audio.current;
     if (!el || !evidence || exam) return;
@@ -70,35 +70,38 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       if (!range) return;
       clipEnd.current = range.end;
       el.currentTime = range.start;
-      void el.play().catch(() => setPlayError(true));
+      play();
     }
     if (el.readyState >= 1) replay();
     el.addEventListener("loadedmetadata", replay);
     return () => el.removeEventListener("loadedmetadata", replay);
-  }, [evidence, exam, source]);
+  }, [evidence, exam, play, source]);
 
   const seek = useCallback((seconds: number) => {
-    if (!exam && audio.current) {
-      clipEnd.current = null;
-      seekTarget.current = null;
-      audio.current.currentTime = seconds;
-    }
-  }, [exam]);
-  function skipIntro() {
     const el = audio.current;
-    if (!el || !canSkipIntro || el.currentTime >= contentStart) return;
+    if (!el || !Number.isFinite(seconds)) return;
     clipEnd.current = null;
-    if (el.readyState >= 1) {
-      if (contentStart >= el.duration) return;
-      examPosition.current = contentStart;
-      el.currentTime = contentStart;
-    } else {
-      seekTarget.current = contentStart;
-      if (el.paused && el.networkState !== el.NETWORK_LOADING) {
-        el.preload = "metadata";
-        el.load();
-      }
+    const target = Math.max(0, seconds);
+    if (el.readyState >= 1 && Number.isFinite(el.duration)) {
+      seekTarget.current = null;
+      el.currentTime = Math.min(target, el.duration);
+      setTime(el.currentTime);
+      return;
     }
+
+    seekTarget.current = target;
+    setTime(target);
+    if (el.paused && el.networkState !== el.NETWORK_LOADING) {
+      el.preload = "metadata";
+      el.load();
+    }
+  }, []);
+
+  function replaySelection() {
+    const range = evidence && listeningEvidenceRange(evidence, duration);
+    seek(range?.start ?? (contentStart < duration ? contentStart : 0));
+    if (range) clipEnd.current = range.end;
+    play();
   }
 
   return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
@@ -110,9 +113,8 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
         el.volume = volume;
         el.playbackRate = speed;
         if (seekTarget.current !== null) {
-          initPosition.current = "loaded";
-          examPosition.current = seekTarget.current < el.duration ? seekTarget.current : 0;
-          el.currentTime = examPosition.current;
+          el.currentTime = Math.min(seekTarget.current, el.duration);
+          setTime(el.currentTime);
           seekTarget.current = null;
         }
         if ((autoplay || (source > 0 && continueAfterFallback.current)) && !evidence) play();
@@ -125,15 +127,9 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
           setSource(source + 1);
         } else setStatus("error");
       }}
-      onSeeking={event => {
-        const el = event.currentTarget;
-        if (exam && initPosition.current !== "loaded" && Math.abs(el.currentTime - examPosition.current) > 0.3) el.currentTime = examPosition.current;
-        initPosition.current = null;
-      }}
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
       onTimeUpdate={event => {
         const el = event.currentTarget;
-        if (!el.seeking) examPosition.current = el.currentTime;
         setTime(el.currentTime);
         onProgress(el.currentTime);
         if (clipEnd.current !== null && el.currentTime >= clipEnd.current) {
@@ -147,7 +143,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       <div className="inline-flex gap-1">
         <Button type="button" size="sm" className="size-9 p-0"
           aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"}
-          disabled={status === "error" || (exam && duration > 0 && time >= duration)}
+          disabled={status === "error"}
           onClick={() => {
             if (playing) {
               continueAfterFallback.current = false;
@@ -158,19 +154,36 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
         </Button>
         <Button type="button" size="sm" variant="outline" className="size-9 p-0"
           aria-label="Bỏ qua phần giới thiệu" title="Bỏ qua phần giới thiệu"
-          disabled={status === "error" || !canSkipIntro} onClick={skipIntro}>
+          disabled={status === "error" || !canSkipIntro} onClick={() => seek(contentStart)}>
           <SkipForward className="size-4" aria-hidden />
+        </Button>
+        <Button type="button" size="sm" variant="outline" className="size-9 p-0"
+          aria-label={evidence ? "Nghe lại đoạn đã chọn" : "Nghe lại Part"}
+          title={evidence ? "Nghe lại đoạn đã chọn" : "Nghe lại Part"}
+          disabled={status === "error"} onClick={replaySelection}>
+          <RotateCcw className="size-4" aria-hidden />
         </Button>
       </div>
       <span className="whitespace-nowrap text-xs tabular-nums">{clock(time)} / {clock(duration || 0)}</span>
-      {exam ? <progress className="h-2 min-w-16 flex-1 accent-emerald-600" value={time} max={duration || 1} aria-label="Audio progress" />
-        : <input className="min-w-16 flex-1 accent-emerald-600" type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek audio" onChange={e => seek(Number(e.target.value))} />}
-      <label className="flex items-center gap-1 text-xs"><span className="hidden sm:inline">Volume</span><input aria-label="Volume" className="w-12 accent-emerald-600 sm:w-20" type="range" min={0} max={1} step={0.05} value={volume} onChange={e => {
-        const next = Number(e.target.value); setVolume(next); if (audio.current) audio.current.volume = next;
-      }} /></label>
-      {!exam && <label className="text-xs">Speed <select value={speed} onChange={e => {
-        const next = Number(e.target.value); setSpeed(next); if (audio.current) audio.current.playbackRate = next;
-      }}>{[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate}>{rate}</option>)}</select></label>}
+      <input className="min-w-16 flex-1 cursor-pointer accent-emerald-600" type="range"
+        min={0} max={duration || 1} step={0.1} value={time} disabled={!duration || status === "error"}
+        aria-label="Seek audio" aria-valuetext={clock(time)} onChange={e => seek(Number(e.target.value))} />
+      <label className="flex items-center gap-1 text-xs">
+        <Volume2 className="size-4" aria-hidden />
+        <input aria-label="Volume" title="Âm lượng" className="w-12 accent-emerald-600 sm:w-20" type="range" min={0} max={1} step={0.05} value={volume} onChange={e => {
+          const next = Number(e.target.value);
+          setVolume(next);
+          if (audio.current) audio.current.volume = next;
+        }} />
+      </label>
+      {!exam && <label className="flex items-center gap-1 text-xs">
+        <Gauge className="size-4" aria-hidden />
+        <select aria-label="Speed" title="Tốc độ phát" value={speed} onChange={e => {
+          const next = Number(e.target.value);
+          setSpeed(next);
+          if (audio.current) audio.current.playbackRate = next;
+        }}>{[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}</select>
+      </label>}
     </div>
     {status === "loading" && <p role="status" className="sr-only">Audio sẽ tải khi phát.</p>}
     {(status === "error" || playError) && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{status === "error" ? "Không tải được audio từ các nguồn đã cấu hình." : "Trình duyệt chưa phát được audio. Hãy bấm Play."}</p>}
