@@ -436,8 +436,12 @@ export function sanitizeTestForClient(test: IeltsTest, listeningPractice = false
     ...publicTest,
     sections: test.sections.map((section) => {
       const groups = normalizeSectionToGroups(section);
+      const start = section.transcript?.[0]?.startTime;
       return {
         ...section,
+        ...(test.skill === "listening" ? {
+          audioContentStart: typeof start === "number" && Number.isFinite(start) && start >= 0 ? start : undefined,
+        } : {}),
         ...(test.skill === "listening" && !listeningPractice
           ? { transcript: undefined, audioScript: undefined }
           : {}),

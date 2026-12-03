@@ -584,9 +584,8 @@ function ExamSession({
     const position = saved?.listeningAudio;
     const part = position && test.sections[position.part];
     if (!isListening || !position || !part || position.part !== sectionIdx) return;
-    const seconds = Math.min(position.seconds, part.audioDuration ?? position.seconds);
-    listeningTime.current = seconds;
-    setInitialAudioTime(seconds);
+    listeningTime.current = position.seconds;
+    setInitialAudioTime(position.seconds);
   });
 
   const readScopedDraft = useEffectEvent((draft: ExamDraftPayload | null, key: string) =>
@@ -1658,7 +1657,7 @@ function ExamSession({
             section={listeningSection}
             exam={listeningExam}
             autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
-            initialTime={listeningExam && draftReady ? initialAudioTime : 0}
+            initialTime={(listeningExam && draftReady ? initialAudioTime : 0) || listeningSection.audioContentStart || 0}
             onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
             evidence={listeningEvidence}
             onEnded={() => {

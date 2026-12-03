@@ -76,6 +76,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   const seek = useCallback((seconds: number) => {
     if (!exam && audio.current) {
       clipEnd.current = null;
+      seekTarget.current = null;
       audio.current.currentTime = seconds;
     }
   }, [exam]);
@@ -89,7 +90,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
         el.playbackRate = speed;
         if (seekTarget.current !== null) {
           initPosition.current = "loaded";
-          examPosition.current = Math.min(seekTarget.current, el.duration);
+          examPosition.current = seekTarget.current < el.duration ? seekTarget.current : 0;
           el.currentTime = examPosition.current;
           seekTarget.current = null;
         }

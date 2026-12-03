@@ -333,6 +333,8 @@ export interface TestSection {
   transcript?: ListeningCue[];
   fallbackAudioUrls?: string[];
   audioDuration?: number;
+  /** Player start offset in seconds, derived from the first transcript cue. */
+  audioContentStart?: number;
   id: string;
   title: string;
   instruction?: string;

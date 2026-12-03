@@ -57,8 +57,10 @@ describe("Listening playback and grading", () => {
   it("strips solutions, evidence and transcript in the Exam payload", () => {
     const test = sample();
     test.listeningImport = fixture();
+    test.sections[0].transcript![0].startTime = 0.5;
     const exam = sanitizeTestForClient(test);
     expect(exam.listeningImport).toBeUndefined();
+    expect(exam.sections[0].audioContentStart).toBe(0.5);
     expect(exam.sections.every(s => !s.transcript && !s.audioScript)).toBe(true);
     expect(exam.sections.flatMap(s => s.questions).every(q => !q.correctAnswers.length && !q.explanation_vi && !q.explanation_en && !q.evidence && !q.distractors)).toBe(true);
     expect(sanitizeTestForClient(test, true).sections[0].transcript).toHaveLength(10);
