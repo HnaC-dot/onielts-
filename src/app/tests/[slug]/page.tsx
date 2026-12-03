@@ -11,6 +11,8 @@ import { parsePracticeModeQuery } from "@/lib/exam-session";
 import { sanitizeTestForClient } from "@/lib/test-grader";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { buildListeningDictation } from "@/lib/listening/dictation";
+import { ListeningDictationClient } from "@/components/exam/listening-dictation-client";
 import { TestEngineClient } from "@/components/test-engine-client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,6 +85,11 @@ export default async function TestDetailPage({
   if (test.skill === "reading" || test.skill === "listening") {
     // Strip answer keys & explanations before sending to the browser
     const resolvedMode = parsePracticeModeQuery(query, test);
+    const dictation = test.is_published ? buildListeningDictation(test) : null;
+    if (query.mode === "dictation" && dictation) {
+      return <ListeningDictationClient title={isEn ? test.title_en : test.title_vi}
+        slug={test.slug} parts={dictation.parts} initialPart={resolvedMode.sectionIdx} isEn={isEn} />;
+    }
     const safeTest = sanitizeTestForClient(test);
     return (
       <>
@@ -109,6 +116,7 @@ export default async function TestDetailPage({
           initialSectionIdx={resolvedMode.sectionIdx}
           initialGroupId={resolvedMode.groupId}
           isAuthenticated={isAuthenticated}
+          hasListeningDictation={Boolean(dictation)}
         />
       </>
     );

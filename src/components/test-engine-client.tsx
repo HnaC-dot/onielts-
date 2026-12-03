@@ -106,6 +106,7 @@ interface TestEngineClientProps {
   initialSectionIdx?: number;
   initialGroupId?: string;
   isAuthenticated?: boolean;
+  hasListeningDictation?: boolean;
   dailyAttemptId?: string;
   onDailySubmit?: (answers: Record<string, string>) => Promise<GradedTestResult | null>;
   /**
@@ -191,6 +192,7 @@ function ExamSession({
   initialSectionIdx = 0,
   initialGroupId,
   isAuthenticated = false,
+  hasListeningDictation = false,
   dailyAttemptId,
   onDailySubmit,
   onPreviewSubmit,
@@ -1726,6 +1728,14 @@ function ExamSession({
                   </button>
                 );
               })}
+              {hasListeningDictation && (
+                <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
+                  onClick={() => { persistCurrentLocalDraft(); stopAllAudio(); }}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                  <Headphones className="h-3.5 w-3.5" />
+                  {isEn ? "Dictation" : "Nghe chép"}
+                </Link>
+              )}
             </div>
 
             {/* Prev / Next Section or Reset */}

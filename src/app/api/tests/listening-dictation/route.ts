@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
+import { getIeltsTestBySlug } from "@/lib/db";
+import { buildListeningDictation, normalizeDictationPhrase } from "@/lib/listening/dictation";
+import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/request-json";
+
+const submission = z.object({
+  slug: z.string().min(1).max(120),
+  answers: z.record(z.string().regex(/^(?:[1-9]|[1-3][0-9]|40)$/), z.string().max(300)),
+});
+
+export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  const rate = await checkRateLimit(`listening-dictation:${getRequestClientKey(req)}`, 20, 60_000);
+  if (!rate.allowed) return NextResponse.json({ error: "Bạn kiểm tra đáp án quá nhanh. Hãy thử lại sau." }, { status: 429 });
+  const body = await readJsonBody(req);
+  if (!body.ok) return body.response;
+  const parsed = submission.safeParse(body.data);
+  if (!parsed.success) return NextResponse.json({ error: "Dữ liệu nghe chép không hợp lệ." }, { status: 400 });
+  const test = await getIeltsTestBySlug(parsed.data.slug);
+  const exercise = test && buildListeningDictation(test);
+  if (!exercise) return NextResponse.json({ error: "Đề này chưa có bài nghe chép." }, { status: 404 });
+
+  const results = Object.fromEntries(Object.entries(exercise.key).map(([number, expected]) => [
+    number,
+    { expected, correct: normalizeDictationPhrase(parsed.data.answers[number] ?? "") === normalizeDictationPhrase(expected) },
+  ]));
+  return NextResponse.json(results, { headers: { "Cache-Control": "private, no-store" } });
+}

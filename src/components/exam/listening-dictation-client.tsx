@@ -1,0 +1,116 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { CheckCircle2, Headphones, ListChecks, Volume2 } from "lucide-react";
+import type { ClozeCue, ClozePart } from "@/lib/listening/dictation";
+import type { ListeningEvidence } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ListeningPlayer } from "./listening-player";
+
+const modeClass = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold";
+const inactiveMode = `${modeClass} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`;
+
+export function ListeningDictationClient({ title, slug, parts, initialPart, isEn }: {
+  title: string; slug: string; parts: ClozePart[]; initialPart: number; isEn: boolean;
+}) {
+  const [index, setIndex] = useState(initialPart);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [results, setResults] = useState<Record<number, { expected: string; correct: boolean }>>();
+  const [evidence, setEvidence] = useState<ListeningEvidence>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const part = parts[index];
+  const completed = Object.values(answers).filter(value => value.trim()).length;
+  const score = results ? Object.values(results).filter(r => r.correct).length : 0;
+
+  async function checkAnswers() {
+    setError("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/tests/listening-dictation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, answers }),
+      });
+      if (!res.ok) throw new Error(isEn ? "Could not check the answers. Try again." : "Chưa kiểm tra được đáp án. Bạn hãy thử lại.");
+      setResults(await res.json());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : (isEn ? "Unable to check answers." : "Chưa kiểm tra được đáp án."));
+    } finally { setBusy(false); }
+  }
+
+  function replay(cue: ClozeCue) {
+    setEvidence({ transcriptId: cue.id, text: "", startTime: cue.startTime, endTime: cue.endTime });
+  }
+
+  const examUrl = `/tests/${slug}`;
+  return <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="text-xl font-bold">{title}</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          {isEn ? "Listen and fill the 40 numbered blanks with the words you hear." : "Nghe audio rồi điền từ hoặc cụm từ bạn nghe được vào 40 ô trống."}
+        </p>
+      </div>
+      <Button type="button" disabled={busy || completed === 0} onClick={checkAnswers}>
+        {isEn ? "Check answers" : "Kiểm tra đáp án"} ({completed}/40)
+      </Button>
+    </header>
+    <div className="sticky top-[65px] z-30 rounded-xl bg-white dark:bg-slate-950">
+      <ListeningPlayer key={part.id}
+        section={{ ...part, questions: [], audioContentStart: part.cues[0]?.startTime }}
+        exam={false} autoplay={false} initialTime={0} evidence={evidence}
+        onEnded={() => {}} onProgress={() => {}} />
+    </div>
+    <Card className="space-y-3 rounded-2xl bg-slate-50/90 p-3 dark:bg-slate-900/70">
+      <nav aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"} className="inline-flex flex-wrap items-center gap-1 rounded-xl border bg-white p-1 dark:bg-slate-950">
+        <Link className={inactiveMode} href={examUrl}><CheckCircle2 className="size-3.5" />{isEn ? "Full Test (40Q)" : "Thi đủ đề (40 câu)"}</Link>
+        <Link className={inactiveMode} href={`${examUrl}?mode=group&part=${index + 1}`}><ListChecks className="size-3.5" />{isEn ? "Practice by Question Type" : "Luyện theo dạng"}</Link>
+        <span aria-current="page" className={`${modeClass} bg-emerald-600 text-white`}><Headphones className="size-3.5" />{isEn ? "Dictation" : "Nghe chép"}</span>
+      </nav>
+      <nav aria-label="Parts" className="flex flex-wrap gap-1.5">
+        {parts.map((entry, i) => <button type="button" key={entry.id} aria-pressed={i === index}
+          className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${i === index ? "border-emerald-700 bg-emerald-600 text-white" : "bg-white hover:border-emerald-500 dark:bg-slate-950"}`}
+          onClick={() => { setEvidence(undefined); setIndex(i); }}>
+          Part {i + 1} (Q{entry.questions[0]}–{entry.questions.at(-1)})
+        </button>)}
+      </nav>
+    </Card>
+    {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+    {results && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{isEn ? "Dictation score" : "Điểm nghe chép"} · {score}/40</p>}
+    <Card className="space-y-4 p-4 sm:p-6">
+      <h2 className="text-lg font-bold">Part {index + 1} · {part.title}</h2>
+      <ol className="space-y-2">
+        {part.cues.map(cue => <li key={cue.id} className="flex items-start gap-2 rounded-lg border border-slate-100 px-2 py-1.5 dark:border-slate-800">
+          <button type="button" className="mt-1 rounded p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-950"
+            onClick={() => replay(cue)} aria-label={isEn ? "Play this line" : "Nghe lại câu này"}><Volume2 className="size-4" /></button>
+          <p className="min-w-0 flex-1 text-sm leading-8">
+            <strong className="me-2 text-xs uppercase text-slate-500">{cue.speaker}</strong>
+            {cue.segments.map((segment, i) => {
+              if ("text" in segment) return <span key={i}>{segment.text}</span>;
+              const n = segment.blank;
+              const result = results?.[n];
+              const status = result ? (result.correct ? "border-emerald-600" : "border-red-600") : "border-slate-300 dark:border-slate-600";
+              return <span key={n} className="mx-1 inline-flex max-w-full flex-wrap items-center gap-1 align-middle">
+                <label htmlFor={`dictation-${n}`} className="rounded bg-slate-100 px-1.5 text-xs font-bold dark:bg-slate-800">{n}</label>
+                <input id={`dictation-${n}`} aria-label={isEn ? `Answer ${n}` : `Đáp án câu ${n}`}
+                  className={`h-8 w-36 max-w-[45vw] rounded-md border bg-white px-2 text-sm dark:bg-slate-950 ${status}`}
+                  autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={300} disabled={busy}
+                  value={answers[n] ?? ""} onChange={event => {
+                    const value = event.target.value;
+                    setAnswers(prev => ({ ...prev, [n]: value }));
+                    setResults(undefined);
+                  }} />
+                {result && <span className={`text-xs font-semibold ${result.correct ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}`}>
+                  {result.correct ? (isEn ? "Correct" : "Đúng") : result.expected}
+                </span>}
+              </span>;
+            })}
+          </p>
+        </li>)}
+      </ol>
+    </Card>
+  </div>;
+}

@@ -1,3 +1,4 @@
+import { buildListeningDictation, normalizeDictationPhrase } from "../src/lib/listening/dictation";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -110,5 +111,26 @@ describe("Listening playback and grading", () => {
     const evidence = part.questions[0].evidence![0];
     expect(listeningEvidenceRange(evidence, part.audioDuration!)).toEqual({ start: evidence.startTime, end: evidence.endTime });
     expect(listeningEvidenceRange({ ...evidence, startTime: -1 }, part.audioDuration!)).toBeNull();
+  });
+});
+
+describe("Listening dictation", () => {
+  it("returns exactly one numbered blank per question without serializing the answer key", () => {
+    const source = fixture("ielts-listening-example");
+    source.sections[0].groups[0].questions[4].correctAnswers = ["twelve"];
+    const exercise = buildListeningDictation(toListeningTest(listeningSchema.parse(source)));
+    expect(exercise).not.toBeNull();
+    expect(exercise?.parts.flatMap(part => part.cues.flatMap(cue => cue.segments.flatMap(segment =>
+      "blank" in segment ? [segment.blank] : []
+    )))).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect(exercise?.parts[0].cues[0].segments).toContainEqual({ blank: 1 });
+    expect(exercise?.parts[0].cues[0].segments).not.toContainEqual(expect.objectContaining({ text: expect.stringMatching(/Leigh/) }));
+    expect(exercise?.key[1]).toBe("Leigh");
+  });
+
+  it("accepts punctuation, casing and written numbers while preserving spelling", () => {
+    expect(normalizeDictationPhrase("Seventy-six restaurants worldwide!")).toBe(normalizeDictationPhrase("76 restaurants worldwide"));
+    expect(normalizeDictationPhrase("  LEIGH  ")).toBe("leigh");
+    expect(normalizeDictationPhrase("Lee")).not.toBe("leigh");
   });
 });
