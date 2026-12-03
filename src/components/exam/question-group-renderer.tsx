@@ -1796,7 +1796,7 @@ export function QuestionGroupRenderer({
     const content = marker && marker !== String(question.number) ? `${question.number} · ${marker}` : question.number;
     const detail = detailById.get(question.id);
     if (allowJump && onJumpToTranscript && detail?.evidence?.length) {
-      const label = isEn ? `Jump to evidence for question ${question.number}` : `Xem dẫn chứng câu ${question.number}`;
+      const label = isEn ? `Play evidence for question ${question.number}` : `Nghe dẫn chứng câu ${question.number}`;
       return (
         <button type="button" aria-label={label} title={label} onClick={() => onJumpToTranscript(detail)}
           className="-mx-1.5 h-full min-w-full cursor-pointer whitespace-nowrap rounded-md px-1.5 text-emerald-800 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-emerald-200 dark:hover:bg-emerald-950">

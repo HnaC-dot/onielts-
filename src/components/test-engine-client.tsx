@@ -2507,7 +2507,14 @@ function ExamSession({
                 onLocateEvidence={handleLocateEvidence}
                 onJumpToTranscript={isListeningReview && reviewAudio?.transcript?.length ? detail => {
                   const cue = findListeningAnswerCue(reviewAudio.transcript ?? [], detail);
-                  if (cue) setTranscriptJump({ sectionId: currentSection.id, cueId: cue.id });
+                  if (!cue) return;
+                  setTranscriptJump({ sectionId: currentSection.id, cueId: cue.id });
+                  setListeningEvidence({
+                    transcriptId: cue.id,
+                    text: cue.text,
+                    startTime: cue.startTime,
+                    endTime: cue.endTime,
+                  });
                 } : undefined}
                 onListenEvidence={isListening ? (detail, evidence) => {
                   const index = test.sections.findIndex(section => section.id === detail.sectionId);
