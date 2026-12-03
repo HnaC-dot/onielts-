@@ -62,6 +62,11 @@ describe("Listening playback and grading", () => {
     const exam = sanitizeTestForClient(test);
     expect(exam.listeningImport).toBeUndefined();
     expect(exam.sections[0].audioContentStart).toBe(0.5);
+    expect(exam.sections[0].audioGroupStarts).toMatchObject({
+      g1: 0.5,
+      g2: test.sections[0].transcript![1].startTime,
+      g4: test.sections[0].transcript![3].startTime,
+    });
     expect(exam.sections.every(s => !s.transcript && !s.audioScript)).toBe(true);
     expect(exam.sections.flatMap(s => s.questions).every(q => !q.correctAnswers.length && !q.explanation_vi && !q.explanation_en && !q.evidence && !q.distractors)).toBe(true);
     const mode = parsePracticeModeQuery({ mode: "part", part: "2" }, test);

@@ -102,7 +102,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   }
 
   return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
-    <audio key={source} ref={audio} src={sources[source]} preload={autoplay || evidence || source > 0 ? "metadata" : "none"}
+    <audio key={source} ref={audio} src={sources[source]} preload={autoplay || evidence || initialTime > 0 || source > 0 ? "metadata" : "none"}
       onLoadedMetadata={event => {
         const el = event.currentTarget;
         setDuration(el.duration);

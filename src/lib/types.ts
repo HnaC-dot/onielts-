@@ -335,6 +335,8 @@ export interface TestSection {
   audioDuration?: number;
   /** Player start offset in seconds, derived from the first transcript cue. */
   audioContentStart?: number;
+  /** Part-relative playback offsets keyed by question-group ID. */
+  audioGroupStarts?: Record<string, number>;
   id: string;
   title: string;
   instruction?: string;

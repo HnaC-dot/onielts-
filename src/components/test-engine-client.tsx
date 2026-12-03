@@ -1020,13 +1020,14 @@ function ExamSession({
     if (submitting || nextGroupId === activeGroupId) return;
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
-    stopAllAudio();
     if (isListening) {
-      setAdvancePlayback(false);
+      const audio = listeningAudioRef.current?.querySelector("audio");
+      setAdvancePlayback(Boolean(!graded && audio && !audio.paused && !audio.ended));
       setInitialAudioTime(0);
       listeningTime.current = 0;
       setListeningEvidence(undefined);
     }
+    stopAllAudio();
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
@@ -1655,7 +1656,9 @@ function ExamSession({
             section={listeningSection}
             exam={listeningExam}
             autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
-            initialTime={listeningExam && draftReady ? initialAudioTime : 0}
+            initialTime={listeningExam && draftReady ? initialAudioTime
+              : activeGroupEntry ? listeningSection.audioGroupStarts?.[activeGroupEntry.group.id] ?? 0
+              : 0}
             onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
             evidence={listeningEvidence}
             onEnded={() => {

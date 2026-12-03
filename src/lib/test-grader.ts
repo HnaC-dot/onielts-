@@ -7,6 +7,7 @@ import type {
   TestQuestion,
   TestSection,
 } from "./types";
+import { listeningGroupStarts } from "./listening/playback";
 import { convertRawToBand } from "./band-calculator";
 import { exceedsCombinedWordLimit, normalizeSectionToGroups } from "./test-groups";
 
@@ -440,6 +441,7 @@ export function sanitizeTestForClient(test: IeltsTest): IeltsTest {
       return {
         ...section,
         ...(test.skill === "listening" ? {
+          audioGroupStarts: listeningGroupStarts(section, groups),
           audioContentStart: typeof start === "number" && Number.isFinite(start) && start >= 0 ? start : undefined,
         } : {}),
         ...(test.skill === "listening"
