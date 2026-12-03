@@ -202,7 +202,6 @@ function ExamSession({
   const router = useRouter();
   const isDaily = mode === "daily";
   const isListening = test.skill === "listening";
-  const [examAudioPart, setExamAudioPart] = useState(0);
   const [initialAudioTime, setInitialAudioTime] = useState(0);
   const listeningTime = useRef(0);
   const [advancePlayback, setAdvancePlayback] = useState(false);
@@ -581,13 +580,12 @@ function ExamSession({
     return () => clearInterval(id);
   }, [graded, dialog, draftReady, isCountdown, isTimerPaused]);
 
-  const restoreListeningAudio = useEffectEvent((saved: ExamDraftPayload | null) => {
+  const restoreListeningAudio = useEffectEvent((saved: ExamDraftPayload | null, sectionIdx: number) => {
     const position = saved?.listeningAudio;
     const part = position && test.sections[position.part];
-    if (!isListening || !position || !part) return;
+    if (!isListening || !position || !part || position.part !== sectionIdx) return;
     const seconds = Math.min(position.seconds, part.audioDuration ?? position.seconds);
     listeningTime.current = seconds;
-    setExamAudioPart(position.part);
     setInitialAudioTime(seconds);
   });
 
@@ -601,6 +599,7 @@ function ExamSession({
     queueMicrotask(() => {
       if (!active) return;
       const saved = readScopedDraft(readLocalDraft(dailyDraftKey), "daily") ?? readScopedDraft(readLocalDraft(snapshotKey), "daily");
+      restoreListeningAudio(saved, saved?.activeSectionIdx ?? 0);
       if (saved && (hasMeaningfulDraftContent(saved) || saved.timerSeconds !== totalSeconds)) {
         setDialog("restore");
         setSecondsLeft(Math.min(totalSeconds, saved.timerSeconds));
@@ -671,7 +670,7 @@ function ExamSession({
       discarded.current = false;
       setQuestionId(merged?.activeQuestionId ?? localDraft?.activeQuestionId ?? "");
       if (merged) {
-        restoreListeningAudio(localDraft ?? merged);
+        restoreListeningAudio(localDraft ?? merged, merged.activeSectionIdx);
         if (hasMeaningfulDraftContent(merged) || merged.timerSeconds !== (isCountdown ? totalSeconds : 0)) setDialog("restore");
         setAnswers(merged.answers);
         setFlagged(merged.flagged);
@@ -741,7 +740,7 @@ function ExamSession({
     return {
       testSlug: test.slug,
       modeKey: attemptModeKey ?? modeKey,
-      listeningAudio: isListening && practiceMode === "full" ? { part: examAudioPart, seconds: listeningTime.current } : undefined,
+      listeningAudio: isListening && practiceMode === "full" ? { part: effectiveSectionIdx, seconds: listeningTime.current } : undefined,
       activeQuestionId: questionId,
       timerPaused: isTimerPaused,
       answers: scopedAnswers,
@@ -756,7 +755,6 @@ function ExamSession({
     test.slug,
     isListening,
     practiceMode,
-    examAudioPart,
     attemptModeKey,
     modeKey,
     scopedAnswers,
@@ -972,7 +970,7 @@ function ExamSession({
     setIsPlayingTts(false);
   };
 
-  const switchSection = (nextIdx: number) => {
+  const switchSection = (nextIdx: number, continuePlayback = false) => {
     if (submitting && practiceMode === "part") return;
     if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return;
     if (practiceMode === "part") {
@@ -981,7 +979,14 @@ function ExamSession({
       setGraded(null);
       setSubmitError("");
     }
-    if (!isListening || practiceMode !== "full" || graded) stopAllAudio();
+    if (isListening) {
+      const audio = listeningAudioRef.current?.querySelector("audio");
+      const wasPlaying = Boolean(audio && !audio.paused && !audio.ended);
+      setAdvancePlayback(!graded && (continuePlayback || wasPlaying));
+      setInitialAudioTime(0);
+      listeningTime.current = 0;
+    }
+    stopAllAudio();
     setListeningEvidence(undefined);
     setMp3Time(0);
     setMp3Duration(0);
@@ -1076,7 +1081,6 @@ function ExamSession({
     } else {
       saveAttemptSnapshot();
     }
-    setExamAudioPart(0);
     setInitialAudioTime(0);
     listeningTime.current = 0;
     setAdvancePlayback(false);
@@ -1390,9 +1394,8 @@ function ExamSession({
   }, [test.sections, sectionUnitLabel]);
 
   const listeningExam = isListening && !graded && practiceMode === "full" && !isPreview;
-  const playingSection = listeningExam ? test.sections[examAudioPart] : currentSection;
-  const reviewAudio = graded?.listeningSections?.find(section => section.id === playingSection?.id);
-  const listeningSection = playingSection && { ...playingSection, ...reviewAudio };
+  const reviewAudio = graded?.listeningSections?.find(section => section.id === currentSection?.id);
+  const listeningSection = currentSection && { ...currentSection, ...reviewAudio };
 
   return (
     <div onFocusCapture={event => {
@@ -1654,20 +1657,15 @@ function ExamSession({
             key={`${listeningSection.id}:${listeningExam}:${audioEpoch}:${draftReady}`}
             section={listeningSection}
             exam={listeningExam}
-            autoplay={listeningExam && advancePlayback && dialog !== "restore"}
+            autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
             initialTime={listeningExam && draftReady ? initialAudioTime : 0}
             onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
             evidence={listeningEvidence}
             onEnded={() => {
               if (!listeningExam) return;
-              const next = examAudioPart + 1;
-              if (next < test.sections.length) {
-                setExamAudioPart(next);
-                setInitialAudioTime(0);
-                listeningTime.current = 0;
-                setAdvancePlayback(true);
-                switchSection(next);
-              } else submitDialogRef.current?.showModal();
+              const next = effectiveSectionIdx + 1;
+              if (next < test.sections.length) switchSection(next, true);
+              else submitDialogRef.current?.showModal();
             }}
           />
           {!listeningExam && !listeningSection.transcript?.length && listeningSection.audioScript && <details className="text-sm">
