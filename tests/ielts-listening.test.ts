@@ -4,6 +4,7 @@ import { z } from "zod";
 import { listeningSchema, listeningShape, listeningTypes, toListeningTest, type ListeningImport } from "../src/lib/listening/schema";
 import { readListeningFiles, validateListeningFiles } from "../src/lib/listening/import-files";
 import { activeListeningCue, listeningEvidenceRange } from "../src/lib/listening/playback";
+import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
 import { gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
 import { DEFAULT_BAND_CONVERSIONS } from "../src/lib/seed-data";
 
@@ -63,7 +64,16 @@ describe("Listening playback and grading", () => {
     expect(exam.sections[0].audioContentStart).toBe(0.5);
     expect(exam.sections.every(s => !s.transcript && !s.audioScript)).toBe(true);
     expect(exam.sections.flatMap(s => s.questions).every(q => !q.correctAnswers.length && !q.explanation_vi && !q.explanation_en && !q.evidence && !q.distractors)).toBe(true);
-    expect(sanitizeTestForClient(test, true).sections[0].transcript).toHaveLength(10);
+    const mode = parsePracticeModeQuery({ mode: "part", part: "2" }, test);
+    expect(mode).toMatchObject({ practiceMode: "group", sectionIdx: 1, groupId: "g11" });
+    const safePractice = sanitizeTestForClient(test);
+    expect(safePractice.sections[1].transcript).toBeUndefined();
+    const sections = selectListeningSubmissionSections(test, "part2", "g11");
+    const result = gradeObjectiveTest({ ...test, sections }, { q11: "A", q12: "B" }, conversion);
+    expect(result).toMatchObject({ rawScore: 2, maxScore: 2, bandScore: null });
+    expect(result.listeningSections?.map(s => s.id)).toEqual(["part2"]);
+    expect(result.listeningSections?.[0].transcript).toHaveLength(10);
+    expect(selectListeningSubmissionSections(test, "part2", "g1")).toEqual([]);
   });
 
   it("scores 40 assigned positions, normalizes text, and counts distinct unordered selections", () => {

@@ -9,14 +9,15 @@ import {
   saveTestAttempt,
 } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
-import { getScopedExamAnswers } from "@/lib/exam-session";
+import { getScopedExamAnswers, selectListeningSubmissionSections } from "@/lib/exam-session";
 import { gradeObjectiveTest } from "@/lib/test-grader";
 import { getVietnamDateString } from "@/lib/utils";
 
 const submitSchema = z.object({
   testSlug: z.string().min(1),
   answers: z.record(z.string(), z.string()),
-  listeningSectionId: z.string().max(100).optional(),
+  listeningSectionId: z.string().min(1).max(100).optional(),
+  listeningGroupId: z.string().min(1).max(100).optional(),
   durationSeconds: z.number().min(0).max(7200),
 });
 
@@ -66,9 +67,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Không tìm thấy đề thi." }, { status: 404 });
     }
 
-    const selectedPart = parsed.data.listeningSectionId;
-    const sections = selectedPart && test.skill === "listening" ? test.sections.filter(section => section.id === selectedPart) : test.sections;
-    if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi." }, { status: 400 });
+    const sections = selectListeningSubmissionSections(test, parsed.data.listeningSectionId, parsed.data.listeningGroupId);
+    if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi hoặc nhóm câu hỏi." }, { status: 400 });
     const answers = getScopedExamAnswers(sections.flatMap(section => section.questions), parsed.data.answers);
     const graded = gradeObjectiveTest({ ...test, sections }, answers, conversionTable);
     const vnToday = getVietnamDateString();

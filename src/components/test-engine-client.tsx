@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ListeningPlayer } from "./exam/listening-player";
 import type { ListeningEvidence } from "@/lib/types";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
@@ -199,7 +198,6 @@ function ExamSession({
   const locale = useLocale();
   const isEn = locale === "en";
 
-  const router = useRouter();
   const isDaily = mode === "daily";
   const isListening = test.skill === "listening";
   const [initialAudioTime, setInitialAudioTime] = useState(0);
@@ -996,31 +994,24 @@ function ExamSession({
 
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
     if (isDaily || submitting || nextMode === practiceMode) return;
-    if (isListening && !isPreview) {
-      persistCurrentLocalDraft();
-      stopAllAudio();
-      const params = new URLSearchParams(window.location.search);
-      params.delete("group");
-      params.delete("part");
-      if (nextMode === "full") params.delete("mode");
-      else {
-        params.set("mode", "part");
-        params.set("part", String(effectiveSectionIdx + 1));
-      }
-      router.push(`/tests/${test.slug}${params.size ? `?${params}` : ""}`);
-      return;
-    }
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
+    if (isListening) {
+      setAdvancePlayback(false);
+      setInitialAudioTime(0);
+      listeningTime.current = 0;
+      setListeningEvidence(undefined);
+    }
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
     setGraded(null);
     setSubmitError("");
     setShowFullPassage(false);
-    if (nextMode === "group" && !activeGroupId && allGroupEntries[0]) {
-      setActiveGroupId(allGroupEntries[0].group.id);
+    if (nextMode === "group" && (isListening || !activeGroupId) && allGroupEntries[0]) {
+      const entry = isListening ? currentSectionGroups[0] ?? allGroupEntries[0] : allGroupEntries[0];
+      setActiveGroupId(entry.group.id);
     }
     setPracticeMode(nextMode);
   };
@@ -1030,6 +1021,12 @@ function ExamSession({
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
+    if (isListening) {
+      setAdvancePlayback(false);
+      setInitialAudioTime(0);
+      listeningTime.current = 0;
+      setListeningEvidence(undefined);
+    }
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
@@ -1314,7 +1311,8 @@ function ExamSession({
           testSlug: test.slug,
           answers: scopedAnswers,
           durationSeconds,
-          listeningSectionId: isListening && practiceMode === "part" ? currentSection?.id : undefined,
+          listeningSectionId: isListening && practiceMode === "group" ? currentSection?.id : undefined,
+          listeningGroupId: isListening && practiceMode === "group" ? activeGroupEntry?.group.id : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1394,7 +1392,7 @@ function ExamSession({
 
   const listeningExam = isListening && !graded && practiceMode === "full" && !isPreview;
   const reviewAudio = graded?.listeningSections?.find(section => section.id === currentSection?.id);
-  const listeningSection = currentSection && { ...currentSection, ...reviewAudio };
+  const listeningSection = currentSection && { ...currentSection, transcript: reviewAudio?.transcript, audioScript: reviewAudio?.audioScript };
 
   return (
     <div onFocusCapture={event => {
@@ -1653,7 +1651,7 @@ function ExamSession({
         <div ref={listeningAudioRef} className={`sticky z-30 shrink-0 space-y-1 rounded-xl bg-white dark:bg-slate-950 ${focusMode ? "top-0" : "top-[65px]"}`}>
           {listeningExam && <p className="px-3 pt-2 text-xs font-semibold">Audio · {listeningSection.title}</p>}
           <ListeningPlayer
-            key={`${listeningSection.id}:${listeningExam}:${audioEpoch}:${draftReady}`}
+            key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
             section={listeningSection}
             exam={listeningExam}
             autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
@@ -1700,11 +1698,11 @@ function ExamSession({
                   {
                     id: "group" as const,
                     labelVi: "Luyện theo dạng",
-                    labelEn: "Practice Group",
+                    labelEn: isListening ? "Practice by Question Type" : "Practice Group",
                     icon: ListChecks,
                   },
                 ] as const
-              ).filter(item => !isListening || item.id !== "group").map((item) => {
+              ).filter(item => !isListening || item.id !== "part").map((item) => {
                 const Icon = item.icon;
                 const active = practiceMode === item.id;
                 return (
@@ -1825,8 +1823,10 @@ function ExamSession({
                 className="min-w-[260px] flex-1 max-w-xl rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 {allGroupEntries.map((entry) => {
-                  const typeLabel =
-                    QUESTION_TYPE_LABELS[entry.group.type] ?? entry.group.type;
+                  const listeningType = isListening ? entry.groupQuestions[0]?.listeningType : undefined;
+                  const typeLabel = listeningType
+                    ? listeningType.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase())
+                    : QUESTION_TYPE_LABELS[entry.group.type] ?? entry.group.type;
                   const rangeLabel =
                     entry.startNumber === entry.endNumber
                       ? `Q${entry.startNumber}`

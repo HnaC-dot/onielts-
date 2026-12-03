@@ -415,7 +415,7 @@ export function parsePracticeModeQuery(
   const sectionCount = sections.length;
 
   let practiceMode: ExamPracticeMode = "full";
-  if (rawMode === "part") practiceMode = "part";
+  if (rawMode === "part") practiceMode = test.skill === "listening" ? "group" : "part";
   else if (rawMode === "group") practiceMode = "group";
 
   // Allow 1-indexed `?part=1..N` in user-facing URLs
@@ -447,4 +447,16 @@ export function parsePracticeModeQuery(
   }
 
   return { practiceMode, sectionIdx, groupId };
+}
+
+/** Resolve Listening practice scope on the server using stored groups, not client question IDs. */
+export function selectListeningSubmissionSections(test: IeltsTest, sectionId?: string, groupId?: string): IeltsTest["sections"] {
+  if (test.skill !== "listening" || (!sectionId && !groupId)) return test.sections;
+  const section = test.sections.find(item => item.id === sectionId);
+  if (!section) return [];
+  if (!groupId) return [section];
+  const group = normalizeSectionToGroups(section).find(item => item.id === groupId);
+  if (!group) return [];
+  const memberIds = new Set(group.questionIds);
+  return [{ ...section, groups: [group], questions: section.questions.filter(question => memberIds.has(question.id)) }];
 }

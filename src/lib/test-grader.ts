@@ -429,7 +429,7 @@ export function isAnswerCorrect(
  * before serializing a test into a client component (prevents answer leakage via DevTools/SSR HTML).
  * Also converts legacy sections into normalized `QuestionGroup[]` at read time without mutating DB data.
  */
-export function sanitizeTestForClient(test: IeltsTest, listeningPractice = false): IeltsTest {
+export function sanitizeTestForClient(test: IeltsTest): IeltsTest {
   const { listeningImport: _import, ...publicTest } = test;
   void _import;
   return {
@@ -442,7 +442,7 @@ export function sanitizeTestForClient(test: IeltsTest, listeningPractice = false
         ...(test.skill === "listening" ? {
           audioContentStart: typeof start === "number" && Number.isFinite(start) && start >= 0 ? start : undefined,
         } : {}),
-        ...(test.skill === "listening" && !listeningPractice
+        ...(test.skill === "listening"
           ? { transcript: undefined, audioScript: undefined }
           : {}),
         groups,
@@ -450,6 +450,7 @@ export function sanitizeTestForClient(test: IeltsTest, listeningPractice = false
           id: q.id,
           number: q.number,
           type: q.type,
+          listeningType: q.listeningType,
           prompt: q.prompt,
           options: q.options,
           correctAnswers: [],

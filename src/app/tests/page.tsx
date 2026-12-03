@@ -205,10 +205,10 @@ export default async function TestsCatalogPage({
                 <div className="flex items-center gap-3">
                   {(test.skill === "reading" || test.skill === "listening") && (
                     <Link
-                      href={`/tests/${test.slug}?mode=part`}
+                      href={`/tests/${test.slug}?mode=${test.skill === "listening" ? "group" : "part"}`}
                       className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
-                      {isEn ? "By Part" : "Luyện từng phần"}
+                      {test.skill === "listening" ? (isEn ? "By Question Type" : "Luyện theo dạng") : (isEn ? "By Part" : "Luyện từng phần")}
                     </Link>
                   )}
                   <Link

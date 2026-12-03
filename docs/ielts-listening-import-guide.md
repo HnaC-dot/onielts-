@@ -18,7 +18,7 @@
 
 ## Use and review
 
-Open `/tests?skill=listening` to find published tests. Choose Cambridge and then a book to filter the imported catalog. Full Test plays the Parts in sequence and hides transcript, seeking and speed controls before submission. Part Practice enables replay, seeking, speed and timestamped transcript. The result shows estimated band on 40-position submissions and provides **Listen to Evidence** where the data includes an evidence cue.
+Open `/tests?skill=listening` to find published tests. Choose Cambridge and then a book to filter the imported catalog. Full Test plays the Parts in sequence and hides transcript, seeking and speed controls before submission. Question Type Practice enables replay, seeking and speed. The timestamped transcript is available after submitting the selected group. The result shows estimated band on 40-position submissions and provides **Listen to Evidence** where the data includes an evidence cue.
 
 The interface uses the existing draft and attempt systems. Local drafts retain playback position in Full Test. Browser autoplay restrictions can require Play again after a Part changes. Exam speed and seeking restrictions are browser controls. Users can separately elect to open Practice, so these controls are suitable for training and do not provide proctored exam security.
 
@@ -29,4 +29,4 @@ The interface uses the existing draft and attempt systems. Local drafts retain p
 - `POST /api/admin/listening` accepts multipart `files`, `mode=preview|import` and `duplicate=skip|update`.
 - `PATCH /api/admin/listening` accepts `{ "id": "...", "published": true }`.
 - `DELETE /api/admin/tests/<database-id>` uses the existing admin deletion rules.
-- `POST /api/tests/submit` grades attempts. Listener Part Practice may supply `listeningSectionId`.
+- `POST /api/tests/submit` grades attempts. Listening group practice sends `listeningSectionId` and `listeningGroupId`.
