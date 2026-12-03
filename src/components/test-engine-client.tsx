@@ -1401,7 +1401,7 @@ function ExamSession({
     }}
       className={
         focusMode
-          ? "fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950"
+          ? `fixed inset-0 z-50 flex flex-col gap-3 bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950 ${isListening ? "overflow-y-auto" : "overflow-hidden"}`
           : "mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6"
       }
     >
@@ -1646,6 +1646,35 @@ function ExamSession({
           )}
         </div>
       </div>
+
+      {isListening && listeningSection?.audioUrl && (
+        <div ref={listeningAudioRef} className={`sticky z-30 shrink-0 space-y-1 rounded-xl bg-white dark:bg-slate-950 ${focusMode ? "top-0" : "top-[65px]"}`}>
+          {listeningExam && <p className="px-3 pt-2 text-xs font-semibold">Audio · {listeningSection.title}</p>}
+          <ListeningPlayer
+            key={`${listeningSection.id}:${listeningExam}:${audioEpoch}:${draftReady}`}
+            section={listeningSection}
+            exam={listeningExam}
+            autoplay={listeningExam && advancePlayback && dialog !== "restore"}
+            initialTime={listeningExam && draftReady ? initialAudioTime : 0}
+            onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
+            evidence={listeningEvidence}
+            onEnded={() => {
+              if (!listeningExam) return;
+              const next = examAudioPart + 1;
+              if (next < test.sections.length) {
+                setExamAudioPart(next);
+                setInitialAudioTime(0);
+                listeningTime.current = 0;
+                setAdvancePlayback(true);
+                switchSection(next);
+              } else submitDialogRef.current?.showModal();
+            }}
+          />
+          {!listeningExam && !listeningSection.transcript?.length && listeningSection.audioScript && <details className="text-sm">
+            <summary>Transcript</summary><p className="whitespace-pre-line">{listeningSection.audioScript}</p>
+          </details>}
+        </div>
+      )}
 
       {/* Practice Mode Selector + Section / Group Bar (Hidden in Daily Sprint) */}
       {!isDaily && (
@@ -1998,8 +2027,8 @@ function ExamSession({
         </div>
       )}
 
-      {/* MOBILE 2-TAB SWITCHER (< lg) */}
-      {currentSection && (
+      {/* MOBILE READING VIEW SWITCHER (< lg) */}
+      {currentSection && !isListening && (
         <div
           role="tablist"
           aria-label={isEn ? "Exam view switcher" : "Chuyển đổi khung xem"}
@@ -2016,18 +2045,8 @@ function ExamSession({
                 : "text-slate-600 dark:text-slate-400"
             }`}
           >
-            {test.skill === "listening" ? (
-              <Headphones className="h-4 w-4" />
-            ) : (
-              <BookOpen className="h-4 w-4" />
-            )}
-            {test.skill === "listening"
-              ? isEn
-                ? "Listening Audio"
-                : "Băng nghe"
-              : isEn
-              ? "Reading Passage"
-              : "Bài đọc"}
+            <BookOpen className="h-4 w-4" />
+            {isEn ? "Reading Passage" : "Bài đọc"}
           </button>
           <button
             type="button"
@@ -2054,18 +2073,19 @@ function ExamSession({
           key={currentSection.id}
           ref={splitContainerRef}
           style={{ "--exam-split": `${splitRatio}%` } as React.CSSProperties}
-          className={`flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-0 ${
+          className={isListening ? "w-full space-y-4" : `flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-0 ${
             focusMode
               ? "flex-1 min-h-0"
               : "lg:h-[calc(100vh-14rem)] lg:min-h-[540px] lg:max-h-[820px]"
           }`}
         >
-          {/* LEFT PANE: Reading Passage OR Listening Audio Player + Diagram */}
-          <Card
+          {/* Reading passage and optional legacy section material */}
+          {(!isListening || currentSection.passage || currentSection.audioScript && !currentSection.audioUrl ||
+            currentSection.headingBank || sectionGroupsList[effectiveSectionIdx]?.passageDiagram) && <Card
             className={`${
-              mobilePane === "passage" ? "block" : "hidden lg:block"
-            } p-5 sm:p-6 lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-5 ${
-              focusMode ? "flex-1 min-h-0 overflow-y-auto" : ""
+              isListening ? "block" : mobilePane === "passage" ? "block" : "hidden lg:block"
+            } p-5 sm:p-6 space-y-5 ${isListening ? "" : "lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto"} ${
+              focusMode && !isListening ? "flex-1 min-h-0 overflow-y-auto" : ""
             }`}
           >
             <div>
@@ -2080,34 +2100,7 @@ function ExamSession({
             </div>
 
             {/* REAL MP3 AUDIO PLAYER (Preferred when audioUrl is present) */}
-            {isListening && listeningSection?.audioUrl ? (
-              <div ref={listeningAudioRef} className="space-y-3">
-                {listeningExam && <p className="text-sm font-semibold">Audio · {listeningSection.title}</p>}
-                <ListeningPlayer
-                  key={`${listeningSection.id}:${listeningExam}:${audioEpoch}:${draftReady}`}
-                  section={listeningSection}
-                  exam={listeningExam}
-                  autoplay={listeningExam && advancePlayback && dialog !== "restore"}
-                  initialTime={listeningExam && draftReady ? initialAudioTime : 0}
-                  onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
-                  evidence={listeningEvidence}
-                  onEnded={() => {
-                    if (!listeningExam) return;
-                    const next = examAudioPart + 1;
-                    if (next < test.sections.length) {
-                      setExamAudioPart(next);
-                      setInitialAudioTime(0);
-                      listeningTime.current = 0;
-                      setAdvancePlayback(true);
-                      switchSection(next);
-                    } else submitDialogRef.current?.showModal();
-                  }}
-                />
-                {!listeningExam && !listeningSection.transcript?.length && listeningSection.audioScript && <details className="text-sm">
-                  <summary>Transcript</summary><p className="whitespace-pre-line">{listeningSection.audioScript}</p>
-                </details>}
-              </div>
-            ) : currentSection.audioUrl ? (
+            {currentSection.audioUrl && !isListening ? (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3 dark:border-emerald-900 dark:bg-emerald-950/30">
                 <audio
                   ref={audioRef}
@@ -2397,10 +2390,10 @@ function ExamSession({
                 onDeleteAnnotation={handleDeleteAnnotation}
               />
             )}
-          </Card>
+          </Card>}
 
           {/* DESKTOP DRAGGABLE SPLIT SEPARATOR (↔) */}
-          <div
+          {!isListening && <div
             role="separator"
             aria-orientation="vertical"
             aria-label={
@@ -2460,11 +2453,11 @@ function ExamSession({
             >
               <MoveHorizontal className="h-3.5 w-3.5" />
             </span>
-          </div>
+          </div>}
 
-          {/* RIGHT PANE: INTERACTIVE QUESTION GROUPS (CBT IELTS BY TYPE) */}
+          {/* INTERACTIVE QUESTION GROUPS */}
           <div
-            className={`${
+            className={isListening ? "w-full min-w-0 space-y-5 [&_[id^=question-card-]]:scroll-mt-40" : `${
               mobilePane === "questions" ? "block" : "hidden lg:block"
             } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-5 lg:pr-1 ${
               focusMode ? "flex-1 min-h-0 overflow-y-auto" : ""

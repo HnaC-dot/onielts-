@@ -19,6 +19,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const transcript = useRef<HTMLOListElement>(null);
+  const transcriptDisclosure = useRef<HTMLDetailsElement>(null);
   const initPosition = useRef<"loaded" | null>(null);
   const seekTarget = useRef<number | null>(initialTime > 0 ? initialTime : null);
   const clipEnd = useRef<number | null>(null);
@@ -58,6 +59,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   useEffect(() => {
     const el = audio.current;
     if (!el || !evidence || exam) return;
+    if (transcriptDisclosure.current) transcriptDisclosure.current.open = true;
     function replay() {
       if (!el) return;
       const range = listeningEvidenceRange(evidence!, el.duration);
@@ -77,7 +79,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       audio.current.currentTime = seconds;
     }
   }, [exam]);
-  return <div className="space-y-3 rounded-xl border bg-emerald-50/50 p-4 dark:bg-emerald-950/30">
+  return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
     <audio key={source} ref={audio} src={sources[source]} preload={autoplay || evidence || source > 0 ? "metadata" : "none"}
       onLoadedMetadata={event => {
         const el = event.currentTarget;
@@ -119,33 +121,32 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       }}
       onEnded={() => { setPlaying(false); onEnded(); }}
     />
-    <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" size="sm" disabled={status === "error" || (exam && duration > 0 && time >= duration)}
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <Button type="button" size="sm" className="h-8 min-w-14 px-2.5" disabled={status === "error" || (exam && duration > 0 && time >= duration)}
         onClick={() => {
           if (playing) {
             continueAfterFallback.current = false;
             audio.current?.pause();
           } else play();
         }}>{playing ? "Pause" : "Play"}</Button>
-      <span className="tabular-nums text-sm">{clock(time)} / {clock(duration || 0)}</span>
-      {exam ? <progress className="min-w-24 flex-1" value={time} max={duration || 1} aria-label="Audio progress" />
-        : <input className="min-w-24 flex-1" type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek audio" onChange={e => seek(Number(e.target.value))} />}
-    </div>
-    <div className="flex flex-wrap gap-3 text-sm">
-      <label>Volume <input type="range" min={0} max={1} step={0.05} value={volume} onChange={e => {
+      <span className="whitespace-nowrap text-xs tabular-nums">{clock(time)} / {clock(duration || 0)}</span>
+      {exam ? <progress className="h-2 min-w-16 flex-1 accent-emerald-600" value={time} max={duration || 1} aria-label="Audio progress" />
+        : <input className="min-w-16 flex-1 accent-emerald-600" type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek audio" onChange={e => seek(Number(e.target.value))} />}
+      <label className="flex items-center gap-1 text-xs"><span className="hidden sm:inline">Volume</span><input aria-label="Volume" className="w-12 accent-emerald-600 sm:w-20" type="range" min={0} max={1} step={0.05} value={volume} onChange={e => {
         const next = Number(e.target.value); setVolume(next); if (audio.current) audio.current.volume = next;
       }} /></label>
-      {!exam && <label>Speed <select value={speed} onChange={e => {
+      {!exam && <label className="text-xs">Speed <select value={speed} onChange={e => {
         const next = Number(e.target.value); setSpeed(next); if (audio.current) audio.current.playbackRate = next;
       }}>{[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate}>{rate}</option>)}</select></label>}
     </div>
-    {status === "loading" && <p role="status" className="text-sm">Audio sẽ tải khi phát.</p>}
+    {status === "loading" && <p role="status" className="sr-only">Audio sẽ tải khi phát.</p>}
     {(status === "error" || playError) && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{status === "error" ? "Không tải được audio từ các nguồn đã cấu hình." : "Trình duyệt chưa phát được audio. Hãy bấm Play."}</p>}
-    {cues.length > 0 && <>
+    {cues.length > 0 && <details ref={transcriptDisclosure} className="rounded-md bg-white px-2 py-1 dark:bg-slate-900">
+      <summary className="cursor-pointer text-xs font-semibold">Transcript</summary>
       <label className="text-sm"><input type="checkbox" checked={autoScroll} onChange={e => setAutoScroll(e.target.checked)} /> Tự cuộn transcript</label>
-      <ol ref={transcript} className="max-h-80 overflow-y-auto text-sm">
+      <ol ref={transcript} className="max-h-[30vh] overflow-y-auto text-sm">
         <TranscriptRows cues={cues} seek={seek} />
       </ol>
-    </>}
+    </details>}
   </div>;
 }
