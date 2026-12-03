@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play, SkipForward } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { ListeningCue, ListeningEvidence, TestSection } from "@/lib/types";
 import { activeListeningCue, listeningEvidenceRange } from "@/lib/listening/playback";
@@ -36,6 +37,9 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   const [autoScroll, setAutoScroll] = useState(true);
   const cues = exam ? EMPTY_CUES : section.transcript ?? EMPTY_CUES;
   const cueIndex = activeListeningCue(cues, time);
+  const contentStart = section.audioContentStart ?? 0;
+  const canSkipIntro = Number.isFinite(contentStart) && contentStart > time &&
+    (status !== "ready" || contentStart < duration);
   const sources = [section.audioUrl, ...section.fallbackAudioUrls ?? []].filter((url): url is string => Boolean(url));
 
   useEffect(() => {
@@ -80,6 +84,23 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       audio.current.currentTime = seconds;
     }
   }, [exam]);
+  function skipIntro() {
+    const el = audio.current;
+    if (!el || !canSkipIntro || el.currentTime >= contentStart) return;
+    clipEnd.current = null;
+    if (el.readyState >= 1) {
+      if (contentStart >= el.duration) return;
+      examPosition.current = contentStart;
+      el.currentTime = contentStart;
+    } else {
+      seekTarget.current = contentStart;
+      if (el.paused && el.networkState !== el.NETWORK_LOADING) {
+        el.preload = "metadata";
+        el.load();
+      }
+    }
+  }
+
   return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
     <audio key={source} ref={audio} src={sources[source]} preload={autoplay || evidence || source > 0 ? "metadata" : "none"}
       onLoadedMetadata={event => {
@@ -99,7 +120,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       onError={() => {
         setPlaying(false);
         if (source + 1 < sources.length) {
-          seekTarget.current = time;
+          seekTarget.current ??= time;
           setStatus("loading");
           setSource(source + 1);
         } else setStatus("error");
@@ -123,13 +144,24 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       onEnded={() => { setPlaying(false); onEnded(); }}
     />
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <Button type="button" size="sm" className="h-8 min-w-14 px-2.5" disabled={status === "error" || (exam && duration > 0 && time >= duration)}
-        onClick={() => {
-          if (playing) {
-            continueAfterFallback.current = false;
-            audio.current?.pause();
-          } else play();
-        }}>{playing ? "Pause" : "Play"}</Button>
+      <div className="inline-flex gap-1">
+        <Button type="button" size="sm" className="size-9 p-0"
+          aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"}
+          disabled={status === "error" || (exam && duration > 0 && time >= duration)}
+          onClick={() => {
+            if (playing) {
+              continueAfterFallback.current = false;
+              audio.current?.pause();
+            } else play();
+          }}>
+          {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+        </Button>
+        <Button type="button" size="sm" variant="outline" className="size-9 p-0"
+          aria-label="Bỏ qua phần giới thiệu" title="Bỏ qua phần giới thiệu"
+          disabled={status === "error" || !canSkipIntro} onClick={skipIntro}>
+          <SkipForward className="size-4" aria-hidden />
+        </Button>
+      </div>
       <span className="whitespace-nowrap text-xs tabular-nums">{clock(time)} / {clock(duration || 0)}</span>
       {exam ? <progress className="h-2 min-w-16 flex-1 accent-emerald-600" value={time} max={duration || 1} aria-label="Audio progress" />
         : <input className="min-w-16 flex-1 accent-emerald-600" type="range" min={0} max={duration || 1} step={0.1} value={time} aria-label="Seek audio" onChange={e => seek(Number(e.target.value))} />}
