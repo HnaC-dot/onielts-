@@ -6,9 +6,10 @@ import type { ListeningCue, ListeningEvidence } from "@/lib/types";
 import { activeListeningCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers } from "@/lib/listening/playback";
 import { Card } from "@/components/ui/card";
 
-export function ListeningReviewTranscript({ cues, script, details, playerRef, isEn, focusMode, onListen }: {
+export function ListeningReviewTranscript({ cues, script, jump, details, playerRef, isEn, focusMode, onListen }: {
   cues?: ListeningCue[];
   script?: string;
+  jump?: { cueId: string };
   details: QuestionGradeDetail[];
   playerRef: RefObject<HTMLDivElement | null>;
   isEn: boolean;
@@ -45,16 +46,35 @@ export function ListeningReviewTranscript({ cues, script, details, playerRef, is
     }
   }, [activeCueId, autoScroll]);
 
+  useEffect(() => {
+    if (!jump) return;
+    const container = viewport.current;
+    const cue = container?.querySelector<HTMLElement>(`[data-review-cue="${CSS.escape(jump.cueId)}"]`);
+    if (!container || !cue) return;
+
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (container.scrollHeight <= container.clientHeight) {
+      cue.scrollIntoView({ behavior, block: "center" });
+      return;
+    }
+
+    const offset = cue.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    container.scrollTo({ top: container.scrollTop + offset - container.clientHeight / 3, behavior });
+  }, [jump]);
+
   function renderCue(cue: ListeningCue, inline: boolean) {
     const questionNumbers = evidence.get(cue.id);
     const active = cue.id === activeCueId;
+    const jumpTarget = cue.id === jump?.cueId;
     const play = () => onListen({ transcriptId: cue.id, text: cue.text, startTime: cue.startTime, endTime: cue.endTime });
     const controlClass = `cursor-pointer rounded-sm hover:underline ${active ? "underline decoration-emerald-600 underline-offset-4" : ""}`;
     const content = questionNumbers?.length
-      ? <mark className="box-decoration-clone bg-emerald-100 text-inherit dark:bg-emerald-900/70">{cue.text}</mark>
+      ? <mark className={`box-decoration-clone text-inherit ${jumpTarget
+        ? "bg-emerald-300 underline decoration-emerald-700 underline-offset-4 dark:bg-emerald-800"
+        : "bg-emerald-100 dark:bg-emerald-900/70"}`}>{cue.text}</mark>
       : cue.text;
 
-    return <span key={cue.id} data-review-cue={cue.id} data-answer-evidence={questionNumbers?.length ? "true" : undefined}>
+    return <span key={cue.id} data-review-cue={cue.id} data-jump-target={jumpTarget || undefined} data-answer-evidence={questionNumbers?.length ? "true" : undefined}>
       {inline ? <span role="button" tabIndex={0} aria-current={active ? "true" : undefined}
         className={controlClass} onClick={play} onKeyDown={event => {
           if (event.key === "Enter" || event.key === " ") {
@@ -83,7 +103,7 @@ export function ListeningReviewTranscript({ cues, script, details, playerRef, is
         {isEn ? "Auto-scroll" : "Tự cuộn khi nghe"}
       </label>}
     </div>
-    <div ref={viewport} className="space-y-3 text-sm leading-7 text-slate-800 dark:text-slate-100 lg:max-h-[calc(100dvh-13rem)] lg:overflow-y-auto lg:pr-2">
+    <div ref={viewport} data-review-transcript-viewport className="space-y-3 text-sm leading-7 text-slate-800 dark:text-slate-100 lg:max-h-[calc(100dvh-13rem)] lg:overflow-y-auto lg:pr-2">
       {blocks.length ? blocks.map(block => block.inline ? (
         <p key={block.cues[0].id} data-transcript-paragraph>{block.cues.map(cue => renderCue(cue, true))}</p>
       ) : (

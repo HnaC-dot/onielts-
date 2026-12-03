@@ -54,6 +54,7 @@ export interface QuestionGroupRendererProps {
   onAnswersPatch: (patch: Record<string, string>) => void;
   onToggleFlag: (questionId: string) => void;
   onListenEvidence?: (detail: QuestionGradeDetail, evidence: NonNullable<QuestionGradeDetail["evidence"]>[number]) => void;
+  onJumpToTranscript?: (detail: QuestionGradeDetail) => void;
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
   canLocateEvidence?: boolean;
 }
@@ -140,6 +141,7 @@ export function QuestionGroupRenderer({
   onAnswersPatch,
   onToggleFlag,
   onLocateEvidence,
+  onJumpToTranscript,
   onListenEvidence,
   canLocateEvidence = false,
 }: QuestionGroupRendererProps) {
@@ -355,7 +357,7 @@ export function QuestionGroupRenderer({
                       detail.isCorrect ? "bg-emerald-600" : "bg-red-500"
                     }`}
                   >
-                    {diagramNumber(q)}
+                    {diagramNumber(q, false)}
                   </span>
                   {detail.isCorrect ? (
                     <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
@@ -472,6 +474,7 @@ export function QuestionGroupRenderer({
     const tokenId = rawVal ? normalizeTokenId(rawVal) : "";
     const placedOpt = tokenId ? bankById.get(tokenId) : undefined;
     const detail = detailById.get(q.id);
+    const hasEvidenceJump = Boolean(onJumpToTranscript && detail?.evidence?.length);
     const isDropTarget = dragOverQuestionId === q.id;
     const isArmed = Boolean(armedOptionId) && !isLocked;
 
@@ -510,6 +513,11 @@ export function QuestionGroupRenderer({
         }}
         className="mx-1 my-0.5 inline-flex items-center gap-1 align-middle"
       >
+        {hasEvidenceJump && (
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800">
+            {diagramNumber(q)}
+          </span>
+        )}
         <button
           type="button"
           disabled={isLocked}
@@ -542,9 +550,11 @@ export function QuestionGroupRenderer({
           }
           className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
         >
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 text-[11px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
-            {diagramNumber(q)}
-          </span>
+          {!hasEvidenceJump && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 text-[11px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+              {diagramNumber(q, false)}
+            </span>
+          )}
           {tokenId ? (
             <span className="max-w-[260px] truncate text-left">
               <strong className="mr-1 text-emerald-700 dark:text-emerald-400">
@@ -1417,7 +1427,7 @@ export function QuestionGroupRenderer({
                   }`}
                 >
                   <Flag className="h-2.5 w-2.5" />
-                  {diagramNumber(q)}
+                  {diagramNumber(q, false)}
                 </button>
               ))}
             </div>
@@ -1452,7 +1462,7 @@ export function QuestionGroupRenderer({
               }`}
             >
               <Flag className="h-2.5 w-2.5" />
-              {diagramNumber(q)}
+              {diagramNumber(q, false)}
             </button>
           ))}
         </div>
@@ -1665,15 +1675,14 @@ export function QuestionGroupRenderer({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <label
-                  htmlFor={`input-${q.id}`}
-                  className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white"
-                >
+                <div className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
                   <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                     {diagramNumber(q)}
                   </span>
-                  <span data-annotatable>{renderFormattedText(stripLegacyPromptPrefix(q.prompt))}</span>
-                </label>
+                  <label htmlFor={`input-${q.id}`} data-annotatable>
+                    {renderFormattedText(stripLegacyPromptPrefix(q.prompt))}
+                  </label>
+                </div>
                 {renderFlagButton(q)}
               </div>
 
@@ -1781,13 +1790,24 @@ export function QuestionGroupRenderer({
     );
   }
 
-  function diagramNumber(question: TestQuestion) {
+  function diagramNumber(question: TestQuestion, allowJump = true) {
     const spot = diagram?.hotspots?.find((item) => hotspotQuestion(item)?.id === question.id);
-    if (!spot) return question.number;
-    const label = spot.markerLabel?.trim();
+    const marker = spot?.markerLabel?.trim();
+    const content = marker && marker !== String(question.number) ? `${question.number} · ${marker}` : question.number;
+    const detail = detailById.get(question.id);
+    if (allowJump && onJumpToTranscript && detail?.evidence?.length) {
+      const label = isEn ? `Jump to evidence for question ${question.number}` : `Xem dẫn chứng câu ${question.number}`;
+      return (
+        <button type="button" aria-label={label} title={label} onClick={() => onJumpToTranscript(detail)}
+          className="-mx-1.5 h-full min-w-full cursor-pointer whitespace-nowrap rounded-md px-1.5 text-emerald-800 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:text-emerald-200 dark:hover:bg-emerald-950">
+          {content}
+        </button>
+      );
+    }
+    if (!spot) return content;
     return (
       <span className={activeDiagramQuestion === question.id ? "rounded text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-200" : undefined}>
-        {label && label !== String(question.number) ? `${question.number} · ${label}` : question.number}
+        {content}
       </span>
     );
   }

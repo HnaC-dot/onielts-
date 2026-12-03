@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { listeningSchema, listeningShape, listeningTypes, toListeningTest, type ListeningImport } from "../src/lib/listening/schema";
 import { readListeningFiles, validateListeningFiles } from "../src/lib/listening/import-files";
-import { activeListeningCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers, listeningEvidenceRange } from "../src/lib/listening/playback";
+import { activeListeningCue, findListeningAnswerCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers, listeningEvidenceRange } from "../src/lib/listening/playback";
 import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
 import { gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
 import { DEFAULT_BAND_CONVERSIONS } from "../src/lib/seed-data";
@@ -147,6 +147,18 @@ describe("Listening review transcript", () => {
     expect(groupListeningReviewCues(cues).map(block => [block.inline, block.cues.length])).toEqual([[true, 2], [true, 1]]);
     expect(groupListeningReviewCues([cues[0], { ...cues[1], speaker: "GUEST" }])
       .map(block => [block.inline, block.cues.length])).toEqual([[false, 1], [false, 1]]);
+  });
+
+  it("jumps to the exact answer within this question's evidence, falling back to the first cue", () => {
+    const cues = [
+      { id: "earlier", speaker: "NARRATOR", text: "Avoid distraction.", startTime: 1, endTime: 2 },
+      { id: "context", speaker: "NARRATOR", text: "It helped patients.", startTime: 2, endTime: 3 },
+      { id: "answer", speaker: "NARRATOR", text: "It worked by distraction.", startTime: 3, endTime: 4 },
+    ];
+    const evidence = cues.slice(1).map(cue => ({ ...cue, transcriptId: cue.id }));
+    expect(findListeningAnswerCue(cues, { acceptedAnswers: ["Distraction"], evidence })?.id).toBe("answer");
+    expect(findListeningAnswerCue(cues, { acceptedAnswers: ["A"], evidence })?.id).toBe("context");
+    expect(findListeningAnswerCue(cues, { acceptedAnswers: ["Distraction"], evidence: [] })).toBeUndefined();
   });
 
   it("links every graded evidence cue to its question even without playback", () => {

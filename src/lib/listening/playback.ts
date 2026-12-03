@@ -80,3 +80,17 @@ export function listeningEvidenceQuestionNumbers(details: readonly { number: num
   }
   return map;
 }
+
+export function findListeningAnswerCue(
+  cues: readonly ListeningCue[],
+  detail: { acceptedAnswers: readonly string[]; evidence?: ListeningEvidence[] },
+): ListeningCue | undefined {
+  const evidenceIds = new Set(detail.evidence?.map(item => item.transcriptId));
+  const evidenceCues = cues.filter(cue => evidenceIds.has(cue.id));
+  const normalize = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const answers = detail.acceptedAnswers.map(normalize).filter(answer => answer.length > 1);
+  return evidenceCues.find(cue => {
+    const text = ` ${normalize(cue.text)} `;
+    return answers.some(answer => text.includes(` ${answer} `));
+  }) ?? evidenceCues[0];
+}

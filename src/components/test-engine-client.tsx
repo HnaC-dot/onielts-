@@ -35,6 +35,7 @@ import {
 import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
 import { readingPassageTitle } from "@/lib/reading-display";
+import { findListeningAnswerCue } from "@/lib/listening/playback";
 import { locateEvidenceParagraph } from "@/lib/exam-evidence";
 import {
   normalizeSectionToGroups,
@@ -209,6 +210,7 @@ function ExamSession({
   const [advancePlayback, setAdvancePlayback] = useState(false);
   const [audioEpoch, setAudioEpoch] = useState(0);
   const [listeningEvidence, setListeningEvidence] = useState<ListeningEvidence>();
+  const [transcriptJump, setTranscriptJump] = useState<{ sectionId: string; cueId: string }>();
   const listeningAudioRef = useRef<HTMLDivElement>(null);
   const isPreview = Boolean(onPreviewSubmit);
   const totalSeconds = initialSecondsLeft ?? test.duration_minutes * 60;
@@ -989,6 +991,7 @@ function ExamSession({
     }
     stopAllAudio();
     setListeningEvidence(undefined);
+    setTranscriptJump(undefined);
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
@@ -1006,6 +1009,7 @@ function ExamSession({
       setInitialAudioTime(0);
       listeningTime.current = 0;
       setListeningEvidence(undefined);
+      setTranscriptJump(undefined);
     }
     setMp3Time(0);
     setMp3Duration(0);
@@ -1030,6 +1034,7 @@ function ExamSession({
       setInitialAudioTime(0);
       listeningTime.current = 0;
       setListeningEvidence(undefined);
+      setTranscriptJump(undefined);
     }
     stopAllAudio();
     setMp3Time(0);
@@ -1087,6 +1092,7 @@ function ExamSession({
     setAdvancePlayback(false);
     setAudioEpoch(epoch => epoch + 1);
     setListeningEvidence(undefined);
+    setTranscriptJump(undefined);
     clearDraft();
     startNextAttempt(true);
     setQuestionId("");
@@ -2084,6 +2090,7 @@ function ExamSession({
           {isListeningReview && <ListeningReviewTranscript
             cues={reviewAudio?.transcript}
             script={reviewAudio?.audioScript}
+            jump={transcriptJump?.sectionId === currentSection.id ? transcriptJump : undefined}
             details={graded?.details.filter(detail => detail.sectionId === currentSection.id) ?? []}
             playerRef={listeningAudioRef}
             isEn={isEn}
@@ -2498,6 +2505,10 @@ function ExamSession({
                   draftReady && setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))
                 }
                 onLocateEvidence={handleLocateEvidence}
+                onJumpToTranscript={isListeningReview && reviewAudio?.transcript?.length ? detail => {
+                  const cue = findListeningAnswerCue(reviewAudio.transcript ?? [], detail);
+                  if (cue) setTranscriptJump({ sectionId: currentSection.id, cueId: cue.id });
+                } : undefined}
                 onListenEvidence={isListening ? (detail, evidence) => {
                   const index = test.sections.findIndex(section => section.id === detail.sectionId);
                   if (index >= 0 && index !== effectiveSectionIdx) switchSection(index);
