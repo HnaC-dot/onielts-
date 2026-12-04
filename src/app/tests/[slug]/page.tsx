@@ -11,6 +11,7 @@ import { parsePracticeModeQuery } from "@/lib/exam-session";
 import { sanitizeTestForClient } from "@/lib/test-grader";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
 import { buildListeningDictation } from "@/lib/listening/dictation";
 import { ListeningDictationClient } from "@/components/exam/listening-dictation-client";
 import { TestEngineClient } from "@/components/test-engine-client";
@@ -79,7 +80,7 @@ export default async function TestDetailPage({
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
     { name: "Kho đề thi IELTS", pathname: "/tests" },
-    ...(test.skill === "listening" ? [{ name: "IELTS Listening", pathname: "/tests/listening" }] : []),
+    ...(test.skill === "listening" ? [{ name: "IELTS Listening", pathname: LISTENING_TESTS_HUB }] : []),
     { name: test.title_vi, pathname: `/tests/${test.slug}` },
   ]);
 

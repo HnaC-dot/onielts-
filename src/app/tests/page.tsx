@@ -7,6 +7,7 @@ import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { computeTestCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -110,7 +111,7 @@ export default async function TestsCatalogPage({
               : "Luyện Reading, Listening, Writing và Speaking trên máy tính với đề từ nhiều bộ khác nhau."}
           </p>
         </div>
-        <Link href="/tests/listening" className={collectionLinkClass(false)}>
+        <Link href={LISTENING_TESTS_HUB} className={collectionLinkClass(false)}>
           <Headphones aria-hidden="true" className="size-4" />
           {isEn ? "IELTS Listening Tests" : "Kho đề IELTS Listening"}
         </Link>

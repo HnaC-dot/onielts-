@@ -15,7 +15,7 @@ import {
 } from "@/lib/site-content";
 import { getAppBaseUrl } from "@/lib/seo";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
-import { dictationLessonHref, LISTENING_HUB, publicFeatureForPath } from "@/lib/public-navigation";
+import { dictationLessonHref, LISTENING_HUB, LISTENING_TESTS_HUB, publicFeatureForPath } from "@/lib/public-navigation";
 import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const coreRoutes = [
     "",
     "/tests",
-    "/tests/listening",
+    LISTENING_TESTS_HUB,
     "/daily-exam",
     "/leaderboard",
     "/band-calculator",

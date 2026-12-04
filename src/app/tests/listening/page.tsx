@@ -4,9 +4,10 @@ import { getLocale } from "next-intl/server";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
 import type { IeltsTest } from "@/lib/types";
 
-const pathname = "/tests/listening";
+const pathname = LISTENING_TESTS_HUB;
 const publishedListening = cache(async () =>
   (await getIeltsTestSummaries(false)).filter(test => test.skill === "listening")
 );
