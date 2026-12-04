@@ -48,6 +48,61 @@ type Target = readonly [number, number, string];
 // Part, transcript line, and the words used in the recording. Exact matches
 // from the question evidence are used for positions that need no override.
 const cambridge21ImportedTargets: Readonly<Record<string, Readonly<Record<number, Target>>>> = {
+  "ielts-vol-1-academic-listening-test-2": {
+    21: [3, 5, "types of sports"],
+    22: [3, 8, "spend much time on anatomy"],
+    23: [3, 9, "show how some of these therapies actually work"],
+    24: [3, 12, "vary enormously in how bad they are"],
+    25: [3, 18, "pick one cause"],
+    26: [3, 24, "do yourself more harm than good"],
+    27: [3, 33, "deep tissue massage techniques"],
+    28: [3, 29, "rested the injury"],
+    29: [3, 41, "light weights"],
+    37: [4, 19, "such as cosmetics"],
+    38: [4, 22, "not selling quickly enough"],
+    39: [4, 26, "things which cost more"],
+    40: [4, 28, "fruit and vegetable department"],
+  },
+  "cambridge-ielts-11-academic-listening-test-2": {
+    11: [2, 8, "turned a few storerooms over to other purposes"],
+    12: [2, 7, "seats that can easily be moved"],
+    17: [2, 24, "a separate entrance from the road"],
+    18: [2, 25, "the room at the end of the corridor"],
+    19: [2, 27, "turn right at the water cooler"],
+    20: [2, 29, "the first room you come to"],
+    21: [3, 5, "different organisms to choose particular habitats"],
+    23: [3, 13, "I don’t think we need all these details"],
+    24: [3, 15, "how straightforward that was"],
+    25: [3, 22, "down on the beach"],
+    26: [3, 25, "you took some pictures"],
+    27: [3, 33, "prevent them from drying out"],
+    28: [3, 34, "they don’t get too hot"],
+    29: [3, 46, "I’m not sure we identified all the species correctly"],
+    30: [3, 43, "we might have missed some organisms"],
+  },
+  "cambridge-ielts-20-academic-listening-test-4": {
+    1: [1, 6, "King’s"],
+    11: [2, 7, "do a football drawing"],
+    12: [2, 4, "wander off on their own"],
+    13: [2, 14, "VIP tours"],
+    14: [2, 11, "pre-recorded information"],
+    15: [2, 18, "guard the goal"],
+    16: [2, 20, "send players off"],
+    17: [2, 23, "solid crossbar"],
+    18: [2, 24, "90 minutes"],
+    19: [2, 25, "electric lamps"],
+    20: [2, 27, "charge fans for admission"],
+    21: [3, 6, "develop their concentration"],
+    22: [3, 10, "spatial awareness"],
+    23: [3, 18, "space the letters correctly"],
+    24: [3, 15, "press too hard"],
+    25: [3, 22, "not as frustrating"],
+    26: [3, 25, "children with learning difficulties"],
+    27: [3, 26, "poor handwriting affected my exam results"],
+    28: [3, 31, "write by hand on digital devices"],
+    29: [3, 35, "punctuation is really inconsistent"],
+    30: [3, 38, "identify my handwriting"],
+  },
   "cam21-academic-listening-test1": {
     7: [1, 40, "towel"],
     8: [1, 43, "café"],
@@ -131,6 +186,7 @@ export function listeningDictationTarget(slug: string, number: number): readonly
   const target = cambridge21ImportedTargets[slug]?.[number];
   if (!target) return;
   const [part, line, phrase] = target;
+  if (!slug.startsWith("cam21-")) return [`p${part}-cue${line}`, phrase];
   const test = slug.at(-1);
   return [`cam21-t${test}-p${part}-sid-${line}`, phrase];
 }

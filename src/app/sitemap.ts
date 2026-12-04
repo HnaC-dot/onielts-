@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const coreRoutes = [
     "",
     "/tests",
+    "/tests/listening",
     "/daily-exam",
     "/leaderboard",
     "/band-calculator",

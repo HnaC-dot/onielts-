@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { questionGroupDiagramSchema, questionGroupSharedContentSchema } from "../test-schema";
-import { doesAnswerExceedWordLimit } from "../test-grader";
+import { doesAnswerExceedWordLimit, normalizeListeningNumberFormat } from "../test-grader";
+import { phraseMatch } from "./dictation";
+import { isListeningInstructionCue } from "./playback";
 import type { IeltsTest, QuestionType } from "../types";
 
 export const listeningTypes = {
@@ -39,12 +41,17 @@ const evidence = z.strictObject({
   transcriptId: id, text: text.optional(), startTime: seconds.optional(), endTime: seconds.optional(),
 });
 const distractor = z.strictObject({ value: text, explanation_vi: text, explanation_en: text });
+const dictationTarget = z.strictObject({
+  questionNumber: position.optional(), transcriptId: id, phrase: text,
+  playback: z.strictObject({ startTime: seconds, endTime: seconds }).optional(),
+});
 const option = z.strictObject({ id: z.string().regex(/^[A-Z]$/), text });
 const question = z.strictObject({
   id, questionNumber: position, questionNumbers: z.array(position).min(2).max(10).optional(),
   prompt: text, options: z.array(option).min(2).max(26).optional(),
   correctAnswers: z.array(text).min(1).max(30), explanation_vi: text, explanation_en: text,
   evidence: z.array(evidence).max(30).optional(), distractors: z.array(distractor).max(26).optional(),
+  dictation: z.array(dictationTarget).min(1).max(10).optional(),
   points: z.literal(1).optional(),
 });
 const group = z.strictObject({
@@ -59,6 +66,7 @@ const group = z.strictObject({
 const part = z.strictObject({
   id, partNumber: z.number().int().min(1).max(4), title: text,
   audioUrl: listeningMediaUrl, fallbackAudioUrls: z.array(listeningMediaUrl).max(5).optional(), audioDuration: seconds.positive(),
+  audioContentStart: seconds.optional(),
   transcript: z.array(transcript).min(1).max(1000), groups: z.array(group).min(1).max(40),
 });
 export const listeningShape = z.strictObject({
@@ -91,6 +99,9 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
     const sp = ["sections", si];
     unique(section.id, [...sp, "id"]);
     if (section.partNumber !== si + 1) issue([...sp, "partNumber"], "Parts must be consecutive");
+    if (section.audioContentStart !== undefined && section.audioContentStart >= section.audioDuration) {
+      issue([...sp, "audioContentStart"], "Skip start must be inside the Part audio");
+    }
     const start = next;
     let lastEnd = 0;
     section.transcript.forEach((line, li) => {
@@ -115,8 +126,11 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
         const positions = q.questionNumbers ?? [q.questionNumber];
         const multi = g.type === "multiple_choice_multiple";
         if (q.questionNumber !== positions[0]) issue([...qp, "questionNumber"], "Must equal the first position");
-        if (multi && (g.questions.length !== 1 || positions.length !== g.selectionLimit || new Set(q.correctAnswers).size !== positions.length || q.correctAnswers.length !== positions.length)) {
-          issue([...qp, "correctAnswers"], "Use one question with distinct answers and positions matching selectionLimit");
+        // Some editions award a single point only when the complete set is selected.
+        if (multi && (g.questions.length !== 1 || g.selectionLimit === undefined
+          || (q.questionNumbers && positions.length !== g.selectionLimit)
+          || new Set(q.correctAnswers).size !== g.selectionLimit || q.correctAnswers.length !== g.selectionLimit)) {
+          issue([...qp, "correctAnswers"], "Use one question with distinct answers matching selectionLimit");
         }
         if (!multi && q.questionNumbers) issue([...qp, "questionNumbers"], "Only multiple-answer questions may have multiple positions");
         positions.forEach((n, i) => {
@@ -130,7 +144,7 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
         if (q.options && !(g.type.startsWith("multiple_choice") || g.type.endsWith("_labelling"))) {
           issue([...qp, "options"], "This type does not render question-specific options");
         }
-        if (g.answerBank && !(g.type === "matching" || g.type.startsWith("multiple_choice") || g.type.endsWith("_labelling") || g.type === "summary_completion")) {
+        if (g.answerBank && !(g.type === "matching" || g.type.startsWith("multiple_choice") || g.type.endsWith("_labelling") || g.type === "summary_completion" || g.type === "flow_chart_completion" || g.type === "table_completion" || g.type === "note_completion" || g.type === "sentence_completion")) {
           issue([...gp, "answerBank"], "This type does not render an answer bank");
         }
         if ((g.type.startsWith("multiple_choice") || g.type === "matching") && !choices) issue([...qp, "options"], "Options or answerBank required");
@@ -138,7 +152,8 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
           issue([...qp, "correctAnswers"], "Choices must have unique IDs and answers must reference them");
         }
         if (!choices && g.wordLimit !== undefined && q.correctAnswers.some(a =>
-          doesAnswerExceedWordLimit(a, { maxWords: g.wordLimit, allowNumber: g.numberAllowed })
+          doesAnswerExceedWordLimit(g.numberAllowed ? normalizeListeningNumberFormat(a) : a,
+            { maxWords: g.wordLimit, allowNumber: g.numberAllowed })
         )) issue([...qp, "correctAnswers"], "Answer exceeds word/number limit");
         if (q.distractors?.some(d => q.correctAnswers.includes(d.value) || (choices && !choices.some(o => o.id === d.value)))) {
           issue([...qp, "distractors"], "Distractors must be incorrect options or text variants");
@@ -149,6 +164,21 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
             (e.startTime !== undefined && e.startTime !== line.startTime) ||
             (e.endTime !== undefined && e.endTime !== line.endTime)) {
             issue([...qp, "evidence", ei], "Evidence must match a transcript cue in this Part");
+          }
+        });
+        const dictationNums = new Set<number>();
+        q.dictation?.forEach((d, di) => {
+          const targetNum = d.questionNumber ?? q.questionNumber;
+          if (!positions.includes(targetNum) || dictationNums.has(targetNum)) {
+            issue([...qp, "dictation", di, "questionNumber"], "Dictation target must map uniquely to a question position");
+          }
+          dictationNums.add(targetNum);
+          const line = section.transcript.find(t => t.id === d.transcriptId);
+          if (!line || isListeningInstructionCue(line.text) || !phraseMatch(line.text, d.phrase)) {
+            issue([...qp, "dictation", di], "Dictation target must match a spoken phrase in this Part transcript");
+          }
+          if (d.playback && (d.playback.startTime >= d.playback.endTime || d.playback.endTime > section.audioDuration)) {
+            issue([...qp, "dictation", di, "playback"], "Dictation playback must be ordered and within the Part audio");
           }
         });
       });
@@ -196,12 +226,14 @@ export function toListeningTest(source: ListeningImport): IeltsTest {
         const expanded = g.questions.flatMap(q => (q.questionNumbers ?? [q.questionNumber]).map((number, i) => ({
           id: i === 0 ? q.id : `${q.id}--${number}`, number, type, listeningType: g.type, prompt: q.prompt,
           groupId: g.id, options: (q.options ?? (type.startsWith("mcq") ? g.answerBank : undefined))?.map(o => `${o.id}. ${o.text}`),
-          correctAnswers: q.correctAnswers, explanation_vi: q.explanation_vi, explanation_en: q.explanation_en,
+          correctAnswers: type === "mcq_multi" && !q.questionNumbers ? [q.correctAnswers.join(", ")] : q.correctAnswers,
+          explanation_vi: q.explanation_vi, explanation_en: q.explanation_en,
           evidence: q.evidence?.map(e => {
             const line = s.transcript.find(t => t.id === e.transcriptId)!;
             return { transcriptId: line.id, text: line.text, startTime: line.startTime, endTime: line.endTime };
           }),
           distractors: q.distractors,
+          dictation: q.dictation?.filter(d => (d.questionNumber ?? q.questionNumber) === number),
         })));
         questions.push(...expanded);
         groups.push({
@@ -215,7 +247,7 @@ export function toListeningTest(source: ListeningImport): IeltsTest {
       }
       return {
         id: s.id, title: s.title, audioUrl: s.audioUrl, fallbackAudioUrls: s.fallbackAudioUrls, audioDuration: s.audioDuration,
-        transcript: s.transcript, groups, questions,
+        audioContentStart: s.audioContentStart, transcript: s.transcript, groups, questions,
       };
     }),
   };

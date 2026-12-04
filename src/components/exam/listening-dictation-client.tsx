@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, Headphones, ListChecks, Volume2 } from "lucide-react";
-import type { ClozeCue, ClozePart } from "@/lib/listening/dictation";
+import type { ClozeCue, ClozePart, DictationPlayback } from "@/lib/listening/dictation";
 import type { ListeningEvidence } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -42,9 +42,32 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
     } finally { setBusy(false); }
   }
 
-  function replay(cue: ClozeCue) {
-    setEvidence({ transcriptId: cue.id, text: "", startTime: cue.startTime, endTime: cue.endTime });
+  function replay(cue: ClozeCue, playback: DictationPlayback = cue) {
+    setEvidence({ transcriptId: cue.id, text: "", startTime: playback.startTime, endTime: playback.endTime });
   }
+
+  function replayLine(cue: ClozeCue) {
+    const blanks = cue.segments.flatMap(segment => "blank" in segment ? [segment.blank] : []);
+    replay(cue, blanks.length === 1 ? part?.blankPlayback?.[blanks[0]] : undefined);
+  }
+
+  function jumpToBlank(partIdx: number, questionNumber: number) {
+    const targetPart = parts[partIdx];
+    const targetCue = targetPart?.cues.find(cue =>
+      cue.segments.some(seg => "blank" in seg && seg.blank === questionNumber)
+    );
+    if (partIdx !== index) setIndex(partIdx);
+    if (targetCue) replay(targetCue, targetPart.blankPlayback?.[questionNumber]);
+    window.setTimeout(() => {
+      const input = document.getElementById(`dictation-${questionNumber}`);
+      input?.scrollIntoView({ behavior: "smooth", block: "center" });
+      input?.focus();
+    }, partIdx !== index ? 60 : 20);
+  }
+
+  const blankLocations = parts.flatMap((entry, partIdx) =>
+    entry.questions.map(number => ({ number, partIdx }))
+  );
 
   const examUrl = `/tests/${slug}`;
   return <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6">
@@ -61,7 +84,7 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
     </header>
     {part && <div className="sticky top-[65px] z-30 rounded-xl bg-white dark:bg-slate-950">
       <ListeningPlayer key={part.id}
-        section={{ ...part, questions: [], audioContentStart: part.cues[0]?.startTime }}
+        section={{ ...part, questions: [] }}
         exam={false} autoplay={false} initialTime={0} evidence={evidence}
         onEnded={() => {}} onProgress={() => {}} />
     </div>}
@@ -78,6 +101,26 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
           Part {entry.partNumber}{entry.questions.length > 0 && ` · ${entry.questions.length} ${isEn ? "blanks" : "ô trống"}`}
         </button>)}
       </nav>
+      {blankLocations.length > 0 && (
+        <nav aria-label={isEn ? "Question numbers" : "Chuyển nhanh theo số câu"} className="flex flex-wrap gap-1">
+          {blankLocations.map(({ number, partIdx }) => {
+            const result = results?.[number];
+            const filled = Boolean(answers[number]?.trim());
+            const cls = result
+              ? result.correct ? "border-emerald-600 bg-emerald-600 text-white" : "border-red-500 bg-red-500 text-white"
+              : filled ? "border-emerald-600 bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+              : partIdx === index ? "border-emerald-400 bg-white text-slate-800 dark:bg-slate-950 dark:text-slate-100"
+              : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300";
+            return (
+              <button key={number} type="button" onClick={() => jumpToBlank(partIdx, number)}
+                aria-label={isEn ? `Jump to question ${number}` : `Nghe câu ${number}`}
+                className={`flex h-7 w-7 items-center justify-center rounded-md border text-[11px] font-bold transition hover:border-emerald-600 ${cls}`}>
+                {number}
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </Card>
     {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
     {results && <p role="status" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{isEn ? "Dictation score" : "Điểm nghe chép"} · {score}/{total}</p>}
@@ -94,7 +137,7 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
       <ol className="space-y-2">
         {part.cues.map(cue => <li key={cue.id} className="flex items-start gap-2 rounded-lg border border-slate-100 px-2 py-1.5 dark:border-slate-800">
           <button type="button" className="mt-1 rounded p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-950"
-            onClick={() => replay(cue)} aria-label={isEn ? "Play this line" : "Nghe lại câu này"}><Volume2 className="size-4" /></button>
+            onClick={() => replayLine(cue)} aria-label={isEn ? "Play this line" : "Nghe lại câu này"}><Volume2 className="size-4" /></button>
           <p className="min-w-0 flex-1 text-sm leading-8">
             <strong className="me-2 text-xs uppercase text-slate-500">{cue.speaker}</strong>
             {cue.segments.map((segment, i) => {
@@ -103,7 +146,7 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
               const result = results?.[n];
               const status = result ? (result.correct ? "border-emerald-600" : "border-red-600") : "border-slate-300 dark:border-slate-600";
               return <span key={n} className="mx-1 inline-flex max-w-full flex-wrap items-center gap-1 align-middle">
-                <label htmlFor={`dictation-${n}`} className="rounded bg-slate-100 px-1.5 text-xs font-bold dark:bg-slate-800">{n}</label>
+                <label htmlFor={`dictation-${n}`} onClick={() => replay(cue, part.blankPlayback?.[n])} className="cursor-pointer rounded bg-slate-100 px-1.5 text-xs font-bold hover:bg-emerald-100 dark:bg-slate-800 dark:hover:bg-emerald-950">{n}</label>
                 <input id={`dictation-${n}`} aria-label={isEn ? `Answer ${n}` : `Đáp án câu ${n}`}
                   className={`h-8 w-36 max-w-[45vw] rounded-md border bg-white px-2 text-sm dark:bg-slate-950 ${status}`}
                   autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={300} disabled={busy}

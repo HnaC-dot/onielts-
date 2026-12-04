@@ -1443,6 +1443,7 @@ export function QuestionGroupRenderer({
     //    table_completion, flowchart_completion, note_completion, summary_completion (typed),
     //    sentence_completion, short_answer
     const display = resolveGroupDisplayContent(group, questions, isEn);
+    const completionMode: "bank" | "input" = bankItems.length > 0 ? "bank" : "input";
 
     const renderCompactFlagRow = () => {
       if (isLocked) return null;
@@ -1482,7 +1483,7 @@ export function QuestionGroupRenderer({
                       colSpan={Math.max(1, headers.length)}
                       className="px-4 py-2.5 text-center text-sm font-bold text-slate-900 dark:text-white"
                     >
-                      {renderFormattedText(title)}
+                      {renderTemplateText(title, completionMode)}
                     </th>
                   </tr>
                 )}
@@ -1494,7 +1495,7 @@ export function QuestionGroupRenderer({
                         scope="col"
                         className="border-r last:border-r-0 border-slate-200 px-3.5 py-2.5 font-bold text-slate-700 dark:border-slate-800 dark:text-slate-200"
                       >
-                        {renderFormattedText(h)}
+                        {renderTemplateText(h, completionMode)}
                       </th>
                     ))}
                   </tr>
@@ -1514,12 +1515,12 @@ export function QuestionGroupRenderer({
                             <ul className="list-disc space-y-1 pl-4">
                               {lines.map((line, lIdx) => (
                                 <li key={lIdx}>
-                                  {renderTemplateText(line.replace(/^[•*-]\s*/, ""), "input")}
+                                  {renderTemplateText(line.replace(/^[•*-]\s*/, ""), completionMode)}
                                 </li>
                               ))}
                             </ul>
                           ) : (
-                            renderTemplateText(cell, "input")
+                            renderTemplateText(cell, completionMode)
                           )}
                         </td>
                       );
@@ -1529,6 +1530,7 @@ export function QuestionGroupRenderer({
               </tbody>
             </table>
           </div>
+          {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
           {renderGroupReviewDrawer()}
         </div>
@@ -1549,7 +1551,7 @@ export function QuestionGroupRenderer({
               {steps.map((step, sIdx) => (
                 <React.Fragment key={sIdx}>
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm leading-7 text-slate-800 dark:border-slate-700/80 dark:bg-slate-950/60 dark:text-slate-100">
-                    {renderTemplateText(step, "input")}
+                    {renderTemplateText(step, completionMode)}
                   </div>
                   {sIdx < steps.length - 1 && (
                     <div className="flex justify-center py-0.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true">
@@ -1560,6 +1562,7 @@ export function QuestionGroupRenderer({
               ))}
             </div>
           </div>
+          {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
           {renderGroupReviewDrawer()}
         </div>
@@ -1585,12 +1588,13 @@ export function QuestionGroupRenderer({
                 )}
                 <ul className="list-disc space-y-2.5 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
                   {sec.bullets.map((bullet, bIdx) => (
-                    <li key={bIdx}>{renderTemplateText(bullet, "input")}</li>
+                    <li key={bIdx}>{renderTemplateText(bullet, completionMode)}</li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
+          {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
           {renderGroupReviewDrawer()}
         </div>
@@ -1609,9 +1613,10 @@ export function QuestionGroupRenderer({
               </h4>
             )}
             {display.text.split(/\n\n+/).map((para, pIdx) => (
-              <p key={pIdx}>{renderTemplateText(para, "input")}</p>
+              <p key={pIdx}>{renderTemplateText(para, completionMode)}</p>
             ))}
           </div>
+          {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
           {renderGroupReviewDrawer()}
         </div>
@@ -1624,9 +1629,10 @@ export function QuestionGroupRenderer({
         <div>
           <ul className="list-disc space-y-2 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
             {sentences.map((sentence, index) => (
-              <li key={index}>{renderTemplateText(sentence, "input")}</li>
+              <li key={index}>{renderTemplateText(sentence, completionMode)}</li>
             ))}
           </ul>
+          {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
           {renderGroupReviewDrawer()}
         </div>
@@ -1643,10 +1649,11 @@ export function QuestionGroupRenderer({
                 key={lIdx}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100"
               >
-                {renderTemplateText(line, "input")}
+                {renderTemplateText(line, completionMode)}
               </div>
             ))}
           </div>
+          {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
           {renderGroupReviewDrawer()}
         </div>

@@ -1362,20 +1362,25 @@ function ExamSession({
     setMobilePane("questions");
     if (practiceMode === "full" && sectionIndex !== effectiveSectionIdx) {
       switchSection(sectionIndex);
-      setTimeout(() => {
-        document.getElementById(`question-card-${qId}`)?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }, 60);
-    } else {
-      setTimeout(() => {
-        document.getElementById(`question-card-${qId}`)?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }, 20);
     }
+    if (isListening && graded) {
+      const targetSection = test.sections[sectionIndex];
+      const detail = graded.details.find((d) => d.questionId === qId);
+      const targetAudio = targetSection && graded.listeningSections?.find((s) => s.id === targetSection.id);
+      const cue = detail && targetAudio?.transcript?.length
+        ? findListeningAnswerCue(targetAudio.transcript, detail)
+        : undefined;
+      if (targetSection && cue) {
+        setTranscriptJump({ sectionId: targetSection.id, cueId: cue.id });
+        setListeningEvidence({ transcriptId: cue.id, text: cue.text, startTime: cue.startTime, endTime: cue.endTime });
+      }
+    }
+    setTimeout(() => {
+      document.getElementById(`question-card-${qId}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, sectionIndex !== effectiveSectionIdx ? 60 : 20);
   };
 
   const textSizeCls =
@@ -2519,6 +2524,7 @@ function ExamSession({
                 onListenEvidence={isListening ? (detail, evidence) => {
                   const index = test.sections.findIndex(section => section.id === detail.sectionId);
                   if (index >= 0 && index !== effectiveSectionIdx) switchSection(index);
+                  if (detail.sectionId) setTranscriptJump({ sectionId: detail.sectionId, cueId: evidence.transcriptId });
                   setMobilePane("passage");
                   setListeningEvidence({ ...evidence });
                 } : undefined}

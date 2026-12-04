@@ -304,6 +304,12 @@ export interface ListeningDistractor {
   explanation_vi: string;
   explanation_en: string;
 }
+export interface ListeningDictationTarget {
+  questionNumber?: number;
+  transcriptId: string;
+  phrase: string;
+  playback?: { startTime: number; endTime: number };
+}
 export interface ListeningMetadata {
   version: 1;
   sourceId: string;
@@ -316,6 +322,7 @@ export interface TestQuestion {
   listeningType?: string;
   evidence?: ListeningEvidence[];
   distractors?: ListeningDistractor[];
+  dictation?: ListeningDictationTarget[];
   id: string;
   number: number;
   type: QuestionType;

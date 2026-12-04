@@ -100,6 +100,11 @@
             "exclusiveMinimum": 0,
             "maximum": 7200
           },
+          "audioContentStart": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7200
+          },
           "transcript": {
             "minItems": 1,
             "maxItems": 1000,
@@ -553,6 +558,55 @@
                             "value",
                             "explanation_vi",
                             "explanation_en"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "dictation": {
+                        "minItems": 1,
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "questionNumber": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 40
+                            },
+                            "transcriptId": {
+                              "type": "string",
+                              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$"
+                            },
+                            "phrase": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20000
+                            },
+                            "playback": {
+                              "type": "object",
+                              "properties": {
+                                "startTime": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 7200
+                                },
+                                "endTime": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 7200
+                                }
+                              },
+                              "required": [
+                                "startTime",
+                                "endTime"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "transcriptId",
+                            "phrase"
                           ],
                           "additionalProperties": false
                         }

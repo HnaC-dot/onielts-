@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { listeningSchema, listeningShape, listeningTypes, toListeningTest, type ListeningImport } from "../src/lib/listening/schema";
 import { readListeningFiles, validateListeningFiles } from "../src/lib/listening/import-files";
-import { activeListeningCue, findListeningAnswerCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers, listeningEvidenceRange } from "../src/lib/listening/playback";
+import { activeListeningCue, findListeningAnswerCue, groupListeningReviewCues, listeningContentStart, listeningEvidenceQuestionNumbers, listeningEvidenceRange } from "../src/lib/listening/playback";
 import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
-import { gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
+import { evaluateAnswer, gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
 import { DEFAULT_BAND_CONVERSIONS } from "../src/lib/seed-data";
 
 const fixture = (name = "ielts-listening-question-types") =>
@@ -56,6 +56,56 @@ describe("Listening source schema and import validation", () => {
 });
 
 describe("Listening playback and grading", () => {
+  it("keeps a mixed opening cue and skips only pure opening instructions", () => {
+    const cues = [
+      { text: "Narrator: Part 2. You will hear a talk.", startTime: 0 },
+      { text: "Now listen carefully and answer questions 11 to 14.", startTime: 22 },
+      { text: "Welcome to the zoo.", startTime: 34 },
+    ];
+    expect(listeningContentStart(cues)).toBe(34);
+    expect(listeningContentStart(cues.slice(0, 2))).toBeUndefined();
+    cues[1].text += " Good morning.";
+    expect(listeningContentStart(cues)).toBe(22);
+    expect(listeningContentStart([{ text: "You will hear that insects caused the damage.", startTime: 2 }])).toBe(2);
+    expect(listeningContentStart([
+      { text: "You will see that there is an example.", startTime: 12 },
+      { text: "Good morning, how may I help you?", startTime: 28 },
+      { text: "That was the example. Now we shall begin.", startTime: 42 },
+      { text: "You should answer the questions as you listen.", startTime: 50 },
+      { text: "Good morning, how may I help you?", startTime: 56 },
+    ])).toBe(56);
+  });
+
+  it("accepts equivalent spacing in Listening numbers and postcodes", () => {
+    const options = { exactText: true, wordLimit: { maxWords: 1, allowNumber: true } };
+    expect(evaluateAnswer("PE9 7QT", ["PE97QT"], "note_completion", options).isCorrect).toBe(true);
+    expect(evaluateAnswer("219 442 9785", ["2194429785"], "note_completion", options).isCorrect).toBe(true);
+    expect(evaluateAnswer("PE9 7QP", ["PE97QT"], "note_completion", options).isCorrect).toBe(false);
+    expect(evaluateAnswer("north west", ["northwest"], "note_completion", options).isCorrect).toBe(false);
+    expect(evaluateAnswer("half past four", ["4.30"], "note_completion", options).isCorrect).toBe(true);
+    expect(evaluateAnswer("4.30 p.m.", ["4:30 pm"], "note_completion", options).isCorrect).toBe(true);
+    expect(evaluateAnswer("4:30 am", ["4:30 pm"], "note_completion", options).isCorrect).toBe(false);
+  });
+
+  it("awards one point to a single-number multi-select only for the complete set", () => {
+    const source = fixture();
+    const group = source.sections[0].groups[1];
+    // Use a standalone part so the example's following positions do not have to be renumbered.
+    const example = group.questions[0];
+    const { questionNumbers: _expanded, ...question } = example;
+    void _expanded;
+    source.sections = [{
+      ...source.sections[0],
+      groups: [{ ...group, questionRange: { start: 1, end: 1 },
+        questions: [{ ...question, questionNumber: 1, prompt: "Choose two options." }] }],
+    }];
+    source.totalQuestions = 1;
+    const test = toListeningTest(listeningSchema.parse(source));
+    const [a, b] = example.correctAnswers;
+    expect(gradeObjectiveTest(test, { [question.id]: `${b}, ${a}` }, conversion).rawScore).toBe(1);
+    expect(gradeObjectiveTest(test, { [question.id]: a }, conversion).rawScore).toBe(0);
+  });
+
   it("strips solutions, evidence and transcript in the Exam payload", () => {
     const test = sample();
     test.listeningImport = fixture();
@@ -115,6 +165,24 @@ describe("Listening playback and grading", () => {
 });
 
 describe("Listening dictation", () => {
+  it("uses an exact source quote in one evidence cue when the choice is a paraphrase", () => {
+    const test = sample();
+    const section = test.sections[0];
+    const question = section.questions[0];
+    const clue = "we made plans to go by train";
+    const cue = section.transcript![0];
+    cue.text = clue + ". But we haven't booked yet.";
+    question.options = ["A. Travel by rail", "B. Travel on foot"];
+    question.correctAnswers = ["A"];
+    question.explanation_vi = `Đáp án đúng: A. Trích dẫn: "${clue}"`;
+    expect(buildListeningDictation(test)?.key[question.number]).toBe(clue);
+
+    const second = section.transcript![1];
+    second.text = clue;
+    question.evidence!.push({ transcriptId: second.id, text: second.text, startTime: second.startTime, endTime: second.endTime });
+    expect(buildListeningDictation(test)?.key[question.number]).toBeUndefined();
+  });
+
   it("returns exactly one numbered blank per question without serializing the answer key", () => {
     const source = fixture("ielts-listening-example");
     source.sections[0].groups[0].questions[4].correctAnswers = ["twelve", "12"];
@@ -167,6 +235,87 @@ describe("Listening dictation", () => {
     expect(normalizeDictationPhrase("Seventy-six restaurants worldwide!")).toBe(normalizeDictationPhrase("76 restaurants worldwide"));
     expect(normalizeDictationPhrase("  LEIGH  ")).toBe("leigh");
     expect(normalizeDictationPhrase("Lee")).not.toBe("leigh");
+  });
+
+  it("validates and uses importer-managed question dictation targets and strips them in Exam mode", () => {
+    const source = fixture();
+    const cue = source.sections[0].transcript[0];
+    cue.text = "We decided to take the overnight train instead of flying.";
+    const question = source.sections[0].groups[0].questions[0];
+    const playback = { startTime: cue.endTime + 0.5, endTime: cue.endTime + 2 };
+    const target = { transcriptId: cue.id, phrase: "take the overnight train", playback };
+    question.dictation = [target];
+    const test = toListeningTest(listeningSchema.parse(source));
+    const dictation = buildListeningDictation(test);
+    expect(dictation?.key[1]).toBe("take the overnight train");
+    expect(dictation?.parts[0].blankPlayback).toEqual({ 1: playback });
+    expect(dictation?.parts[0].cues[0]?.endTime).toBe(cue.endTime);
+    const exam = sanitizeTestForClient(test);
+    expect(exam.sections[0].questions[0].dictation).toBeUndefined();
+
+    question.dictation = [{ ...target, playback: { startTime: 4, endTime: 2 } }];
+    expect(listeningSchema.safeParse(source).success).toBe(false);
+    question.dictation = [{ ...target, playback: { startTime: source.sections[0].audioDuration, endTime: source.sections[0].audioDuration + 1 } }];
+    expect(listeningSchema.safeParse(source).success).toBe(false);
+    question.dictation = [{ ...target, phrase: "nonexistent phrase" }];
+    expect(listeningSchema.safeParse(source).success).toBe(false);
+  });
+
+  it("matches spelled-out postcodes in dictation and skips extended opening/mid-part instructions", () => {
+    const test = sample();
+    test.sections[0].transcript![0].text = "It’s actually G-T-8, 2-L-C.";
+    test.sections[0].questions[0].options = undefined;
+    test.sections[0].questions[0].correctAnswers = ["GT8 2LC"];
+    expect(buildListeningDictation(test)?.key[1]).toBe("G-T-8, 2-L-C");
+    expect(normalizeDictationPhrase("G-T-8, 2-L-C")).toBe(normalizeDictationPhrase("G T 8 2 L C"));
+    expect(normalizeDictationPhrase("G-T-8, 2-L-C")).toBe(normalizeDictationPhrase("GT8 2LC"));
+    expect(normalizeDictationPhrase("G-T-8, 2-L-C")).toBe(normalizeDictationPhrase("GT82LC"));
+    expect(normalizeDictationPhrase("2,020")).toBe(normalizeDictationPhrase("2020"));
+    expect(normalizeDictationPhrase("07788 136711")).toBe(normalizeDictationPhrase("07788136711"));
+    expect(normalizeDictationPhrase("10.00 p.m.")).toBe(normalizeDictationPhrase("10:00 pm"));
+    expect(normalizeDictationPhrase("75 cm")).toBe("75 cm");
+    expect(normalizeDictationPhrase("8:30")).toBe("8 30");
+
+    expect(listeningContentStart([
+      { text: "**Narrator:** Test 5, Section 2. You will hear a museum guide.", startTime: 0 },
+      { text: "*(Silence while questions are reviewed)*", startTime: 12 },
+      { text: "[20 seconds]", startTime: 18 },
+      { text: "Now, listen carefully and answer questions 11 to 15.", startTime: 25 },
+      { text: "Welcome to the museum.", startTime: 32 },
+    ])).toBe(32);
+
+    expect(listeningContentStart([
+      { text: "]", startTime: 0 },
+      { text: "Now turn to section 2.", startTime: 0.438 },
+      { text: "LISTENING SECTION 2", startTime: 2.631 },
+      { text: "You will hear an audio guide to a public library. First you have some time to look at questions 11 to 15.", startTime: 3.946 },
+      { text: "Now listen carefully and answer questions 11 to 15.", startTime: 20.82 },
+      { text: "Welcome to the Selmore Public Library.", startTime: 28.02 },
+    ])).toBe(28.02);
+
+    expect(listeningContentStart([
+      { text: "The test is in four parts. At the end of the test, you will be given 10 minutes to transfer your answers to the answer sheet. Now turn to part one.", startTime: 26.29 },
+      { text: "Part one, you'll hear a woman calling about repairing her broken fridge.", startTime: 40.844 },
+      { text: "CLERK: Good morning. Ken's appliance. Can I help you?", startTime: 56.806 },
+    ])).toBe(56.806);
+
+    expect(listeningContentStart([
+      { text: "In particular, I'd like to talk about tracking technology.", startTime: 0 },
+    ])).toBe(0);
+  });
+});
+
+describe("Imported Skip start", () => {
+  it("uses the same verified onset for exam, listening groups and dictation", () => {
+    const data = fixture("ielts-listening-example");
+    data.sections[0].audioContentStart = 18.42;
+    const item = toListeningTest(listeningSchema.parse(data));
+    const safe = sanitizeTestForClient(item).sections[0];
+    expect(safe.audioContentStart).toBe(18.42);
+    expect(safe.audioGroupStarts?.[item.sections[0].groups![0].id]).toBe(18.42);
+    expect(buildListeningDictation(item)?.parts[0].audioContentStart).toBe(18.42);
+    data.sections[0].audioContentStart = data.sections[0].audioDuration;
+    expect(listeningSchema.safeParse(data).success).toBe(false);
   });
 });
 

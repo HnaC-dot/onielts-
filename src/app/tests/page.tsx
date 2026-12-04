@@ -110,6 +110,10 @@ export default async function TestsCatalogPage({
               : "Luyện Reading, Listening, Writing và Speaking trên máy tính với đề từ nhiều bộ khác nhau."}
           </p>
         </div>
+        <Link href="/tests/listening" className={collectionLinkClass(false)}>
+          <Headphones aria-hidden="true" className="size-4" />
+          {isEn ? "IELTS Listening Tests" : "Kho đề IELTS Listening"}
+        </Link>
       </div>
 
       <div className="space-y-4">

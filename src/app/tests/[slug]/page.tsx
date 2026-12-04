@@ -79,6 +79,7 @@ export default async function TestDetailPage({
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
     { name: "Kho đề thi IELTS", pathname: "/tests" },
+    ...(test.skill === "listening" ? [{ name: "IELTS Listening", pathname: "/tests/listening" }] : []),
     { name: test.title_vi, pathname: `/tests/${test.slug}` },
   ]);
 

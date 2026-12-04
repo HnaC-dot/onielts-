@@ -19,9 +19,83 @@ export function listeningEvidenceRange(evidence: ListeningEvidence, duration: nu
   return { start: startTime, end: Math.min(endTime, duration) };
 }
 
+const openingInstruction = /^(?:(?:listening\s+(?:test|part|section)|part|section|test|cd|practice)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+|of the day)\b|(?:ielts\s+listening|this is the ielts listening test|version\s+\d+|following instructions from their tutor,?\s+you(?:['’]ll|\s+(?:will|are going to))\s+hear|before you (?:hear|listen)|in (?:this\s+)?(?:part|section)\b(?:\s+(?:one|two|three|four|[1-4]))?,?\s*(?:you(?:['’]ll|\s+(?:are going to|will))\s+hear|you hear)?|you(?:['’]ll|\s+(?:are going to|will))\s+hear\s+(?!that\b)|you hear (?:a|an|two|some)\b|(?:first,?\s*|now,?\s*)?you (?:first |will )?have (?:some )?time|now,?\s*listen(?: carefully)?(?: and answer|[.!]|$)|look at questions?\s+\d|there will be time for you to read|all the recordings will be played|the test is in four (?:sections|parts)|write all your answers|at the end of the test|now,?\s*turn to (?:section|part)|you will see that there is an example|that has been done for you\b|on this occasion only|you should answer the questions as you listen|listen carefully and answer|that was the example|now we (?:shall|will) begin|com\.?\s*$))/i;
+
+const stageDirectionOnly = /^(?:[\[\]()*_\s.,;:-]+|\*?\([^)]{1,80}\)\*?|\*?\[[^\]]{1,80}\]\*?)$/;
+
+const narratorDescriptionSentence = /^(?:(?:she|he|they|it|the\s+(?:professor|lecturer|speaker|tutor|man|woman|students?|two\s+students)|an?\s+(?:older\s+)?student(?:\s+called\s+\w+)?)\s+(?:is|are)\s+(?:describing|talking|discussing|giving\s+advice|explaining|working|speaking)\b|it describes\b)/i;
+
+export function isListeningInstructionCue(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || stageDirectionOnly.test(trimmed)) return true;
+  const hasNarratorPrefix = /^(?:\*{0,2}(?:narrator|announcer|examiner)(?::\*{0,2}|\*{0,2}:)\s*)/i.test(trimmed);
+  const stripped = trimmed.replace(/^(?:\*{0,2}(?:narrator|announcer|examiner)(?::\*{0,2}|\*{0,2}:)\s*)/i, "").trim();
+  if (!stripped || stageDirectionOnly.test(stripped)) return true;
+  const sentences = stripped.split(/(?<!\bDr\.)(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bProf\.)(?<=[.!?])\s+/).filter(Boolean);
+  if (!sentences.length) return false;
+  // Mixed cues may already contain the first line of the conversation.
+  let seenIntro = false;
+  for (let i = 0; i < sentences.length; i++) {
+    const sentence = sentences[i];
+    if (stageDirectionOnly.test(sentence) || openingInstruction.test(sentence)) {
+      seenIntro = true;
+      continue;
+    }
+    // Narrator topic description right after or right before an explicit instruction sentence
+    const nextIsIntro = i + 1 < sentences.length && openingInstruction.test(sentences[i + 1]);
+    if (narratorDescriptionSentence.test(sentence) && (seenIntro || nextIsIntro)) continue;
+    if (seenIntro && nextIsIntro && sentence.split(/\s+/).length <= 8) continue;
+    if (hasNarratorPrefix && sentences.length === 1 && sentence.split(/\s+/).length <= 10 && !/[?!]/.test(sentence) && /\b(?:called|about|section|part|test|study|options|lecture|talk)\b/i.test(sentence)) {
+      return true;
+    }
+    return false;
+  }
+  return true;
+}
+
+export function listeningContentStart(cues: readonly Pick<ListeningCue, "text" | "startTime">[]): number | undefined {
+  const opening = cues.slice(0, 20);
+  // Some editions repeat the start of the conversation as a worked example.
+  const example = opening.findIndex(cue => /\b(?:there is an example|played as an example)\b/i.test(cue.text));
+  const realStart = example < 0 ? -1 : opening.findIndex((cue, index) => index > example
+    && /\bnow we (?:shall|will) begin\b/i.test(cue.text));
+  let startIndex = realStart + 1;
+  while (startIndex < cues.length) {
+    const cue = cues[startIndex];
+    if (isListeningInstructionCue(cue.text)) {
+      startIndex++;
+      continue;
+    }
+    // Skip a lowercase or narrator-description continuation fragment sandwiched between opening instructions.
+    const prev = startIndex > 0 ? cues[startIndex - 1] : undefined;
+    const next = startIndex + 1 < cues.length ? cues[startIndex + 1] : undefined;
+    const isSandwichedContinuation = startIndex <= 5 && next && isListeningInstructionCue(next.text)
+      && (!prev || (isListeningInstructionCue(prev.text) && !/\bexample\b/i.test(prev.text)))
+      && (/^[a-z]/.test(cue.text.trim()) || narratorDescriptionSentence.test(cue.text.trim()));
+    if (isSandwichedContinuation) {
+      startIndex++;
+      continue;
+    }
+    break;
+  }
+  const first = cues[startIndex];
+  return first && Number.isFinite(first.startTime) && first.startTime >= 0 ? first.startTime : undefined;
+}
+
+/** Use a verified audio onset when the imported Part provides one. */
+export function listeningSectionContentStart(
+  section: Pick<TestSection, "audioContentStart" | "audioDuration" | "transcript">,
+): number | undefined {
+  const start = section.audioContentStart;
+  if (start !== undefined && Number.isFinite(start) && start >= 0 && start < (section.audioDuration ?? Infinity)) {
+    return start;
+  }
+  return listeningContentStart(section.transcript ?? []);
+}
+
 /** Locate the opening cue for each group using the preceding group's last evidence. */
 export function listeningGroupStarts(
-  section: Pick<TestSection, "transcript" | "questions">,
+  section: Pick<TestSection, "transcript" | "questions" | "audioContentStart" | "audioDuration">,
   groups: readonly { id: string; questionIds: string[] }[],
 ): Record<string, number> {
   const cues = section.transcript ?? [];
@@ -44,9 +118,12 @@ export function listeningGroupStarts(
       start = previousLastCue !== undefined && previousLastCue < firstEvidence
         ? previousLastCue + 1
         : Math.max(0, firstEvidence - 1);
+      while (start < firstEvidence && isListeningInstructionCue(cues[start].text)) {
+        start++;
+      }
     }
     previousLastCue = evidenceIndexes.length ? Math.max(...evidenceIndexes) : undefined;
-    return [group.id, cues[start].startTime];
+    return [group.id, start === 0 ? listeningSectionContentStart(section) ?? cues[0].startTime : cues[start].startTime];
   }));
 }
 

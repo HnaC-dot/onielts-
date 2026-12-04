@@ -7,7 +7,7 @@ import type {
   TestQuestion,
   TestSection,
 } from "./types";
-import { listeningGroupStarts } from "./listening/playback";
+import { listeningSectionContentStart, listeningGroupStarts } from "./listening/playback";
 import { convertRawToBand } from "./band-calculator";
 import { exceedsCombinedWordLimit, normalizeSectionToGroups } from "./test-groups";
 
@@ -316,6 +316,23 @@ export function doesAnswerExceedWordLimit(
   return totalWords > maxWords;
 }
 
+export function normalizeListeningNumberFormat(answer: string): string {
+  const value = answer.trim().replace(/\s+/g, " ");
+  const clock = value.match(/^(?:(1[0-2]|0?[1-9])[:.]([0-5]\d)(?:\s*([ap])\.?m\.?)?|half past (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve))$/i);
+  if (clock) {
+    const [, hour, minute, period, spokenHour] = clock;
+    const hours = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+    return spokenHour ? `${hours.indexOf(spokenHour.toLowerCase()) + 1}:30`
+      : `${Number(hour)}:${minute}${period ? ` ${period.toLowerCase()}m` : ""}`;
+  }
+  // Spaces in postcodes, reference codes and long digit strings are formatting.
+  if (/^(?:[a-z]{1,2}\d[a-z0-9]? \d[a-z]{2}|[a-z] \d+ \d+ [a-z]{2})$/i.test(value)
+    || /^(?=(?:\D*\d){7,}$)\d+(?: \d+)+$/.test(value)) {
+    return value.replace(/ /g, "");
+  }
+  return value;
+}
+
 function extractCanonicalChoiceToken(raw: string): string {
   const norm = normalizeAnswer(raw);
   if (!norm) return "";
@@ -356,7 +373,8 @@ export function evaluateAnswer(
 
   if (
     shouldEnforceWordLimit &&
-    doesAnswerExceedWordLimit(userAnswer, options?.wordLimit, {
+    doesAnswerExceedWordLimit(options?.exactText && options.wordLimit?.allowNumber
+      ? normalizeListeningNumberFormat(userAnswer) : userAnswer, options?.wordLimit, {
       allowNumberWordEquivalence: options?.allowNumberWordEquivalence,
     })
   ) {
@@ -364,7 +382,10 @@ export function evaluateAnswer(
   }
 
   if (options?.exactText) {
-    const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
+    const normalize = (value: string) => {
+      const cleaned = value.trim().toLowerCase().replace(/\s+/g, " ");
+      return options.wordLimit?.allowNumber ? normalizeListeningNumberFormat(cleaned) : cleaned;
+    };
     return { isCorrect: acceptedAnswers.some(answer => normalize(answer) === normalize(userAnswer)), wordLimitExceeded: false };
   }
 
@@ -437,12 +458,12 @@ export function sanitizeTestForClient(test: IeltsTest): IeltsTest {
     ...publicTest,
     sections: test.sections.map((section) => {
       const groups = normalizeSectionToGroups(section);
-      const start = section.transcript?.[0]?.startTime;
+      const start = listeningSectionContentStart(section);
       return {
         ...section,
         ...(test.skill === "listening" ? {
           audioGroupStarts: listeningGroupStarts(section, groups),
-          audioContentStart: typeof start === "number" && Number.isFinite(start) && start >= 0 ? start : undefined,
+          audioContentStart: start,
         } : {}),
         ...(test.skill === "listening"
           ? { transcript: undefined, audioScript: undefined }
