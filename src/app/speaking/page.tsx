@@ -1,48 +1,196 @@
 import React from "react";
+import Link from "next/link";
 import { getLocale } from "next-intl/server";
-import { getCurrentUser } from "@/lib/auth";
-import { checkUsageLimit } from "@/lib/usage-limits";
-import { getUserSpeakingSubmissions } from "@/lib/db";
+import { ArrowRight, Clock, Mic } from "lucide-react";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { SpeakingCheckerClient } from "@/components/speaking-checker-client";
+import { getSpeakingTestCatalog } from "@/lib/speaking-service";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata() {
+  const tests = await getSpeakingTestCatalog();
   return buildPublicPageMetadata({
-    title: "Chấm điểm IELTS Speaking bằng AI (Parts 1–3)",
+    title: `Kho ${tests.length} đề luyện thi IELTS Speaking chuẩn máy tính (Parts 1–3)`,
     description:
-      "Ghi âm trực tiếp hoặc tải file audio để chấm IELTS Speaking theo 4 tiêu chí FC, LR, GRA và Phát âm (điểm tham khảo) kèm câu trả lời mẫu Band 8+.",
+      "Chọn đề thi IELTS Speaking (Part 1, Part 2, Part 3) để luyện nói trực tuyến: nghe câu hỏi TTS, thu âm trực tiếp, chấm phát âm IPA từng từ và nâng cấp bài nói Band 8+.",
     pathname: "/speaking",
     type: "website",
   });
 }
 
-export default async function SpeakingPage() {
-  const [locale, user] = await Promise.all([getLocale(), getCurrentUser()]);
-  const isEn = locale === "en";
-  const [usage, submissions] = await Promise.all([
-    checkUsageLimit(user, "speaking_eval", user?.id ?? "guest"),
-    getUserSpeakingSubmissions(user?.id ?? null),
+export default async function SpeakingCatalogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ source?: string | string[] }>;
+}) {
+  const [locale, params, tests] = await Promise.all([
+    getLocale(),
+    searchParams,
+    getSpeakingTestCatalog(),
   ]);
+  const isEn = locale === "en";
+  const selectedSource =
+    typeof params.source === "string" && params.source.trim()
+      ? params.source.trim()
+      : "all";
+
+  const sourceCounts = new Map<string, number>();
+  for (const t of tests) {
+    sourceCounts.set(t.source, (sourceCounts.get(t.source) ?? 0) + 1);
+  }
+  const collections = Array.from(sourceCounts.entries()).map(([source, count]) => ({
+    source,
+    count,
+  }));
+
+  const filtered =
+    selectedSource === "all"
+      ? tests
+      : tests.filter((t) => t.source === selectedSource);
+
+  const collectionLinkClass = (active: boolean) =>
+    `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+      active
+        ? "border-emerald-700 bg-emerald-700 text-white"
+        : "border-slate-300 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
+    }`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn
-            ? "AI IELTS Speaking Checker (Parts 1–3)"
-            : "Chấm điểm IELTS Speaking bằng AI (Parts 1–3)"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
-            ? "Record in Chrome or Safari, transcribe with Gemini audio AI, and receive band feedback across FC, LR, GRA, and Pronunciation (reference score)."
-            : "Ghi âm trực tiếp trên Chrome/Safari hoặc tải file âm thanh (tối đa 3 phút) để nhận phân tích 4 tiêu chí cùng điểm Phát âm tham khảo."}
-        </p>
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {isEn
+              ? "IELTS Speaking Practice Tests (Parts 1–3)"
+              : "Kho đề luyện thi IELTS Speaking"}
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+            {isEn
+              ? "Select a Speaking test to practise Parts 1–3 with examiner TTS, live audio recording, word-level IPA pronunciation scoring, and Band 8+ speech upgrades."
+              : "Chọn đề thi IELTS Speaking (Part 1, Part 2, Part 3) để luyện nói trực tuyến: nghe câu hỏi TTS, thu âm, chấm phát âm IPA từng từ và nâng cấp bài nói."}
+          </p>
+        </div>
+
+        <Link href="/tests" className={collectionLinkClass(false)}>
+          {isEn ? "All 4 Skills Hub" : "Kho đề 4 kỹ năng"}
+        </Link>
       </div>
 
-      <SpeakingCheckerClient
-        initialUsage={usage}
-        initialSubmissions={submissions}
-      />
+      {/* Collection Filters */}
+      <section className="space-y-2" aria-labelledby="speaking-collection-heading">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="speaking-collection-heading"
+            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+          >
+            {isEn ? "Test collections" : "Bộ đề"}
+          </h2>
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            {isEn ? `${filtered.length} tests` : `${filtered.length} đề`}
+          </span>
+        </div>
+
+        <nav
+          aria-labelledby="speaking-collection-heading"
+          className="flex flex-wrap gap-2"
+        >
+          <Link
+            href="/speaking"
+            aria-current={selectedSource === "all" ? "page" : undefined}
+            className={collectionLinkClass(selectedSource === "all")}
+          >
+            {isEn ? "All collections" : "Tất cả bộ đề"}
+          </Link>
+          {collections.map(({ source, count }) => {
+            const active = selectedSource === source;
+            return (
+              <Link
+                key={source}
+                href={`/speaking?source=${encodeURIComponent(source)}`}
+                aria-current={active ? "page" : undefined}
+                className={collectionLinkClass(active)}
+              >
+                {source}
+                <span className="text-xs opacity-80">({count})</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </section>
+
+      {filtered.length === 0 && (
+        <p className="rounded-xl border border-dashed border-slate-300 p-6 text-sm dark:border-slate-700">
+          {isEn
+            ? "No Speaking tests match this filter."
+            : "Không có đề Speaking phù hợp với bộ lọc này."}
+        </p>
+      )}
+
+      {/* Speaking Tests Grid */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((test) => {
+          const totalQuestions = test.parts.reduce(
+            (sum, part) => sum + part.questions.length,
+            0
+          );
+          const topics = test.parts
+            .map((p) => p.topic)
+            .filter(Boolean)
+            .join(" · ");
+
+          return (
+            <Card
+              key={test.slug}
+              className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge className="inline-flex items-center gap-1">
+                      <Mic className="h-3.5 w-3.5" />
+                      Speaking
+                    </Badge>
+                    <Badge variant="secondary">
+                      {test.source.replace(/\s+Academic$/i, "")}
+                    </Badge>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <Clock className="h-3.5 w-3.5" />
+                    14 {isEn ? "min" : "phút"}
+                  </span>
+                </div>
+
+                <h2 className="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
+                  {test.title}
+                </h2>
+                {topics && (
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {topics}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span>Academic</span>
+                  <span>·</span>
+                  <span>
+                    {test.parts.length} {isEn ? "parts" : "phần"} · {totalQuestions}{" "}
+                    {isEn ? "questions" : "câu"}
+                  </span>
+                </div>
+                <Link
+                  href={`/speaking/${test.slug}`}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  {isEn ? "Start Test" : "Vào phòng thi"}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }

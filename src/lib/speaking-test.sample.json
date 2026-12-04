@@ -1,0 +1,163 @@
+{
+  "slug": "academic-speaking-practice-test-01",
+  "title": "IELTS Academic Speaking Practice Test 01",
+  "source": "Cambridge Academic",
+  "status": "published",
+  "parts": [
+    {
+      "partNumber": 1,
+      "title": "Part 1",
+      "topic": "Morning Routines",
+      "announcement": "Answer questions 1-2",
+      "questions": [
+        {
+          "questionNumber": 1,
+          "partNumber": 1,
+          "questionType": "part_one",
+          "promptParagraphs": [
+            "What do you usually do right after waking up in the morning?"
+          ],
+          "minRecordingSeconds": 3,
+          "maxRecordingSeconds": 45,
+          "questionAudioUrl": null,
+          "samples": [
+            {
+              "id": "sp-q1-b8",
+              "band": 8.0,
+              "title": "Band 8.0 Sample",
+              "text": "The very first thing I do is drink a large glass of warm water to wake myself up, followed by a quick five-minute stretch. After that, I usually brew a cup of coffee and glance at my to-do list so I know my priorities for the day.",
+              "wordCount": 49,
+              "keyVocabulary": [
+                "brew a cup of coffee",
+                "glance at",
+                "priorities for the day"
+              ]
+            }
+          ]
+        },
+        {
+          "questionNumber": 2,
+          "partNumber": 1,
+          "questionType": "part_one",
+          "promptParagraphs": [
+            "Has your morning routine changed compared to when you were a child?"
+          ],
+          "minRecordingSeconds": 3,
+          "maxRecordingSeconds": 45,
+          "questionAudioUrl": null,
+          "samples": [
+            {
+              "id": "sp-q2-b8",
+              "band": 8.0,
+              "title": "Band 8.0 Sample",
+              "text": "Definitely. As a child, my parents handled almost everything, so I would just rush through breakfast and head straight to school. Nowadays, I wake up earlier on purpose to enjoy a calmer pace before work.",
+              "wordCount": 36,
+              "keyVocabulary": [
+                "rush through",
+                "on purpose",
+                "calmer pace"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 2,
+      "title": "Part 2",
+      "topic": "A Skill You Learned Recently",
+      "announcement": "Answer question 3",
+      "questions": [
+        {
+          "questionNumber": 3,
+          "partNumber": 2,
+          "questionType": "part_two",
+          "promptParagraphs": [
+            "Describe a practical skill you learned recently that you found useful.",
+            "You should say:",
+            "what the skill is",
+            "how you learned it",
+            "how often you use it",
+            "and explain why you find this skill useful."
+          ],
+          "minRecordingSeconds": 20,
+          "maxRecordingSeconds": 150,
+          "prepSeconds": 60,
+          "questionAudioUrl": null,
+          "samples": [
+            {
+              "id": "sp-q3-b8",
+              "band": 8.0,
+              "title": "Band 8.0 Sample",
+              "text": "A practical skill I picked up over the past few months is basic video editing. I started learning it through free online tutorials because I wanted to document short clips from my weekend trips more neatly...",
+              "wordCount": 37,
+              "keyVocabulary": [
+                "picked up",
+                "document short clips",
+                "neatly"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 3,
+      "title": "Part 3",
+      "topic": "Lifelong Learning",
+      "announcement": "Answer questions 4-5",
+      "questions": [
+        {
+          "questionNumber": 4,
+          "partNumber": 3,
+          "questionType": "part_three",
+          "promptParagraphs": [
+            "Why do some adults find it harder to learn new skills than younger people?"
+          ],
+          "minRecordingSeconds": 5,
+          "maxRecordingSeconds": 75,
+          "questionAudioUrl": null,
+          "samples": [
+            {
+              "id": "sp-q4-b8",
+              "band": 8.0,
+              "title": "Band 8.0 Sample",
+              "text": "I think it comes down to both time constraints and mindset. Adults often juggle full-time jobs and family responsibilities, leaving very little mental bandwidth for deliberate practice, whereas younger learners are usually in an environment designed specifically for picking up new habits.",
+              "wordCount": 43,
+              "keyVocabulary": [
+                "time constraints",
+                "mental bandwidth",
+                "deliberate practice"
+              ]
+            }
+          ]
+        },
+        {
+          "questionNumber": 5,
+          "partNumber": 3,
+          "questionType": "part_three",
+          "promptParagraphs": [
+            "Do you think online courses will eventually replace traditional classrooms for learning practical skills?"
+          ],
+          "minRecordingSeconds": 5,
+          "maxRecordingSeconds": 75,
+          "questionAudioUrl": null,
+          "samples": [
+            {
+              "id": "sp-q5-b8",
+              "band": 8.0,
+              "title": "Band 8.0 Sample",
+              "text": "Online courses will certainly continue to grow because of their flexibility, yet I doubt they will completely replace in-person classes. Hands-on skills still benefit tremendously from immediate physical feedback from an instructor.",
+              "wordCount": 33,
+              "keyVocabulary": [
+                "hands-on skills",
+                "benefit tremendously from",
+                "immediate physical feedback"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

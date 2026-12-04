@@ -5,14 +5,55 @@ import { ArrowRight, BookOpen, Clock, Headphones, Mic, PenTool } from "lucide-re
 import { getTestSource, parseTestModule, parseTestSource, TEST_MODULE_LABELS, TEST_SOURCE_LABELS, type TestSource } from "@/lib/test-sources";
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getIeltsTestSummaries } from "@/lib/db";
+import { getSpeakingTestCatalog } from "@/lib/speaking-service";
+import type { IeltsTest } from "@/lib/types";
 import { computeTestCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+async function getPublishedWithSpeakingCatalog(): Promise<IeltsTest[]> {
+  const [dbPublished, speakingCatalog] = await Promise.all([
+    getIeltsTestSummaries(false),
+    getSpeakingTestCatalog(),
+  ]);
+  const existingSlugs = new Set(dbPublished.map((t) => t.slug));
+  const extraSpeaking: IeltsTest[] = speakingCatalog
+    .filter((s) => !existingSlugs.has(s.slug))
+    .map((s) => {
+      const totalQ = s.parts.reduce((sum, p) => sum + p.questions.length, 0);
+      const topics = s.parts
+        .map((p) => p.topic)
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        id: `speaking-${s.slug}`,
+        slug: s.slug,
+        title_vi: s.title,
+        title_en: s.title,
+        description_vi: topics
+          ? `${s.source} · ${topics}`
+          : `${s.source} · IELTS Speaking Parts 1–3`,
+        description_en: topics
+          ? `${s.source} · ${topics}`
+          : `${s.source} · IELTS Speaking Parts 1–3`,
+        skill: "speaking",
+        module: "academic",
+        duration_minutes: 14,
+        difficulty: "band_6_7",
+        questionCount: totalQ,
+        is_premium: false,
+        is_published: true,
+        sections: [],
+        created_at: s.createdAt ?? "2026-12-05T00:00:00.000Z",
+      };
+    });
+  return [...dbPublished, ...extraSpeaking];
+}
+
 export async function generateMetadata() {
-  const published = await getIeltsTestSummaries(false);
+  const published = await getPublishedWithSpeakingCatalog();
   const c = computeTestCounts(published);
   return buildPublicPageMetadata({
     title: `Kho ${c.publishedTestCount} đề luyện thi IELTS chuẩn máy tính (4 kỹ năng)`,
@@ -37,14 +78,22 @@ export default async function TestsCatalogPage({
   const [locale, params, published] = await Promise.all([
     getLocale(),
     searchParams,
-    getIeltsTestSummaries(false),
+    getPublishedWithSpeakingCatalog(),
   ]);
   const isEn = locale === "en";
   const selectedSkill = typeof params.skill === "string" && Object.hasOwn(SKILL_CONFIG, params.skill)
     ? params.skill : "all";
   const selectedSource = parseTestSource(params.source);
   const selectedModule = selectedSource === "all" ? "all" : parseTestModule(params.module);
-  const items = published.map((test) => ({ test, source: test.listening && /^cambridge\b/i.test(test.listening.source) ? "cambridge" as const : getTestSource(test) }));
+  const items = published.map((test) => ({
+    test,
+    source:
+      test.listening && /^cambridge\b/i.test(test.listening.source)
+        ? ("cambridge" as const)
+        : test.skill === "speaking" && /cambridge/i.test(test.description_en)
+        ? ("cambridge" as const)
+        : getTestSource(test),
+  }));
   const bookFilter = selectedSkill === "listening" && selectedSource === "cambridge" && /^\d+$/.test(params.book ?? "") ? Number(params.book) : undefined;
   const books = [...new Set(items.flatMap(({test, source}) => test.skill === "listening" && source === "cambridge" && test.listening?.bookNumber ? [test.listening.bookNumber] : []))].sort((a, b) => b - a);
   const byCollection = items.filter(({ test, source }) =>
@@ -217,7 +266,13 @@ export default async function TestsCatalogPage({
                     </Link>
                   )}
                   <Link
-                    href={`/tests/${test.slug}`}
+                    href={
+                      test.skill === "speaking"
+                        ? `/speaking/${test.slug}`
+                        : test.skill === "writing"
+                        ? `/writing/${test.slug}`
+                        : `/tests/${test.slug}`
+                    }
                     className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
                   >
                     {isEn ? "Start Test" : "Vào phòng thi"}
