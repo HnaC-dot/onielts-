@@ -39,14 +39,18 @@ function getStorageKey(slug: string): string {
 
 export interface WritingTestWorkspaceProps {
   test: WritingTest;
+  initialPart?: 1 | 2;
 }
 
-export function WritingTestWorkspace({ test }: WritingTestWorkspaceProps) {
+export function WritingTestWorkspace({
+  test,
+  initialPart = 1,
+}: WritingTestWorkspaceProps) {
   const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
   const limitSeconds = (test.durationMinutes || 60) * 60;
 
   // Core exam state
-  const [activePart, setActivePart] = useState<1 | 2>(1);
+  const [activePart, setActivePart] = useState<1 | 2>(initialPart);
   const [answers, setAnswers] = useState<Record<1 | 2, string>>({
     1: '',
     2: '',

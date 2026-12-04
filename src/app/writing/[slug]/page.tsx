@@ -21,11 +21,14 @@ export async function generateMetadata({
 
 export default async function WritingTestPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ part?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const test = await getWritingTestBySlug(slug);
+  const initialPart: 1 | 2 = query.part === '2' ? 2 : 1;
 
-  return <WritingTestWorkspace test={test} />;
+  return <WritingTestWorkspace test={test} initialPart={initialPart} />;
 }

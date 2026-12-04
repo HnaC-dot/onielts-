@@ -117,6 +117,23 @@ function sleep(ms: number): Promise<void> {
  * Placeholder service: fetches a WritingTest by slug.
  * Replace with real API/DB fetch when Backend is connected.
  */
+export async function getWritingTestCatalog(): Promise<WritingTest[]> {
+  const base = sampleTestJson as unknown as WritingTest;
+  if (base.status !== 'published') return [];
+  const resolvedTasks = base.tasks.map((task) => ({
+    ...task,
+    imageUrl: resolveSampleImageUrl(task.imageUrl),
+    samples: task.samples ?? [],
+  })) as [WritingTest['tasks'][0], WritingTest['tasks'][1]];
+
+  return [
+    {
+      ...base,
+      tasks: resolvedTasks,
+    },
+  ];
+}
+
 export async function getWritingTestBySlug(slug: string): Promise<WritingTest> {
   const base = sampleTestJson as unknown as WritingTest;
   const resolvedTasks = base.tasks.map((task) => ({

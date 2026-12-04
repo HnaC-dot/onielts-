@@ -1,19 +1,196 @@
 import React from "react";
+import Link from "next/link";
+import { getLocale } from "next-intl/server";
+import { ArrowRight, Clock, PenTool } from "lucide-react";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { getWritingTestBySlug } from "@/lib/writing-service";
-import { WritingTestWorkspace } from "@/components/writing/WritingTestWorkspace";
+import { getWritingTestCatalog } from "@/lib/writing-service";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata() {
+  const tests = await getWritingTestCatalog();
   return buildPublicPageMetadata({
-    title: "Đề thi & Chấm điểm IELTS Writing bằng AI (Task 1 & Task 2)",
+    title: `Kho ${tests.length} đề luyện thi IELTS Writing chuẩn máy tính (Task 1 & Task 2)`,
     description:
-      "Làm bài thi IELTS Academic Writing Task 1 & Task 2 theo phong cách thi trên máy tính (CBT), chấm điểm 4 tiêu chí chi tiết và so sánh bản sửa bài trực quan.",
+      "Chọn đề thi IELTS Writing (Task 1 & Task 2) để làm bài theo giao diện máy tính CBT, chấm điểm 4 tiêu chí chi tiết và so sánh bản sửa bài trực quan.",
     pathname: "/writing",
     type: "website",
   });
 }
 
-export default async function WritingPage() {
-  const test = await getWritingTestBySlug("academic-writing-practice-test-01");
-  return <WritingTestWorkspace test={test} />;
+export default async function WritingCatalogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ source?: string | string[] }>;
+}) {
+  const [locale, params, tests] = await Promise.all([
+    getLocale(),
+    searchParams,
+    getWritingTestCatalog(),
+  ]);
+  const isEn = locale === "en";
+  const selectedSource =
+    typeof params.source === "string" && params.source.trim()
+      ? params.source.trim()
+      : "all";
+
+  const sourceCounts = new Map<string, number>();
+  for (const t of tests) {
+    sourceCounts.set(t.source, (sourceCounts.get(t.source) ?? 0) + 1);
+  }
+  const collections = Array.from(sourceCounts.entries()).map(([source, count]) => ({
+    source,
+    count,
+  }));
+
+  const filtered =
+    selectedSource === "all"
+      ? tests
+      : tests.filter((t) => t.source === selectedSource);
+
+  const collectionLinkClass = (active: boolean) =>
+    `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
+      active
+        ? "border-emerald-700 bg-emerald-700 text-white"
+        : "border-slate-300 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
+    }`;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {isEn
+              ? "IELTS Writing Practice Tests (Computer-Delivered)"
+              : "Kho đề luyện thi IELTS Writing"}
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+            {isEn
+              ? "Select a Writing test to practise Task 1 & Task 2 on a computer-delivered interface with 4-criterion scoring and visual revision comparisons."
+              : "Chọn đề thi IELTS Writing (Task 1 & Task 2) để luyện viết chuẩn máy tính, chấm điểm 4 tiêu chí và so sánh bản nâng cấp trực quan."}
+          </p>
+        </div>
+
+        <Link href="/tests" className={collectionLinkClass(false)}>
+          {isEn ? "All 4 Skills Hub" : "Kho đề 4 kỹ năng"}
+        </Link>
+      </div>
+
+      {/* Collection Filters */}
+      <section className="space-y-2" aria-labelledby="writing-collection-heading">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="writing-collection-heading"
+            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+          >
+            {isEn ? "Test collections" : "Bộ đề"}
+          </h2>
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            {isEn ? `${filtered.length} tests` : `${filtered.length} đề`}
+          </span>
+        </div>
+
+        <nav
+          aria-labelledby="writing-collection-heading"
+          className="flex flex-wrap gap-2"
+        >
+          <Link
+            href="/writing"
+            aria-current={selectedSource === "all" ? "page" : undefined}
+            className={collectionLinkClass(selectedSource === "all")}
+          >
+            {isEn ? "All collections" : "Tất cả bộ đề"}
+          </Link>
+          {collections.map(({ source, count }) => {
+            const active = selectedSource === source;
+            return (
+              <Link
+                key={source}
+                href={`/writing?source=${encodeURIComponent(source)}`}
+                aria-current={active ? "page" : undefined}
+                className={collectionLinkClass(active)}
+              >
+                {source}
+                <span className="text-xs opacity-80">({count})</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </section>
+
+      {filtered.length === 0 && (
+        <p className="rounded-xl border border-dashed border-slate-300 p-6 text-sm dark:border-slate-700">
+          {isEn
+            ? "No Writing tests match this filter."
+            : "Không có đề Writing phù hợp với bộ lọc này."}
+        </p>
+      )}
+
+      {/* Writing Tests Grid */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((test) => {
+          const previewPrompt =
+            test.tasks[0]?.promptParagraphs[0] ??
+            "IELTS Academic Writing Task 1 & Task 2";
+
+          return (
+            <Card
+              key={test.slug}
+              className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge className="inline-flex items-center gap-1">
+                      <PenTool className="h-3.5 w-3.5" />
+                      Writing
+                    </Badge>
+                    <Badge variant="secondary">
+                      {test.source.replace(/\s+Academic$/i, "")}
+                    </Badge>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <Clock className="h-3.5 w-3.5" />
+                    {test.durationMinutes} {isEn ? "min" : "phút"}
+                  </span>
+                </div>
+
+                <h2 className="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
+                  {test.title}
+                </h2>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {previewPrompt}
+                </p>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span>{test.module === "academic" ? "Academic" : "General"}</span>
+                  <span>·</span>
+                  <span>
+                    {test.tasks.length} {isEn ? "tasks" : "phần"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Link
+                    href={`/writing/${test.slug}?part=1`}
+                    className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                  >
+                    {isEn ? "By Part" : "Luyện từng phần"}
+                  </Link>
+                  <Link
+                    href={`/writing/${test.slug}`}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
+                    {isEn ? "Start Test" : "Vào phòng thi"}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
