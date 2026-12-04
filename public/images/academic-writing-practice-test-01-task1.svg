@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" width="880" height="500" role="img" aria-labelledby="chart-title chart-desc">
+  <title id="chart-title">Household Renewable Energy Usage by Country (2020 vs. 2025)</title>
+  <desc id="chart-desc">Grouped bar chart comparing the percentage of households using Solar, Wind, and Hydro energy across Countries A, B, C, and D in 2020 and 2025.</desc>
+
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 18px system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .subtitle { font: 500 12.5px system-ui, -apple-system, sans-serif; fill: #475569; }
+      .axis-label { font: 600 12px system-ui, -apple-system, sans-serif; fill: #334155; }
+      .tick-label { font: 500 11px system-ui, -apple-system, sans-serif; fill: #64748b; }
+      .val-label { font: 600 9.5px system-ui, -apple-system, sans-serif; fill: #1e293b; }
+      .legend-label { font: 600 11.5px system-ui, -apple-system, sans-serif; fill: #334155; }
+      .grid { stroke: #e2e8f0; stroke-width: 1; }
+      .axis { stroke: #94a3b8; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="880" height="500" rx="12" />
+
+  <!-- Title -->
+  <text x="440" y="34" text-anchor="middle" class="title">Percentage of Households Using Renewable Energy (2020 vs. 2025)</text>
+  <text x="440" y="54" text-anchor="middle" class="subtitle">Comparison of Solar, Wind, and Hydroelectric power adoption across four countries</text>
+
+  <!-- Legend -->
+  <g transform="translate(110, 72)">
+    <rect x="0" y="0" width="14" height="12" rx="2" fill="#f59e0b" opacity="0.45" stroke="#d97706" stroke-width="1" />
+    <text x="20" y="10" class="legend-label">Solar (2020)</text>
+
+    <rect x="112" y="0" width="14" height="12" rx="2" fill="#d97706" />
+    <text x="132" y="10" class="legend-label">Solar (2025)</text>
+
+    <rect x="230" y="0" width="14" height="12" rx="2" fill="#38bdf8" opacity="0.45" stroke="#0284c7" stroke-width="1" />
+    <text x="250" y="10" class="legend-label">Wind (2020)</text>
+
+    <rect x="342" y="0" width="14" height="12" rx="2" fill="#0284c7" />
+    <text x="362" y="10" class="legend-label">Wind (2025)</text>
+
+    <rect x="460" y="0" width="14" height="12" rx="2" fill="#34d399" opacity="0.45" stroke="#059669" stroke-width="1" />
+    <text x="480" y="10" class="legend-label">Hydro (2020)</text>
+
+    <rect x="576" y="0" width="14" height="12" rx="2" fill="#059669" />
+    <text x="596" y="10" class="legend-label">Hydro (2025)</text>
+  </g>
+
+  <!-- Chart Area: x=80..830 (width 750), y=110..420 (height 310 for 0..60%) -->
+  <!-- Horizontal Grid Lines (0% to 60%, step 10%) -->
+  <g>
+    <!-- 60% -->
+    <line x1="80" y1="110" x2="830" y2="110" class="grid" />
+    <text x="70" y="114" text-anchor="end" class="tick-label">60%</text>
+    <!-- 50% -->
+    <line x1="80" y1="161.7" x2="830" y2="161.7" class="grid" />
+    <text x="70" y="165.7" text-anchor="end" class="tick-label">50%</text>
+    <!-- 40% -->
+    <line x1="80" y1="213.3" x2="830" y2="213.3" class="grid" />
+    <text x="70" y="217.3" text-anchor="end" class="tick-label">40%</text>
+    <!-- 30% -->
+    <line x1="80" y1="265" x2="830" y2="265" class="grid" />
+    <text x="70" y="269" text-anchor="end" class="tick-label">30%</text>
+    <!-- 20% -->
+    <line x1="80" y1="316.7" x2="830" y2="316.7" class="grid" />
+    <text x="70" y="320.7" text-anchor="end" class="tick-label">20%</text>
+    <!-- 10% -->
+    <line x1="80" y1="368.3" x2="830" y2="368.3" class="grid" />
+    <text x="70" y="372.3" text-anchor="end" class="tick-label">10%</text>
+    <!-- 0% -->
+    <line x1="80" y1="420" x2="830" y2="420" class="axis" />
+    <text x="70" y="424" text-anchor="end" class="tick-label">0%</text>
+    <!-- Y Axis -->
+    <line x1="80" y1="110" x2="80" y2="420" class="axis" />
+  </g>
+
+  <!-- Y Axis Label -->
+  <text x="26" y="265" text-anchor="middle" transform="rotate(-90 26 265)" class="axis-label">Households (%)</text>
+
+  <!-- Scale: 1% = 310 / 60 = 5.1667 px. y = 420 - pct * 5.1667 -->
+
+  <!-- COUNTRY A: Solar 18->42, Wind 22->30, Hydro 15->16 -->
+  <g transform="translate(108, 0)">
+    <rect x="0" y="327" width="20" height="93" rx="2" fill="#f59e0b" opacity="0.45" stroke="#d97706" />
+    <text x="10" y="322" text-anchor="middle" class="val-label">18</text>
+    <rect x="22" y="203" width="20" height="217" rx="2" fill="#d97706" />
+    <text x="32" y="198" text-anchor="middle" class="val-label">42</text>
+
+    <rect x="48" y="306.3" width="20" height="113.7" rx="2" fill="#38bdf8" opacity="0.45" stroke="#0284c7" />
+    <text x="58" y="301.3" text-anchor="middle" class="val-label">22</text>
+    <rect x="70" y="265" width="20" height="155" rx="2" fill="#0284c7" />
+    <text x="80" y="260" text-anchor="middle" class="val-label">30</text>
+
+    <rect x="96" y="342.5" width="20" height="77.5" rx="2" fill="#34d399" opacity="0.45" stroke="#059669" />
+    <text x="106" y="337.5" text-anchor="middle" class="val-label">15</text>
+    <rect x="118" y="337.3" width="20" height="82.7" rx="2" fill="#059669" />
+    <text x="128" y="332.3" text-anchor="middle" class="val-label">16</text>
+
+    <text x="69" y="446" text-anchor="middle" class="axis-label">Country A</text>
+  </g>
+
+  <!-- COUNTRY B: Solar 12->34, Wind 16->24, Hydro 28->29 -->
+  <g transform="translate(294, 0)">
+    <rect x="0" y="358" width="20" height="62" rx="2" fill="#f59e0b" opacity="0.45" stroke="#d97706" />
+    <text x="10" y="353" text-anchor="middle" class="val-label">12</text>
+    <rect x="22" y="244.3" width="20" height="175.7" rx="2" fill="#d97706" />
+    <text x="32" y="239.3" text-anchor="middle" class="val-label">34</text>
+
+    <rect x="48" y="337.3" width="20" height="82.7" rx="2" fill="#38bdf8" opacity="0.45" stroke="#0284c7" />
+    <text x="58" y="332.3" text-anchor="middle" class="val-label">16</text>
+    <rect x="70" y="296" width="20" height="124" rx="2" fill="#0284c7" />
+    <text x="80" y="291" text-anchor="middle" class="val-label">24</text>
+
+    <rect x="96" y="275.3" width="20" height="144.7" rx="2" fill="#34d399" opacity="0.45" stroke="#059669" />
+    <text x="106" y="270.3" text-anchor="middle" class="val-label">28</text>
+    <rect x="118" y="270.2" width="20" height="149.8" rx="2" fill="#059669" />
+    <text x="128" y="265.2" text-anchor="middle" class="val-label">29</text>
+
+    <text x="69" y="446" text-anchor="middle" class="axis-label">Country B</text>
+  </g>
+
+  <!-- COUNTRY C: Solar 24->52, Wind 14->20, Hydro 10->11 -->
+  <g transform="translate(480, 0)">
+    <rect x="0" y="296" width="20" height="124" rx="2" fill="#f59e0b" opacity="0.45" stroke="#d97706" />
+    <text x="10" y="291" text-anchor="middle" class="val-label">24</text>
+    <rect x="22" y="151.3" width="20" height="268.7" rx="2" fill="#d97706" />
+    <text x="32" y="146.3" text-anchor="middle" class="val-label">52</text>
+
+    <rect x="48" y="347.7" width="20" height="72.3" rx="2" fill="#38bdf8" opacity="0.45" stroke="#0284c7" />
+    <text x="58" y="342.7" text-anchor="middle" class="val-label">14</text>
+    <rect x="70" y="316.7" width="20" height="103.3" rx="2" fill="#0284c7" />
+    <text x="80" y="311.7" text-anchor="middle" class="val-label">20</text>
+
+    <rect x="96" y="368.3" width="20" height="51.7" rx="2" fill="#34d399" opacity="0.45" stroke="#059669" />
+    <text x="106" y="363.3" text-anchor="middle" class="val-label">10</text>
+    <rect x="118" y="363.2" width="20" height="56.8" rx="2" fill="#059669" />
+    <text x="128" y="358.2" text-anchor="middle" class="val-label">11</text>
+
+    <text x="69" y="446" text-anchor="middle" class="axis-label">Country C</text>
+  </g>
+
+  <!-- COUNTRY D: Solar 9->28, Wind 25->36, Hydro 20->21 -->
+  <g transform="translate(666, 0)">
+    <rect x="0" y="373.5" width="20" height="46.5" rx="2" fill="#f59e0b" opacity="0.45" stroke="#d97706" />
+    <text x="10" y="368.5" text-anchor="middle" class="val-label">9</text>
+    <rect x="22" y="275.3" width="20" height="144.7" rx="2" fill="#d97706" />
+    <text x="32" y="270.3" text-anchor="middle" class="val-label">28</text>
+
+    <rect x="48" y="290.8" width="20" height="129.2" rx="2" fill="#38bdf8" opacity="0.45" stroke="#0284c7" />
+    <text x="58" y="285.8" text-anchor="middle" class="val-label">25</text>
+    <rect x="70" y="234" width="20" height="186" rx="2" fill="#0284c7" />
+    <text x="80" y="229" text-anchor="middle" class="val-label">36</text>
+
+    <rect x="96" y="316.7" width="20" height="103.3" rx="2" fill="#34d399" opacity="0.45" stroke="#059669" />
+    <text x="106" y="311.7" text-anchor="middle" class="val-label">20</text>
+    <rect x="118" y="311.5" width="20" height="108.5" rx="2" fill="#059669" />
+    <text x="128" y="306.5" text-anchor="middle" class="val-label">21</text>
+
+    <text x="69" y="446" text-anchor="middle" class="axis-label">Country D</text>
+  </g>
+
+  <text x="830" y="484" text-anchor="end" class="tick-label">Source: Sample IELTS Academic Writing Task 1 Data</text>
+</svg>

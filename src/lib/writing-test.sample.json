@@ -1,0 +1,75 @@
+{
+  "slug": "academic-writing-practice-test-01",
+  "title": "IELTS Academic Writing Practice Test 01",
+  "source": "Cambridge Academic",
+  "module": "academic",
+  "durationMinutes": 60,
+  "status": "published",
+  "tasks": [
+    {
+      "partNumber": 1,
+      "taskType": "task_one",
+      "recommendedMinutes": 20,
+      "minWords": 150,
+      "announcement": "You should spend about 20 minutes on this task. Write at least 150 words.",
+      "promptParagraphs": [
+        "The bar chart below shows the percentage of households using three different types of renewable energy in four countries in 2020 and 2025.",
+        "Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
+      ],
+      "visualType": "bar_chart",
+      "imageUrl": "https://cdn.example.com/writing/academic-writing-practice-test-01-task1.png",
+      "imageAlt": "Bar chart comparing household renewable energy usage across four countries in 2020 and 2025",
+      "imageDescription": "Bar chart comparing solar, wind, and hydro adoption percentages among households in Country A, B, C, and D across 2020 and 2025. Solar showed the sharpest growth across all four nations, while hydro remained stable.",
+      "samples": [
+        {
+          "id": "sample-t1-b8",
+          "band": 8.0,
+          "title": "Band 8.0 Sample",
+          "paragraphs": [
+            "The bar chart compares the proportion of households relying on solar, wind, and hydroelectric power across four countries in 2020 and 2025.",
+            "Overall, solar energy experienced the most substantial rise in adoption over the five-year period, whereas hydroelectric usage remained relatively unchanged in all four nations."
+          ],
+          "wordCount": 49,
+          "keyVocabulary": [
+            "substantial rise",
+            "proportion of households",
+            "remained relatively unchanged"
+          ]
+        }
+      ]
+    },
+    {
+      "partNumber": 2,
+      "taskType": "task_two",
+      "recommendedMinutes": 40,
+      "minWords": 250,
+      "announcement": "You should spend about 40 minutes on this task. Write at least 250 words.",
+      "promptParagraphs": [
+        "Some people believe that universities should focus primarily on teaching practical skills that prepare students for employment, while others think the main purpose of higher education is to develop broader academic knowledge.",
+        "Discuss both these views and give your own opinion.",
+        "Give reasons for your answer and include any relevant examples from your own knowledge or experience."
+      ],
+      "visualType": "none",
+      "imageUrl": null,
+      "imageAlt": null,
+      "imageDescription": null,
+      "samples": [
+        {
+          "id": "sample-t2-b8",
+          "band": 8.0,
+          "title": "Band 8.0 Sample",
+          "paragraphs": [
+            "There is ongoing debate over whether universities should prioritize job-ready practical skills or emphasize broader theoretical knowledge. While vocational preparation offers immediate career advantages, I believe higher education is most effective when it balances both.",
+            "On the one hand, focusing on practical competencies directly addresses labor market demands..."
+          ],
+          "wordCount": 48,
+          "keyVocabulary": [
+            "vocational preparation",
+            "practical competencies",
+            "labor market demands"
+          ]
+        }
+      ]
+    }
+  ]
+}

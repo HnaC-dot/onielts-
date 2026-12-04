@@ -1,0 +1,621 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { countWords } from '@/lib/writing-diff';
+import { exportGradingResultDocx } from '@/lib/writing-export';
+import {
+  requestEnhancedEssay,
+  requestNaturalness,
+  requestPolishedWriting,
+  scanEssayImageOCR,
+  submitWritingTest,
+} from '@/lib/writing-service';
+import type {
+  GradingResult,
+  RevisionComparison,
+  RevisionMode,
+  WritingTest,
+} from '@/lib/writing.types';
+import { TopBar } from './TopBar';
+import { PartAnnouncementBar } from './PartAnnouncementBar';
+import { ResizableSplitPane } from './ResizableSplitPane';
+import { QuestionPanel } from './QuestionPanel';
+import { EssayEditor } from './EssayEditor';
+import { BandScorePanel } from './BandScorePanel';
+import { BottomNavBar } from './BottomNavBar';
+
+interface PersistedWritingState {
+  answers: Record<1 | 2, string>;
+  elapsedSeconds: number;
+  activePart: 1 | 2;
+  updatedAt: string;
+}
+
+function getStorageKey(slug: string): string {
+  return `on-ielts:writing-session:${slug}`;
+}
+
+export interface WritingTestWorkspaceProps {
+  test: WritingTest;
+}
+
+export function WritingTestWorkspace({ test }: WritingTestWorkspaceProps) {
+  const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
+  const limitSeconds = (test.durationMinutes || 60) * 60;
+
+  // Core exam state
+  const [activePart, setActivePart] = useState<1 | 2>(1);
+  const [answers, setAnswers] = useState<Record<1 | 2, string>>({
+    1: '',
+    2: '',
+  });
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+
+  // Modals & submission state
+  const [timeUpModalOpen, setTimeUpModalOpen] = useState(false);
+  const timeUpShownRef = useRef(false);
+  const [shortWarningOpen, setShortWarningOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [grading, setGrading] = useState<GradingResult | null>(null);
+
+  // Per-part revision state (cached by part + mode)
+  const [activeRevisionModeByPart, setActiveRevisionModeByPart] = useState<
+    Record<1 | 2, RevisionMode | null>
+  >({ 1: null, 2: null });
+  const [revisionsCache, setRevisionsCache] = useState<
+    Partial<Record<string, RevisionComparison>>
+  >({});
+  const [loadingRevisionMode, setLoadingRevisionMode] =
+    useState<RevisionMode | null>(null);
+
+  // Hydration guard so initial empty state doesn't overwrite localStorage
+  const hydratedRef = useRef(false);
+
+  // Restore saved state from localStorage on mount
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<PersistedWritingState>;
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.answers && typeof parsed.answers === 'object') {
+              setAnswers({
+                1: typeof parsed.answers[1] === 'string' ? parsed.answers[1] : '',
+                2: typeof parsed.answers[2] === 'string' ? parsed.answers[2] : '',
+              });
+            }
+            if (
+              typeof parsed.elapsedSeconds === 'number' &&
+              Number.isFinite(parsed.elapsedSeconds) &&
+              parsed.elapsedSeconds >= 0
+            ) {
+              const restoredSec = Math.floor(parsed.elapsedSeconds);
+              setElapsedSeconds(restoredSec);
+              if (restoredSec >= limitSeconds) {
+                timeUpShownRef.current = true;
+              }
+            }
+            if (parsed.activePart === 1 || parsed.activePart === 2) {
+              setActivePart(parsed.activePart);
+            }
+          }
+        }
+      } catch {
+        // Ignore corrupt or blocked localStorage
+      } finally {
+        hydratedRef.current = true;
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [storageKey, limitSeconds]);
+
+  // Persist answers, timer, and activePart to localStorage
+  useEffect(() => {
+    if (!hydratedRef.current || grading || typeof window === 'undefined') return;
+    const payload: PersistedWritingState = {
+      answers,
+      elapsedSeconds,
+      activePart,
+      updatedAt: new Date().toISOString(),
+    };
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(payload));
+      } catch {
+        // Ignore quota errors
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [answers, elapsedSeconds, activePart, grading, storageKey]);
+
+  // Auto-running timer + 60-minute modal trigger
+  useEffect(() => {
+    if (grading || isPaused) return;
+    const id = window.setInterval(() => {
+      setElapsedSeconds((prev) => {
+        const next = prev + 1;
+        if (next >= limitSeconds && !timeUpShownRef.current) {
+          timeUpShownRef.current = true;
+          setTimeUpModalOpen(true);
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [grading, isPaused, limitSeconds]);
+
+  // Focus Mode: Ctrl/Cmd + Shift + F shortcut + body scroll lock
+  const toggleFocusMode = useCallback(() => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      if (typeof document !== 'undefined') {
+        if (next && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else if (!next && document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === 'f'
+      ) {
+        e.preventDefault();
+        toggleFocusMode();
+      } else if (e.key === 'Escape' && focusMode && !timeUpModalOpen && !shortWarningOpen) {
+        setFocusMode(false);
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, [toggleFocusMode, focusMode, timeUpModalOpen, shortWarningOpen]);
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setFocusMode(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, [focusMode]);
+
+  const currentTask = test.tasks[activePart - 1];
+  const part1Task = test.tasks[0];
+  const part2Task = test.tasks[1];
+  const part1WordCount = useMemo(() => countWords(answers[1]), [answers]);
+  const part2WordCount = useMemo(() => countWords(answers[2]), [answers]);
+
+  // Execute grading submission
+  const executeSubmit = useCallback(async () => {
+    setTimeUpModalOpen(false);
+    setShortWarningOpen(false);
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      const result = await submitWritingTest({
+        testSlug: test.slug,
+        elapsedSeconds,
+        answers: [
+          { partNumber: 1, essay: answers[1] },
+          { partNumber: 2, essay: answers[2] },
+        ],
+      });
+      setGrading(result);
+      setIsPaused(true);
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // Ignore
+      }
+    } catch {
+      setSubmitError(
+        'Có lỗi xảy ra khi chấm bài. Bài viết của bạn vẫn được giữ nguyên, vui lòng thử bấm Submit lại.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [test.slug, elapsedSeconds, answers, storageKey]);
+
+  const handleSubmitClick = () => {
+    // Warn if both parts are too short (e.g. under 1/3 of minWords or under 50 words)
+    const part1TooShort = part1WordCount < Math.min(50, part1Task.minWords);
+    const part2TooShort = part2WordCount < Math.min(80, part2Task.minWords);
+    if (part1TooShort && part2TooShort) {
+      setShortWarningOpen(true);
+      return;
+    }
+    void executeSubmit();
+  };
+
+  const handleResetSession = () => {
+    setGrading(null);
+    setAnswers({ 1: '', 2: '' });
+    setElapsedSeconds(0);
+    setIsPaused(false);
+    setActivePart(1);
+    setSubmitError(null);
+    setActiveRevisionModeByPart({ 1: null, 2: null });
+    setRevisionsCache({});
+    timeUpShownRef.current = false;
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleOcrFileSelect = async (file: File) => {
+    const result = await scanEssayImageOCR(file, activePart);
+    setAnswers((prev) => {
+      const existing = prev[activePart].trim();
+      const nextText = existing
+        ? `${existing}\n\n${result.text}`
+        : result.text;
+      return { ...prev, [activePart]: nextText };
+    });
+  };
+
+  const handleRequestRevision = async (mode: RevisionMode) => {
+    const cacheKey = `${activePart}:${mode}`;
+    if (activeRevisionModeByPart[activePart] === mode && revisionsCache[cacheKey]) {
+      setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: null }));
+      return;
+    }
+
+    if (revisionsCache[cacheKey]) {
+      setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: mode }));
+      return;
+    }
+
+    setLoadingRevisionMode(mode);
+    setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: mode }));
+    try {
+      const essay = answers[activePart];
+      const comparison =
+        mode === 'polished'
+          ? await requestPolishedWriting(activePart, essay)
+          : mode === 'naturalness'
+          ? await requestNaturalness(activePart, essay)
+          : await requestEnhancedEssay(activePart, essay);
+
+      setRevisionsCache((prev) => ({ ...prev, [cacheKey]: comparison }));
+    } finally {
+      setLoadingRevisionMode(null);
+    }
+  };
+
+  const handleExportPdf = () => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  };
+
+  const handleExportDocx = () => {
+    if (!grading) return;
+    exportGradingResultDocx(test, answers, grading);
+  };
+
+  const activeRevisionMode = activeRevisionModeByPart[activePart];
+  const activeRevisionData = activeRevisionMode
+    ? revisionsCache[`${activePart}:${activeRevisionMode}`] ?? null
+    : null;
+
+  const activeTaskGrading = grading ? grading.tasks[activePart] : null;
+  const unlockedSamples = activeTaskGrading ? activeTaskGrading.samples : [];
+
+  return (
+    <>
+      {/* Main Full-Viewport 100vh Workspace */}
+      <div
+        className={
+          focusMode
+            ? 'print:hidden fixed inset-0 z-50 flex h-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            : 'print:hidden flex h-[calc(100vh-4rem)] min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+        }
+      >
+        <TopBar
+          title={test.title}
+          source={test.source}
+          module={test.module}
+          elapsedSeconds={elapsedSeconds}
+          durationMinutes={test.durationMinutes}
+          isPaused={isPaused}
+          isSubmitted={Boolean(grading)}
+          overallBand={grading ? grading.overallBand : null}
+          focusMode={focusMode}
+          onTogglePause={() => setIsPaused((p) => !p)}
+          onToggleFocusMode={toggleFocusMode}
+          onExportPdf={handleExportPdf}
+        />
+
+        <PartAnnouncementBar
+          activePart={activePart}
+          recommendedMinutes={currentTask.recommendedMinutes}
+          minWords={currentTask.minWords}
+        />
+
+        {submitError && (
+          <div
+            role="alert"
+            className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
+          >
+            {submitError}
+          </div>
+        )}
+
+        <ResizableSplitPane
+          leftLabel={grading ? 'Đề bài & Bài mẫu' : 'Đề bài'}
+          rightLabel={grading ? 'Kết quả chấm & Sửa bài' : 'Khung viết bài'}
+          leftPane={
+            <QuestionPanel
+              key={currentTask.partNumber}
+              task={currentTask}
+              isSubmitted={Boolean(grading)}
+              unlockedSamples={unlockedSamples}
+            />
+          }
+          rightPane={
+            grading && activeTaskGrading ? (
+              <BandScorePanel
+                partNumber={activePart}
+                taskResult={activeTaskGrading}
+                overallTestBand={grading.overallBand}
+                activeRevisionMode={activeRevisionMode}
+                revisionData={activeRevisionData}
+                loadingRevisionMode={loadingRevisionMode}
+                onRequestRevision={handleRequestRevision}
+                onCloseRevision={() =>
+                  setActiveRevisionModeByPart((prev) => ({
+                    ...prev,
+                    [activePart]: null,
+                  }))
+                }
+                onExportDocx={handleExportDocx}
+              />
+            ) : (
+              <EssayEditor
+                partNumber={activePart}
+                minWords={currentTask.minWords}
+                value={answers[activePart]}
+                onChange={(nextValue) =>
+                  setAnswers((prev) => ({ ...prev, [activePart]: nextValue }))
+                }
+                onOcrFileSelect={handleOcrFileSelect}
+              />
+            )
+          }
+        />
+
+        <BottomNavBar
+          activePart={activePart}
+          part1WordCount={part1WordCount}
+          part2WordCount={part2WordCount}
+          part1MinWords={part1Task.minWords}
+          part2MinWords={part2Task.minWords}
+          isSubmitted={Boolean(grading)}
+          isSubmitting={isSubmitting}
+          onSelectPart={setActivePart}
+          onSubmitClick={handleSubmitClick}
+          onResetClick={handleResetSession}
+        />
+      </div>
+
+      {/* 60-Minute Time-Up Modal */}
+      {timeUpModalOpen && !grading && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="time-up-modal-title"
+          className="print:hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                <Clock className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <h2
+                  id="time-up-modal-title"
+                  className="text-base font-bold text-slate-900 dark:text-white"
+                >
+                  Hết thời gian làm bài
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  Đã hết {test.durationMinutes} phút làm bài. Bạn có muốn nộp ngay không?
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTimeUpModalOpen(false)}
+              >
+                Chưa, viết tiếp
+              </Button>
+              <Button type="button" onClick={() => void executeSubmit()}>
+                Nộp bài ngay
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Short-Essay Warning Confirmation Modal */}
+      {shortWarningOpen && !grading && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="short-warning-title"
+          className="print:hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2
+                    id="short-warning-title"
+                    className="text-base font-bold text-slate-900 dark:text-white"
+                  >
+                    Bài làm còn khá ngắn
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    Hiện tại Part 1 có <strong>{part1WordCount} từ</strong> (tối thiểu{' '}
+                    {part1Task.minWords}) và Part 2 có <strong>{part2WordCount} từ</strong>{' '}
+                    (tối thiểu {part2Task.minWords}). Bạn vẫn muốn nộp bài để chấm điểm chứ?
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShortWarningOpen(false)}
+                aria-label="Đóng cảnh báo"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShortWarningOpen(false)}
+              >
+                Quay lại viết tiếp
+              </Button>
+              <Button type="button" onClick={() => void executeSubmit()}>
+                Vẫn nộp bài
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LoadingOverlay while grading */}
+      {isSubmitting && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="print:hidden fixed inset-0 z-[90] flex flex-col items-center justify-center bg-slate-950/65 p-6 text-center backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400">
+              <Loader2 className="h-7 w-7 animate-spin" />
+            </div>
+            <p className="mt-4 text-base font-bold text-slate-900 dark:text-white">
+              Hệ thống đang chấm bài của bạn...
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Đang phân tích 4 tiêu chí IELTS (TA/TR, CC, LR, GRA) và mở khóa bài mẫu tham khảo.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Clean Print / Export PDF View */}
+      <div className="hidden print:block bg-white p-8 text-slate-900">
+        <div className="border-b-2 border-emerald-600 pb-4">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            Ôn IELTS · {test.source} · {test.module.toUpperCase()}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-slate-900">{test.title}</h1>
+          {grading && (
+            <p className="mt-1 text-sm font-bold text-emerald-700">
+              Overall Band Score: {grading.overallBand.toFixed(1)} (+/- 0.5)
+            </p>
+          )}
+        </div>
+
+        {test.tasks.map((task) => {
+          const essayText = answers[task.partNumber].trim();
+          const taskRes = grading?.tasks[task.partNumber];
+          return (
+            <section key={task.partNumber} className="mt-6 break-inside-avoid space-y-3">
+              <h2 className="text-lg font-bold text-slate-900">
+                Part {task.partNumber} ({task.recommendedMinutes} phút · tối thiểu {task.minWords} từ)
+                {taskRes ? ` — Band ${taskRes.overallBand.toFixed(1)}` : ''}
+              </h2>
+              <div className="rounded-xl border border-slate-200 p-4 text-sm leading-relaxed space-y-2">
+                {task.promptParagraphs.map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+              </div>
+              {task.partNumber === 1 && task.imageUrl && (
+                <div className="rounded-xl border border-slate-200 p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={task.imageUrl}
+                    alt={task.imageAlt || 'Task 1 chart'}
+                    className="mx-auto max-h-72 object-contain"
+                  />
+                </div>
+              )}
+              <div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Bài làm của bạn ({countWords(essayText)} từ):
+                </h3>
+                <p className="mt-1 whitespace-pre-wrap rounded-xl border border-slate-200 p-4 text-sm leading-7">
+                  {essayText || '(Chưa nhập bài làm)'}
+                </p>
+              </div>
+              {taskRes && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-xs space-y-1.5">
+                  <p className="font-bold text-emerald-900">
+                    Nhận xét 4 tiêu chí — Band {taskRes.overallBand.toFixed(1)}
+                  </p>
+                  <p>
+                    <strong>{task.partNumber === 1 ? 'Task Achievement' : 'Task Response'} ({taskRes.criteria.taskResponse.score.toFixed(1)}):</strong>{' '}
+                    {taskRes.criteria.taskResponse.comment}
+                  </p>
+                  <p>
+                    <strong>Coherence &amp; Cohesion ({taskRes.criteria.coherenceCohesion.score.toFixed(1)}):</strong>{' '}
+                    {taskRes.criteria.coherenceCohesion.comment}
+                  </p>
+                  <p>
+                    <strong>Lexical Resource ({taskRes.criteria.lexicalResource.score.toFixed(1)}):</strong>{' '}
+                    {taskRes.criteria.lexicalResource.comment}
+                  </p>
+                  <p>
+                    <strong>Grammatical Range &amp; Accuracy ({taskRes.criteria.grammaticalRangeAccuracy.score.toFixed(1)}):</strong>{' '}
+                    {taskRes.criteria.grammaticalRangeAccuracy.comment}
+                  </p>
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}
