@@ -1,6 +1,10 @@
 export interface FlashcardSelection {
   context?: string;
   source?: string;
+  ipa?: string;
+  partOfSpeech?: string;
+  meaningVi?: string;
+  example?: string;
 }
 
 const sourceSeparator = "\n\n— ";

@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { BookmarkPlus, BookOpen, Loader2, X } from "lucide-react";
+import { BookmarkPlus, BookOpen, Languages, Loader2, X } from "lucide-react";
 import { formatFlashcardExample, type FlashcardSelection } from "@/lib/flashcard-selection";
 import { lookupFreeDictionary } from "@/lib/dictionary-autofill";
+import { SelectionTranslatePopover } from "./selection-translate-popover";
 import { Button } from "./ui/button";
 
 interface FlashcardSetOption {
@@ -31,7 +32,17 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     text: string;
     x: number;
     y: number;
+    placeBelow: boolean;
+    canTranslate: boolean;
+    canFlashcard: boolean;
   } | null>(null);
+  const [translatePopover, setTranslatePopover] = useState<{
+    text: string;
+    x: number;
+    y: number;
+    placeBelow: boolean;
+  } | null>(null);
+  const translatePopoverRef = useRef<HTMLDivElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
   const [term, setTerm] = useState("");
@@ -134,12 +145,15 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     (initialTerm: string, detail?: FlashcardSelection) => {
       const cleaned = initialTerm.trim().slice(0, 100);
       setFloatingBtn(null);
+      setTranslatePopover(null);
       setTerm(cleaned);
-      setPhonetic("");
-      setPartOfSpeech("");
-      setDefinitionVi("");
+      setPhonetic(detail?.ipa?.trim() ?? "");
+      setPartOfSpeech(detail?.partOfSpeech?.trim() ?? "");
+      setDefinitionVi(detail?.meaningVi?.trim() ?? "");
       setDefinitionEn("");
-      setExampleSentence(detail?.context?.slice(0, 500) ?? "");
+      setExampleSentence(
+        (detail?.context || detail?.example || "").slice(0, 500)
+      );
       setSelection(detail?.context ? detail : null);
       setSignInUrl("");
       setNewSetTitle("");
@@ -180,6 +194,20 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     return () => window.clearTimeout(timer);
   }, [authenticated, openModalWithTerm]);
 
+  // Dismiss global translate popover when clicking outside
+  useEffect(() => {
+    if (!translatePopover) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (translatePopoverRef.current && target && translatePopoverRef.current.contains(target)) {
+        return;
+      }
+      setTranslatePopover(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [translatePopover]);
+
   // Listen for text selection on any page
   useEffect(() => {
     const onMouseUp = () => {
@@ -189,9 +217,9 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
         setFloatingBtn(null);
         return;
       }
-      const text = sel.toString().trim();
-      // Only trigger for concise words or phrases (1 to 60 chars, containing letters)
-      if (text.length < 2 || text.length > 60 || !/[a-zA-Z]/.test(text)) {
+      const text = sel.toString().replace(/\s+/g, " ").trim();
+      // Trigger for English words, phrases, or short sentences (2 to 500 chars)
+      if (text.length < 2 || text.length > 500 || !/[a-zA-Z]/.test(text)) {
         setFloatingBtn(null);
         return;
       }
@@ -200,14 +228,25 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
         setFloatingBtn(null);
         return;
       }
+      const canTranslate = !anchorEl?.closest("[data-disable-translate='true']");
+      const canFlashcard = text.length <= 60;
+      if (!canTranslate && !canFlashcard) {
+        setFloatingBtn(null);
+        return;
+      }
       const range = sel.getRangeAt(0);
       const rect = range.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) return;
 
+      const placeBelow = rect.top < 84;
+      const centerX = rect.left + rect.width / 2;
       setFloatingBtn({
         text,
-        x: Math.min(window.innerWidth - 160, Math.max(16, rect.left + rect.width / 2 - 70)),
-        y: Math.max(72, rect.top - 44),
+        x: Math.min(window.innerWidth - 110, Math.max(110, centerX)),
+        y: placeBelow ? rect.bottom + 10 : rect.top - 10,
+        placeBelow,
+        canTranslate,
+        canFlashcard,
       });
     };
 
@@ -287,21 +326,69 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
           {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
         </div>
       )}
-      {floatingBtn && !isOpen && (
-        <button
-          type="button"
-          id="floating-save-flashcard-btn"
+      {floatingBtn && !isOpen && !translatePopover && (
+        <div
           data-no-flashcard-popup="true"
-          style={{ top: `${floatingBtn.y}px`, left: `${floatingBtn.x}px` }}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            openModalWithTerm(floatingBtn.text);
+          style={{
+            top: `${floatingBtn.y}px`,
+            left: `${floatingBtn.x}px`,
+            transform: floatingBtn.placeBelow ? "translate(-50%, 0)" : "translate(-50%, -100%)",
           }}
-          className="fixed z-50 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg transition hover:bg-emerald-700 cursor-pointer"
+          className="fixed z-50 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         >
-          <BookmarkPlus className="h-3.5 w-3.5" />
-          {t("quickAdd")}
-        </button>
+          {floatingBtn.canTranslate && (
+            <button
+              type="button"
+              id="floating-translate-selection-btn"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setTranslatePopover({
+                  text: floatingBtn.text,
+                  x: floatingBtn.x,
+                  y: floatingBtn.y,
+                  placeBelow: floatingBtn.placeBelow,
+                });
+                setFloatingBtn(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {isEn ? "Translate" : "Dịch"}
+            </button>
+          )}
+          {floatingBtn.canFlashcard && (
+            <button
+              type="button"
+              id="floating-save-flashcard-btn"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                openModalWithTerm(floatingBtn.text);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 cursor-pointer"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" />
+              {t("quickAdd")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {translatePopover && !isOpen && (
+        <SelectionTranslatePopover
+          popoverRef={translatePopoverRef}
+          text={translatePopover.text}
+          position={translatePopover}
+          isEn={isEn}
+          onClose={() => setTranslatePopover(null)}
+          onSaveFlashcard={(translated) =>
+            openModalWithTerm(translated.text, {
+              ipa: translated.ipa,
+              partOfSpeech: translated.partOfSpeech,
+              meaningVi: translated.translation,
+              example: translated.example,
+            })
+          }
+        />
       )}
 
       {isOpen && (

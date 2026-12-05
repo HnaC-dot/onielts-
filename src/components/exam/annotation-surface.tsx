@@ -54,12 +54,13 @@ export interface AnnotationControls {
   onDeleteAnnotation: (id: string) => void;
 }
 
-export function AnnotationSurface({ contextId, source, controls, children, richText = true }: {
+export function AnnotationSurface({ contextId, source, controls, children, richText = true, allowTranslate = true }: {
   contextId: string;
   source: string;
   controls?: AnnotationControls;
   children: ReactNode;
   richText?: boolean;
+  allowTranslate?: boolean;
 }) {
   const isEn = useLocale() === "en";
   const key = `onielts_annotations_v1:${contextId}`;
@@ -74,7 +75,7 @@ export function AnnotationSurface({ contextId, source, controls, children, richT
     onDeleteAnnotation: (id) => edit((state) => removeAnnotationById(state, id)),
   };
   return <AnnotatablePassage key={contextId} sectionId={contextId} source={source} paragraphs={[]}
-    isEn={isEn} textSizeClass="" showHint={false} richText={richText} {...bindings}>
+    isEn={isEn} textSizeClass="" showHint={false} richText={richText} allowTranslate={allowTranslate} {...bindings}>
     {children}
   </AnnotatablePassage>;
 }

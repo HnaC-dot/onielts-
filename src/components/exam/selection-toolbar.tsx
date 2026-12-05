@@ -1,21 +1,25 @@
 "use client";
 
 import type { KeyboardEvent, Ref } from "react";
-import { BookmarkPlus, Highlighter, MessageSquarePlus } from "lucide-react";
+import { BookmarkPlus, Highlighter, Languages, MessageSquarePlus } from "lucide-react";
 
-export function SelectionToolbar({ toolbarRef, isEn, position, onHighlight, onNote, onFlashcard, onDismiss }: {
+export function SelectionToolbar({ toolbarRef, isEn, position, onHighlight, onNote, onFlashcard, onTranslate, onDismiss }: {
   toolbarRef: Ref<HTMLDivElement>;
   isEn: boolean;
   position: { x: number; y: number; placeBelow: boolean };
   onHighlight: (color: "amber" | "sky") => void;
   onNote: () => void;
   onFlashcard: () => void;
+  onTranslate?: () => void;
   onDismiss: () => void;
 }) {
   const actions = [
     { label: isEn ? "Highlight yellow (1)" : "Tô sáng vàng (1)", icon: Highlighter, marker: "1", tone: "border-amber-500 text-amber-800 dark:text-amber-200", run: () => onHighlight("amber") },
     { label: isEn ? "Highlight blue (2)" : "Tô sáng xanh dương (2)", icon: Highlighter, marker: "2", tone: "border-dashed border-sky-500 text-sky-800 dark:text-sky-200", run: () => onHighlight("sky") },
     { label: isEn ? "Add note" : "Thêm ghi chú", icon: MessageSquarePlus, run: onNote },
+    ...(onTranslate
+      ? [{ label: isEn ? "Translate" : "Dịch nhanh", icon: Languages, tone: "border-emerald-500/70 text-emerald-700 dark:text-emerald-300", run: onTranslate }]
+      : []),
     { label: isEn ? "Save to Flashcard" : "Lưu vào Flashcard", icon: BookmarkPlus, run: onFlashcard },
   ];
 

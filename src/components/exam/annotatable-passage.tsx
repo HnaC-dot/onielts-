@@ -21,6 +21,8 @@ import {
   type SplitParagraphRange,
 } from "@/lib/exam-annotations";
 import { SelectionToolbar } from "./selection-toolbar";
+import { SelectionTranslatePopover } from "@/components/selection-translate-popover";
+import type { SelectionTranslateResult } from "@/lib/text-translate";
 import { annotationBlocks, captureAnnotationChunks, paintDomAnnotations, textNodes } from "@/lib/dom-annotations";
 import { openAddFlashcardModal } from "@/components/flashcard-quick-add";
 
@@ -43,6 +45,7 @@ interface AnnotatablePassageProps {
   children?: React.ReactNode;
   richText?: boolean;
   source?: string;
+  allowTranslate?: boolean;
 }
 
 interface PendingSelectionState {
@@ -324,6 +327,7 @@ export function AnnotatablePassage({
   children,
   richText = false,
   source,
+  allowTranslate = true,
 }: AnnotatablePassageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
@@ -332,6 +336,7 @@ export function AnnotatablePassage({
   const [pendingSelection, setPendingSelection] =
     useState<PendingSelectionState | null>(null);
   const [newNoteMode, setNewNoteMode] = useState(false);
+  const [translateMode, setTranslateMode] = useState(false);
   const [newNoteText, setNewNoteText] = useState("");
   const [newNoteColor, setNewNoteColor] = useState<ExamAnnotationColor>("amber");
   const [activePopover, setActivePopover] = useState<ActivePopoverState | null>(
@@ -379,6 +384,7 @@ export function AnnotatablePassage({
   const dismissAllPopups = useCallback(() => {
     setPendingSelection(null);
     setNewNoteMode(false);
+    setTranslateMode(false);
     setNewNoteText("");
     setActivePopover(null);
   }, []);
@@ -403,6 +409,7 @@ export function AnnotatablePassage({
       if (targetEl?.closest("mark[data-annotation-id]")) {
         setPendingSelection(null);
         setNewNoteMode(false);
+        setTranslateMode(false);
         return;
       }
       dismissAllPopups();
@@ -424,7 +431,7 @@ export function AnnotatablePassage({
 
   // Keep the toolbar with its selection if the article or exam pane scrolls.
   useEffect(() => {
-    if (!pendingSelection || newNoteMode) return;
+    if (!pendingSelection || newNoteMode || translateMode) return;
     const handleScroll = () => {
       const selection = window.getSelection();
       const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
@@ -436,7 +443,7 @@ export function AnnotatablePassage({
     window.addEventListener("scroll", handleScroll, { capture: true, passive: true });
     return () =>
       window.removeEventListener("scroll", handleScroll, { capture: true });
-  }, [pendingSelection, newNoteMode]);
+  }, [pendingSelection, newNoteMode, translateMode]);
 
   const captureCurrentSelection = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -514,6 +521,7 @@ export function AnnotatablePassage({
 
     setActivePopover(null);
     setNewNoteMode(false);
+    setTranslateMode(false);
     setNewNoteText("");
     setNewNoteColor("amber");
     setPendingSelection({
@@ -528,7 +536,7 @@ export function AnnotatablePassage({
   }, [children, parsedParagraphs, richText]);
 
   useEffect(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches || newNoteMode) return;
+    if (!window.matchMedia("(pointer: coarse)").matches || newNoteMode || translateMode) return;
     let timer = 0;
     const onSelectionChange = () => {
       window.clearTimeout(timer);
@@ -539,7 +547,7 @@ export function AnnotatablePassage({
       document.removeEventListener("selectionchange", onSelectionChange);
       window.clearTimeout(timer);
     };
-  }, [captureCurrentSelection, newNoteMode]);
+  }, [captureCurrentSelection, newNoteMode, translateMode]);
 
   const handleApplyHighlight = (
     color: ExamAnnotationColor,
@@ -576,9 +584,15 @@ export function AnnotatablePassage({
     window.getSelection()?.removeAllRanges();
     setPendingSelection(null);
     setNewNoteMode(false);
+    setTranslateMode(false);
   };
 
-  const handleSaveToFlashcard = (text: string, context?: string, paragraphIndex?: number) => {
+  const handleSaveToFlashcard = (
+    text: string,
+    context?: string,
+    paragraphIndex?: number,
+    translated?: SelectionTranslateResult
+  ) => {
     const cleaned = prepareFlashcardTerm(text);
     if (!cleaned) return;
     window.getSelection()?.removeAllRanges();
@@ -588,6 +602,10 @@ export function AnnotatablePassage({
       source: source
         ? `${source}${paragraphIndex == null ? "" : ` · ${isEn ? "paragraph" : "đoạn"} ${paragraphIndex + 1}`}`
         : undefined,
+      ...(translated?.ipa ? { ipa: translated.ipa } : {}),
+      ...(translated?.partOfSpeech ? { partOfSpeech: translated.partOfSpeech } : {}),
+      ...(translated?.translation ? { meaningVi: translated.translation } : {}),
+      ...(translated?.example ? { example: translated.example } : {}),
     });
   };
 
@@ -605,6 +623,7 @@ export function AnnotatablePassage({
     const pos = clampPopoverPosition(rect, 310);
     setPendingSelection(null);
     setNewNoteMode(false);
+    setTranslateMode(false);
     setActivePopover({
       annotationId: ann.id,
       x: pos.x,
@@ -786,12 +805,31 @@ export function AnnotatablePassage({
           ))}
         </details>
       )}
-      {pendingSelection && !newNoteMode && (
+      {pendingSelection && !newNoteMode && !translateMode && (
         <SelectionToolbar toolbarRef={toolbarRef} isEn={isEn} position={pendingSelection}
           onHighlight={handleApplyHighlight}
           onNote={() => { setNewNoteMode(true); setNewNoteText(""); setNewNoteColor("amber"); }}
+          onTranslate={allowTranslate ? () => setTranslateMode(true) : undefined}
           onFlashcard={() => handleSaveToFlashcard(pendingSelection.fullText, pendingSelection.context, pendingSelection.sourceParagraph)}
           onDismiss={dismissAllPopups} />
+      )}
+
+      {pendingSelection && translateMode && allowTranslate && (
+        <SelectionTranslatePopover
+          popoverRef={toolbarRef}
+          text={pendingSelection.fullText}
+          position={pendingSelection}
+          isEn={isEn}
+          onClose={dismissAllPopups}
+          onSaveFlashcard={(translated) =>
+            handleSaveToFlashcard(
+              pendingSelection.fullText,
+              pendingSelection.context,
+              pendingSelection.sourceParagraph,
+              translated
+            )
+          }
+        />
       )}
 
       {/* INLINE NEW-NOTE POPOVER */}

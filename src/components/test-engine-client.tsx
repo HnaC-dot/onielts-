@@ -1407,12 +1407,16 @@ function ExamSession({
   }, [test.sections, sectionUnitLabel]);
 
   const listeningExam = isListening && !graded && practiceMode === "full" && !isPreview;
+  const allowSelectionTranslate =
+    Boolean(graded) || isPreview || (!isDaily && practiceMode !== "full");
   const reviewAudio = graded?.listeningSections?.find(section => section.id === currentSection?.id);
   const listeningSection = currentSection && { ...currentSection, transcript: undefined, audioScript: undefined };
   const isListeningReview = isListening && Boolean(graded);
 
   return (
-    <div onFocusCapture={event => {
+    <div
+      data-disable-translate={!allowSelectionTranslate ? "true" : undefined}
+      onFocusCapture={event => {
       const id = event.target.closest('[id^="question-card-"]')?.id;
       if (id && !graded) setQuestionId(id.slice("question-card-".length));
     }}
@@ -2249,6 +2253,7 @@ function ExamSession({
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
                       onDeleteAnnotation={handleDeleteAnnotation}
+                      allowTranslate={allowSelectionTranslate}
                       showHint={false}
                     />
                   </div>
@@ -2326,6 +2331,7 @@ function ExamSession({
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
                       onDeleteAnnotation={handleDeleteAnnotation}
+                      allowTranslate={allowSelectionTranslate}
                       showHint={false}
                     />
                   </div>
@@ -2411,6 +2417,7 @@ function ExamSession({
                 onAddAnnotations={handleAddAnnotations}
                 onUpdateAnnotation={handleUpdateAnnotation}
                 onDeleteAnnotation={handleDeleteAnnotation}
+                allowTranslate={allowSelectionTranslate}
               />
             )}
           </Card>}
@@ -2490,7 +2497,7 @@ function ExamSession({
             {visibleGroupEntries.map((entry) => (
               <AnnotationSurface key={entry.group.id} contextId={`${currentSection.id}::questions:${entry.group.id}`}
                 source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Q${entry.startNumber}–${entry.endNumber}`}
-                richText={false} controls={{ annotations, onAddAnnotations: handleAddAnnotations,
+                richText={false} allowTranslate={allowSelectionTranslate} controls={{ annotations, onAddAnnotations: handleAddAnnotations,
                   onUpdateAnnotation: handleUpdateAnnotation, onDeleteAnnotation: handleDeleteAnnotation }}>
               <QuestionGroupRenderer
                 group={entry.group}
