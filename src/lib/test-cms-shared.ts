@@ -1,3 +1,4 @@
+import { writingExamSchema } from "./writing-exam-schema";
 import { z } from "zod";
 import { questionGroupDiagramSchema } from "./test-schema";
 import { seoMetaSchema, slugifyVi } from "./seo";
@@ -673,6 +674,7 @@ export const cmsTestFormSchema = z.object({
   is_premium: z.boolean().default(false),
   seo_meta: seoMetaSchema,
   sections: z.array(cmsSectionSchema).default([]),
+  writingExam: writingExamSchema.optional(),
   writingPrompt: z
     .object({
       taskType: z.enum(["academic_t1", "general_t1", "task_2"]),
@@ -691,6 +693,10 @@ export const cmsTestFormSchema = z.object({
       part3: z.array(z.string().trim()).default([]),
     })
     .optional(),
+}).superRefine((test, ctx) => {
+  if (test.writingExam && (test.skill !== "writing" || test.module !== "academic" || test.duration_minutes !== 60)) {
+    ctx.addIssue({ code: "custom", path: ["writingExam"], message: "Đề Writing hai Task phải thuộc Academic và có thời lượng 60 phút." });
+  }
 });
 
 export type CmsTestFormInput = z.infer<typeof cmsTestFormSchema>;
@@ -717,7 +723,7 @@ export interface PublishValidationReport {
 export function validateTestForPublish(
   test: Pick<
     IeltsTest,
-    "skill" | "sections" | "writingPrompt" | "speakingPrompts"
+    "skill" | "sections" | "writingExam" | "writingPrompt" | "speakingPrompts"
   >
 ): PublishValidationReport {
   const errors: string[] = [];
@@ -725,14 +731,14 @@ export function validateTestForPublish(
 
   if (test.skill === "writing") {
     const prompt = test.writingPrompt?.prompt?.trim() ?? "";
-    if (prompt.length < 20) {
+    if (!test.writingExam && prompt.length < 20) {
       errors.push("Đề Writing cần có nội dung đề bài (tối thiểu 20 ký tự) trước khi xuất bản.");
     }
     return {
       canPublish: errors.length === 0,
       errors,
       warnings,
-      questionCount: 1,
+      questionCount: test.writingExam?.tasks.length ?? 1,
       missingNumbers: [],
       duplicateNumbers: [],
       missingAnswerNumbers: [],

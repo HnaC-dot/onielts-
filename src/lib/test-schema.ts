@@ -1,3 +1,4 @@
+import { writingExamSchema } from "./writing-exam-schema";
 import { z } from "zod";
 import type { IeltsTest } from "./types";
 
@@ -297,12 +298,15 @@ export const writingTestSchema = z.object({
   ...baseTestFields,
   skill: z.literal("writing"),
   sections: z.array(testSectionSchema),
+  writingExam: writingExamSchema.optional(),
   writingPrompt: z.object({
     taskType: z.enum(["academic_t1", "general_t1", "task_2"]),
     prompt: z.string().trim().min(40),
     minWords: z.number().int().min(150).max(400),
     chartSummary: z.string().trim().optional(),
-  }),
+  }).optional(),
+}).refine((test) => test.writingExam || test.writingPrompt, {
+  path: ["writingPrompt"], message: "Writing test needs an exam or a practice prompt",
 });
 
 export const speakingTestSchema = z.object({

@@ -173,7 +173,7 @@ export function TestsImportClient() {
               Bước 1: Chọn định dạng &amp; tải file mẫu chuẩn
             </h2>
             <p className="text-xs text-slate-500">
-              CSV phù hợp cho đề Reading/Listening (mỗi dòng là 1 câu hỏi, tự gom theo <code>test_slug</code> &amp; <code>section_title</code>). JSON hỗ trợ đầy đủ cả 4 kỹ năng.
+              CSV phù hợp cho đề Reading/Listening (mỗi dòng là 1 câu hỏi, tự gom theo <code>test_slug</code> &amp; <code>section_title</code>). JSON hỗ trợ đầy đủ cả 4 kỹ năng, bao gồm đề Academic Writing có đủ Task 1 và Task 2. Mỗi lô tối đa 50 đề.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -1,3 +1,4 @@
+import { WritingExamPrompts } from "@/components/exam/writing-exam-prompts";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
 import Link from "next/link";
@@ -155,7 +156,11 @@ export default async function TestDetailPage({
         {isEn ? test.description_en : test.description_vi}
       </p>
 
-      {test.writingPrompt && (
+      {test.writingExam && (
+        <WritingExamPrompts exam={test.writingExam} slug={test.slug} title={test.title_en || test.title_vi} isEn={isEn} />
+      )}
+
+      {!test.writingExam && test.writingPrompt && (
         <Card className="p-6 space-y-4">
           <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
             Official Practice Prompt ({test.writingPrompt.minWords}+ words)

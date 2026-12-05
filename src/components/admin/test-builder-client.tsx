@@ -46,6 +46,7 @@ import {
   syncSectionGroupsWithQuestions,
   validateTestForPublish,
 } from "@/lib/test-cms-shared";
+import { writingExamSchema } from "@/lib/writing-exam-schema";
 import { slugifyVi } from "@/lib/seo";
 import { escapeHtml } from "@/lib/sanitize";
 import { splitPassageParagraphs } from "@/lib/test-groups";
@@ -269,6 +270,20 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   const [writingMinWords, setWritingMinWords] = useState(
     initialTest?.writingPrompt?.minWords ?? 250
   );
+  const [writingExamJson, setWritingExamJson] = useState(() =>
+    initialTest?.writingExam ? JSON.stringify(initialTest.writingExam, null, 2) : ""
+  );
+  const writingExam = useMemo(() => {
+    if (!writingExamJson.trim()) return null;
+    try {
+      const parsed = writingExamSchema.safeParse(JSON.parse(writingExamJson));
+      return parsed.success
+        ? { data: parsed.data }
+        : { error: parsed.error.issues.map((issue) => `${issue.path.join(".")} · ${issue.message}`).join(" ") };
+    } catch {
+      return { error: "JSON của đề Writing không hợp lệ." };
+    }
+  }, [writingExamJson]);
   const [writingChartSummary, setWritingChartSummary] = useState(
     initialTest?.writingPrompt?.chartSummary ?? ""
   );
@@ -376,8 +391,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       validateTestForPublish({
         skill,
         sections,
+        writingExam: skill === "writing" ? writingExam?.data : undefined,
         writingPrompt:
-          skill === "writing"
+          skill === "writing" && !writingExamJson
             ? {
                 taskType: writingTaskType,
                 prompt: writingPromptText,
@@ -410,6 +426,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       skill,
       sections,
       writingTaskType,
+      writingExam,
+      writingExamJson,
       writingPromptText,
       writingMinWords,
       writingChartSummary,
@@ -472,6 +490,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
             seoMeta,
             sections,
             writingTaskType,
+            writingExamJson,
             writingPromptText,
             writingMinWords,
             writingChartSummary,
@@ -510,6 +529,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     seoMeta,
     sections,
     writingTaskType,
+    writingExamJson,
     writingPromptText,
     writingMinWords,
     writingChartSummary,
@@ -548,6 +568,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         "task_2"
     );
     setWritingPromptText(String(restorableDraft.writingPromptText ?? ""));
+    if (typeof restorableDraft.writingExamJson === "string") setWritingExamJson(restorableDraft.writingExamJson);
     setWritingMinWords(Number(restorableDraft.writingMinWords ?? 250));
     setWritingChartSummary(String(restorableDraft.writingChartSummary ?? ""));
     setSpeakingP1Text(String(restorableDraft.speakingP1Text ?? ""));
@@ -674,6 +695,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         setSections(parsed.sections);
         setActiveSecIdx(0);
       }
+      if (parsed.writingExam) setWritingExamJson(JSON.stringify(parsed.writingExam, null, 2));
       if (parsed.writingPrompt) {
         setWritingTaskType(parsed.writingPrompt.taskType ?? "task_2");
         setWritingPromptText(parsed.writingPrompt.prompt ?? "");
@@ -702,6 +724,13 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     bypassHeadingWarning = false
   ) => {
     setErrorMsg("");
+
+    if (skill === "writing" && (writingExam?.error || (initialTest?.writingExam && !writingExam?.data))) {
+      const message = writingExam?.error ?? "Đề Writing cần giữ đủ hai Task.";
+      setErrorMsg(message);
+      toast.error(message);
+      return;
+    }
 
     if (publishTarget && !validationReport.canPublish) {
       const under40Msg =
@@ -749,8 +778,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       is_premium: isPremium,
       seo_meta: seoMeta,
       sections: isObjective ? sections : [],
+      writingExam: skill === "writing" ? writingExam?.data : undefined,
       writingPrompt:
-        skill === "writing"
+        skill === "writing" && !writingExamJson
           ? {
               taskType: writingTaskType,
               prompt: writingPromptText,
@@ -1986,7 +2016,26 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       )}
 
       {/* WRITING PROMPT EDITOR */}
-      {skill === "writing" && (
+      {skill === "writing" && (initialTest?.writingExam || writingExamJson) && (
+        <Card className="p-5 space-y-3">
+          <label htmlFor="writing-exam-json" className="block font-semibold">Đề Writing hai Task</label>
+          <textarea
+            id="writing-exam-json"
+            rows={16}
+            value={writingExamJson}
+            onChange={(event) => {
+              setWritingExamJson(event.target.value);
+              markDirty();
+            }}
+            aria-invalid={Boolean(writingExam?.error)}
+            aria-describedby={writingExam?.error ? "writing-exam-error" : undefined}
+            spellCheck={false}
+            className="w-full rounded-xl border border-slate-200 bg-white p-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950"
+          />
+          {writingExam?.error && <p id="writing-exam-error" className="text-sm text-red-700 dark:text-red-400">{writingExam.error}</p>}
+        </Card>
+      )}
+      {skill === "writing" && !initialTest?.writingExam && !writingExamJson && (
         <Card className="p-5 space-y-4 text-xs">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             2. Đề bài IELTS Writing

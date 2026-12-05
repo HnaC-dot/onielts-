@@ -67,8 +67,8 @@ export async function POST(req: Request) {
     skill: t.skill,
     module: t.module,
     duration_minutes: t.duration_minutes,
-    sectionCount: t.sections.length,
-    questionCount: t.sections.reduce((acc, s) => acc + s.questions.length, 0),
+    sectionCount: t.writingExam?.tasks.length ?? t.sections.length,
+    questionCount: t.writingExam?.tasks.length ?? t.sections.reduce<number>((acc, s) => acc + s.questions.length, 0),
   }));
 
   if (mode === "validate") {

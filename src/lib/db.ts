@@ -224,6 +224,7 @@ export async function ensureSupabaseCatalogSeeded(): Promise<void> {
           const testDataPayload = {
             questionCount: t.questionCount,
             sections: t.sections,
+            writingExam: t.writingExam,
             writingPrompt: t.writingPrompt ?? null,
             speakingPrompts: t.speakingPrompts ?? null,
           };
@@ -333,6 +334,7 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
         : {},
     listening: td.listening as IeltsTest["listening"],
     sections,
+    writingExam: (td.writingExam as IeltsTest["writingExam"]) ?? undefined,
     writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
     speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
     created_at: String(row.created_at ?? new Date().toISOString()),
@@ -867,6 +869,7 @@ export async function adminCreateTest(
     test_data: {
       questionCount: qCount,
       sections,
+      writingExam: parsedTest.writingExam,
       writingPrompt: parsedTest.writingPrompt ?? null,
       speakingPrompts: parsedTest.speakingPrompts ?? null,
     },

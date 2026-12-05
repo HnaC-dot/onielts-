@@ -1,3 +1,4 @@
+import type { WritingExam } from "./writing-exam-schema";
 export type UserRole = "learner" | "editor" | "admin";
 export type AppLocale = "vi" | "en";
 export type IeltsSkill = "reading" | "listening" | "writing" | "speaking";
@@ -378,6 +379,7 @@ export interface IeltsTest {
   is_premium?: boolean;
   seo_meta?: SeoMeta;
   sections: TestSection[];
+  writingExam?: WritingExam;
   writingPrompt?: {
     taskType: "academic_t1" | "general_t1" | "task_2";
     prompt: string;

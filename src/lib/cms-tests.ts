@@ -47,6 +47,7 @@ function mapAdminTestRow(row: Record<string, unknown>): IeltsTest {
         : {},
     listening: td.listening as IeltsTest["listening"],
     sections,
+    writingExam: (td.writingExam as IeltsTest["writingExam"]) ?? undefined,
     writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
     speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
     created_at: String(row.created_at ?? new Date().toISOString()),
@@ -308,7 +309,7 @@ function normalizeTestPayload(data: CmsTestFormInput) {
     data.skill === "reading" || data.skill === "listening"
       ? sections.reduce((sum, s) => sum + s.questions.length, 0)
       : data.skill === "writing"
-      ? 1
+      ? data.writingExam?.tasks.length ?? 1
       : (data.speakingPrompts?.part1.length ?? 0) +
         1 +
         (data.speakingPrompts?.part3.length ?? 0);
@@ -333,6 +334,7 @@ function normalizeTestPayload(data: CmsTestFormInput) {
     test_data: {
       questionCount,
       sections,
+      writingExam: data.skill === "writing" ? data.writingExam : undefined,
       writingPrompt: data.skill === "writing" ? data.writingPrompt : undefined,
       speakingPrompts:
         data.skill === "speaking" ? data.speakingPrompts : undefined,
@@ -363,6 +365,7 @@ export async function createCmsTest(
     const check = validateTestForPublish({
       skill: normalized.skill,
       sections: normalized.sections,
+      writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
       speakingPrompts: normalized.test_data.speakingPrompts,
     });
@@ -398,6 +401,7 @@ export async function createCmsTest(
       is_premium: normalized.is_premium,
       seo_meta: normalized.seo_meta,
       sections: normalized.sections,
+      writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
       speakingPrompts: normalized.test_data.speakingPrompts,
       created_at: new Date().toISOString(),
@@ -510,6 +514,7 @@ export async function updateCmsTest(
     const check = validateTestForPublish({
       skill: normalized.skill,
       sections: normalized.sections,
+      writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
       speakingPrompts: normalized.test_data.speakingPrompts,
     });
@@ -549,6 +554,7 @@ export async function updateCmsTest(
       is_premium: normalized.is_premium,
       seo_meta: normalized.seo_meta,
       sections: normalized.sections,
+      writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
       speakingPrompts: normalized.test_data.speakingPrompts,
     };
@@ -699,6 +705,7 @@ export async function duplicateCmsTest(
       is_premium: Boolean(existing.is_premium),
       seo_meta: existing.seo_meta ?? {},
       sections: clonedSections,
+      writingExam: existing.writingExam,
       writingPrompt: existing.writingPrompt,
       speakingPrompts: existing.speakingPrompts,
     },

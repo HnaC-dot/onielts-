@@ -1,3 +1,4 @@
+import { writingExamImportSchema } from "./writing-exam-schema";
 import { z } from "zod";
 import { extractPlainText } from "./sanitize";
 import { slugifyVi } from "./seo";
@@ -1232,7 +1233,27 @@ export function parseBulkTestJson(rawJson: string): BulkImportParseResult {
       return;
     }
 
-    const obj = rawItem as Record<string, unknown>;
+    let obj = rawItem as Record<string, unknown>;
+    if ("tasks" in obj && (obj.skill === undefined || obj.skill === "writing")) {
+      const writing = writingExamImportSchema.safeParse(obj);
+      if (!writing.success) {
+        for (const issue of writing.error.issues) {
+          errors.push({
+            row: itemNum,
+            slug: typeof obj.slug === "string" ? obj.slug : undefined,
+            field: issue.path.join(".") || "test",
+            severity: "error",
+            message: `Đề #${itemNum}: ${issue.message}`,
+          });
+        }
+        return;
+      }
+      const { slug, title, module, durationMinutes, source, tasks } = writing.data;
+      obj = {
+        slug, skill: "writing", module, title_vi: title, title_en: title,
+        duration_minutes: durationMinutes, writingExam: { source, tasks },
+      };
+    }
     const normalizedSections = Array.isArray(obj.sections)
       ? obj.sections.map((secRaw, sIdx) => {
           const sec = (secRaw && typeof secRaw === "object"
@@ -1310,6 +1331,7 @@ export function parseBulkTestJson(rawJson: string): BulkImportParseResult {
     const check = validateTestForPublish({
       skill: parsed.data.skill,
       sections: parsed.data.sections,
+      writingExam: parsed.data.writingExam,
       writingPrompt: parsed.data.writingPrompt,
       speakingPrompts: parsed.data.speakingPrompts,
     });
