@@ -1,4 +1,5 @@
 import { countWords } from './writing-diff';
+import { detectWritingInlineIssues } from './writing-inline-issues';
 import type {
   GradingResult,
   RevisionComparison,
@@ -44,7 +45,7 @@ function buildMockTaskResult(
   const graScore = roundToHalfBand(baseScore - (wc > 0 ? 0 : 0.5));
   const overallBand = roundToHalfBand((trScore + ccScore + lrScore + graScore) / 4);
 
-  const grammarMistakes = 0;
+  const grammarMistakes = detectWritingInlineIssues(essay).length;
   const vocabularyComplexity =
     overallBand >= 7.5
       ? 'C1 - Advanced'

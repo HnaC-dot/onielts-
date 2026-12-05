@@ -221,14 +221,49 @@ export function WritingTestWorkspace({
     setIsSubmitting(true);
 
     try {
-      const result = await submitWritingTest({
-        testSlug: test.slug,
-        elapsedSeconds,
-        answers: [
-          { partNumber: 1, essay: answers[1] },
-          { partNumber: 2, essay: answers[2] },
-        ],
-      }, test);
+      const needsImageDesc = Boolean(
+        test.tasks[0]?.imageUrl && !test.tasks[0]?.imageDescription?.trim()
+      );
+      const imageDescPromise = needsImageDesc
+        ? fetch('/api/writing/describe-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ testSlug: test.slug }),
+          })
+            .then(async (res) => {
+              if (!res.ok) return null;
+              const data = (await res.json().catch(() => null)) as {
+                description?: string | null;
+              } | null;
+              return typeof data?.description === 'string' && data.description.trim()
+                ? data.description.trim()
+                : null;
+            })
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const [result, fetchedImageDesc] = await Promise.all([
+        submitWritingTest(
+          {
+            testSlug: test.slug,
+            elapsedSeconds,
+            answers: [
+              { partNumber: 1, essay: answers[1] },
+              { partNumber: 2, essay: answers[2] },
+            ],
+          },
+          test
+        ),
+        imageDescPromise,
+      ]);
+
+      if (fetchedImageDesc && !result.tasks[1].imageDescription) {
+        result.tasks[1] = {
+          ...result.tasks[1],
+          imageDescription: fetchedImageDesc,
+        };
+      }
+
       setGrading(result);
       setIsPaused(true);
       try {
@@ -378,6 +413,8 @@ export function WritingTestWorkspace({
                 partNumber={activePart}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
+                submittedEssay={answers[activePart]}
+                hasTask1Image={Boolean(activePart === 1 && currentTask.imageUrl)}
                 activeRevisionMode={activeRevisionMode}
                 revisionData={activeRevisionData}
                 loadingRevisionMode={loadingRevisionMode}

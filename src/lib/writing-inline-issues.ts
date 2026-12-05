@@ -1,0 +1,161 @@
+export interface WritingInlineIssue {
+  start: number;
+  end: number;
+  text: string;
+  suggestion: string;
+  reason: string;
+}
+
+const COMMON_TYPOS: Record<string, string> = {
+  alot: 'a lot',
+  recieve: 'receive',
+  definately: 'definitely',
+  seperate: 'separate',
+  goverment: 'government',
+  enviroment: 'environment',
+  developement: 'development',
+  occured: 'occurred',
+  untill: 'until',
+  becuase: 'because',
+  thier: 'their',
+  wich: 'which',
+  doesnt: "doesn't",
+  dont: "don't",
+  cant: "can't",
+  wont: "won't",
+  isnt: "isn't",
+  arent: "aren't",
+  couldnt: "couldn't",
+  shouldnt: "shouldn't",
+  wouldnt: "wouldn't",
+  teh: 'the',
+};
+
+const INFORMAL_PHRASES: Array<{ pattern: RegExp; suggestion: string; reason: string }> = [
+  {
+    pattern: /\bvery fast\b/gi,
+    suggestion: 'rapidly',
+    reason: 'Nên dùng trạng từ học thuật hơn trong IELTS Writing',
+  },
+  {
+    pattern: /\ba little bit\b/gi,
+    suggestion: 'moderately / slightly',
+    reason: 'Cụm từ văn nói — nên thay bằng từ học thuật',
+  },
+  {
+    pattern: /\bwent up\b/gi,
+    suggestion: 'rose / increased',
+    reason: 'Động từ văn nói — nên dùng động từ mô tả xu hướng học thuật',
+  },
+  {
+    pattern: /\bvery important\b/gi,
+    suggestion: 'crucial / vital',
+    reason: 'Có thể nâng cấp từ vựng để tăng điểm Lexical Resource',
+  },
+];
+
+/**
+ * Detects surface spelling, accidental non-English characters, repeated words,
+ * standalone lowercase "i", and informal phrasing in a submitted IELTS essay
+ * for inline pink highlighting inside the Part 1 / Part 2 Answer review card.
+ */
+export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
+  if (!essay.trim()) return [];
+
+  const raw: WritingInlineIssue[] = [];
+
+  // 1. Non-ASCII / accidental Vietnamese or stray diacritic tokens inside English prose
+  // Group adjacent tokens containing non-ASCII letters (e.g. "a â" -> highlight cleanly)
+  const nonAsciiTokenRe = /[^\x00-\x7F]+/g;
+  let match: RegExpExecArray | null;
+  while ((match = nonAsciiTokenRe.exec(essay)) !== null) {
+    // Expand to include the surrounding word characters so the whole broken word highlights cleanly
+    let start = match.index;
+    let end = match.index + match[0].length;
+    while (start > 0 && /[\p{L}\p{N}'’-]/u.test(essay[start - 1])) start -= 1;
+    while (end < essay.length && /[\p{L}\p{N}'’-]/u.test(essay[end])) end += 1;
+    // Also include a single-letter stray English token right before it (e.g. "a â")
+    const before = essay.slice(Math.max(0, start - 3), start);
+    if (/^[ \t][a-zA-Z][ \t]$/.test(before) || /^[a-zA-Z][ \t]$/.test(before.trimStart())) {
+      const strayMatch = essay.slice(0, start).match(/(?:^|[\s.!?])([a-zA-Z]\s+)$/);
+      if (strayMatch) {
+        start -= strayMatch[1].length;
+      }
+    }
+    raw.push({
+      start,
+      end,
+      text: essay.slice(start, end),
+      suggestion: 'Xóa ký tự gõ nhầm / sửa thành từ tiếng Anh chuẩn',
+      reason: 'Phát hiện ký tự không thuộc tiếng Anh (lỗi gõ dấu)',
+    });
+  }
+
+  // 2. Repeated adjacent words (e.g. "the the", "is is")
+  const duplicateWordRe = /\b([a-zA-Z]+)\s+\1\b/gi;
+  while ((match = duplicateWordRe.exec(essay)) !== null) {
+    raw.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      text: match[0],
+      suggestion: match[1],
+      reason: 'Từ bị lặp liền kề',
+    });
+  }
+
+  // 3. Standalone lowercase "i"
+  const lowercaseIRe = /(?:^|[\s([{"'])(i)(?=[\s.,!?;:)\]}"']|$)/g;
+  while ((match = lowercaseIRe.exec(essay)) !== null) {
+    const iOffset = match.index + match[0].length - 1;
+    raw.push({
+      start: iOffset,
+      end: iOffset + 1,
+      text: 'i',
+      suggestion: 'I',
+      reason: 'Đại từ "I" trong tiếng Anh luôn phải viết hoa',
+    });
+  }
+
+  // 4. Common IELTS spelling / contraction slips
+  const wordRe = /\b[a-zA-Z]+\b/g;
+  while ((match = wordRe.exec(essay)) !== null) {
+    const lower = match[0].toLowerCase();
+    const fix = COMMON_TYPOS[lower];
+    if (fix) {
+      raw.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        text: match[0],
+        suggestion: fix,
+        reason: `Lỗi chính tả phổ biến — gợi ý: "${fix}"`,
+      });
+    }
+  }
+
+  // 5. Informal phrasing
+  for (const rule of INFORMAL_PHRASES) {
+    rule.pattern.lastIndex = 0;
+    while ((match = rule.pattern.exec(essay)) !== null) {
+      raw.push({
+        start: match.index,
+        end: match.index + match[0].length,
+        text: match[0],
+        suggestion: rule.suggestion,
+        reason: rule.reason,
+      });
+    }
+  }
+
+  // Sort by start offset and deduplicate overlapping spans (earliest / longest wins)
+  raw.sort((a, b) => a.start - b.start || b.end - a.end);
+  const merged: WritingInlineIssue[] = [];
+  for (const item of raw) {
+    const prev = merged[merged.length - 1];
+    if (prev && item.start < prev.end) {
+      continue;
+    }
+    merged.push(item);
+  }
+
+  return merged;
+}

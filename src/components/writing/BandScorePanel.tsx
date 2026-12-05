@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   BookMarked,
   CheckCircle2,
   ChevronDown,
   FileDown,
-  Image as ImageIcon,
   Loader2,
   Repeat,
   Sparkles,
@@ -18,6 +18,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DiffCompareView } from './DiffCompareView';
+import {
+  detectWritingInlineIssues,
+  type WritingInlineIssue,
+} from '@/lib/writing-inline-issues';
+import { countWords } from '@/lib/writing-diff';
 import type {
   CriterionFeedback,
   RevisionComparison,
@@ -29,6 +34,8 @@ export interface BandScorePanelProps {
   partNumber: 1 | 2;
   taskResult: TaskGradingResult;
   overallTestBand: number;
+  submittedEssay: string;
+  hasTask1Image?: boolean;
   activeRevisionMode: RevisionMode | null;
   revisionData: RevisionComparison | null;
   loadingRevisionMode: RevisionMode | null;
@@ -58,6 +65,8 @@ export function BandScorePanel({
   partNumber,
   taskResult,
   overallTestBand,
+  submittedEssay,
+  hasTask1Image = false,
   activeRevisionMode,
   revisionData,
   loadingRevisionMode,
@@ -71,6 +80,87 @@ export function BandScorePanel({
     lexicalResource: false,
     grammaticalRangeAccuracy: false,
   });
+  const [selectedIssueKey, setSelectedIssueKey] = useState<string | null>(null);
+  const revisionSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const inlineIssues = useMemo(
+    () => detectWritingInlineIssues(submittedEssay),
+    [submittedEssay]
+  );
+
+  const selectedIssue: WritingInlineIssue | null = useMemo(() => {
+    if (!selectedIssueKey) return null;
+    return (
+      inlineIssues.find((issue) => `${issue.start}:${issue.end}` === selectedIssueKey) ??
+      null
+    );
+  }, [inlineIssues, selectedIssueKey]);
+
+  const essayWordCount = useMemo(() => countWords(submittedEssay), [submittedEssay]);
+
+  const handleOpenPolished = () => {
+    const willOpen = activeRevisionMode !== 'polished';
+    onRequestRevision('polished');
+    if (willOpen) {
+      window.setTimeout(() => {
+        revisionSectionRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }, 120);
+    }
+  };
+
+  const renderHighlightedAnswer = () => {
+    if (!submittedEssay.trim()) {
+      return (
+        <p className="italic text-slate-400 dark:text-slate-500">
+          Chưa có nội dung bài viết cho Part {partNumber}.
+        </p>
+      );
+    }
+    if (inlineIssues.length === 0) {
+      return <>{submittedEssay}</>;
+    }
+
+    const nodes: React.ReactNode[] = [];
+    let cursor = 0;
+    for (const issue of inlineIssues) {
+      if (issue.start > cursor) {
+        nodes.push(
+          <React.Fragment key={`t-${cursor}`}>
+            {submittedEssay.slice(cursor, issue.start)}
+          </React.Fragment>
+        );
+      }
+      const key = `${issue.start}:${issue.end}`;
+      const isSelected = selectedIssueKey === key;
+      nodes.push(
+        <button
+          key={`i-${key}`}
+          type="button"
+          title={`${issue.reason} — Gợi ý: ${issue.suggestion}`}
+          onClick={() => setSelectedIssueKey(isSelected ? null : key)}
+          className={`inline rounded px-1 py-0.5 text-left font-normal transition cursor-pointer ${
+            isSelected
+              ? 'bg-rose-300 text-rose-950 ring-2 ring-rose-500/60 dark:bg-rose-700 dark:text-white'
+              : 'bg-rose-200/90 text-rose-950 hover:bg-rose-300/90 dark:bg-rose-900/70 dark:text-rose-100 dark:hover:bg-rose-800/80'
+          }`}
+        >
+          {issue.text}
+        </button>
+      );
+      cursor = issue.end;
+    }
+    if (cursor < submittedEssay.length) {
+      nodes.push(
+        <React.Fragment key={`t-${cursor}`}>
+          {submittedEssay.slice(cursor)}
+        </React.Fragment>
+      );
+    }
+    return nodes;
+  };
 
   const toggleCriterion = (key: string) => {
     setExpandedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -308,24 +398,89 @@ export function BandScorePanel({
       </div>
 
       {/* 3. Brief Image Description (Part 1 Only) */}
-      {partNumber === 1 && taskResult.imageDescription && (
-        <div className="rounded-2xl border border-sky-200/80 bg-sky-50/50 p-4 dark:border-sky-900/60 dark:bg-sky-950/25">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300">
-            <ImageIcon className="h-4 w-4" />
+      {partNumber === 1 && (taskResult.imageDescription || hasTask1Image) && (
+        <fieldset className="rounded-2xl border border-slate-300/90 bg-slate-100/70 px-5 pb-4 pt-2.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900/70">
+          <legend className="px-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
             Brief Image Description
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-            {taskResult.imageDescription}
+          </legend>
+          <p className="text-sm font-bold italic leading-relaxed text-slate-900 dark:text-slate-100">
+            Our system evaluates your report based on this AI-generated description.
           </p>
-          <p className="mt-2 text-[11px] italic text-slate-500 dark:text-slate-400">
-            Lưu ý: Đây là mô tả dữ liệu biểu đồ mang tính tham khảo mà hệ thống dùng làm căn cứ
-            chấm tiêu chí Task Achievement.
+          <p className="mt-2.5 text-sm leading-7 text-slate-800 dark:text-slate-200">
+            {taskResult.imageDescription ||
+              'Visual data from the Task 1 chart/table is used as reference for Task Achievement evaluation.'}
           </p>
-        </div>
+          <p className="mt-2.5 text-xs font-bold italic text-slate-700 dark:text-slate-400">
+            Given the complexity of the image, the above description may not be entirely accurate.
+          </p>
+        </fieldset>
       )}
 
-      {/* 4. Essay Revision & Upgrade Tools */}
-      <div className="space-y-3">
+      {/* 4. Part Answer Card with Inline Highlights + Show Polished Writing */}
+      <fieldset className="relative rounded-2xl border border-slate-300/90 bg-white px-5 pb-5 pt-4 shadow-2xs dark:border-slate-700 dark:bg-slate-900">
+        <legend className="px-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Part {partNumber} Answer
+        </legend>
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>{essayWordCount} từ</span>
+            {inlineIssues.length > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
+                {inlineIssues.length} điểm cần kiểm tra (bấm phần tô hồng để xem gợi ý)
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={loadingRevisionMode === 'polished'}
+            onClick={handleOpenPolished}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60 cursor-pointer"
+          >
+            {loadingRevisionMode === 'polished' ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Polishing...</span>
+              </>
+            ) : activeRevisionMode === 'polished' ? (
+              <span>Hide Polished Writing</span>
+            ) : (
+              <>
+                <span>Show Polished Writing</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
+          {renderHighlightedAnswer()}
+        </div>
+
+        {selectedIssue && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-100">
+            <div className="space-y-0.5">
+              <p className="font-bold">
+                &ldquo;{selectedIssue.text}&rdquo; → {selectedIssue.suggestion}
+              </p>
+              <p className="text-[11px] text-rose-800 dark:text-rose-300">
+                {selectedIssue.reason}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedIssueKey(null)}
+              className="rounded-md px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-900/60 cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
+      </fieldset>
+
+      {/* 5. Essay Revision & Upgrade Tools */}
+      <div ref={revisionSectionRef} className="space-y-3">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Công cụ sửa &amp; nâng cấp bài viết — Part {partNumber}
