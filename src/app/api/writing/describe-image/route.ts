@@ -78,12 +78,17 @@ async function loadTaskImageForVision(
   if (!/^https:\/\//i.test(trimmed)) return null;
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 10_000);
     try {
       const res = await fetch(trimmed, {
         method: "GET",
+        headers: {
+          Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        },
         signal: controller.signal,
-        cache: "force-cache",
+        cache: "no-store",
       });
       if (!res.ok) return null;
       const headerMime = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -140,7 +145,8 @@ async function generateVisionDescription(task: WritingTask): Promise<string | nu
       ],
       config: {
         temperature: 0.1,
-        maxOutputTokens: 500,
+        maxOutputTokens: 700,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     });
 
@@ -196,7 +202,7 @@ export async function POST(req: Request) {
   }
 
   const description = await withServerTtlCache(
-    `writing:image_desc:${test.slug}`,
+    `writing:image_desc:v2:${test.slug}`,
     async () => {
       const aiDesc = await generateVisionDescription(task1);
       return aiDesc || buildFallbackDescription(task1);

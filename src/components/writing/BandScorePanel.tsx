@@ -221,7 +221,89 @@ export function BandScorePanel({
 
   return (
     <div className="space-y-5">
-      {/* 1. BandScoreCard */}
+      {/* 1. Brief Image Description (Part 1 Only — shown right at top after submit) */}
+      {partNumber === 1 && (taskResult.imageDescription || hasTask1Image) && (
+        <fieldset className="rounded-2xl border border-slate-300/90 bg-slate-100/70 px-5 pb-4 pt-2.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900/70">
+          <legend className="px-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Brief Image Description
+          </legend>
+          <p className="text-sm font-bold italic leading-relaxed text-slate-900 dark:text-slate-100">
+            Our system evaluates your report based on this AI-generated description.
+          </p>
+          <p className="mt-2.5 text-sm leading-7 text-slate-800 dark:text-slate-200">
+            {taskResult.imageDescription ||
+              'Visual data from the Task 1 chart/table is used as reference for Task Achievement evaluation.'}
+          </p>
+          <p className="mt-2.5 text-xs font-bold italic text-slate-700 dark:text-slate-400">
+            Given the complexity of the image, the above description may not be entirely accurate.
+          </p>
+        </fieldset>
+      )}
+
+      {/* 2. Part Answer Card with Inline Highlights + Show Polished Writing */}
+      <fieldset className="relative rounded-2xl border border-slate-300/90 bg-white px-5 pb-5 pt-4 shadow-2xs dark:border-slate-700 dark:bg-slate-900">
+        <legend className="px-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Part {partNumber} Answer
+        </legend>
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>{essayWordCount} từ</span>
+            {inlineIssues.length > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
+                {inlineIssues.length} điểm cần kiểm tra (bấm phần tô hồng để xem gợi ý)
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={loadingRevisionMode === 'polished'}
+            onClick={handleOpenPolished}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60 cursor-pointer"
+          >
+            {loadingRevisionMode === 'polished' ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Polishing...</span>
+              </>
+            ) : activeRevisionMode === 'polished' ? (
+              <span>Hide Polished Writing</span>
+            ) : (
+              <>
+                <span>Show Polished Writing</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
+          {renderHighlightedAnswer()}
+        </div>
+
+        {selectedIssue && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-100">
+            <div className="space-y-0.5">
+              <p className="font-bold">
+                &ldquo;{selectedIssue.text}&rdquo; → {selectedIssue.suggestion}
+              </p>
+              <p className="text-[11px] text-rose-800 dark:text-rose-300">
+                {selectedIssue.reason}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedIssueKey(null)}
+              className="rounded-md px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-900/60 cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
+      </fieldset>
+
+      {/* 3. BandScoreCard */}
       <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
         <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -396,88 +478,6 @@ export function BandScorePanel({
           })}
         </div>
       </div>
-
-      {/* 3. Brief Image Description (Part 1 Only) */}
-      {partNumber === 1 && (taskResult.imageDescription || hasTask1Image) && (
-        <fieldset className="rounded-2xl border border-slate-300/90 bg-slate-100/70 px-5 pb-4 pt-2.5 shadow-2xs dark:border-slate-700 dark:bg-slate-900/70">
-          <legend className="px-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Brief Image Description
-          </legend>
-          <p className="text-sm font-bold italic leading-relaxed text-slate-900 dark:text-slate-100">
-            Our system evaluates your report based on this AI-generated description.
-          </p>
-          <p className="mt-2.5 text-sm leading-7 text-slate-800 dark:text-slate-200">
-            {taskResult.imageDescription ||
-              'Visual data from the Task 1 chart/table is used as reference for Task Achievement evaluation.'}
-          </p>
-          <p className="mt-2.5 text-xs font-bold italic text-slate-700 dark:text-slate-400">
-            Given the complexity of the image, the above description may not be entirely accurate.
-          </p>
-        </fieldset>
-      )}
-
-      {/* 4. Part Answer Card with Inline Highlights + Show Polished Writing */}
-      <fieldset className="relative rounded-2xl border border-slate-300/90 bg-white px-5 pb-5 pt-4 shadow-2xs dark:border-slate-700 dark:bg-slate-900">
-        <legend className="px-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
-          Part {partNumber} Answer
-        </legend>
-
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>{essayWordCount} từ</span>
-            {inlineIssues.length > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
-                {inlineIssues.length} điểm cần kiểm tra (bấm phần tô hồng để xem gợi ý)
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            disabled={loadingRevisionMode === 'polished'}
-            onClick={handleOpenPolished}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60 cursor-pointer"
-          >
-            {loadingRevisionMode === 'polished' ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Polishing...</span>
-              </>
-            ) : activeRevisionMode === 'polished' ? (
-              <span>Hide Polished Writing</span>
-            ) : (
-              <>
-                <span>Show Polished Writing</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </>
-            )}
-          </button>
-        </div>
-
-        <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
-          {renderHighlightedAnswer()}
-        </div>
-
-        {selectedIssue && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-100">
-            <div className="space-y-0.5">
-              <p className="font-bold">
-                &ldquo;{selectedIssue.text}&rdquo; → {selectedIssue.suggestion}
-              </p>
-              <p className="text-[11px] text-rose-800 dark:text-rose-300">
-                {selectedIssue.reason}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedIssueKey(null)}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-900/60 cursor-pointer"
-            >
-              Đóng
-            </button>
-          </div>
-        )}
-      </fieldset>
 
       {/* 5. Essay Revision & Upgrade Tools */}
       <div ref={revisionSectionRef} className="space-y-3">
