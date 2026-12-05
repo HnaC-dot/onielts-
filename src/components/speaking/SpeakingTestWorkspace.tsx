@@ -11,7 +11,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ResizableSplitPane } from '@/components/writing/ResizableSplitPane';
 import { exportSpeakingResultDocx } from '@/lib/speaking-export';
 import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSchema, type SpeakingPilotFeedback } from '@/lib/speaking-pilot';
 import {
@@ -711,6 +710,16 @@ export function SpeakingTestWorkspace({
               }))
             }
           />
+
+          {currentResult.samples.length > 0 && (
+            <Card className="p-5 sm:p-6">
+              <SamplesPanel
+                key={`samples-${currentQuestion.questionNumber}`}
+                questionNumber={currentQuestion.questionNumber}
+                samples={currentResult.samples}
+              />
+            </Card>
+          )}
         </div>
       )}
     </div>
@@ -810,25 +819,10 @@ export function SpeakingTestWorkspace({
           </div>
         )}
 
-        {/* Workspace Body: 1-column centered before grading, 2-column Resizable Split Pane after grading */}
-        {currentResult ? (
-          <ResizableSplitPane
-            leftLabel="Bài mẫu (Sample Answer)"
-            rightLabel="Câu hỏi & Chấm điểm"
-            leftPane={
-              <SamplesPanel
-                key={`samples-${currentQuestion.questionNumber}`}
-                questionNumber={currentQuestion.questionNumber}
-                samples={currentResult.samples}
-              />
-            }
-            rightPane={questionAndGradingContent}
-          />
-        ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-            <div className="mx-auto max-w-3xl">{questionAndGradingContent}</div>
-          </div>
-        )}
+        {/* Workspace Body: always centered 1-column layout */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+          <div className="mx-auto max-w-3xl">{questionAndGradingContent}</div>
+        </div>
 
         <SpeakingBottomPalette
           parts={visibleParts}
