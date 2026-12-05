@@ -16,7 +16,7 @@ export interface EssayEditorProps {
   minWords: number;
   value: string;
   onChange: (nextValue: string) => void;
-  onOcrFileSelect: (file: File) => Promise<void>;
+  onOcrFileSelect?: (file: File) => Promise<void>;
 }
 
 export function EssayEditor({
@@ -36,7 +36,7 @@ export function EssayEditor({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || !onOcrFileSelect) return;
 
     setOcrLoading(true);
     setOcrMessage(null);
@@ -119,7 +119,7 @@ export function EssayEditor({
           )}
         </div>
 
-        <div>
+        {onOcrFileSelect && <div>
           <input
             ref={fileInputRef}
             type="file"
@@ -142,7 +142,7 @@ export function EssayEditor({
             )}
             {ocrLoading ? 'Đang quét ảnh...' : 'Nhập từ ảnh (OCR)'}
           </Button>
-        </div>
+        </div>}
       </div>
     </div>
   );

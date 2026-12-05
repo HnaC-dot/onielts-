@@ -764,6 +764,22 @@ export async function getIeltsTests(includeUnpublished = false): Promise<IeltsTe
   return getIeltsTestsCached(Boolean(includeUnpublished));
 }
 
+export const getPublishedWritingExams = cache(async (): Promise<IeltsTest[]> => {
+  if (!isSupabaseConfigured()) {
+    return readStore().ielts_tests.filter((test) => test.skill === "writing" && test.is_published && test.writingExam);
+  }
+  const sb = await getReadSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from("ielts_tests")
+    .select("*")
+    .eq("skill", "writing")
+    .eq("is_published", true)
+    .order("title_en")
+    .order("slug");
+  if (error) throw error;
+  return (data ?? []).map((row) => mapTestRow(row)).filter((test) => test.writingExam);
+});
+
 const getIeltsTestBySlugCached = cache(
   async (slug: string, includeUnpublished: boolean): Promise<IeltsTest | null> => {
     if (!isSupabaseConfigured()) {

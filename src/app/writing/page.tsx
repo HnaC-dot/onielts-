@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Clock, PenTool } from "lucide-react";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { getWritingTestCatalog } from "@/lib/writing-service";
+import { getWritingTestCatalog } from "@/lib/writing-catalog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -12,7 +12,7 @@ export async function generateMetadata() {
   return buildPublicPageMetadata({
     title: `Kho ${tests.length} đề luyện thi IELTS Writing chuẩn máy tính (Task 1 & Task 2)`,
     description:
-      "Chọn đề thi IELTS Writing (Task 1 & Task 2) để làm bài theo giao diện máy tính CBT, chấm điểm 4 tiêu chí chi tiết và so sánh bản sửa bài trực quan.",
+      "Chọn đề thi IELTS Writing (Task 1 & Task 2) để làm bài theo giao diện máy tính CBT, có biểu đồ Task 1 và bộ lọc theo nguồn đề.",
     pathname: "/writing",
     type: "website",
   });
@@ -66,8 +66,8 @@ export default async function WritingCatalogPage({
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Select a Writing test to practise Task 1 & Task 2 on a computer-delivered interface with 4-criterion scoring and visual revision comparisons."
-              : "Chọn đề thi IELTS Writing (Task 1 & Task 2) để luyện viết chuẩn máy tính, chấm điểm 4 tiêu chí và so sánh bản nâng cấp trực quan."}
+              ? "Select a Writing test to practise Task 1 & Task 2 on a computer-delivered interface with the original Task 1 visual."
+              : "Chọn đề thi IELTS Writing (Task 1 & Task 2) để luyện viết chuẩn máy tính, với ảnh biểu đồ Task 1."}
           </p>
         </div>
 

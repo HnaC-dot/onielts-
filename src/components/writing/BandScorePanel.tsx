@@ -151,9 +151,9 @@ export function BandScorePanel({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                    Overall Band Score: {overallTestBand.toFixed(1)}
+                    Điểm mô phỏng: {overallTestBand.toFixed(1)}
                   </h2>
-                  <Badge variant="default">Band +/- 0.5</Badge>
+                  <Badge variant="default">Dựa trên độ dài</Badge>
                 </div>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                   Điểm Part {partNumber} hiện tại:{' '}

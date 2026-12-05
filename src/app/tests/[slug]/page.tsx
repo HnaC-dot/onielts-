@@ -2,7 +2,7 @@ import { WritingExamPrompts } from "@/components/exam/writing-exam-prompts";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Eye, Mic, PenTool } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
@@ -78,6 +78,7 @@ export default async function TestDetailPage({
   if (!test) notFound();
 
   const isDraftPreview = allowPreview && !test.is_published;
+  if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}`);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
     { name: "Kho đề thi IELTS", pathname: "/tests" },

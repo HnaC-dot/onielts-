@@ -1,5 +1,6 @@
 import React from 'react';
-import { getWritingTestBySlug } from '@/lib/writing-service';
+import { notFound } from 'next/navigation';
+import { getWritingTestBySlug } from '@/lib/writing-catalog';
 import { buildPublicPageMetadata } from '@/lib/seo-server';
 import { WritingTestWorkspace } from '@/components/writing/WritingTestWorkspace';
 
@@ -10,10 +11,11 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const test = await getWritingTestBySlug(slug);
+  if (!test) notFound();
 
   return buildPublicPageMetadata({
     title: `${test.title} — Luyện thi IELTS Writing`,
-    description: `Làm bài ${test.title} (${test.source}) theo giao diện Computer-Delivered IELTS, chấm điểm 4 tiêu chí và so sánh bản sửa bài trực quan.`,
+    description: `Làm bài ${test.title} (${test.source}) với đủ Task 1, Task 2 và ảnh biểu đồ trong phòng thi IELTS trên máy tính.`,
     pathname: `/writing/${test.slug}`,
     type: 'website',
   });
@@ -28,6 +30,7 @@ export default async function WritingTestPage({
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const test = await getWritingTestBySlug(slug);
+  if (!test) notFound();
   const initialPart: 1 | 2 = query.part === '2' ? 2 : 1;
 
   return <WritingTestWorkspace test={test} initialPart={initialPart} />;

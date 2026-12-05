@@ -138,7 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const test of tests) {
       if (test.seo_meta?.robotsIndex === false) continue;
       entries.push({
-        url: `${baseUrl}/tests/${test.slug}`,
+        url: `${baseUrl}/${test.skill === "writing" ? "writing" : "tests"}/${test.slug}`,
         lastModified: now,
         changeFrequency: "weekly",
         priority: 0.85,

@@ -9,7 +9,6 @@ import {
   requestEnhancedEssay,
   requestNaturalness,
   requestPolishedWriting,
-  scanEssayImageOCR,
   submitWritingTest,
 } from '@/lib/writing-service';
 import type {
@@ -229,7 +228,7 @@ export function WritingTestWorkspace({
           { partNumber: 1, essay: answers[1] },
           { partNumber: 2, essay: answers[2] },
         ],
-      });
+      }, test);
       setGrading(result);
       setIsPaused(true);
       try {
@@ -244,7 +243,7 @@ export function WritingTestWorkspace({
     } finally {
       setIsSubmitting(false);
     }
-  }, [test.slug, elapsedSeconds, answers, storageKey]);
+  }, [test, elapsedSeconds, answers, storageKey]);
 
   const handleSubmitClick = () => {
     // Warn if both parts are too short (e.g. under 1/3 of minWords or under 50 words)
@@ -272,17 +271,6 @@ export function WritingTestWorkspace({
     } catch {
       // Ignore
     }
-  };
-
-  const handleOcrFileSelect = async (file: File) => {
-    const result = await scanEssayImageOCR(file, activePart);
-    setAnswers((prev) => {
-      const existing = prev[activePart].trim();
-      const nextText = existing
-        ? `${existing}\n\n${result.text}`
-        : result.text;
-      return { ...prev, [activePart]: nextText };
-    });
   };
 
   const handleRequestRevision = async (mode: RevisionMode) => {
@@ -410,7 +398,6 @@ export function WritingTestWorkspace({
                 onChange={(nextValue) =>
                   setAnswers((prev) => ({ ...prev, [activePart]: nextValue }))
                 }
-                onOcrFileSelect={handleOcrFileSelect}
               />
             )
           }
@@ -556,7 +543,7 @@ export function WritingTestWorkspace({
           <h1 className="mt-1 text-2xl font-bold text-slate-900">{test.title}</h1>
           {grading && (
             <p className="mt-1 text-sm font-bold text-emerald-700">
-              Overall Band Score: {grading.overallBand.toFixed(1)} (+/- 0.5)
+              Điểm mô phỏng theo độ dài: {grading.overallBand.toFixed(1)}
             </p>
           )}
         </div>

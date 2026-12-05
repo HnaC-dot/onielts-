@@ -6,7 +6,6 @@ import { getTestSource, parseTestModule, parseTestSource, TEST_MODULE_LABELS, TE
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { getSpeakingTestCatalog } from "@/lib/speaking-service";
-import { getWritingTestCatalog } from "@/lib/writing-service";
 import type { IeltsTest } from "@/lib/types";
 import { computeTestCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -15,31 +14,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 async function getPublishedWithSpeakingCatalog(): Promise<IeltsTest[]> {
-  const [dbPublished, speakingCatalog, writingCatalog] = await Promise.all([
+  const [dbPublished, speakingCatalog] = await Promise.all([
     getIeltsTestSummaries(false),
     getSpeakingTestCatalog(),
-    getWritingTestCatalog(),
   ]);
   const existingSlugs = new Set(dbPublished.map((t) => t.slug));
-  const extraWriting: IeltsTest[] = writingCatalog
-    .filter((w) => !existingSlugs.has(w.slug))
-    .map((w) => ({
-      id: `writing-${w.slug}`,
-      slug: w.slug,
-      title_vi: w.title,
-      title_en: w.title,
-      description_vi: `${w.source} · Task 1 & Task 2`,
-      description_en: `${w.source} · Task 1 & Task 2`,
-      skill: "writing",
-      module: w.module,
-      duration_minutes: w.durationMinutes,
-      difficulty: "band_6_7",
-      questionCount: w.tasks.length,
-      is_premium: false,
-      is_published: true,
-      sections: [],
-      created_at: w.createdAt ?? "2026-12-05T00:00:00.000Z",
-    }));
   const extraSpeaking: IeltsTest[] = speakingCatalog
     .filter((s) => !existingSlugs.has(s.slug))
     .map((s) => {
@@ -70,7 +49,7 @@ async function getPublishedWithSpeakingCatalog(): Promise<IeltsTest[]> {
         created_at: s.createdAt ?? "2026-12-05T00:00:00.000Z",
       };
     });
-  return [...dbPublished, ...extraWriting, ...extraSpeaking];
+  return [...dbPublished, ...extraSpeaking];
 }
 
 export async function generateMetadata() {
