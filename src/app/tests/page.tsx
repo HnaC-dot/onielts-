@@ -232,6 +232,14 @@ export default async function TestsCatalogPage({
                       {isEn ? "By Part" : "Luyện từng phần"}
                     </Link>
                   )}
+                  {test.skill === "speaking" && (test.speakingExam || test.speakingSource) && (
+                    <Link
+                      href={`/speaking/${test.slug}?mode=part&part=1`}
+                      className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                    >
+                      {isEn ? "By Part" : "Luyện từng phần"}
+                    </Link>
+                  )}
                   <Link
                     href={
                       test.skill === "speaking" && (test.speakingExam || test.speakingSource)

@@ -170,22 +170,48 @@ export default async function SpeakingCatalogPage({
                 )}
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <span>Academic</span>
-                  <span>·</span>
-                  <span>
-                    {test.parts.length} {isEn ? "parts" : "phần"} · {totalQuestions}{" "}
-                    {isEn ? "questions" : "câu"}
+              <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {isEn ? "Practice by part:" : "Luyện từng phần:"}
                   </span>
+                  {test.parts.map((part) => (
+                    <Link
+                      key={part.partNumber}
+                      href={`/speaking/${test.slug}?mode=part&part=${part.partNumber}`}
+                      className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                      title={`Part ${part.partNumber}${part.topic ? ` — ${part.topic}` : ""} (${part.questions.length} ${isEn ? "questions" : "câu"})`}
+                    >
+                      {isEn ? `Part ${part.partNumber}` : `Phần ${part.partNumber}`}
+                    </Link>
+                  ))}
                 </div>
-                <Link
-                  href={`/speaking/${test.slug}`}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
-                >
-                  {isEn ? "Start Test" : "Vào phòng thi"}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <span>Academic</span>
+                    <span>·</span>
+                    <span>
+                      {test.parts.length} {isEn ? "parts" : "phần"} · {totalQuestions}{" "}
+                      {isEn ? "questions" : "câu"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href={`/speaking/${test.slug}?mode=part&part=1`}
+                      className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                    >
+                      {isEn ? "By Part" : "Luyện từng phần"}
+                    </Link>
+                    <Link
+                      href={`/speaking/${test.slug}`}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                    >
+                      {isEn ? "Start Test" : "Vào phòng thi"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
               </div>
             </Card>
           );

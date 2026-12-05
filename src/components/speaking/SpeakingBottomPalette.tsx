@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { SpeakingPartGroup, SpeakingPartNumber } from '@/lib/speaking.types';
 
 export interface SpeakingBottomPaletteProps {
-  parts: [SpeakingPartGroup, SpeakingPartGroup, SpeakingPartGroup];
+  parts: SpeakingPartGroup[];
   activeQuestionNumber: number;
   activePartNumber: SpeakingPartNumber;
   gradedQuestionNumbers: Set<number>;

@@ -187,22 +187,51 @@ function SamplesPanel({
 
 export interface SpeakingTestWorkspaceProps {
   test: SpeakingTest;
+  initialPracticePart?: SpeakingPartNumber | null;
+  pilotFeedbackEnabled?: boolean;
 }
 
-export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: SpeakingTestWorkspaceProps & { pilotFeedbackEnabled?: boolean }) {
+export function SpeakingTestWorkspace({
+  test,
+  initialPracticePart = null,
+  pilotFeedbackEnabled = false,
+}: SpeakingTestWorkspaceProps) {
   const isPilot = test.slug === SPEAKING_PILOT_SLUG;
   const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
+
+  const [practicePart, setPracticePart] = useState<SpeakingPartNumber | null>(
+    initialPracticePart
+  );
+
+  const visibleParts = useMemo(
+    () =>
+      practicePart
+        ? test.parts.filter((p) => p.partNumber === practicePart)
+        : test.parts,
+    [practicePart, test.parts]
+  );
 
   const allQuestions = useMemo(
     () => test.parts.flatMap((p) => p.questions),
     [test.parts]
   );
 
-  const firstQuestionNumber = allQuestions[0]?.questionNumber ?? 1;
+  const visibleQuestions = useMemo(
+    () => visibleParts.flatMap((p) => p.questions),
+    [visibleParts]
+  );
+
+  const initialQuestionNumber =
+    (initialPracticePart
+      ? test.parts.find((p) => p.partNumber === initialPracticePart)?.questions[0]
+          ?.questionNumber
+      : undefined) ??
+    allQuestions[0]?.questionNumber ??
+    1;
 
   // Core state
   const [activeQuestionNumber, setActiveQuestionNumber] =
-    useState<number>(firstQuestionNumber);
+    useState<number>(initialQuestionNumber);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -245,6 +274,7 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
           const parsed = JSON.parse(raw) as Partial<PersistedSpeakingState>;
           if (parsed && typeof parsed === 'object') {
             if (
+              !initialPracticePart &&
               typeof parsed.activeQuestionNumber === 'number' &&
               allQuestions.some((q) => q.questionNumber === parsed.activeQuestionNumber)
             ) {
@@ -272,7 +302,7 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, allQuestions]);
+  }, [storageKey, allQuestions, initialPracticePart]);
 
   // Persist progress to localStorage
   useEffect(() => {
@@ -357,10 +387,10 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
 
   const activeIdx = Math.max(
     0,
-    allQuestions.findIndex((q) => q.questionNumber === activeQuestionNumber)
+    visibleQuestions.findIndex((q) => q.questionNumber === activeQuestionNumber)
   );
   const currentQuestion: SpeakingQuestion =
-    allQuestions[activeIdx] ?? allQuestions[0];
+    visibleQuestions[activeIdx] ?? visibleQuestions[0] ?? allQuestions[0];
   const currentPart: SpeakingPartGroup =
     test.parts.find((p) => p.partNumber === currentQuestion.partNumber) ??
     test.parts[0];
@@ -371,6 +401,13 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
   const gradedQuestionNumbers = useMemo(
     () => new Set(Object.keys(gradedByQuestion).map(Number)),
     [gradedByQuestion]
+  );
+
+  const visibleGradedCount = useMemo(
+    () =>
+      visibleQuestions.filter((q) => gradedQuestionNumbers.has(q.questionNumber))
+        .length,
+    [visibleQuestions, gradedQuestionNumbers]
   );
 
   const averageBand = useMemo(() => {
@@ -389,7 +426,31 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
     setActiveQuestionNumber(qNum);
   };
 
+  const syncUrlForMode = (nextPart: SpeakingPartNumber | null) => {
+    if (typeof window === 'undefined') return;
+    const nextUrl = nextPart
+      ? `/speaking/${test.slug}?mode=part&part=${nextPart}`
+      : `/speaking/${test.slug}`;
+    window.history.replaceState(null, '', nextUrl);
+  };
+
+  const handleSelectMode = (nextPart: SpeakingPartNumber | null) => {
+    setPracticePart(nextPart);
+    syncUrlForMode(nextPart);
+    const targetPart = nextPart
+      ? test.parts.find((p) => p.partNumber === nextPart)
+      : test.parts[0];
+    const firstQ = targetPart?.questions[0];
+    if (firstQ) {
+      navigateToQuestion(firstQ.questionNumber);
+    }
+  };
+
   const handleSelectPart = (partNumber: SpeakingPartNumber) => {
+    if (practicePart !== null) {
+      setPracticePart(partNumber);
+      syncUrlForMode(partNumber);
+    }
     const targetPart = test.parts.find((p) => p.partNumber === partNumber);
     const firstQ = targetPart?.questions[0];
     if (firstQ) {
@@ -671,24 +732,71 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
           elapsedSeconds={elapsedSeconds}
           isPaused={isPaused}
           averageBand={averageBand}
-          gradedCount={gradedQuestionNumbers.size}
-          totalQuestions={allQuestions.length}
+          gradedCount={visibleGradedCount}
+          totalQuestions={visibleQuestions.length}
           focusMode={focusMode}
+          backHref="/speaking"
           onTogglePause={() => setIsPaused((p) => !p)}
           onToggleFocusMode={toggleFocusMode}
           onExportPdf={() => window.print()}
         />
 
+        {/* Practice Mode Bar: Full Test vs Phần 1 (Part 1) / Phần 2 (Part 2) / Phần 3 (Part 3) */}
+        <div
+          role="tablist"
+          aria-label="Chế độ luyện Speaking"
+          className="print:hidden flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-2 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70"
+        >
+          <span className="mr-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Chế độ:
+          </span>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={practicePart === null}
+            onClick={() => handleSelectMode(null)}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+              practicePart === null
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+            }`}
+          >
+            Thi đủ 3 phần
+          </button>
+          {test.parts.map((part) => {
+            const active = practicePart === part.partNumber;
+            return (
+              <button
+                key={part.partNumber}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleSelectMode(part.partNumber)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Phần {part.partNumber} (Part {part.partNumber})
+                <span className="ml-1 text-[11px] opacity-80">
+                  · {part.questions.length} câu
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <PartAnnouncementBar
           part={currentPart}
           canGoPrevious={activeIdx > 0}
-          canGoNext={activeIdx < allQuestions.length - 1}
+          canGoNext={activeIdx < visibleQuestions.length - 1}
           onPreviousQuestion={() => {
-            const prevQ = allQuestions[activeIdx - 1];
+            const prevQ = visibleQuestions[activeIdx - 1];
             if (prevQ) navigateToQuestion(prevQ.questionNumber);
           }}
           onNextQuestion={() => {
-            const nextQ = allQuestions[activeIdx + 1];
+            const nextQ = visibleQuestions[activeIdx + 1];
             if (nextQ) navigateToQuestion(nextQ.questionNumber);
           }}
         />
@@ -723,7 +831,7 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
         )}
 
         <SpeakingBottomPalette
-          parts={test.parts}
+          parts={visibleParts}
           activeQuestionNumber={currentQuestion.questionNumber}
           activePartNumber={currentQuestion.partNumber}
           gradedQuestionNumbers={gradedQuestionNumbers}

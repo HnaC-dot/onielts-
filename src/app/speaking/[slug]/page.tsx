@@ -3,6 +3,7 @@ import { SPEAKING_PILOT_SLUG } from '@/lib/speaking-pilot';
 import { notFound } from 'next/navigation';
 import { buildPublicPageMetadata } from '@/lib/seo-server';
 import { getSpeakingTestBySlug } from '@/lib/speaking-catalog';
+import type { SpeakingPartNumber } from '@/lib/speaking.types';
 import { SpeakingTestWorkspace } from '@/components/speaking/SpeakingTestWorkspace';
 
 export async function generateMetadata({
@@ -24,19 +25,35 @@ export async function generateMetadata({
   });
 }
 
+function parsePracticePart(
+  mode?: string,
+  part?: string
+): SpeakingPartNumber | null {
+  if (part === '1') return 1;
+  if (part === '2') return 2;
+  if (part === '3') return 3;
+  if (mode === 'part') return 1;
+  return null;
+}
+
 export default async function SpeakingTestPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ mode?: string; part?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const test = await getSpeakingTestBySlug(slug);
   if (!test) notFound();
 
+  const initialPracticePart = parsePracticePart(query.mode, query.part);
+
   return (
     <SpeakingTestWorkspace
-      key={test.slug}
+      key={`${test.slug}-${initialPracticePart ?? 'full'}`}
       test={test}
+      initialPracticePart={initialPracticePart}
       pilotFeedbackEnabled={slug === SPEAKING_PILOT_SLUG && Boolean(process.env.GROQ_API_KEY)}
     />
   );
