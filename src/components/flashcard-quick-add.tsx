@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BookmarkPlus, BookOpen, Loader2, X } from "lucide-react";
 import { formatFlashcardExample, type FlashcardSelection } from "@/lib/flashcard-selection";
+import { lookupFreeDictionary } from "@/lib/dictionary-autofill";
 import { Button } from "./ui/button";
 
 interface FlashcardSetOption {
@@ -72,26 +73,43 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
       setAutofillNotice("");
       setErrorMsg("");
       try {
-        const res = await fetch("/api/flashcards/autofill", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ word: cleaned }),
-        });
-        if (!res.ok) {
-          setAutofillNotice(t("notFoundNotice"));
-          return;
-        }
-        const data = (await res.json().catch(() => ({}))) as {
-          ipa?: string;
-          partOfSpeech?: string;
-          meaningVi?: string;
-          example?: string;
-        };
+        let ipa = "";
+        let pos = "";
+        let meaningVi = "";
+        let example = "";
 
-        const ipa = typeof data.ipa === "string" ? data.ipa.trim() : "";
-        const pos = typeof data.partOfSpeech === "string" ? data.partOfSpeech.trim() : "";
-        const meaningVi = typeof data.meaningVi === "string" ? data.meaningVi.trim() : "";
-        const example = typeof data.example === "string" ? data.example.trim() : "";
+        try {
+          const res = await fetch("/api/flashcards/autofill", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ word: cleaned }),
+          });
+          if (res.ok) {
+            const data = (await res.json().catch(() => ({}))) as {
+              ipa?: string;
+              partOfSpeech?: string;
+              meaningVi?: string;
+              example?: string;
+            };
+            ipa = typeof data.ipa === "string" ? data.ipa.trim() : "";
+            pos = typeof data.partOfSpeech === "string" ? data.partOfSpeech.trim() : "";
+            meaningVi = typeof data.meaningVi === "string" ? data.meaningVi.trim() : "";
+            example = typeof data.example === "string" ? data.example.trim() : "";
+          }
+        } catch {
+          // Fall through to direct browser dictionary lookup
+        }
+
+        // If server IP was rate-limited or returned incomplete data, try direct browser CORS lookup
+        if (!ipa || !meaningVi) {
+          const direct = await lookupFreeDictionary(cleaned).catch(() => null);
+          if (direct) {
+            if (!ipa && direct.ipa) ipa = direct.ipa.trim();
+            if (!pos && direct.partOfSpeech) pos = direct.partOfSpeech.trim();
+            if (!meaningVi && direct.meaningVi) meaningVi = direct.meaningVi.trim();
+            if (!example && direct.example) example = direct.example.trim();
+          }
+        }
 
         if (!ipa && !pos && !meaningVi && !example) {
           setAutofillNotice(t("notFoundNotice"));

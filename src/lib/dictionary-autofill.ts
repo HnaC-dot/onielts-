@@ -23,14 +23,29 @@ const FETCH_TIMEOUT_MS = 5000;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
 
+const SERVER_USER_AGENT =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+const DATAMUSE_POS_MAP: Record<string, string> = {
+  n: "noun",
+  v: "verb",
+  adj: "adjective",
+  adv: "adverb",
+};
+
 const lookupCache = new Map<string, { value: DictionaryAutofillResult; expiresAt: number }>();
 
 export function normalizeLookupWord(input: string): string {
   return input.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function normalizeVietnamese(value: string): string {
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
 function normalizeTextForCompare(value: string): string {
   return value
+    .normalize("NFC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
@@ -130,7 +145,9 @@ function cleanIpa(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const trimmed = raw.trim();
   if (!trimmed) return "";
-  return trimmed;
+  if (trimmed.startsWith("/") && trimmed.endsWith("/")) return trimmed;
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) return trimmed;
+  return `/${trimmed}/`;
 }
 
 export function extractDictionaryData(payload: unknown): FreeDictionaryParsed {
@@ -201,6 +218,50 @@ export function extractDictionaryData(payload: unknown): FreeDictionaryParsed {
   return { ipa, partOfSpeech, example, found };
 }
 
+export function extractDatamuseData(payload: unknown, targetWord: string): FreeDictionaryParsed {
+  if (!Array.isArray(payload) || payload.length === 0) {
+    return { ipa: "", partOfSpeech: "", found: false };
+  }
+
+  const normalizedTarget = normalizeLookupWord(targetWord);
+  const match = payload.find(
+    (item) =>
+      item &&
+      typeof item === "object" &&
+      typeof (item as Record<string, unknown>).word === "string" &&
+      normalizeLookupWord((item as Record<string, unknown>).word as string) === normalizedTarget
+  ) as Record<string, unknown> | undefined;
+
+  if (!match || !Array.isArray(match.tags)) {
+    return { ipa: "", partOfSpeech: "", found: false };
+  }
+
+  let ipa = "";
+  const posList: string[] = [];
+
+  for (const tag of match.tags) {
+    if (typeof tag !== "string") continue;
+    if (tag.startsWith("ipa_pron:")) {
+      const raw = tag.slice("ipa_pron:".length).trim();
+      if (raw && !ipa) {
+        ipa = cleanIpa(raw);
+      }
+    } else if (DATAMUSE_POS_MAP[tag]) {
+      const mapped = DATAMUSE_POS_MAP[tag];
+      if (!posList.includes(mapped) && posList.length < 2) {
+        posList.push(mapped);
+      }
+    }
+  }
+
+  const partOfSpeech = posList.join(" / ");
+  return {
+    ipa,
+    partOfSpeech,
+    found: Boolean(ipa || partOfSpeech),
+  };
+}
+
 export function extractGoogleTranslateData(payload: unknown): GoogleTranslateParsed {
   if (!Array.isArray(payload)) {
     return {
@@ -216,10 +277,10 @@ export function extractGoogleTranslateData(payload: unknown): GoogleTranslatePar
     const parts: string[] = [];
     for (const seg of payload[0]) {
       if (Array.isArray(seg) && typeof seg[0] === "string" && seg[0].trim()) {
-        parts.push(seg[0].trim());
+        parts.push(normalizeVietnamese(seg[0]));
       }
     }
-    primaryTranslation = parts.join(" ").replace(/\s+/g, " ").trim();
+    primaryTranslation = normalizeVietnamese(parts.join(" "));
   }
 
   const byPos: Array<{ pos: string; terms: string[] }> = [];
@@ -236,7 +297,7 @@ export function extractGoogleTranslateData(payload: unknown): GoogleTranslatePar
 
       for (const item of rawTerms) {
         if (typeof item !== "string") continue;
-        const clean = item.trim();
+        const clean = normalizeVietnamese(item);
         if (!clean) continue;
         const key = clean.toLowerCase();
         if (!seenInPos.has(key)) {
@@ -263,6 +324,50 @@ export function extractGoogleTranslateData(payload: unknown): GoogleTranslatePar
   };
 }
 
+export function extractMyMemoryMeaning(
+  payload: unknown,
+  originalWord: string,
+  hasDictionaryHit: boolean
+): string {
+  if (!payload || typeof payload !== "object") return "";
+  const record = payload as Record<string, unknown>;
+  const normalizedWord = normalizeTextForCompare(originalWord);
+
+  const picked: string[] = [];
+  const seen = new Set<string>();
+
+  const pushCandidate = (raw: unknown) => {
+    if (typeof raw !== "string") return;
+    const clean = normalizeVietnamese(raw);
+    if (!clean || clean.length > 80) return;
+    // Ignore MyMemory error/warning placeholders
+    if (/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(clean)) return;
+    const compareKey = normalizeTextForCompare(clean);
+    if (!compareKey) return;
+    if (!hasDictionaryHit && compareKey === normalizedWord) return;
+    if (seen.has(compareKey)) return;
+    seen.add(compareKey);
+    picked.push(clean);
+  };
+
+  if (record.responseData && typeof record.responseData === "object") {
+    pushCandidate((record.responseData as Record<string, unknown>).translatedText);
+  }
+
+  if (Array.isArray(record.matches)) {
+    for (const match of record.matches) {
+      if (!match || typeof match !== "object") continue;
+      const m = match as Record<string, unknown>;
+      const score = typeof m.match === "number" ? m.match : 0;
+      if (score < 0.85) continue;
+      pushCandidate(m.translation);
+      if (picked.length >= 2) break;
+    }
+  }
+
+  return picked.slice(0, 2).join(", ");
+}
+
 export function combineVietnameseMeanings(
   translate: GoogleTranslateParsed,
   originalWord: string,
@@ -274,7 +379,7 @@ export function combineVietnameseMeanings(
   const seen = new Set<string>();
 
   const pushTerm = (candidate: string, allowEcho: boolean) => {
-    const clean = candidate.trim();
+    const clean = normalizeVietnamese(candidate);
     if (!clean) return;
     const compareKey = normalizeTextForCompare(clean);
     if (!compareKey) return;
@@ -286,9 +391,14 @@ export function combineVietnameseMeanings(
 
   const allowEcho = hasDictionaryHit || translate.hasDictEntries;
 
-  // Prefer dictionary terms matching the primary part of speech when available
+  // Put the most common primary translation (dt=t) first
+  if (translate.primaryTranslation) {
+    pushTerm(translate.primaryTranslation, allowEcho);
+  }
+
+  // Add top dictionary terms matching the primary part of speech when available
   const primaryPos = preferredPos.split("/")[0]?.trim().toLowerCase() ?? "";
-  if (primaryPos && translate.byPos.length > 0) {
+  if (primaryPos && translate.byPos.length > 0 && picked.length < 3) {
     const matching = translate.byPos.find((group) => group.pos === primaryPos);
     if (matching) {
       for (const term of matching.terms) {
@@ -296,11 +406,6 @@ export function combineVietnameseMeanings(
         if (picked.length >= 3) break;
       }
     }
-  }
-
-  // Include primary translation (dt=t) if not already covered
-  if (picked.length < 3 && translate.primaryTranslation) {
-    pushTerm(translate.primaryTranslation, allowEcho);
   }
 
   // Fill up to 3 common meanings from remaining dt=bd entries
@@ -320,10 +425,17 @@ async function fetchJsonWithTimeout(
 ): Promise<unknown | null> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const headers: Record<string, string> = { Accept: "application/json" };
+  // On server-side (Node/Vercel), send a standard browser User-Agent so free endpoints don't drop bare fetch calls
+  if (typeof window === "undefined") {
+    headers["User-Agent"] = SERVER_USER_AGENT;
+    headers["Accept-Language"] = "en-US,en;q=0.9,vi;q=0.8";
+  }
+
   try {
     const res = await fetchImpl(url, {
       method: "GET",
-      headers: { Accept: "application/json" },
+      headers,
       signal: controller.signal,
       cache: "no-store",
     });
@@ -345,6 +457,15 @@ async function fetchFreeDictionaryEntry(
   return extractDictionaryData(json);
 }
 
+async function fetchDatamuseEntry(
+  word: string,
+  fetchImpl: typeof fetch
+): Promise<FreeDictionaryParsed> {
+  const url = `https://api.datamuse.com/words?sp=${encodeURIComponent(word)}&md=p,r&ipa=1&max=1`;
+  const json = await fetchJsonWithTimeout(url, fetchImpl);
+  return extractDatamuseData(json, word);
+}
+
 async function fetchFreeDictionaryWithFallback(
   word: string,
   fetchImpl: typeof fetch
@@ -355,32 +476,40 @@ async function fetchFreeDictionaryWithFallback(
   }
 
   const candidates = getInflectionRootCandidates(word);
-  if (candidates.length === 0) {
-    return direct;
+  const merged: FreeDictionaryParsed = { ...direct };
+
+  if (candidates.length > 0) {
+    const settled = await Promise.allSettled(
+      candidates.map((candidate) => fetchFreeDictionaryEntry(candidate, fetchImpl))
+    );
+
+    for (const result of settled) {
+      if (result.status !== "fulfilled" || !result.value.found) continue;
+      if (!merged.ipa && result.value.ipa) merged.ipa = result.value.ipa;
+      if (!merged.partOfSpeech && result.value.partOfSpeech) {
+        merged.partOfSpeech = result.value.partOfSpeech;
+      }
+      if (!merged.example && result.value.example) merged.example = result.value.example;
+      merged.found = true;
+      if (merged.ipa && merged.partOfSpeech) break;
+    }
   }
 
-  const settled = await Promise.allSettled(
-    candidates.map((candidate) => fetchFreeDictionaryEntry(candidate, fetchImpl))
-  );
-
-  let fallbackIpa = "";
-  let fallbackPos = "";
-  let fallbackExample: string | undefined;
-
-  for (const result of settled) {
-    if (result.status !== "fulfilled" || !result.value.found) continue;
-    if (!fallbackIpa && result.value.ipa) fallbackIpa = result.value.ipa;
-    if (!fallbackPos && result.value.partOfSpeech) fallbackPos = result.value.partOfSpeech;
-    if (!fallbackExample && result.value.example) fallbackExample = result.value.example;
-    if (fallbackIpa && fallbackPos) break;
+  // Fallback to Datamuse for IPA/POS if Free Dictionary API returned no IPA (e.g. datacenter rate limit)
+  if (!merged.ipa && !word.includes(" ")) {
+    const datamuseTargets = [word, ...candidates.slice(0, 2)];
+    for (const target of datamuseTargets) {
+      const dm = await fetchDatamuseEntry(target, fetchImpl);
+      if (dm.found) {
+        if (!merged.ipa && dm.ipa) merged.ipa = dm.ipa;
+        if (!merged.partOfSpeech && dm.partOfSpeech) merged.partOfSpeech = dm.partOfSpeech;
+        merged.found = true;
+        if (merged.ipa) break;
+      }
+    }
   }
 
-  return {
-    ipa: direct.ipa || fallbackIpa,
-    partOfSpeech: direct.partOfSpeech || fallbackPos,
-    example: direct.example || fallbackExample,
-    found: direct.found || Boolean(fallbackIpa || fallbackPos || fallbackExample),
-  };
+  return merged;
 }
 
 async function fetchGoogleTranslate(
@@ -390,6 +519,16 @@ async function fetchGoogleTranslate(
   const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q=${encodeURIComponent(word)}`;
   const json = await fetchJsonWithTimeout(url, fetchImpl);
   return extractGoogleTranslateData(json);
+}
+
+async function fetchMyMemoryTranslate(
+  word: string,
+  hasDictionaryHit: boolean,
+  fetchImpl: typeof fetch
+): Promise<string> {
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|vi`;
+  const json = await fetchJsonWithTimeout(url, fetchImpl);
+  return extractMyMemoryMeaning(json, word, hasDictionaryHit);
 }
 
 export async function lookupFreeDictionary(
@@ -435,7 +574,12 @@ export async function lookupFreeDictionary(
     .join(" / ");
 
   const partOfSpeech = dict.partOfSpeech || fallbackPosFromTranslate;
-  const meaningVi = combineVietnameseMeanings(translate, word, partOfSpeech, dict.found);
+  let meaningVi = combineVietnameseMeanings(translate, word, partOfSpeech, dict.found);
+
+  // Fallback to MyMemory if Google Translate was blocked/empty
+  if (!meaningVi) {
+    meaningVi = await fetchMyMemoryTranslate(word, dict.found, fetchImpl);
+  }
 
   const result: DictionaryAutofillResult = {
     ipa: dict.ipa,

@@ -120,6 +120,45 @@ describe("Free dictionary flashcard autofill", () => {
     });
   });
 
+  it("falls back to Datamuse and MyMemory when primary sources are rate-limited (429)", async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("api.dictionaryapi.dev") || url.includes("translate.googleapis.com")) {
+        return makeJsonResponse({ error: "Too Many Requests" }, 429);
+      }
+      if (url.includes("api.datamuse.com")) {
+        return makeJsonResponse([
+          {
+            word: "describe",
+            score: 307105,
+            tags: ["v", "pron:D IH0 S K R AY1 B ", "ipa_pron:dɪskrˈaɪb"],
+          },
+        ]);
+      }
+      if (url.includes("api.mymemory.translated.net")) {
+        return makeJsonResponse({
+          responseData: { translatedText: "mô tả", match: 1 },
+          matches: [
+            { translation: "mô tả", match: 1 },
+            { translation: "diễn tả", match: 0.98 },
+          ],
+        });
+      }
+      return makeJsonResponse({}, 404);
+    });
+
+    const result = await lookupFreeDictionary("Describe", {
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      bypassCache: true,
+    });
+
+    expect(result).toEqual({
+      ipa: "/dɪskrˈaɪb/",
+      partOfSpeech: "verb",
+      meaningVi: "mô tả, diễn tả",
+    });
+  });
+
   it("stays resilient when one upstream source throws a network error", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
