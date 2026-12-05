@@ -46,6 +46,7 @@ import {
   syncSectionGroupsWithQuestions,
   validateTestForPublish,
 } from "@/lib/test-cms-shared";
+import { speakingExamSchema } from "@/lib/speaking-exam-schema";
 import { writingExamSchema } from "@/lib/writing-exam-schema";
 import { slugifyVi } from "@/lib/seo";
 import { escapeHtml } from "@/lib/sanitize";
@@ -289,6 +290,21 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   );
 
   // Speaking prompts state
+  const [speakingExamJson, setSpeakingExamJson] = useState(() =>
+    initialTest?.speakingExam ? JSON.stringify(initialTest.speakingExam, null, 2) : ""
+  );
+  const speakingExam = useMemo(() => {
+    if (!speakingExamJson.trim()) return null;
+    try {
+      const parsed = speakingExamSchema.safeParse(JSON.parse(speakingExamJson));
+      return parsed.success
+        ? { data: parsed.data }
+        : { error: parsed.error.issues.map((issue) => `${issue.path.join(".")} · ${issue.message}`).join(" ") };
+    } catch {
+      return { error: "JSON của đề Speaking không hợp lệ." };
+    }
+  }, [speakingExamJson]);
+
   const [speakingP1Text, setSpeakingP1Text] = useState(
     (initialTest?.speakingPrompts?.part1 ?? []).join("\n")
   );
@@ -401,8 +417,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                 chartSummary: writingChartSummary || undefined,
               }
             : undefined,
+        speakingExam: skill === "speaking" ? speakingExam?.data : undefined,
         speakingPrompts:
-          skill === "speaking"
+          skill === "speaking" && !speakingExamJson
             ? {
                 part1: speakingP1Text
                   .split("\n")
@@ -431,6 +448,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       writingPromptText,
       writingMinWords,
       writingChartSummary,
+      speakingExam,
+      speakingExamJson,
       speakingP1Text,
       speakingP2Topic,
       speakingP2BulletsText,
@@ -494,6 +513,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
             writingPromptText,
             writingMinWords,
             writingChartSummary,
+            speakingExamJson,
             speakingP1Text,
             speakingP2Topic,
             speakingP2BulletsText,
@@ -533,6 +553,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     writingPromptText,
     writingMinWords,
     writingChartSummary,
+    speakingExamJson,
     speakingP1Text,
     speakingP2Topic,
     speakingP2BulletsText,
@@ -571,6 +592,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     if (typeof restorableDraft.writingExamJson === "string") setWritingExamJson(restorableDraft.writingExamJson);
     setWritingMinWords(Number(restorableDraft.writingMinWords ?? 250));
     setWritingChartSummary(String(restorableDraft.writingChartSummary ?? ""));
+    if (typeof restorableDraft.speakingExamJson === "string") setSpeakingExamJson(restorableDraft.speakingExamJson);
     setSpeakingP1Text(String(restorableDraft.speakingP1Text ?? ""));
     setSpeakingP2Topic(String(restorableDraft.speakingP2Topic ?? ""));
     setSpeakingP2BulletsText(String(restorableDraft.speakingP2BulletsText ?? ""));
@@ -702,6 +724,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         setWritingMinWords(parsed.writingPrompt.minWords ?? 250);
         setWritingChartSummary(parsed.writingPrompt.chartSummary ?? "");
       }
+      if (parsed.speakingExam) setSpeakingExamJson(JSON.stringify(parsed.speakingExam, null, 2));
       if (parsed.speakingPrompts) {
         setSpeakingP1Text((parsed.speakingPrompts.part1 ?? []).join("\n"));
         setSpeakingP2Topic(parsed.speakingPrompts.part2?.topic ?? "");
@@ -727,6 +750,13 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
 
     if (skill === "writing" && (writingExam?.error || (initialTest?.writingExam && !writingExam?.data))) {
       const message = writingExam?.error ?? "Đề Writing cần giữ đủ hai Task.";
+      setErrorMsg(message);
+      toast.error(message);
+      return;
+    }
+
+    if (skill === "speaking" && (speakingExam?.error || (initialTest?.speakingExam && !speakingExam?.data))) {
+      const message = speakingExam?.error ?? "Đề Speaking cần giữ đủ ba Part.";
       setErrorMsg(message);
       toast.error(message);
       return;
@@ -788,8 +818,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
               chartSummary: writingChartSummary || undefined,
             }
           : undefined,
+      speakingExam: skill === "speaking" ? speakingExam?.data : undefined,
       speakingPrompts:
-        skill === "speaking"
+        skill === "speaking" && !speakingExamJson
           ? {
               part1: speakingP1Text
                 .split("\n")
@@ -2101,8 +2132,28 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         </Card>
       )}
 
+      {skill === "speaking" && (initialTest?.speakingExam || speakingExamJson) && (
+        <Card className="p-5 space-y-3">
+          <label htmlFor="speaking-exam-json" className="block font-semibold">Đề Speaking ba Part</label>
+          <textarea
+            id="speaking-exam-json"
+            rows={16}
+            value={speakingExamJson}
+            onChange={(event) => {
+              setSpeakingExamJson(event.target.value);
+              markDirty();
+            }}
+            aria-invalid={Boolean(speakingExam?.error)}
+            aria-describedby={speakingExam?.error ? "speaking-exam-error" : undefined}
+            spellCheck={false}
+            className="w-full rounded-xl border border-slate-200 bg-white p-3 font-mono text-sm dark:border-slate-700 dark:bg-slate-950"
+          />
+          {speakingExam?.error && <p id="speaking-exam-error" className="text-sm text-red-700 dark:text-red-400">{speakingExam.error}</p>}
+        </Card>
+      )}
+
       {/* SPEAKING PROMPTS EDITOR */}
-      {skill === "speaking" && (
+      {skill === "speaking" && !initialTest?.speakingExam && !speakingExamJson && (
         <Card className="p-5 space-y-4 text-xs">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             2. Bộ câu hỏi IELTS Speaking (Part 1, 2, 3)

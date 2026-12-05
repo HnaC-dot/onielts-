@@ -1,6 +1,7 @@
 import React from 'react';
+import { notFound } from 'next/navigation';
 import { buildPublicPageMetadata } from '@/lib/seo-server';
-import { getSpeakingTestBySlug } from '@/lib/speaking-service';
+import { getSpeakingTestBySlug } from '@/lib/speaking-catalog';
 import { SpeakingTestWorkspace } from '@/components/speaking/SpeakingTestWorkspace';
 
 export async function generateMetadata({
@@ -10,6 +11,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const test = await getSpeakingTestBySlug(slug);
+  if (!test) notFound();
 
   return buildPublicPageMetadata({
     title: `${test.title} — Luyện thi IELTS Speaking`,
@@ -26,6 +28,7 @@ export default async function SpeakingTestPage({
 }) {
   const { slug } = await params;
   const test = await getSpeakingTestBySlug(slug);
+  if (!test) notFound();
 
-  return <SpeakingTestWorkspace test={test} />;
+  return <SpeakingTestWorkspace key={test.slug} test={test} />;
 }

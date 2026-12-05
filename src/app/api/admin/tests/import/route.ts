@@ -1,3 +1,4 @@
+import { countSpeakingQuestions } from "@/lib/speaking-exam-schema";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaff, verifySameOrigin } from "@/lib/admin-auth";
@@ -67,8 +68,10 @@ export async function POST(req: Request) {
     skill: t.skill,
     module: t.module,
     duration_minutes: t.duration_minutes,
-    sectionCount: t.writingExam?.tasks.length ?? t.sections.length,
-    questionCount: t.writingExam?.tasks.length ?? t.sections.reduce<number>((acc, s) => acc + s.questions.length, 0),
+    sectionCount: t.speakingExam?.parts.length ?? t.writingExam?.tasks.length ?? t.sections.length,
+    questionCount: t.speakingExam
+      ? countSpeakingQuestions(t.speakingExam)
+      : t.writingExam?.tasks.length ?? t.sections.reduce<number>((acc, s) => acc + s.questions.length, 0),
   }));
 
   if (mode === "validate") {

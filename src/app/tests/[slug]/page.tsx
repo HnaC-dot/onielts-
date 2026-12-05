@@ -1,3 +1,5 @@
+import { SpeakingTestWorkspace } from "@/components/speaking/SpeakingTestWorkspace";
+import { toSpeakingTest } from "@/lib/speaking-catalog";
 import { WritingExamPrompts } from "@/components/exam/writing-exam-prompts";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
@@ -78,6 +80,8 @@ export default async function TestDetailPage({
   if (!test) notFound();
 
   const isDraftPreview = allowPreview && !test.is_published;
+  const speakingExam = toSpeakingTest(test);
+  if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}`);
   if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}`);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
@@ -181,7 +185,9 @@ export default async function TestDetailPage({
         </Card>
       )}
 
-      {test.speakingPrompts && (
+      {speakingExam && <SpeakingTestWorkspace test={speakingExam} />}
+
+      {!speakingExam && test.speakingPrompts && (
         <div className="space-y-4">
           <AnnotationSurface contextId={`speaking:${test.slug}:part1`} source={`${test.title_en} · Part 1`}>
             <Card className="p-6 space-y-2">

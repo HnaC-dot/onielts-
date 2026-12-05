@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Clock, Mic } from "lucide-react";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { getSpeakingTestCatalog } from "@/lib/speaking-service";
+import { getSpeakingTestCatalog } from "@/lib/speaking-catalog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 

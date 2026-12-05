@@ -1,0 +1,26 @@
+import "server-only";
+import { getIeltsTestBySlug, getPublishedSpeakingExams } from "./db";
+import type { SpeakingTest } from "./speaking.types";
+import type { IeltsTest } from "./types";
+
+export function toSpeakingTest(test: IeltsTest): SpeakingTest | null {
+  if (test.skill !== "speaking" || !test.speakingExam) return null;
+  return {
+    slug: test.slug,
+    title: test.title_en || test.title_vi,
+    status: test.is_published ? "published" : "draft",
+    source: test.speakingExam.source,
+    parts: test.speakingExam.parts,
+    createdAt: test.created_at,
+  };
+}
+
+export async function getSpeakingTestCatalog(): Promise<SpeakingTest[]> {
+  const records = await getPublishedSpeakingExams();
+  return records.flatMap((record) => toSpeakingTest(record) ?? []);
+}
+
+export async function getSpeakingTestBySlug(slug: string): Promise<SpeakingTest | null> {
+  const row = await getIeltsTestBySlug(slug, true);
+  return row?.is_published ? toSpeakingTest(row) : null;
+}

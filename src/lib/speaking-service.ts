@@ -1,9 +1,7 @@
-import sampleSpeakingJson from './speaking-test.sample.json';
 import { countWords } from './writing-diff';
 import type {
   SpeakingQuestion,
   SpeakingQuestionGradingResult,
-  SpeakingSampleAnswer,
   SpeakingTest,
   SpeechRevisionComparison,
   WordPronunciationToken,
@@ -11,29 +9,6 @@ import type {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-export async function getSpeakingTestCatalog(): Promise<SpeakingTest[]> {
-  const base = sampleSpeakingJson as unknown as SpeakingTest;
-  return base.status === 'published' ? [base] : [];
-}
-
-export async function getSpeakingTestBySlug(slug: string): Promise<SpeakingTest> {
-  const base = sampleSpeakingJson as unknown as SpeakingTest;
-  if (slug === base.slug) {
-    return base;
-  }
-
-  const readableTitle = slug
-    .split('-')
-    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
-    .join(' ');
-
-  return {
-    ...base,
-    slug,
-    title: readableTitle || base.title,
-  };
 }
 
 function findQuestionInTest(
@@ -183,31 +158,6 @@ function buildWordTokens(sentence: string): WordPronunciationToken[] {
   });
 }
 
-function buildExtraSamples(
-  questionNumber: number,
-  baseSamples: SpeakingSampleAnswer[]
-): SpeakingSampleAnswer[] {
-  const first = baseSamples[0];
-  const extraBand75: SpeakingSampleAnswer = {
-    id: `sp-q${questionNumber}-b75`,
-    band: 7.5,
-    title: 'Band 7.5 Sample',
-    text:
-      first?.text
-        ? first.text
-            .replace(/substantial|tremendously|bandwidth/gi, 'very')
-            .replace(/Whereas/gi, 'While')
-        : 'I usually try to keep my answer clear, structured, and supported with a concrete example from daily life.',
-    wordCount: first ? first.wordCount : 19,
-    keyVocabulary: first?.keyVocabulary?.slice(0, 2) ?? ['daily life', 'concrete example'],
-  };
-
-  const merged = [...baseSamples, extraBand75];
-  return merged.filter(
-    (s, idx, arr) => arr.findIndex((item) => item.id === s.id) === idx
-  );
-}
-
 /**
  * Placeholder service: submits a recorded/uploaded Speaking answer for AI grading.
  * Replace with `POST /api/speaking/submit` (FormData with audio file) when Backend is ready.
@@ -217,11 +167,12 @@ export async function submitSpeakingAnswer(payload: {
   questionNumber: number;
   audioBlob: Blob | File;
   speakingTimeSeconds: number;
-}): Promise<SpeakingQuestionGradingResult> {
+}, test: SpeakingTest): Promise<SpeakingQuestionGradingResult> {
   await sleep(1150);
 
-  const test = await getSpeakingTestBySlug(payload.testSlug);
+  if (test.slug !== payload.testSlug) throw new Error("Speaking test mismatch");
   const question = findQuestionInTest(test, payload.questionNumber);
+  if (!question) throw new Error("Unknown Speaking question");
   const mockPair = MOCK_USER_TRANSCRIPTS[payload.questionNumber] ?? MOCK_USER_TRANSCRIPTS[1];
 
   const actualWords = buildWordTokens(mockPair.actual);
@@ -287,7 +238,7 @@ export async function submitSpeakingAnswer(payload: {
           'Kết hợp tốt câu đơn và câu phức (mệnh đề thời gian, mệnh đề quan hệ). Chú ý kiểm soát thì quá khứ và hòa hợp chủ-vị khi nói nhanh.',
       },
     },
-    samples: buildExtraSamples(payload.questionNumber, question?.samples ?? []),
+    samples: question.samples,
   };
 }
 

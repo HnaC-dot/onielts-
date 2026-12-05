@@ -420,7 +420,7 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
         questionNumber: currentQuestion.questionNumber,
         audioBlob,
         speakingTimeSeconds: durationSeconds,
-      });
+      }, test);
 
       setGradedByQuestion((prev) => ({
         ...prev,
@@ -566,6 +566,11 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
       />
 
       {/* Grading Results Stack (Shown after Submit) */}
+      {currentResult && (
+        <p className="mx-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          Kết quả mô phỏng. Phần chấm hiện chưa phân tích ghi âm của bạn.
+        </p>
+      )}
       {currentResult && (
         <div className="space-y-5">
           <PronunciationFeedbackCard

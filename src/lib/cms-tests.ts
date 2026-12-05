@@ -1,3 +1,4 @@
+import { countSpeakingQuestions } from "./speaking-exam-schema";
 import "server-only";
 import { revalidatePath } from "next/cache";
 import {
@@ -49,6 +50,7 @@ function mapAdminTestRow(row: Record<string, unknown>): IeltsTest {
     sections,
     writingExam: (td.writingExam as IeltsTest["writingExam"]) ?? undefined,
     writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
+    speakingExam: (td.speakingExam as IeltsTest["speakingExam"]) ?? undefined,
     speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
     created_at: String(row.created_at ?? new Date().toISOString()),
   };
@@ -310,6 +312,8 @@ function normalizeTestPayload(data: CmsTestFormInput) {
       ? sections.reduce((sum, s) => sum + s.questions.length, 0)
       : data.skill === "writing"
       ? data.writingExam?.tasks.length ?? 1
+      : data.speakingExam
+      ? countSpeakingQuestions(data.speakingExam)
       : (data.speakingPrompts?.part1.length ?? 0) +
         1 +
         (data.speakingPrompts?.part3.length ?? 0);
@@ -336,6 +340,7 @@ function normalizeTestPayload(data: CmsTestFormInput) {
       sections,
       writingExam: data.skill === "writing" ? data.writingExam : undefined,
       writingPrompt: data.skill === "writing" ? data.writingPrompt : undefined,
+      speakingExam: data.skill === "speaking" ? data.speakingExam : undefined,
       speakingPrompts:
         data.skill === "speaking" ? data.speakingPrompts : undefined,
     },
@@ -367,6 +372,7 @@ export async function createCmsTest(
       sections: normalized.sections,
       writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
+      speakingExam: normalized.test_data.speakingExam,
       speakingPrompts: normalized.test_data.speakingPrompts,
     });
     if (!check.canPublish) {
@@ -403,6 +409,7 @@ export async function createCmsTest(
       sections: normalized.sections,
       writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
+      speakingExam: normalized.test_data.speakingExam,
       speakingPrompts: normalized.test_data.speakingPrompts,
       created_at: new Date().toISOString(),
     };
@@ -508,7 +515,10 @@ export async function updateCmsTest(
   if (existing.listening) {
     return { ok: false, status: 409, error: "Chỉnh sửa đề Listening phiên bản 1 trong /admin/tests/listening." };
   }
-  const normalized = normalizeTestPayload(parsed.data);
+  const normalized = normalizeTestPayload({
+    ...parsed.data,
+    speakingExam: parsed.data.speakingExam ?? (parsed.data.skill === "speaking" ? existing.speakingExam : undefined),
+  });
 
   if (normalized.is_published) {
     const check = validateTestForPublish({
@@ -516,6 +526,7 @@ export async function updateCmsTest(
       sections: normalized.sections,
       writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
+      speakingExam: normalized.test_data.speakingExam,
       speakingPrompts: normalized.test_data.speakingPrompts,
     });
     if (!check.canPublish) {
@@ -556,6 +567,7 @@ export async function updateCmsTest(
       sections: normalized.sections,
       writingExam: normalized.test_data.writingExam,
       writingPrompt: normalized.test_data.writingPrompt,
+      speakingExam: normalized.test_data.speakingExam,
       speakingPrompts: normalized.test_data.speakingPrompts,
     };
     updateStore((store) => {
@@ -707,6 +719,7 @@ export async function duplicateCmsTest(
       sections: clonedSections,
       writingExam: existing.writingExam,
       writingPrompt: existing.writingPrompt,
+      speakingExam: existing.speakingExam,
       speakingPrompts: existing.speakingPrompts,
     },
     actor

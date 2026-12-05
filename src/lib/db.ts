@@ -226,6 +226,7 @@ export async function ensureSupabaseCatalogSeeded(): Promise<void> {
             sections: t.sections,
             writingExam: t.writingExam,
             writingPrompt: t.writingPrompt ?? null,
+            speakingExam: t.speakingExam,
             speakingPrompts: t.speakingPrompts ?? null,
           };
           const existing = existingBySlug.get(t.slug);
@@ -336,6 +337,7 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
     sections,
     writingExam: (td.writingExam as IeltsTest["writingExam"]) ?? undefined,
     writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
+    speakingExam: (td.speakingExam as IeltsTest["speakingExam"]) ?? undefined,
     speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
     created_at: String(row.created_at ?? new Date().toISOString()),
   };
@@ -643,6 +645,7 @@ function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
 function mapTestSummaryRow(row: Record<string, unknown>): IeltsTest {
   const rawSeo = row.seo_meta;
   return {
+    speakingSource: (row.speaking_source as IeltsTest["speakingSource"]) ?? undefined,
     listening: row.listening as IeltsTest["listening"],
     id: String(row.id),
     slug: String(row.slug),
@@ -695,7 +698,7 @@ const getIeltsTestSummariesCached = cache(
     let query = sb
       .from("ielts_tests")
       .select(
-        "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, question_count:test_data->>questionCount, listening:test_data->listening"
+        "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, question_count:test_data->>questionCount, listening:test_data->listening, speaking_source:test_data->speakingExam->>source"
       )
       .order("created_at", { ascending: true });
     if (!includeUnpublished) {
@@ -778,6 +781,23 @@ export const getPublishedWritingExams = cache(async (): Promise<IeltsTest[]> => 
     .order("slug");
   if (error) throw error;
   return (data ?? []).map((row) => mapTestRow(row)).filter((test) => test.writingExam);
+});
+
+export const getPublishedSpeakingExams = cache(async (): Promise<IeltsTest[]> => {
+  if (!isSupabaseConfigured()) {
+    return readStore().ielts_tests.filter((test) => test.skill === "speaking" && test.is_published && test.speakingExam);
+  }
+  const sb = await getReadSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from("ielts_tests")
+    .select("*")
+    .eq("skill", "speaking")
+    .eq("is_published", true)
+    .not("test_data->speakingExam", "is", null)
+    .order("title_en")
+    .order("slug");
+  if (error) throw error;
+  return (data ?? []).map((row) => mapTestRow(row));
 });
 
 const getIeltsTestBySlugCached = cache(
@@ -887,6 +907,7 @@ export async function adminCreateTest(
       sections,
       writingExam: parsedTest.writingExam,
       writingPrompt: parsedTest.writingPrompt ?? null,
+      speakingExam: parsedTest.speakingExam,
       speakingPrompts: parsedTest.speakingPrompts ?? null,
     },
     is_published: shouldPublish,

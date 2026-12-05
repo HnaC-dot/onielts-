@@ -1,3 +1,4 @@
+import { speakingExamImportSchema } from "./speaking-exam-schema";
 import { writingExamImportSchema } from "./writing-exam-schema";
 import { z } from "zod";
 import { extractPlainText } from "./sanitize";
@@ -1234,7 +1235,24 @@ export function parseBulkTestJson(rawJson: string): BulkImportParseResult {
     }
 
     let obj = rawItem as Record<string, unknown>;
-    if ("tasks" in obj && (obj.skill === undefined || obj.skill === "writing")) {
+    if ("parts" in obj && (obj.skill === undefined || obj.skill === "speaking")) {
+      const speaking = speakingExamImportSchema.safeParse(obj);
+      if (!speaking.success) {
+        for (const issue of speaking.error.issues) {
+          errors.push({
+            row: itemNum,
+            slug: typeof obj.slug === "string" ? obj.slug : undefined,
+            field: issue.path.join(".") || "test",
+            severity: "error",
+            message: `Đề #${itemNum}: ${issue.message}`,
+          });
+        }
+        return;
+      }
+      const { slug, title, source, parts } = speaking.data;
+      obj = { slug, skill: "speaking", module: "academic", title_vi: title, title_en: title,
+        duration_minutes: 14, speakingExam: { source, parts } };
+    } else if ("tasks" in obj && (obj.skill === undefined || obj.skill === "writing")) {
       const writing = writingExamImportSchema.safeParse(obj);
       if (!writing.success) {
         for (const issue of writing.error.issues) {
@@ -1333,6 +1351,7 @@ export function parseBulkTestJson(rawJson: string): BulkImportParseResult {
       sections: parsed.data.sections,
       writingExam: parsed.data.writingExam,
       writingPrompt: parsed.data.writingPrompt,
+      speakingExam: parsed.data.speakingExam,
       speakingPrompts: parsed.data.speakingPrompts,
     });
 

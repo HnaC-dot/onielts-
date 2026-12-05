@@ -26,13 +26,13 @@ export function SpeakingBottomPalette({
     <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Question numbers grouped by Part 1, Part 2, Part 3 */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           {parts.map((part) => {
             const isActivePart = part.partNumber === activePartNumber;
             return (
               <div
                 key={part.partNumber}
-                className="flex flex-wrap items-center gap-1.5"
+                className="flex min-w-0 flex-wrap items-center gap-1.5"
               >
                 <span
                   className={`text-xs font-bold ${
@@ -43,7 +43,7 @@ export function SpeakingBottomPalette({
                 >
                   {part.title}:
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
                   {part.questions.map((q) => {
                     const isSelected = q.questionNumber === activeQuestionNumber;
                     const isGraded = gradedQuestionNumbers.has(q.questionNumber);

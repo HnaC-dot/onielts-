@@ -1,3 +1,4 @@
+import { speakingExamSchema } from "./speaking-exam-schema";
 import { writingExamSchema } from "./writing-exam-schema";
 import { z } from "zod";
 import type { IeltsTest } from "./types";
@@ -313,6 +314,7 @@ export const speakingTestSchema = z.object({
   ...baseTestFields,
   skill: z.literal("speaking"),
   sections: z.array(testSectionSchema),
+  speakingExam: speakingExamSchema.optional(),
   speakingPrompts: z.object({
     part1: z.array(z.string().trim().min(10)).min(2),
     part2: z.object({
@@ -320,7 +322,9 @@ export const speakingTestSchema = z.object({
       bullets: z.array(z.string().trim().min(5)).min(3),
     }),
     part3: z.array(z.string().trim().min(10)).min(2),
-  }),
+  }).optional(),
+}).refine((test) => test.speakingExam || test.speakingPrompts, {
+  path: ["speakingPrompts"], message: "Speaking test needs a complete exam or practice prompts",
 });
 
 export const ieltsTestSchema = z.union([

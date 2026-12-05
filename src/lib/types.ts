@@ -1,3 +1,4 @@
+import type { SpeakingExam } from "./speaking-exam-schema";
 import type { WritingExam } from "./writing-exam-schema";
 export type UserRole = "learner" | "editor" | "admin";
 export type AppLocale = "vi" | "en";
@@ -386,6 +387,8 @@ export interface IeltsTest {
     minWords: number;
     chartSummary?: string;
   };
+  speakingSource?: SpeakingExam["source"];
+  speakingExam?: SpeakingExam;
   speakingPrompts?: {
     part1: string[];
     part2: { topic: string; bullets: string[] };

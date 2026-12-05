@@ -26,7 +26,7 @@ export interface SpeakingSampleAnswer {
 }
 
 export interface SpeakingQuestion {
-  questionNumber: number; // 1..11
+  questionNumber: number; // Sequential across the entire test
   partNumber: SpeakingPartNumber;
   questionType: SpeakingQuestionType;
   promptParagraphs: string[]; // Part 1 & 3: 1 đoạn; Part 2: dòng chủ đề + "You should say:" + các gạch ý

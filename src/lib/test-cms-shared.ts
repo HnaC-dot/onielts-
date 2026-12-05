@@ -1,3 +1,4 @@
+import { countSpeakingQuestions, speakingExamSchema } from "./speaking-exam-schema";
 import { writingExamSchema } from "./writing-exam-schema";
 import { z } from "zod";
 import { questionGroupDiagramSchema } from "./test-schema";
@@ -683,6 +684,7 @@ export const cmsTestFormSchema = z.object({
       chartSummary: z.string().trim().max(2000).optional(),
     })
     .optional(),
+  speakingExam: speakingExamSchema.optional(),
   speakingPrompts: z
     .object({
       part1: z.array(z.string().trim()).default([]),
@@ -694,6 +696,9 @@ export const cmsTestFormSchema = z.object({
     })
     .optional(),
 }).superRefine((test, ctx) => {
+  if (test.speakingExam && test.skill !== "speaking") {
+    ctx.addIssue({ code: "custom", path: ["speakingExam"], message: "Đề ba Part phải thuộc kỹ năng Speaking." });
+  }
   if (test.writingExam && (test.skill !== "writing" || test.module !== "academic" || test.duration_minutes !== 60)) {
     ctx.addIssue({ code: "custom", path: ["writingExam"], message: "Đề Writing hai Task phải thuộc Academic và có thời lượng 60 phút." });
   }
@@ -723,7 +728,7 @@ export interface PublishValidationReport {
 export function validateTestForPublish(
   test: Pick<
     IeltsTest,
-    "skill" | "sections" | "writingExam" | "writingPrompt" | "speakingPrompts"
+    "skill" | "sections" | "writingExam" | "writingPrompt" | "speakingExam" | "speakingPrompts"
   >
 ): PublishValidationReport {
   const errors: string[] = [];
@@ -747,6 +752,19 @@ export function validateTestForPublish(
   }
 
   if (test.skill === "speaking") {
+    if (test.speakingExam) {
+      const parsed = speakingExamSchema.safeParse(test.speakingExam);
+      return {
+        canPublish: parsed.success,
+        errors: parsed.success ? [] : parsed.error.issues.map((issue) => issue.message),
+        warnings,
+        questionCount: parsed.success ? countSpeakingQuestions(parsed.data) : 0,
+        missingNumbers: [],
+        duplicateNumbers: [],
+        missingAnswerNumbers: [],
+        unmatchedBlankNumbers: [],
+      };
+    }
     const p1 = (test.speakingPrompts?.part1 ?? []).filter((s) => s.trim().length > 0);
     const p2Topic = test.speakingPrompts?.part2?.topic?.trim() ?? "";
     const p2Bullets = (test.speakingPrompts?.part2?.bullets ?? []).filter((s) => s.trim().length > 0);

@@ -5,55 +5,14 @@ import { ArrowRight, BookOpen, Clock, Headphones, Mic, PenTool } from "lucide-re
 import { getTestSource, parseTestModule, parseTestSource, TEST_MODULE_LABELS, TEST_SOURCE_LABELS, type TestSource } from "@/lib/test-sources";
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getIeltsTestSummaries } from "@/lib/db";
-import { getSpeakingTestCatalog } from "@/lib/speaking-service";
-import type { IeltsTest } from "@/lib/types";
 import { computeTestCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-async function getPublishedWithSpeakingCatalog(): Promise<IeltsTest[]> {
-  const [dbPublished, speakingCatalog] = await Promise.all([
-    getIeltsTestSummaries(false),
-    getSpeakingTestCatalog(),
-  ]);
-  const existingSlugs = new Set(dbPublished.map((t) => t.slug));
-  const extraSpeaking: IeltsTest[] = speakingCatalog
-    .filter((s) => !existingSlugs.has(s.slug))
-    .map((s) => {
-      const totalQ = s.parts.reduce((sum, p) => sum + p.questions.length, 0);
-      const topics = s.parts
-        .map((p) => p.topic)
-        .filter(Boolean)
-        .join(" · ");
-      return {
-        id: `speaking-${s.slug}`,
-        slug: s.slug,
-        title_vi: s.title,
-        title_en: s.title,
-        description_vi: topics
-          ? `${s.source} · ${topics}`
-          : `${s.source} · IELTS Speaking Parts 1–3`,
-        description_en: topics
-          ? `${s.source} · ${topics}`
-          : `${s.source} · IELTS Speaking Parts 1–3`,
-        skill: "speaking",
-        module: "academic",
-        duration_minutes: 14,
-        difficulty: "band_6_7",
-        questionCount: totalQ,
-        is_premium: false,
-        is_published: true,
-        sections: [],
-        created_at: s.createdAt ?? "2026-12-05T00:00:00.000Z",
-      };
-    });
-  return [...dbPublished, ...extraSpeaking];
-}
-
 export async function generateMetadata() {
-  const published = await getPublishedWithSpeakingCatalog();
+  const published = await getIeltsTestSummaries(false);
   const c = computeTestCounts(published);
   return buildPublicPageMetadata({
     title: `Kho ${c.publishedTestCount} đề luyện thi IELTS chuẩn máy tính (4 kỹ năng)`,
@@ -78,7 +37,7 @@ export default async function TestsCatalogPage({
   const [locale, params, published] = await Promise.all([
     getLocale(),
     searchParams,
-    getPublishedWithSpeakingCatalog(),
+    getIeltsTestSummaries(false),
   ]);
   const isEn = locale === "en";
   const selectedSkill = typeof params.skill === "string" && Object.hasOwn(SKILL_CONFIG, params.skill)
@@ -275,7 +234,7 @@ export default async function TestsCatalogPage({
                   )}
                   <Link
                     href={
-                      test.skill === "speaking"
+                      test.skill === "speaking" && (test.speakingExam || test.speakingSource)
                         ? `/speaking/${test.slug}`
                         : test.skill === "writing"
                         ? `/writing/${test.slug}`
