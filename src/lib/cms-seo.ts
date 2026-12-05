@@ -1,6 +1,7 @@
 import "server-only";
 import { LISTENING_HUB } from "./public-navigation";
 import { revalidatePath } from "next/cache";
+import { invalidateServerCache } from "./server-ttl-cache";
 import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
@@ -39,6 +40,7 @@ import type {
 type Actor = Pick<SessionUser, "id" | "email" | "role">;
 
 function safeRevalidate(paths: string[]) {
+  invalidateServerCache("cms:");
   for (const p of paths) {
     try {
       revalidatePath(p);

@@ -19,6 +19,33 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return supabaseResponse;
   }
 
+  const pathname = request.nextUrl.pathname;
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdminApi =
+    pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+
+  // Fast-path for anonymous visitors with no Supabase auth cookie: avoid an
+  // unnecessary network round-trip to Supabase Auth on every public page load.
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+
+  if (!hasSupabaseAuthCookie) {
+    if (isAdminApi) {
+      return NextResponse.json(
+        { error: "Vui lòng đăng nhập bằng tài khoản Admin hoặc Editor." },
+        { status: 401 }
+      );
+    }
+    if (isAdminPage) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/auth";
+      loginUrl.search = `?next=${encodeURIComponent(pathname)}`;
+      return NextResponse.redirect(loginUrl);
+    }
+    return supabaseResponse;
+  }
+
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
@@ -53,11 +80,6 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       message: error.message,
     });
   }
-
-  const pathname = request.nextUrl.pathname;
-  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isAdminApi =
-    pathname === "/api/admin" || pathname.startsWith("/api/admin/");
 
   if (isAdminApi) {
     if (!user) {

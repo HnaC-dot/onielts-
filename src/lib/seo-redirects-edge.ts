@@ -10,7 +10,7 @@ type CachedRedirect = Pick<
   "id" | "source_path" | "destination_path" | "status_code" | "is_active"
 >;
 
-const CACHE_TTL_MS = 30_000;
+const CACHE_TTL_MS = 60_000;
 let cachedRedirects: CachedRedirect[] | null = null;
 let cacheExpiresAt = 0;
 

@@ -1,6 +1,7 @@
 import { countSpeakingQuestions } from "./speaking-exam-schema";
 import "server-only";
 import { revalidatePath } from "next/cache";
+import { invalidateServerCache } from "./server-ttl-cache";
 import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
@@ -57,6 +58,7 @@ function mapAdminTestRow(row: Record<string, unknown>): IeltsTest {
 }
 
 function revalidateTestRoutes(slugs: string[]) {
+  invalidateServerCache("catalog:tests");
   try {
     revalidatePath("/");
     revalidatePath("/tests");

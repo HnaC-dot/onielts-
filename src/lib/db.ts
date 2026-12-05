@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
 } from "./supabase/server";
 import { readStore, updateStore } from "./store";
+import { invalidateServerCache, withServerTtlCache } from "./server-ttl-cache";
 import {
   DEFAULT_BAND_CONVERSIONS,
   DEFAULT_FEATURE_REQUESTS,
@@ -726,6 +727,13 @@ const getIeltsTestSummariesCached = cache(
 export async function getIeltsTestSummaries(
   includeUnpublished = false
 ): Promise<IeltsTest[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:tests:published",
+      () => getIeltsTestSummariesCached(false),
+      60_000
+    );
+  }
   return getIeltsTestSummariesCached(Boolean(includeUnpublished));
 }
 
@@ -839,6 +847,13 @@ export async function getIeltsTestBySlug(
   slug: string,
   includeUnpublished = false
 ): Promise<IeltsTest | null> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      `catalog:tests:slug:${slug}`,
+      () => getIeltsTestBySlugCached(slug, false),
+      60_000
+    );
+  }
   return getIeltsTestBySlugCached(slug, Boolean(includeUnpublished));
 }
 
@@ -853,6 +868,7 @@ export async function adminToggleTestPublish(id: string, is_published: boolean):
   const admin = createSupabaseAdminClient();
   if (!admin) return;
   await admin.from("ielts_tests").update({ is_published }).eq("id", id);
+  invalidateServerCache("catalog:tests");
 }
 
 export async function adminCreateTest(
@@ -3753,6 +3769,13 @@ const getBlogPostsCached = cache(
 );
 
 export async function getBlogPosts(includeUnpublished = false): Promise<BlogPost[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:blog:published",
+      () => getBlogPostsCached(false),
+      60_000
+    );
+  }
   return getBlogPostsCached(Boolean(includeUnpublished));
 }
 
@@ -3836,6 +3859,7 @@ export async function adminCreateBlogPost(input: {
     is_published: true,
     published_at: new Date().toISOString(),
   });
+  invalidateServerCache("catalog:blog");
 }
 
 const getDictationLessonsCached = cache(
@@ -3863,6 +3887,13 @@ const getDictationLessonsCached = cache(
 export async function getDictationLessons(
   includeUnpublished = false
 ): Promise<DictationLesson[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:dictation:published",
+      () => getDictationLessonsCached(false),
+      60_000
+    );
+  }
   return getDictationLessonsCached(Boolean(includeUnpublished));
 }
 
@@ -3892,6 +3923,13 @@ const getPronunciationSoundsCached = cache(
 export async function getPronunciationSounds(
   includeUnpublished = false
 ): Promise<PronunciationSound[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:pronunciation:published",
+      () => getPronunciationSoundsCached(false),
+      60_000
+    );
+  }
   return getPronunciationSoundsCached(Boolean(includeUnpublished));
 }
 
@@ -3943,6 +3981,13 @@ const getLearnVideosCached = cache(
 );
 
 export async function getLearnVideos(includeUnpublished = false): Promise<LearnVideo[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:videos:published",
+      () => getLearnVideosCached(false),
+      60_000
+    );
+  }
   return getLearnVideosCached(Boolean(includeUnpublished));
 }
 
@@ -4000,6 +4045,13 @@ const getWritingExercisesCached = cache(
 export async function getWritingExercises(
   includeUnpublished = false
 ): Promise<WritingExercise[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:writing_exercises:published",
+      () => getWritingExercisesCached(false),
+      60_000
+    );
+  }
   return getWritingExercisesCached(Boolean(includeUnpublished));
 }
 
@@ -4032,6 +4084,13 @@ const getConversationTopicsCached = cache(
 export async function getConversationTopics(
   includeUnpublished = false
 ): Promise<ConversationTopic[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:conversations:published",
+      () => getConversationTopicsCached(false),
+      60_000
+    );
+  }
   return getConversationTopicsCached(Boolean(includeUnpublished));
 }
 

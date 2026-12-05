@@ -81,16 +81,19 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const baseUrl = getAppBaseUrl();
-  const [locale, messages, authState, seoSettings] = await Promise.all([
-    getLocale(),
-    getMessages(),
-    getAuthState(),
-    getSiteSeoSettings(),
-  ]);
+  const [locale, messages, authState, seoSettings, publishedAppearance] =
+    await Promise.all([
+      getLocale(),
+      getMessages(),
+      getAuthState(),
+      getSiteSeoSettings(),
+      getPublishedAppearance(),
+    ]);
 
   const isAdmin = authState.user?.role === "admin";
-  const { config: appearance, isPreviewingDraft } =
-    await getEffectiveAppearance(isAdmin);
+  const { config: appearance, isPreviewingDraft } = isAdmin
+    ? await getEffectiveAppearance(true)
+    : { config: publishedAppearance, isPreviewingDraft: false };
   const serverNowMs = getServerNowMs();
 
   const mergedMessages = applyUiTextOverrides(

@@ -442,6 +442,25 @@ export async function ensureProfileForAuthUser(
 
 async function resolveAuthState(): Promise<AuthState> {
   if (isSupabaseConfigured()) {
+    // Fast-path: skip Supabase Auth network round-trip when no Supabase auth cookie is present
+    try {
+      const cookieStore = await cookies();
+      const hasSbCookie = cookieStore
+        .getAll()
+        .some((cookie) => cookie.name.startsWith("sb-"));
+      if (!hasSbCookie) {
+        return {
+          status: "unauthenticated",
+          user: null,
+          authUserId: null,
+          errorCode: null,
+          errorMessage: null,
+        };
+      }
+    } catch {
+      // Outside Next.js request context (e.g. unit tests) — fall through normally
+    }
+
     const supabase = await createSupabaseServerClient();
     if (!supabase) {
       console.error("[auth.getCurrentUser] createSupabaseServerClient returned null");

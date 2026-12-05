@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
 } from "./supabase/server";
 import { readStore } from "./store";
+import { withServerTtlCache } from "./server-ttl-cache";
 import {
   DEFAULT_FAQS,
   DEFAULT_REFERRAL_CONFIG,
@@ -136,24 +137,30 @@ export const getSiteGeneralSettings = cache(
         ...(readStore().site_settings?.general ?? {}),
       };
     }
-    try {
-      const sb = await getReadSb();
-      if (!sb) return DEFAULT_SITE_GENERAL_SETTINGS;
-      const { data, error } = await sb
-        .from("site_settings")
-        .select("value")
-        .eq("key", "general")
-        .maybeSingle();
-      if (error || !data?.value || typeof data.value !== "object") {
-        return DEFAULT_SITE_GENERAL_SETTINGS;
-      }
-      return {
-        ...DEFAULT_SITE_GENERAL_SETTINGS,
-        ...(data.value as Partial<SiteGeneralSettings>),
-      };
-    } catch {
-      return DEFAULT_SITE_GENERAL_SETTINGS;
-    }
+    return withServerTtlCache(
+      "cms:site_general",
+      async () => {
+        try {
+          const sb = await getReadSb();
+          if (!sb) return DEFAULT_SITE_GENERAL_SETTINGS;
+          const { data, error } = await sb
+            .from("site_settings")
+            .select("value")
+            .eq("key", "general")
+            .maybeSingle();
+          if (error || !data?.value || typeof data.value !== "object") {
+            return DEFAULT_SITE_GENERAL_SETTINGS;
+          }
+          return {
+            ...DEFAULT_SITE_GENERAL_SETTINGS,
+            ...(data.value as Partial<SiteGeneralSettings>),
+          };
+        } catch {
+          return DEFAULT_SITE_GENERAL_SETTINGS;
+        }
+      },
+      60_000
+    );
   }
 );
 
@@ -165,24 +172,30 @@ export const getReferralConfig = cache(
         ...(readStore().site_settings?.referral ?? {}),
       };
     }
-    try {
-      const sb = await getReadSb();
-      if (!sb) return DEFAULT_REFERRAL_CONFIG;
-      const { data, error } = await sb
-        .from("site_settings")
-        .select("value")
-        .eq("key", "referral")
-        .maybeSingle();
-      if (error || !data?.value || typeof data.value !== "object") {
-        return DEFAULT_REFERRAL_CONFIG;
-      }
-      return {
-        ...DEFAULT_REFERRAL_CONFIG,
-        ...(data.value as Partial<ReferralConfigSettings>),
-      };
-    } catch {
-      return DEFAULT_REFERRAL_CONFIG;
-    }
+    return withServerTtlCache(
+      "cms:site_referral",
+      async () => {
+        try {
+          const sb = await getReadSb();
+          if (!sb) return DEFAULT_REFERRAL_CONFIG;
+          const { data, error } = await sb
+            .from("site_settings")
+            .select("value")
+            .eq("key", "referral")
+            .maybeSingle();
+          if (error || !data?.value || typeof data.value !== "object") {
+            return DEFAULT_REFERRAL_CONFIG;
+          }
+          return {
+            ...DEFAULT_REFERRAL_CONFIG,
+            ...(data.value as Partial<ReferralConfigSettings>),
+          };
+        } catch {
+          return DEFAULT_REFERRAL_CONFIG;
+        }
+      },
+      60_000
+    );
   }
 );
 
@@ -277,24 +290,30 @@ export const getSiteSeoSettings = cache(
         ...(readStore().site_settings?.seo ?? {}),
       };
     }
-    try {
-      const sb = await getReadSb();
-      if (!sb) return DEFAULT_SITE_SEO_SETTINGS;
-      const { data, error } = await sb
-        .from("site_settings")
-        .select("value")
-        .eq("key", "seo")
-        .maybeSingle();
-      if (error || !data?.value || typeof data.value !== "object") {
-        return DEFAULT_SITE_SEO_SETTINGS;
-      }
-      return {
-        ...DEFAULT_SITE_SEO_SETTINGS,
-        ...(data.value as Partial<SiteSeoSettings>),
-      };
-    } catch {
-      return DEFAULT_SITE_SEO_SETTINGS;
-    }
+    return withServerTtlCache(
+      "cms:site_seo",
+      async () => {
+        try {
+          const sb = await getReadSb();
+          if (!sb) return DEFAULT_SITE_SEO_SETTINGS;
+          const { data, error } = await sb
+            .from("site_settings")
+            .select("value")
+            .eq("key", "seo")
+            .maybeSingle();
+          if (error || !data?.value || typeof data.value !== "object") {
+            return DEFAULT_SITE_SEO_SETTINGS;
+          }
+          return {
+            ...DEFAULT_SITE_SEO_SETTINGS,
+            ...(data.value as Partial<SiteSeoSettings>),
+          };
+        } catch {
+          return DEFAULT_SITE_SEO_SETTINGS;
+        }
+      },
+      60_000
+    );
   }
 );
 

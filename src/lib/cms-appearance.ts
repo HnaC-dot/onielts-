@@ -10,6 +10,7 @@ import {
 import { publicFeaturesWithDefaults, type PublicFeatures } from "./public-navigation";
 import { recordAuditLog } from "./admin-auth";
 import { isValidUuid } from "./db";
+import { invalidateServerCache, withServerTtlCache } from "./server-ttl-cache";
 import { readPublishedFeaturesFromLocalStore, readStore, updateStore } from "./store";
 import { getSiteGeneralSettings, getSiteSeoSettings } from "./site-content";
 import {
@@ -45,6 +46,7 @@ async function getReadSb() {
 }
 
 function safeRevalidateAll() {
+  invalidateServerCache("cms:");
   try {
     revalidatePath("/", "layout");
     revalidatePath("/admin", "layout");
@@ -110,6 +112,7 @@ async function writeSettingValue(
   if (error) {
     return { ok: false, error: error.message };
   }
+  invalidateServerCache("cms:");
   return { ok: true };
 }
 
@@ -158,17 +161,36 @@ export const getPublishedPublicFeatures = cache(async () => {
   if (!isSupabaseConfigured()) {
     return publicFeaturesWithDefaults(readPublishedFeaturesFromLocalStore());
   }
-  const config = await readSettingValue<{ features?: Partial<PublicFeatures> }>(KEY_PUBLISHED);
-  return publicFeaturesWithDefaults(config?.features);
+  return withServerTtlCache(
+    "cms:public_features",
+    async () => {
+      const config = await readSettingValue<{ features?: Partial<PublicFeatures> }>(KEY_PUBLISHED);
+      return publicFeaturesWithDefaults(config?.features);
+    },
+    60_000
+  );
 });
 
 export const getPublishedAppearance = cache(
   async (): Promise<SiteAppearanceConfig> => {
-    const raw = await readSettingValue<Partial<SiteAppearanceConfig>>(KEY_PUBLISHED);
-    if (!raw) {
-      return buildHydratedFallback();
+    if (!isSupabaseConfigured()) {
+      const raw = await readSettingValue<Partial<SiteAppearanceConfig>>(KEY_PUBLISHED);
+      if (!raw) {
+        return buildHydratedFallback();
+      }
+      return mergeAppearanceWithDefaults(raw);
     }
-    return mergeAppearanceWithDefaults(raw);
+    return withServerTtlCache(
+      "cms:appearance_published",
+      async () => {
+        const raw = await readSettingValue<Partial<SiteAppearanceConfig>>(KEY_PUBLISHED);
+        if (!raw) {
+          return buildHydratedFallback();
+        }
+        return mergeAppearanceWithDefaults(raw);
+      },
+      60_000
+    );
   }
 );
 
