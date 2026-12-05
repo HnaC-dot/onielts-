@@ -394,7 +394,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   },
   {
     id: "testimonials",
-    enabled: true,
+    enabled: false,
     titleVi: "Ví dụ minh họa lộ trình tự học",
     titleEn: "Illustrative Study Journeys (Examples)",
     subtitleVi:
@@ -626,7 +626,7 @@ const DEFAULT_LISTENING_HEADER_ITEM: PublicHeaderMenuItem = {
 };
 
 export const DEFAULT_PUBLIC_HEADER_MENU: PublicHeaderMenuItem[] = [
-  { id: "hdr-ielts-r", labelVi: "Đề thi IELTS Reading", labelEn: "IELTS Reading", href: "/tests?skill=reading", icon: "BookOpen", visible: true, isSystem: true, children: [] },
+  { id: "hdr-ielts-r", labelVi: "IELTS Reading", labelEn: "IELTS Reading", href: "/tests?skill=reading", icon: "BookOpen", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-l", labelVi: "IELTS Listening", labelEn: "IELTS Listening", href: "/tests?skill=listening", icon: "Headphones", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-w", labelVi: "IELTS Writing", labelEn: "IELTS Writing", href: "/writing", icon: "PenTool", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-s", labelVi: "IELTS Speaking", labelEn: "IELTS Speaking", href: "/speaking", icon: "Mic", visible: true, isSystem: true, children: [] },
@@ -643,7 +643,7 @@ export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
     visible: true,
     isSystem: true,
     links: [
-      { id: "fl-tests", labelVi: "Đề thi IELTS Reading", labelEn: "IELTS Reading Tests", href: "/tests?skill=reading", visible: true, isSystem: true },
+      { id: "fl-tests", labelVi: "IELTS Reading", labelEn: "IELTS Reading Tests", href: "/tests?skill=reading", visible: true, isSystem: true },
       { id: "fl-listening", labelVi: "Video chép chính tả", labelEn: "Video Dictation", href: LISTENING_HUB, visible: true, isSystem: true },
       { id: "fl-band", labelVi: "Tính điểm Band IELTS", labelEn: "IELTS Band Calculator", href: "/band-calculator", visible: true, isSystem: true },
       { id: "fl-blog", labelVi: "Blog & Mẹo thi", labelEn: "Study Blog & Tips", href: "/blog", visible: true, isSystem: true },
@@ -1789,8 +1789,11 @@ export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHea
       }
       continue;
     }
+    const normalizedLabelVi =
+      item.labelVi?.trim() === "Đề thi IELTS Reading" ? "IELTS Reading" : item.labelVi;
     result.push({
       ...item,
+      labelVi: normalizedLabelVi,
       children: item.children?.filter((child) => {
         const cPath = internalNavigationPath(child.href) ?? "";
         return (
@@ -1815,11 +1818,15 @@ export function publicFooterNavigation(columns: FooterColumnConfig[]): FooterCol
     links: column.links
       .filter((link) => link.id !== "fl-tools" && link.id !== "fl-mentor" && !hideFromPublicNavigation(link.href))
       .map((link) => {
-        const path = internalNavigationPath(link.href);
-        if (path !== "/dictation" && path !== "/videos") return link;
-        const query = new URLSearchParams(link.href.split("?")[1]?.split("#")[0]);
+        const nextLink =
+          link.labelVi?.trim() === "Đề thi IELTS Reading"
+            ? { ...link, labelVi: "IELTS Reading" }
+            : link;
+        const path = internalNavigationPath(nextLink.href);
+        if (path !== "/dictation" && path !== "/videos") return nextLink;
+        const query = new URLSearchParams(nextLink.href.split("?")[1]?.split("#")[0]);
         const hubLink = legacyListeningRedirect(path, query);
-        return hubLink ? { ...link, href: hubLink } : link;
+        return hubLink ? { ...nextLink, href: hubLink } : nextLink;
       }),
   }));
 }

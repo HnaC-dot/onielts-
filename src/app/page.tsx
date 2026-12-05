@@ -20,7 +20,6 @@ import {
   getIeltsTestSummaries,
   getLearnVideos,
   getPronunciationSounds,
-  getSampleTestimonials,
   getWritingExercises,
 } from "@/lib/db";
 import { getAuthState } from "@/lib/auth";
@@ -34,7 +33,6 @@ import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TestimonialsCarousel } from "@/components/testimonials-carousel";
 import { HorizontalCarouselSection } from "@/components/horizontal-carousel";
 
 export async function generateMetadata() {
@@ -79,7 +77,6 @@ export default async function HomePage() {
     pronunciationSounds,
     dictationLessons,
     learnVideos,
-    sampleTestimonials,
     publishedBlogPosts,
   ] = await Promise.all([
     getTranslations("home"),
@@ -91,7 +88,6 @@ export default async function HomePage() {
     getPronunciationSounds(),
     getDictationLessons(),
     getLearnVideos(),
-    getSampleTestimonials(),
     getBlogPosts(false),
   ]);
   const isEn = locale === "en";
@@ -244,34 +240,7 @@ export default async function HomePage() {
       }
 
       case "testimonials": {
-        const items = sampleTestimonials.slice(0, limit);
-        if (items.length === 0) return null;
-        const badgeLabel = pickText(
-          sec.badgeVi,
-          sec.badgeEn,
-          isEn ? "Illustrative Examples" : "Dữ liệu ví dụ minh họa"
-        );
-        return (
-          <section key={sec.id} className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-            <div className="mb-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2
-                  className="ht-home-h2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
-                  data-title-size={sec.titleSize || undefined}
-                >
-                  {title || t("testimonialsTitle")}
-                </h2>
-                {badgeLabel && <Badge variant="secondary">{badgeLabel}</Badge>}
-              </div>
-              {subtitle && (
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                  {subtitle}
-                </p>
-              )}
-            </div>
-            <TestimonialsCarousel items={items} locale={locale} />
-          </section>
-        );
+        return null;
       }
 
       case "latestTests": {
