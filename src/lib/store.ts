@@ -219,7 +219,29 @@ function storeFileRevision(): string | null {
   } catch { return null; }
 }
 
-function ensureStoreFile(): LocalStoreData {
+function assertLocalStoreAllowed(isWrite: boolean): void {
+  if (process.env.NODE_ENV === "production") {
+    // Allow read-only default fallback ONLY during `next build` static prerendering
+    // (e.g. CI builds without live Supabase credentials). Live production traffic
+    // and ALL writes remain strictly fail-closed.
+    if (!isWrite && process.env.NEXT_PHASE === "phase-production-build") {
+      return;
+    }
+    throw new Error(
+      "Local filesystem/RAM store is strictly disabled in production. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY."
+    );
+  }
+}
+
+function ensureStoreFile(isWrite = false): LocalStoreData {
+  assertLocalStoreAllowed(isWrite);
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PHASE === "phase-production-build"
+  ) {
+    if (!cachedStore) cachedStore = buildInitialStore();
+    return cachedStore;
+  }
   const revision = storeFileRevision();
   if (cachedStore && revision === cachedFileRevision) return cachedStore;
   try {
@@ -345,11 +367,11 @@ export function readPublishedFeaturesFromLocalStore(): SiteAppearanceConfig["fea
 }
 
 export function readStore(): LocalStoreData {
-  return ensureStoreFile();
+  return ensureStoreFile(false);
 }
 
 export function updateStore<T>(updater: (draft: LocalStoreData) => T): T {
-  const store = ensureStoreFile();
+  const store = ensureStoreFile(true);
   const result = updater(store);
   writeStoreFile(store);
   return result;

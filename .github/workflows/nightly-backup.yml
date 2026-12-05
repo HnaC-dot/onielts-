@@ -1,0 +1,100 @@
+name: Nightly Postgres & Storage Backup
+
+on:
+  schedule:
+    # 02:30 UTC+7 (19:30 UTC) every night
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Dump Supabase Postgres & Sync Storage Buckets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install PostgreSQL 16 client & rclone
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client rclone gpg
+
+      - name: Verify required backup secrets
+        env:
+          SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          for var in SUPABASE_DIRECT_DB_URL BACKUP_GPG_PASSPHRASE BACKUP_S3_BUCKET; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required GitHub secret: $var"
+              exit 1
+            fi
+          done
+
+      - name: Logical pg_dump (custom format, encrypted with AES-256)
+        env:
+          SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          TS=$(date -u +%Y-%m-%d_%H%M%S)
+          echo "BACKUP_TS=$TS" >> "$GITHUB_ENV"
+          pg_dump "$SUPABASE_DIRECT_DB_URL" \
+            --format=custom \
+            --no-owner \
+            --no-privileges \
+            --schema=public \
+            --file="/tmp/onielts_${TS}.dump"
+          gpg --batch --yes --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_GPG_PASSPHRASE" \
+            --output "/tmp/onielts_${TS}.dump.gpg" \
+            "/tmp/onielts_${TS}.dump"
+          rm -f "/tmp/onielts_${TS}.dump"
+          ls -lh "/tmp/onielts_${TS}.dump.gpg"
+
+      - name: Configure rclone remotes (Off-site R2/S3 & Supabase Storage S3)
+        env:
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_ACCESS_KEY: ${{ secrets.BACKUP_S3_ACCESS_KEY }}
+          BACKUP_S3_SECRET_KEY: ${{ secrets.BACKUP_S3_SECRET_KEY }}
+          SUPABASE_STORAGE_S3_ENDPOINT: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT }}
+          SUPABASE_STORAGE_ACCESS_KEY: ${{ secrets.SUPABASE_STORAGE_ACCESS_KEY }}
+          SUPABASE_STORAGE_SECRET_KEY: ${{ secrets.SUPABASE_STORAGE_SECRET_KEY }}
+        run: |
+          mkdir -p ~/.config/rclone
+          cat <<EOF > ~/.config/rclone/rclone.conf
+          [offsite]
+          type = s3
+          provider = Cloudflare
+          endpoint = ${BACKUP_S3_ENDPOINT}
+          access_key_id = ${BACKUP_S3_ACCESS_KEY}
+          secret_access_key = ${BACKUP_S3_SECRET_KEY}
+
+          [supabase_storage]
+          type = s3
+          provider = Other
+          endpoint = ${SUPABASE_STORAGE_S3_ENDPOINT}
+          access_key_id = ${SUPABASE_STORAGE_ACCESS_KEY}
+          secret_access_key = ${SUPABASE_STORAGE_SECRET_KEY}
+          EOF
+
+      - name: Upload encrypted DB dump & prune dumps older than 30 days
+        env:
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          rclone copyto "/tmp/onielts_${BACKUP_TS}.dump.gpg" \
+            "offsite:${BACKUP_S3_BUCKET}/postgres/onielts_${BACKUP_TS}.dump.gpg"
+          rclone delete --min-age 30d "offsite:${BACKUP_S3_BUCKET}/postgres"
+
+      - name: Sync Supabase Storage buckets (cms-media, speaking-audio, writing-charts)
+        if: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT != '' }}
+        env:
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          for bucket in cms-media speaking-audio writing-charts; do
+            echo "Syncing bucket: $bucket"
+            rclone sync "supabase_storage:${bucket}" \
+              "offsite:${BACKUP_S3_BUCKET}/storage/${bucket}" \
+              --fast-list --transfers 8 || true
+          done

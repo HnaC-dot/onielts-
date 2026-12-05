@@ -1,3 +1,4 @@
+import "server-only";
 import crypto from "node:crypto";
 import type {
   CreateCheckoutInput,
@@ -93,7 +94,15 @@ export function computeExtendedPremiumExpiry(
 ): string {
   const currentMs = currentExpiryIso ? new Date(currentExpiryIso).getTime() : 0;
   const baseDate = currentMs > now.getTime() ? new Date(currentMs) : new Date(now.getTime());
-  baseDate.setUTCMonth(baseDate.getUTCMonth() + durationMonths);
+  const origDay = baseDate.getUTCDate();
+  const targetYear = baseDate.getUTCFullYear();
+  const targetMonth = baseDate.getUTCMonth() + durationMonths;
+  // Clamp to last day of target month so Jan 31 + 1 month -> Feb 28/29 (never Mar 3)
+  const lastDayOfTargetMonth = new Date(
+    Date.UTC(targetYear, targetMonth + 1, 0)
+  ).getUTCDate();
+  baseDate.setUTCDate(1);
+  baseDate.setUTCFullYear(targetYear, targetMonth, Math.min(origDay, lastDayOfTargetMonth));
   return baseDate.toISOString();
 }
 
@@ -137,6 +146,7 @@ export const payosProvider: PaymentProvider = {
         returnUrl: input.returnUrl,
       };
       const signature = signPayosData(payloadData);
+      const expiredAt = Math.floor(Date.now() / 1000) + 30 * 60;
       const res = await fetch("https://api-merchant.payos.vn/v2/payment-requests", {
         method: "POST",
         headers: {
@@ -146,6 +156,7 @@ export const payosProvider: PaymentProvider = {
         },
         body: JSON.stringify({
           ...payloadData,
+          expiredAt,
           buyerName: input.buyerName,
           buyerEmail: input.buyerEmail,
           signature,
@@ -197,7 +208,8 @@ export const payosProvider: PaymentProvider = {
 
     const orderCode = Number(data.orderCode);
     const amountVnd = Number(data.amount);
-    const code = String(data.code ?? body.code ?? "");
+    // Trust ONLY the HMAC-signed `data.code` field; never fall back to unsigned `body.code`
+    const code = String(data.code ?? "");
     const paid = code === "00";
     const eventId = String(data.reference || `payos-${orderCode}-${code}`);
 

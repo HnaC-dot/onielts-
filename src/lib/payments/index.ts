@@ -1,3 +1,4 @@
+import "server-only";
 import { payosProvider } from "./payos";
 import type { PaymentProvider, PaymentProviderId } from "./types";
 

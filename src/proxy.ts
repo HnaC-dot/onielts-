@@ -9,8 +9,71 @@ import {
   isNoindexRoutePath,
 } from "@/lib/domain-redirect";
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function verifyApiSameOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin");
+  const referer = request.headers.get("referer");
+  const hasCookie = Boolean(request.headers.get("cookie"));
+
+  if (!origin && !referer) {
+    // Reject browser-cookie requests missing both Origin and Referer; allow non-cookie server callers
+    return !hasCookie;
+  }
+
+  const allowedHosts = new Set<string>();
+  const reqHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    request.nextUrl.host ||
+    ""
+  )
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  if (reqHost) allowedHosts.add(reqHost);
+
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ""
+  ).trim();
+  if (siteUrl) {
+    try {
+      allowedHosts.add(new URL(siteUrl).host.toLowerCase());
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  const candidate = origin || referer || "";
+  try {
+    const parsedHost = new URL(candidate).host.toLowerCase();
+    return allowedHosts.size > 0 && allowedHosts.has(parsedHost);
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // 0. Central CSRF same-origin enforcement for mutating /api/* routes
+  //    (Excludes HMAC/Bearer-authenticated machine endpoints: webhooks, cron, RFC 8058 unsubscribe)
+  if (
+    pathname.startsWith("/api/") &&
+    !pathname.startsWith("/api/webhooks/") &&
+    !pathname.startsWith("/api/cron/") &&
+    pathname !== "/api/newsletter/unsubscribe" &&
+    MUTATING_METHODS.has(request.method.toUpperCase())
+  ) {
+    if (!verifyApiSameOrigin(request)) {
+      return NextResponse.json(
+        { error: "Yêu cầu không hợp lệ (CSRF origin mismatch)." },
+        { status: 403 }
+      );
+    }
+  }
 
   const apiFeature = featureApiForPath(pathname);
   if (apiFeature && !(await getPublishedPublicFeatures())[apiFeature]) {

@@ -18,6 +18,28 @@ export function getVietnamDateString(date: Date = new Date()): string {
   }).format(date);
 }
 
+export function formatVnDate(
+  input: string | number | Date,
+  locale: "vi" | "en" = "vi"
+): string {
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleDateString(locale === "en" ? "en-GB" : "vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+}
+
+export function formatVnDateTime(
+  input: string | number | Date,
+  locale: "vi" | "en" = "vi"
+): string {
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleString(locale === "en" ? "en-GB" : "vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+}
+
 export function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;

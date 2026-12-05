@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { processVerifiedPayosWebhook } from "@/lib/payments/process-webhook";
+import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
+import { logError } from "@/lib/logger";
 
 export async function POST(req: Request) {
+  const rl = await checkRateLimit(`webhook:payos:${getRequestClientKey(req)}`, 60, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { ok: false, message: "Too many webhook requests." },
+      { status: 429 }
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     const parsed = await req.json();
@@ -27,9 +37,7 @@ export async function POST(req: Request) {
     const result = await processVerifiedPayosWebhook(body, signature);
     return NextResponse.json(result, { status: result.status });
   } catch (err) {
-    console.error("[webhook.payos] unexpected processing error", {
-      message: err instanceof Error ? err.message : "unknown_error",
-    });
+    logError("webhook.payos.unexpected_error", err);
     return NextResponse.json(
       { ok: false, message: "Lỗi hệ thống tạm thời khi xử lý webhook PayOS." },
       { status: 500 }

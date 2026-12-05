@@ -13,6 +13,16 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const authState = await getAuthState();
+  if (
+    process.env.NODE_ENV === "production" &&
+    authState.user?.role !== "admin"
+  ) {
+    return NextResponse.json(
+      { error: "Chỉ quản trị viên mới có thể xem chẩn đoán xác thực." },
+      { status: 403, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const authenticated =
     authState.status === "authenticated" || authState.status === "profile_error";
   const profileRowFound =

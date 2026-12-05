@@ -1,5 +1,8 @@
 import "server-only";
 import { fulfillPaidOrderIdempotent } from "@/lib/db";
+import { sendPaymentReceiptEmail } from "@/lib/email";
+import { logError } from "@/lib/logger";
+import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { payosProvider } from "./payos";
 
 export interface WebhookProcessResult {
@@ -31,9 +34,50 @@ export async function processVerifiedPayosWebhook(
     return { ok: true, status: 200, message: "Bỏ qua trạng thái chưa thanh toán." };
   }
 
-  return fulfillPaidOrderIdempotent({
+  const result = await fulfillPaidOrderIdempotent({
     orderCode: verified.orderCode,
     amountVnd: verified.amountVnd,
     eventId: verified.eventId,
   });
+
+  if (result.ok && !result.idempotent && isSupabaseConfigured()) {
+    try {
+      const admin = createSupabaseAdminClient();
+      if (admin) {
+        const { data: orderRow } = await admin
+          .from("orders")
+          .select("user_id, buyer_email")
+          .eq("order_code", verified.orderCode)
+          .maybeSingle();
+
+        let recipientEmail = orderRow?.buyer_email ? String(orderRow.buyer_email) : "";
+        let recipientName = "";
+        if (orderRow?.user_id) {
+          const { data: prof } = await admin
+            .from("profiles")
+            .select("email, full_name")
+            .eq("id", orderRow.user_id)
+            .maybeSingle();
+          if (prof?.email) recipientEmail = String(prof.email);
+          if (prof?.full_name) recipientName = String(prof.full_name);
+        }
+
+        if (recipientEmail) {
+          void sendPaymentReceiptEmail({
+            to: recipientEmail,
+            fullName: recipientName,
+            orderCode: verified.orderCode,
+            amountVnd: verified.amountVnd,
+            premiumExpiresAt: result.premiumExpiresAt,
+          });
+        }
+      }
+    } catch (err) {
+      logError("payos.receipt_email_dispatch_failed", err, {
+        orderCode: verified.orderCode,
+      });
+    }
+  }
+
+  return result;
 }

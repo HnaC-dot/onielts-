@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { verifyBotProtection } from "@/lib/bot-protection";
 import { subscribeNewsletterEmail } from "@/lib/cms-content-production";
+import { sendNewsletterWelcomeEmail } from "@/lib/email";
 import {
   checkRateLimit,
   getRequestClientKey,
@@ -50,14 +51,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: res.error }, { status: res.status });
   }
 
+  if (!res.alreadySubscribed) {
+    void sendNewsletterWelcomeEmail(res.subscriber.email);
+  }
+
   return NextResponse.json(
     {
       ok: true,
-      alreadySubscribed: res.alreadySubscribed,
-      message: res.alreadySubscribed
-        ? "Email này đã đăng ký nhận bài viết mới từ Ôn IELTS."
-        : "Đăng ký thành công! Bạn sẽ nhận được mẹo thi & bài viết IELTS mới nhất.",
+      message:
+        "Đăng ký thành công! Bạn sẽ nhận được mẹo thi & bài viết IELTS mới nhất từ Ôn IELTS.",
     },
-    { status: res.alreadySubscribed ? 200 : 201 }
+    { status: 200 }
   );
 }

@@ -4,6 +4,8 @@ import { verifySameOrigin } from "@/lib/admin-auth";
 import { readJsonBody } from "@/lib/request-json";
 import { createContactMessage } from "@/lib/db";
 import { verifyBotProtection } from "@/lib/bot-protection";
+import { sendContactSupportAlertEmail } from "@/lib/email";
+import { createRequestId, logError } from "@/lib/logger";
 import {
   checkRateLimit,
   getRequestClientKey,
@@ -66,8 +68,20 @@ export async function POST(req: Request) {
       subject: parsed.data.subject,
       message: parsed.data.message,
     });
+    void sendContactSupportAlertEmail({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+      ticketId: item.id,
+    });
     return NextResponse.json({ ok: true, id: item.id }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Không thể gửi liên hệ." }, { status: 500 });
+  } catch (err) {
+    const requestId = createRequestId();
+    logError("api.contact.submit_failed", err, { requestId });
+    return NextResponse.json(
+      { error: "Không thể gửi liên hệ.", requestId },
+      { status: 500 }
+    );
   }
 }
