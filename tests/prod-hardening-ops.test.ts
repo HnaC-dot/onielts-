@@ -103,11 +103,13 @@ describe("Production Hardening & Ops Readiness (Ported onto latest main)", () =>
     const vercelJson = JSON.parse(readRel("vercel.json")) as {
       crons: Array<{ path: string; schedule: string }>;
     };
-    expect(vercelJson.crons.map((c) => c.path)).toEqual([
-      "/api/cron/publish-scheduled",
-      "/api/cron/expire-pending-orders",
-      "/api/cron/premium-reminders",
-    ]);
+    // Vercel Hobby-safe: max 2 daily crons in vercel.json; frequent crons run via GitHub Actions
+    expect(vercelJson.crons.length).toBeLessThanOrEqual(2);
+    expect(vercelJson.crons.map((c) => c.path)).toContain("/api/cron/premium-reminders");
+
+    const opsCronsYml = readRel(".github/workflows/ops-crons.yml");
+    expect(opsCronsYml).toContain("/api/cron/publish-scheduled");
+    expect(opsCronsYml).toContain("/api/cron/expire-pending-orders");
 
     const sql = readRel("supabase/migrations/0014_prod_hardening_rls_rpcs_and_ops.sql");
     expect(sql).toContain('DROP POLICY IF EXISTS "orders_insert_own_pending"');

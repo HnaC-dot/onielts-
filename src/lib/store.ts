@@ -340,8 +340,8 @@ function ensureStoreFile(isWrite = false): LocalStoreData {
 function writeStoreFile(data: LocalStoreData): void {
   cachedStore = data;
   try {
-    if (!fs.existsSync(STORE_DIR)) {
-      fs.mkdirSync(STORE_DIR, { recursive: true });
+    if (!fs.existsSync(/*turbopackIgnore: true*/ STORE_DIR)) {
+      fs.mkdirSync(/*turbopackIgnore: true*/ STORE_DIR, { recursive: true });
     }
     const temp = path.join(STORE_DIR, `store-${randomUUID()}.tmp`);
     try {
