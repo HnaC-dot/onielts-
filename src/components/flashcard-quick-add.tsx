@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { BookmarkPlus, Loader2, Sparkles, X } from "lucide-react";
+import { BookmarkPlus, BookOpen, Loader2, X } from "lucide-react";
 import { formatFlashcardExample, type FlashcardSelection } from "@/lib/flashcard-selection";
 import { Button } from "./ui/button";
 
@@ -44,6 +44,7 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
   const [newSetTitle, setNewSetTitle] = useState("");
 
   const [isAutofilling, setIsAutofilling] = useState(false);
+  const [autofillNotice, setAutofillNotice] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [notice, setNotice] = useState<{ cardId?: string; duplicate?: boolean } | null>(null);
   const [selection, setSelection] = useState<FlashcardSelection | null>(null);
@@ -63,35 +64,53 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     }
   }, []);
 
-  const runAutofill = useCallback(async (word: string) => {
-    if (!word.trim()) return;
-    setIsAutofilling(true);
-    setErrorMsg("");
-    try {
-      const res = await fetch("/api/flashcards/autofill", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ term: word.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErrorMsg(
-          data.error ||
-            "Không thể tự điền từ vựng bằng AI lúc này. Bạn vẫn có thể nhập thủ công."
-        );
-        return;
+  const runAutofill = useCallback(
+    async (word: string) => {
+      const cleaned = word.trim();
+      if (!cleaned) return;
+      setIsAutofilling(true);
+      setAutofillNotice("");
+      setErrorMsg("");
+      try {
+        const res = await fetch("/api/flashcards/autofill", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ word: cleaned }),
+        });
+        if (!res.ok) {
+          setAutofillNotice(t("notFoundNotice"));
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as {
+          ipa?: string;
+          partOfSpeech?: string;
+          meaningVi?: string;
+          example?: string;
+        };
+
+        const ipa = typeof data.ipa === "string" ? data.ipa.trim() : "";
+        const pos = typeof data.partOfSpeech === "string" ? data.partOfSpeech.trim() : "";
+        const meaningVi = typeof data.meaningVi === "string" ? data.meaningVi.trim() : "";
+        const example = typeof data.example === "string" ? data.example.trim() : "";
+
+        if (!ipa && !pos && !meaningVi && !example) {
+          setAutofillNotice(t("notFoundNotice"));
+          return;
+        }
+
+        setPhonetic(ipa);
+        setPartOfSpeech(pos);
+        setDefinitionVi(meaningVi);
+        setDefinitionEn("");
+        setExampleSentence((prev) => (prev.trim() ? prev : example));
+      } catch {
+        setAutofillNotice(t("notFoundNotice"));
+      } finally {
+        setIsAutofilling(false);
       }
-      setPhonetic(data.phonetic ?? "");
-      setPartOfSpeech(data.part_of_speech ?? "");
-      setDefinitionVi(data.definition_vi ?? "");
-      setDefinitionEn(data.definition_en ?? "");
-      setExampleSentence((prev) => prev || data.example_sentence || "");
-    } catch {
-      setErrorMsg("Lỗi kết nối AI tự điền. Bạn vẫn có thể nhập thủ công.");
-    } finally {
-      setIsAutofilling(false);
-    }
-  }, []);
+    },
+    [t]
+  );
 
   const openModalWithTerm = useCallback(
     (initialTerm: string, detail?: FlashcardSelection) => {
@@ -107,6 +126,7 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
       setSignInUrl("");
       setNewSetTitle("");
       setNotice(null);
+      setAutofillNotice("");
       setErrorMsg("");
       setIsOpen(true);
       void loadSets();
@@ -306,7 +326,10 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
                   <input
                     type="text"
                     value={term}
-                    onChange={(e) => setTerm(e.target.value)}
+                    onChange={(e) => {
+                      setTerm(e.target.value);
+                      if (autofillNotice) setAutofillNotice("");
+                    }}
                     placeholder="e.g. mitigate"
                     required
                     className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
@@ -317,18 +340,23 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
                     size="sm"
                     disabled={isAutofilling || !term.trim()}
                     onClick={() => runAutofill(term)}
-                    className="h-auto px-3"
+                    className="h-auto shrink-0 whitespace-nowrap px-3"
                   >
                     {isAutofilling ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <Sparkles className="h-4 w-4" />
+                      <BookOpen className="h-4 w-4" />
                     )}
-                    <span className="hidden sm:inline">
-                      {isAutofilling ? t("aiFilling") : t("aiFill")}
+                    <span>
+                      {isAutofilling ? t("dictFilling") : t("dictFill")}
                     </span>
                   </Button>
                 </div>
+                {autofillNotice && (
+                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    {autofillNotice}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

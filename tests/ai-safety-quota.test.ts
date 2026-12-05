@@ -352,7 +352,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     expect(adminCheck.limit).toBeNull();
   });
 
-  it("verifies ALL 10 AI API routes enforce atomic reserveUsageLimit and fail-closed error handling", () => {
+  it("verifies ALL 9 AI API routes enforce atomic reserveUsageLimit and fail-closed error handling", () => {
     const aiRoutes = [
       "src/app/api/writing/evaluate/route.ts",
       "src/app/api/speaking/evaluate/route.ts",
@@ -363,7 +363,6 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
       "src/app/api/mentor/chat/route.ts",
       "src/app/api/pronunciation/check/route.ts",
       "src/app/api/writing/exercise-check/route.ts",
-      "src/app/api/flashcards/autofill/route.ts",
     ];
 
     for (const rel of aiRoutes) {
