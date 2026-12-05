@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ResizableSplitPane } from '@/components/writing/ResizableSplitPane';
 import { exportSpeakingResultDocx } from '@/lib/speaking-export';
+import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSchema, type SpeakingPilotFeedback } from '@/lib/speaking-pilot';
 import {
   requestEnhancedSpeech,
   requestNaturalSpeech,
@@ -188,7 +189,8 @@ export interface SpeakingTestWorkspaceProps {
   test: SpeakingTest;
 }
 
-export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
+export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: SpeakingTestWorkspaceProps & { pilotFeedbackEnabled?: boolean }) {
+  const isPilot = test.slug === SPEAKING_PILOT_SLUG;
   const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
 
   const allQuestions = useMemo(
@@ -213,6 +215,14 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [listeningQuestion, setListeningQuestion] = useState(false);
+  const [pilotFeedback, setPilotFeedback] = useState<Record<number, SpeakingPilotFeedback>>({});
+  const questionAudio = useRef<HTMLAudioElement | null>(null);
+  const stopQuestionAudio = useCallback(() => {
+    stopBrowserSpeech();
+    questionAudio.current?.pause();
+    questionAudio.current = null;
+  }, []);
+  useEffect(() => stopQuestionAudio, [stopQuestionAudio]);
 
   const [activeRevisionModeByQ, setActiveRevisionModeByQ] = useState<
     Record<number, SpeechRevisionMode | null>
@@ -355,7 +365,8 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
     test.parts.find((p) => p.partNumber === currentQuestion.partNumber) ??
     test.parts[0];
 
-  const currentResult = gradedByQuestion[currentQuestion.questionNumber] ?? null;
+  const currentResult = isPilot ? null : gradedByQuestion[currentQuestion.questionNumber] ?? null;
+  const currentPilotFeedback = pilotFeedback[currentQuestion.questionNumber];
 
   const gradedQuestionNumbers = useMemo(
     () => new Set(Object.keys(gradedByQuestion).map(Number)),
@@ -363,15 +374,16 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
   );
 
   const averageBand = useMemo(() => {
+    if (isPilot) return null;
     const results = Object.values(gradedByQuestion);
     if (results.length === 0) return null;
     const avg =
       results.reduce((sum, r) => sum + r.overallBand, 0) / results.length;
     return Math.round(avg * 2) / 2;
-  }, [gradedByQuestion]);
+  }, [gradedByQuestion, isPilot]);
 
   const navigateToQuestion = (qNum: number) => {
-    stopBrowserSpeech();
+    stopQuestionAudio();
     setListeningQuestion(false);
     setSubmitError(null);
     setActiveQuestionNumber(qNum);
@@ -387,17 +399,24 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
 
   const handleListenQuestion = () => {
     if (listeningQuestion) {
-      stopBrowserSpeech();
+      stopQuestionAudio();
       setListeningQuestion(false);
       return;
     }
 
-    if (currentQuestion.questionAudioUrl) {
-      const audio = new Audio(currentQuestion.questionAudioUrl);
+    const audioUrl = getSpeakingPilotAudioUrl(test.slug, currentQuestion.questionNumber, currentQuestion.promptParagraphs) ?? currentQuestion.questionAudioUrl;
+    if (audioUrl) {
+      const audio = new Audio(audioUrl);
+      questionAudio.current = audio;
       setListeningQuestion(true);
-      audio.onended = () => setListeningQuestion(false);
-      audio.onerror = () => setListeningQuestion(false);
-      void audio.play().catch(() => setListeningQuestion(false));
+      const finish = () => {
+        if (questionAudio.current !== audio) return;
+        questionAudio.current = null;
+        setListeningQuestion(false);
+      };
+      audio.onended = finish;
+      audio.onerror = finish;
+      void audio.play().catch(finish);
       return;
     }
 
@@ -409,12 +428,34 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
   };
 
   const handleSubmitAudio = async (audioBlob: Blob | File, durationSeconds: number) => {
+    if (isPilot && !pilotFeedbackEnabled) {
+      setSubmitError("Giọng đọc mới đã sẵn sàng. Chấm bài đang chờ cấu hình Groq.");
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError(null);
-    stopBrowserSpeech();
+    stopQuestionAudio();
     setListeningQuestion(false);
 
     try {
+      if (isPilot) {
+        if (audioBlob.size > 3_500_000) {
+          setSubmitError("Bản ghi tối đa 3,5 MB. Bạn có thể tải một bản MP3 hoặc M4A nhỏ hơn.");
+          return;
+        }
+        const form = new FormData();
+        form.set("audio", audioBlob);
+        form.set("questionNumber", String(currentQuestion.questionNumber));
+        const response = await fetch("/api/speaking/pilot-feedback", { method: "POST", body: form });
+        const data = await response.json();
+        if (!response.ok) {
+          setSubmitError(typeof data.error === "string" ? data.error : "Chưa nhận được phản hồi. Bạn có thể thử lại.");
+          return;
+        }
+        const feedback = speakingPilotFeedbackSchema.parse(data);
+        setPilotFeedback((previous) => ({ ...previous, [currentQuestion.questionNumber]: feedback }));
+        return;
+      }
       const result = await submitSpeakingAnswer({
         testSlug: test.slug,
         questionNumber: currentQuestion.questionNumber,
@@ -466,9 +507,7 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
     }
   };
 
-  const currentTranscriptText = currentResult
-    ? currentResult.pronunciation.actualTranscriptWords.map((w) => w.word).join(' ')
-    : '';
+  const currentTranscriptText = currentPilotFeedback?.transcript ?? currentResult?.pronunciation.actualTranscriptWords.map((word) => word.word).join(" ") ?? "";
 
   const activeRevisionMode =
     activeRevisionModeByQ[currentQuestion.questionNumber] ?? null;
@@ -551,6 +590,13 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
         )}
       </Card>
 
+      {isPilot && (
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          {pilotFeedbackEnabled
+            ? "Khi nộp bài, bản ghi được gửi đến Groq để chép lời và góp ý cách diễn đạt."
+            : "Bạn có thể nghe giọng đọc thử nghiệm. Tính năng góp ý đang chờ kết nối."}
+        </p>
+      )}
       {/* Recorder & Audio Uploader */}
       <AudioRecorderUploader
         key={currentQuestion.questionNumber}
@@ -558,13 +604,24 @@ export function SpeakingTestWorkspace({ test }: SpeakingTestWorkspaceProps) {
         minRecordingSeconds={currentQuestion.minRecordingSeconds}
         maxRecordingSeconds={currentQuestion.maxRecordingSeconds}
         transcriptText={currentTranscriptText}
-        wordCount={currentResult?.wordCount ?? 0}
+        wordCount={currentPilotFeedback ? currentPilotFeedback.transcript.split(/\s+/).length : currentResult?.wordCount ?? 0}
         speakingTimeSeconds={currentResult?.speakingTimeSeconds ?? 0}
         isSubmitting={isSubmitting}
-        hasGradedResult={Boolean(currentResult)}
+        hasGradedResult={Boolean(currentResult || currentPilotFeedback)}
         onSubmitAudio={(blob, duration) => void handleSubmitAudio(blob, duration)}
       />
 
+      {currentPilotFeedback && (
+        <Card className="space-y-3 p-5">
+          <h2 className="text-lg font-bold">Nhận xét bài nói</h2>
+          <p><strong>Điểm làm tốt</strong> {currentPilotFeedback.strengthVi}</p>
+          <p><strong>Điểm cần cải thiện</strong> {currentPilotFeedback.improvementVi}</p>
+          <div>
+            <h3 className="font-semibold">Cách nói tự nhiên hơn</h3>
+            <p lang="en" className="mt-1 leading-relaxed">{currentPilotFeedback.naturalAnswer}</p>
+          </div>
+        </Card>
+      )}
       {/* Grading Results Stack (Shown after Submit) */}
       {currentResult && (
         <p className="mx-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
