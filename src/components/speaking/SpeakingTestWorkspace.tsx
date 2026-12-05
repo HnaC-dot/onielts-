@@ -507,8 +507,6 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
     }
   };
 
-  const currentTranscriptText = currentPilotFeedback?.transcript ?? currentResult?.pronunciation.actualTranscriptWords.map((word) => word.word).join(" ") ?? "";
-
   const activeRevisionMode =
     activeRevisionModeByQ[currentQuestion.questionNumber] ?? null;
   const activeRevisionComparison = activeRevisionMode
@@ -600,12 +598,8 @@ export function SpeakingTestWorkspace({ test, pilotFeedbackEnabled = false }: Sp
       {/* Recorder & Audio Uploader */}
       <AudioRecorderUploader
         key={currentQuestion.questionNumber}
-        questionNumber={currentQuestion.questionNumber}
         minRecordingSeconds={currentQuestion.minRecordingSeconds}
         maxRecordingSeconds={currentQuestion.maxRecordingSeconds}
-        transcriptText={currentTranscriptText}
-        wordCount={currentPilotFeedback ? currentPilotFeedback.transcript.split(/\s+/).length : currentResult?.wordCount ?? 0}
-        speakingTimeSeconds={currentResult?.speakingTimeSeconds ?? 0}
         isSubmitting={isSubmitting}
         hasGradedResult={Boolean(currentResult || currentPilotFeedback)}
         onSubmitAudio={(blob, duration) => void handleSubmitAudio(blob, duration)}

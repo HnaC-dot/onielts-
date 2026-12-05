@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
-  Clock,
   FileAudio,
   Mic,
   Send,
@@ -11,28 +10,19 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 export interface AudioRecorderUploaderProps {
-  questionNumber: number;
   minRecordingSeconds: number;
   maxRecordingSeconds: number;
-  transcriptText: string;
-  wordCount: number;
-  speakingTimeSeconds: number;
   isSubmitting: boolean;
   hasGradedResult: boolean;
   onSubmitAudio: (audioBlob: Blob | File, durationSeconds: number) => void;
 }
 
 export function AudioRecorderUploader({
-  questionNumber,
   minRecordingSeconds,
   maxRecordingSeconds,
-  transcriptText,
-  wordCount,
-  speakingTimeSeconds,
   isSubmitting,
   hasGradedResult,
   onSubmitAudio,
@@ -209,13 +199,6 @@ export function AudioRecorderUploader({
   const activeDuration = recordedBlob
     ? recordedDuration
     : uploadedDuration || minRecordingSeconds;
-  const displaySpeakingTime = hasGradedResult
-    ? speakingTimeSeconds
-    : isRecording
-    ? recordSeconds
-    : recordedBlob
-    ? recordedDuration
-    : uploadedDuration;
 
   const progressPct = Math.min(
     100,
@@ -225,35 +208,6 @@ export function AudioRecorderUploader({
 
   return (
     <div className="space-y-4">
-      {/* Transcript Box + Word Count + Speaking Time */}
-      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            Transcript câu trả lời — Question {questionNumber}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">Word Count: {wordCount}</Badge>
-            <Badge variant="outline" className="tabular-nums">
-              <Clock className="mr-1 h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-              Speaking Time: {displaySpeakingTime}s
-            </Badge>
-          </div>
-        </div>
-        <div className="min-h-[72px] rounded-xl border border-slate-200/80 bg-white p-3.5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
-          {transcriptText ? (
-            <p>{transcriptText}</p>
-          ) : (
-            <p className="italic text-slate-400 dark:text-slate-500">
-              Transcript sẽ tự động hiển thị tại đây sau khi bạn thu âm hoặc tải file audio và bấm{' '}
-              <strong className="not-italic text-slate-600 dark:text-slate-300">
-                Submit Answer
-              </strong>
-              .
-            </p>
-          )}
-        </div>
-      </div>
-
       {/* Microphone Error Banner */}
       {micError && (
         <div
