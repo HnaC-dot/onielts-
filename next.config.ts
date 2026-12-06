@@ -70,7 +70,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/(profile|flashcards|checkout|admin|progress)",
+        source: "/api/profile",
         headers: [
           {
             key: "Cache-Control",
@@ -79,7 +79,25 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/(writing/submissions|courses/progress|dictation/progress|tests/draft)",
+        source: "/api/tests/draft",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, max-age=0",
+          },
+        ],
+      },
+      {
+        source: "/api/(flashcards|checkout|admin|progress)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, max-age=0",
+          },
+        ],
+      },
+      {
+        source: "/api/(writing/submissions|courses/progress|dictation/progress)",
         headers: [
           {
             key: "Cache-Control",

@@ -71,6 +71,12 @@ export function verifySameOrigin(req: Request): boolean {
 
   const allowedHosts = new Set<string>();
   if (host) allowedHosts.add(host.toLowerCase());
+  try {
+    const reqUrlHost = new URL(req.url).host.toLowerCase();
+    if (reqUrlHost) allowedHosts.add(reqUrlHost);
+  } catch {
+    // ignore relative or malformed req.url
+  }
   for (const envUrl of [
     process.env.NEXT_PUBLIC_SITE_URL?.trim(),
     process.env.NEXT_PUBLIC_APP_URL?.trim(),

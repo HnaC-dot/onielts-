@@ -56,7 +56,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const gscToken =
     gscCandidate && GSC_TOKEN_REGEX.test(gscCandidate) ? gscCandidate : "";
   const faviconUrl = appearance.branding.faviconUrl?.trim();
-  const defaultOgImage = `${baseUrl}/og-default.png`;
 
   return {
     metadataBase: new URL(baseUrl),
@@ -70,29 +69,6 @@ export async function generateMetadata(): Promise<Metadata> {
     keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords : undefined,
     icons: faviconUrl ? { icon: faviconUrl, shortcut: faviconUrl } : undefined,
     verification: gscToken ? { google: gscToken } : undefined,
-    openGraph: {
-      type: "website",
-      siteName,
-      locale: "vi_VN",
-      alternateLocale: ["en_US"],
-      title: seo.defaultMetaTitle,
-      description: seo.defaultMetaDescription,
-      url: baseUrl,
-      images: [
-        {
-          url: defaultOgImage,
-          width: 1200,
-          height: 630,
-          alt: seo.defaultMetaTitle,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: seo.defaultMetaTitle,
-      description: seo.defaultMetaDescription,
-      images: [defaultOgImage],
-    },
     robots: {
       index: true,
       follow: true,
