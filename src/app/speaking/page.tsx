@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Clock, Mic } from "lucide-react";
+import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { getSpeakingTestCatalog } from "@/lib/speaking-catalog";
 import { Card } from "@/components/ui/card";
@@ -55,8 +56,25 @@ export default async function SpeakingCatalogPage({
         : "border-slate-300 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
     }`;
 
+  const breadcrumb = buildBreadcrumbJsonLd([
+    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
+    { name: isEn ? "IELTS Tests" : "Kho đề IELTS", pathname: "/tests" },
+    { name: isEn ? "IELTS Speaking Tests" : "Kho đề IELTS Speaking", pathname: "/speaking" },
+  ]);
+  const itemList = buildCollectionItemListJsonLd({
+    name: isEn ? "IELTS Speaking Practice Tests" : "Kho đề luyện thi IELTS Speaking",
+    description: isEn
+      ? "IELTS Speaking Parts 1–3 practice tests with examiner TTS and AI scoring."
+      : "Kho đề thi IELTS Speaking Part 1–3 kèm giọng đọc giám khảo và chấm điểm phát âm AI.",
+    pathname: "/speaking",
+    items: filtered.map((t) => ({ name: t.title, pathname: `/speaking/${t.slug}` })),
+    maxItems: 80,
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">

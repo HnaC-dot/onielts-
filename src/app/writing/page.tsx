@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Clock, PenTool } from "lucide-react";
+import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { getWritingTestCatalog } from "@/lib/writing-catalog";
 import { Card } from "@/components/ui/card";
@@ -55,8 +56,25 @@ export default async function WritingCatalogPage({
         : "border-slate-300 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
     }`;
 
+  const breadcrumb = buildBreadcrumbJsonLd([
+    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
+    { name: isEn ? "IELTS Tests" : "Kho đề IELTS", pathname: "/tests" },
+    { name: isEn ? "IELTS Writing Tests" : "Kho đề IELTS Writing", pathname: "/writing" },
+  ]);
+  const itemList = buildCollectionItemListJsonLd({
+    name: isEn ? "IELTS Writing Practice Tests" : "Kho đề luyện thi IELTS Writing",
+    description: isEn
+      ? "IELTS Academic Writing Task 1 & Task 2 practice tests with AI Band scoring."
+      : "Kho đề thi IELTS Writing Task 1 & Task 2 chuẩn máy tính kèm chấm điểm AI 4 tiêu chí.",
+    pathname: "/writing",
+    items: filtered.map((t) => ({ name: t.title, pathname: `/writing/${t.slug}` })),
+    maxItems: 80,
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">

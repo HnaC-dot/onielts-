@@ -1,0 +1,544 @@
+import React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Headphones,
+  HelpCircle,
+  Lock,
+  Mic,
+  PenTool,
+  Sparkles,
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqPageJsonLd,
+  buildQuizTestJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
+import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
+import { getQuestionTypeLabel } from "@/lib/progress-shared";
+import { readingPassageTitle } from "@/lib/reading-display";
+import { getTestSource, TEST_SOURCE_LABELS } from "@/lib/test-sources";
+import type { IeltsTest, QuestionType } from "@/lib/types";
+import type { WritingTest } from "@/lib/writing.types";
+import type { SpeakingTest } from "@/lib/speaking.types";
+
+interface RelatedLink {
+  slug: string;
+  title: string;
+  href: string;
+  skillLabel: string;
+}
+
+export interface ExamSeoLandingGateProps {
+  skill: IeltsTest["skill"];
+  slug: string;
+  titleVi: string;
+  titleEn: string;
+  descriptionVi: string;
+  descriptionEn: string;
+  module: "academic" | "general";
+  durationMinutes: number;
+  questionCount: number;
+  pathname: string;
+  loginHref: string;
+  updatedAt?: string;
+  keywords?: string[];
+  isEn: boolean;
+  /** Optional full Reading/Listening test (sanitized — zero answers ever rendered) */
+  objectiveTest?: IeltsTest;
+  /** Optional Writing exam metadata */
+  writingTest?: WritingTest;
+  /** Optional Speaking exam metadata */
+  speakingTest?: SpeakingTest;
+  /** Related tests in same collection for strong internal linking */
+  relatedTests?: RelatedLink[];
+}
+
+function cleanPreviewSnippet(raw?: string, maxLen = 210): string {
+  if (!raw) return "";
+  const plain = raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\\\*/g, "*")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= maxLen) return plain;
+  const cut = plain.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 120 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+}
+
+export function ExamSeoLandingGate({
+  skill,
+  slug,
+  titleVi,
+  titleEn,
+  descriptionVi,
+  descriptionEn,
+  module,
+  durationMinutes,
+  questionCount,
+  pathname,
+  loginHref,
+  updatedAt,
+  keywords,
+  isEn,
+  objectiveTest,
+  writingTest,
+  speakingTest,
+  relatedTests = [],
+}: ExamSeoLandingGateProps) {
+  const displayTitle = isEn ? titleEn : titleVi;
+  const displayDesc = (isEn ? descriptionEn : descriptionVi) || descriptionVi || descriptionEn;
+
+  const skillMeta = {
+    reading: {
+      label: "IELTS Reading",
+      hubHref: READING_TESTS_HUB,
+      hubName: isEn ? "IELTS Reading Tests" : "Kho đề IELTS Reading",
+      icon: BookOpen,
+      unitLabel: isEn ? "questions" : "câu hỏi",
+      featureBullets: isEn
+        ? [
+            "Computer-delivered split-screen interface with passage highlighter & note-taking",
+            "Instant Band 0.0–9.0 scoring upon submission",
+            "Bilingual Vietnamese–English answer explanations with passage evidence",
+            "Practice full 60-minute mock test or train by individual Passage",
+          ]
+        : [
+            "Giao diện phòng thi chuẩn máy tính (CBT) chia 2 cột, hỗ trợ highlight & ghi chú ngay trên bài đọc",
+            "Chấm điểm tự động theo thang Band 0.0–9.0 ngay sau khi nộp bài",
+            "Đáp án & lời giải thích song ngữ Việt – Anh kèm dẫn chứng nguyên văn từ bài đọc",
+            "Hỗ trợ thi thử đủ 60 phút hoặc luyện tập riêng từng Passage 1–3",
+          ],
+    },
+    listening: {
+      label: "IELTS Listening",
+      hubHref: LISTENING_TESTS_HUB,
+      hubName: isEn ? "IELTS Listening Tests" : "Kho đề IELTS Listening",
+      icon: Headphones,
+      unitLabel: isEn ? "questions" : "câu hỏi",
+      featureBullets: isEn
+        ? [
+            "High-clarity audio player with full interactive transcript review",
+            "Instant Band scoring and detailed Vietnamese–English explanations",
+            "Dictation mode to train listening accuracy sentence by sentence",
+            "Practice full 40-question test or filter by question type",
+          ]
+        : [
+            "Âm thanh chuẩn rõ nét kèm đầy đủ Audio Script (Transcript) đối chiếu sau khi nộp bài",
+            "Tự động chấm điểm Band IELTS Listening và giải thích chi tiết từng câu hỏi",
+            "Tích hợp chế độ Chép chính tả (Dictation) nghe và gõ lại từng câu",
+            "Thi thử trọn bộ 4 Part (40 câu) hoặc luyện chuyên sâu theo từng dạng câu hỏi",
+          ],
+    },
+    writing: {
+      label: "IELTS Writing",
+      hubHref: "/writing",
+      hubName: isEn ? "IELTS Writing Tests" : "Kho đề IELTS Writing",
+      icon: PenTool,
+      unitLabel: isEn ? "tasks" : "phần thi",
+      featureBullets: isEn
+        ? [
+            "Official computer-delivered Writing workspace with live word counter & timer",
+            "Includes original Task 1 charts/diagrams and Task 2 essay prompts",
+            "AI scoring across all 4 official IELTS criteria (TR, CC, LR, GRA)",
+            "Inline grammar/vocabulary feedback and Band 8+ polished rewrite",
+          ]
+        : [
+            "Phòng thi Writing chuẩn máy tính có bộ đếm từ, đồng hồ 60 phút và ảnh biểu đồ gốc Task 1",
+            "Chấm bài tự động bằng AI theo đủ 4 tiêu chí chính thức (TR, CC, LR, GRA)",
+            "Gạch chân lỗi ngữ pháp – từ vựng trực tiếp trên bài viết kèm gợi ý nâng cấp Band 8+",
+            "Hỗ trợ luyện đủ cả Task 1 & Task 2 hoặc chọn làm riêng từng Task",
+          ],
+    },
+    speaking: {
+      label: "IELTS Speaking",
+      hubHref: "/speaking",
+      hubName: isEn ? "IELTS Speaking Tests" : "Kho đề IELTS Speaking",
+      icon: Mic,
+      unitLabel: isEn ? "parts" : "phần thi",
+      featureBullets: isEn
+        ? [
+            "Complete Parts 1–3 simulation with examiner audio and Part 2 Cue Card",
+            "Direct microphone recording inside the browser",
+            "AI evaluation across Fluency, Lexical Resource, Grammar & Pronunciation",
+            "Practice full speaking mock test or drill individual Parts 1, 2, or 3",
+          ]
+        : [
+            "Mô phỏng trọn vẹn 3 phần thi IELTS Speaking (Part 1, Cue Card Part 2 và Part 3)",
+            "Giọng đọc giám khảo Anh–Anh chuẩn xác, thu âm trả lời trực tiếp trên trình duyệt",
+            "Chấm điểm Speaking AI chi tiết 4 tiêu chí kèm gợi ý nâng cấp câu trả lời Band 8+",
+            "Chọn thi full 3 Part hoặc luyện tập trung từng phần theo nhu cầu",
+          ],
+    },
+  }[skill];
+
+  const SkillIcon = skillMeta.icon;
+  const sourceKey = getTestSource({ slug, title_vi: titleVi, title_en: titleEn });
+  const sourceLabel = TEST_SOURCE_LABELS[sourceKey][isEn ? "en" : "vi"];
+
+  const faqs = isEn
+    ? [
+        {
+          question: `Does ${titleEn} include full answers and explanations?`,
+          answer: `Yes. After signing in for free and submitting your test on Ôn IELTS, you receive instant Band scoring and detailed bilingual explanations for every question.`,
+        },
+        {
+          question: `Is practicing ${titleEn} free on Ôn IELTS?`,
+          answer: `Yes, you can create a free account and practice ${titleEn} in our computer-delivered exam room with full timer, auto-save, and progress tracking.`,
+        },
+        {
+          question: `How long does ${titleEn} take?`,
+          answer: `The standard duration is ${durationMinutes} minutes with ${questionCount} ${skillMeta.unitLabel}, and you can also practise individual parts at your own pace.`,
+        },
+      ]
+    : [
+        {
+          question: `Đề ${titleVi} có đáp án và giải thích chi tiết không?`,
+          answer: `Có. Sau khi đăng nhập miễn phí và nộp bài trên Ôn IELTS, hệ thống chấm điểm Band ngay lập tức và hiển thị đáp án kèm lời giải thích song ngữ Việt – Anh chi tiết cho từng câu.`,
+        },
+        {
+          question: `Làm đề ${titleVi} trên Ôn IELTS có miễn phí không?`,
+          answer: `Có. Bạn chỉ cần đăng nhập tài khoản miễn phí để mở phòng thi chuẩn máy tính, lưu bài làm dở tự động và theo dõi lịch sử điểm số của mình.`,
+        },
+        {
+          question: `Đề ${titleVi} gồm bao nhiêu câu và làm trong bao lâu?`,
+          answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} ${skillMeta.unitLabel}. Bạn có thể thi thử toàn bộ đề hoặc chọn luyện riêng từng phần.`,
+        },
+      ];
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
+    { name: isEn ? "IELTS Tests" : "Kho đề thi IELTS", pathname: "/tests" },
+    { name: skillMeta.hubName, pathname: skillMeta.hubHref },
+    { name: displayTitle, pathname },
+  ]);
+
+  const quizJsonLd = buildQuizTestJsonLd({
+    name: displayTitle,
+    description: displayDesc,
+    pathname,
+    skill,
+    module,
+    durationMinutes,
+    questionCount,
+    keywords,
+    dateModified: updatedAt,
+  });
+
+  const faqJsonLd = buildFaqPageJsonLd(faqs);
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(quizJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+      />
+
+      {/* Breadcrumb Navigation */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <Link href="/" className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
+          {isEn ? "Home" : "Trang chủ"}
+        </Link>
+        <span>/</span>
+        <Link href="/tests" className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
+          {isEn ? "IELTS Tests" : "Kho đề IELTS"}
+        </Link>
+        <span>/</span>
+        <Link href={skillMeta.hubHref} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
+          {skillMeta.hubName}
+        </Link>
+        <span>/</span>
+        <span className="font-medium text-slate-700 dark:text-slate-200">{displayTitle}</span>
+      </nav>
+
+      {/* Hero Header + Login Gate CTA */}
+      <Card className="overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 sm:p-8 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className="inline-flex items-center gap-1.5">
+            <SkillIcon className="h-3.5 w-3.5" />
+            {skillMeta.label}
+          </Badge>
+          <Badge variant="secondary">{module === "academic" ? "Academic" : "General Training"}</Badge>
+          {sourceKey !== "other" && <Badge variant="secondary">{sourceLabel}</Badge>}
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <Clock className="h-3.5 w-3.5" />
+            {durationMinutes} {isEn ? "min" : "phút"} · {questionCount} {skillMeta.unitLabel}
+          </span>
+        </div>
+
+        <h1 className="ht-tests-h1 mt-4 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          {displayTitle}
+        </h1>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {displayDesc}
+        </p>
+
+        {/* Primary Login-to-Start CTA Box */}
+        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-white/90 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-800/70 dark:bg-slate-900/80">
+          <div className="space-y-1">
+            <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
+              <Lock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              {isEn
+                ? "Sign in for free to start this test"
+                : "Đăng nhập miễn phí để mở phòng thi chuẩn máy tính"}
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {isEn
+                ? "Auto-save your answers, view your Band score immediately, and unlock detailed bilingual explanations."
+                : "Tự động lưu bài đang làm, chấm điểm Band ngay khi nộp bài và mở khóa giải thích chi tiết từng câu."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link href={loginHref}>
+              <Button size="lg" className="w-full sm:w-auto">
+                <Sparkles className="h-4 w-4" />
+                {isEn ? "Sign in & Start Test" : "Đăng nhập & Bắt đầu làm bài"}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </Card>
+
+      {/* Structured Content Breakdown (Passages / Parts / Tasks) — High-Value SEO Content */}
+      {objectiveTest && objectiveTest.sections.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="ht-tests-h2 text-xl font-bold text-slate-900 dark:text-white">
+            {skill === "reading"
+              ? isEn
+                ? `Structure of ${titleEn} (3 Passages · ${questionCount} Questions)`
+                : `Nội dung đề ${titleVi} (3 bài đọc · ${questionCount} câu hỏi)`
+              : isEn
+              ? `Structure of ${titleEn} (${objectiveTest.sections.length} Parts · ${questionCount} Questions)`
+              : `Cấu trúc đề ${titleVi} (${objectiveTest.sections.length} phần nghe · ${questionCount} câu hỏi)`}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {objectiveTest.sections.map((sec, idx) => {
+              const qNums = sec.questions.map((q) => q.number);
+              const startQ = qNums.length ? Math.min(...qNums) : 1;
+              const endQ = qNums.length ? Math.max(...qNums) : sec.questions.length;
+              const uniqueTypes = Array.from(
+                new Set<QuestionType>(sec.questions.map((q) => q.type))
+              );
+              const heading =
+                skill === "reading"
+                  ? readingPassageTitle(sec.title || "", idx + 1)
+                  : sec.title || `Part ${idx + 1}`;
+              const snippet =
+                skill === "reading" ? cleanPreviewSnippet(sec.passage, 185) : "";
+
+              return (
+                <Card key={sec.id} className="flex flex-col justify-between p-5 space-y-3">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="secondary">
+                        {skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}
+                      </Badge>
+                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {isEn ? `Q${startQ}–${endQ}` : `Câu ${startQ}–${endQ}`} ({sec.questions.length})
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                      {heading}
+                    </h3>
+                    {snippet && (
+                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                        {snippet}
+                      </p>
+                    )}
+                    {uniqueTypes.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {uniqueTypes.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            {getQuestionTypeLabel(t, isEn)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    href={`/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${idx + 1}`)}`}
+                    className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
+                    {isEn
+                      ? `Practice ${skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}`
+                      : `Luyện riêng ${skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}`}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {writingTest && writingTest.tasks.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="ht-tests-h2 text-xl font-bold text-slate-900 dark:text-white">
+            {isEn
+              ? `Writing Tasks in ${titleEn}`
+              : `Nội dung Task 1 & Task 2 trong đề ${titleVi}`}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {writingTest.tasks.map((task) => (
+              <Card key={task.partNumber} className="flex flex-col justify-between p-5 space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="secondary">Writing Task {task.partNumber}</Badge>
+                    <span className="text-xs font-semibold text-slate-500">
+                      {task.minWords}+ {isEn ? "words" : "từ"} · {task.recommendedMinutes}{" "}
+                      {isEn ? "min" : "phút"}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {task.partNumber === 1
+                      ? isEn
+                        ? "Task 1 — Visual Data & Report Writing"
+                        : "Task 1 — Mô tả biểu đồ / bản đồ / quy trình"
+                      : isEn
+                      ? "Task 2 — Academic Essay"
+                      : "Task 2 — Bài luận học thuật (Essay)"}
+                  </h3>
+                  {task.promptParagraphs[0] && (
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {cleanPreviewSnippet(task.promptParagraphs.join(" "), 220)}
+                    </p>
+                  )}
+                </div>
+                <Link
+                  href={`/auth?next=${encodeURIComponent(`${pathname}?part=${task.partNumber}`)}`}
+                  className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  {isEn ? `Write Task ${task.partNumber}` : `Luyện viết Task ${task.partNumber}`}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {speakingTest && speakingTest.parts.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="ht-tests-h2 text-xl font-bold text-slate-900 dark:text-white">
+            {isEn
+              ? `Speaking Topics in ${titleEn} (Parts 1–3)`
+              : `Chủ đề các phần thi Speaking trong ${titleVi}`}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {speakingTest.parts.map((part) => (
+              <Card key={part.partNumber} className="flex flex-col justify-between p-5 space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="secondary">Part {part.partNumber}</Badge>
+                    <span className="text-xs font-semibold text-slate-500">
+                      {part.questions.length} {isEn ? "questions" : "câu hỏi"}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {part.topic || `Speaking Part ${part.partNumber}`}
+                  </h3>
+                  {part.questions[0]?.promptParagraphs?.[0] && (
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {cleanPreviewSnippet(part.questions[0].promptParagraphs[0], 160)}
+                    </p>
+                  )}
+                </div>
+                <Link
+                  href={`/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${part.partNumber}`)}`}
+                  className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  {isEn ? `Practice Part ${part.partNumber}` : `Luyện nói Part ${part.partNumber}`}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Key Platform Highlights */}
+      <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 space-y-3 dark:border-slate-800 dark:bg-slate-900/50">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          {isEn
+            ? `Why practise ${titleEn} on Ôn IELTS?`
+            : `Điểm nổi bật khi luyện ${titleVi} trên Ôn IELTS`}
+        </h2>
+        <ul className="grid gap-2.5 sm:grid-cols-2">
+          {skillMeta.featureBullets.map((item) => (
+            <li key={item} className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* FAQ Section matching FAQPage JSON-LD */}
+      <section className="space-y-3">
+        <h2 className="inline-flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+          <HelpCircle className="h-5 w-5 text-emerald-600" />
+          {isEn ? "Frequently Asked Questions" : "Câu hỏi thường gặp"}
+        </h2>
+        <div className="space-y-2.5">
+          {faqs.map((faq) => (
+            <Card key={faq.question} className="p-4 space-y-1.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">{faq.question}</h3>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">{faq.answer}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Internal Links to Related Tests in Same Collection */}
+      {relatedTests.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              {isEn ? "Related IELTS Practice Tests" : "Đề luyện thi IELTS liên quan"}
+            </h2>
+            <Link
+              href={skillMeta.hubHref}
+              className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              {isEn ? `View all ${skillMeta.label} tests →` : `Xem tất cả đề ${skillMeta.label} →`}
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedTests.map((rel) => (
+              <Link
+                key={rel.href}
+                href={rel.href}
+                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-800 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-400"
+              >
+                <span className="line-clamp-2">{rel.title}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-70" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

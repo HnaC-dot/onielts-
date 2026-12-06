@@ -6,8 +6,9 @@ import { getTestSource, parseTestModule, parseTestSource, TEST_MODULE_LABELS, TE
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { computeTestCounts } from "@/lib/platform-stats";
+import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
+import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -102,8 +103,38 @@ export default async function TestsCatalogPage({
       : "border-slate-300 bg-white text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
   }`;
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
+    { name: isEn ? "IELTS Practice Tests" : "Kho đề thi IELTS", pathname: "/tests" },
+  ]);
+  const itemListJsonLd = buildCollectionItemListJsonLd({
+    name: isEn ? "IELTS Practice Tests (Computer-Delivered)" : "Kho đề luyện thi IELTS chuẩn máy tính",
+    description: isEn
+      ? "Practise Reading, Listening, Writing, and Speaking with computer-delivered tests."
+      : "Luyện Reading, Listening, Writing và Speaking trên máy tính có đáp án và giải thích chi tiết.",
+    pathname: "/tests",
+    items: filtered.map(({ test }) => ({
+      name: isEn ? test.title_en : test.title_vi,
+      pathname:
+        test.skill === "speaking" && (test.speakingExam || test.speakingSource)
+          ? `/speaking/${test.slug}`
+          : test.skill === "writing"
+          ? `/writing/${test.slug}`
+          : `/tests/${test.slug}`,
+    })),
+    maxItems: 60,
+  });
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListJsonLd) }}
+      />
       {selectedSkill === "listening" && selectedSource === "cambridge" && books.length > 0 && <nav className="flex flex-wrap gap-2" aria-label="Cambridge books">
         <Link className={collectionLinkClass(!bookFilter)} href={catalogLink("listening")}>{isEn ? "All books" : "Tất cả các cuốn"}</Link>
         {books.map(book => <Link key={book} className={collectionLinkClass(bookFilter === book)} href={`${catalogLink("listening")}&book=${book}`}>Cambridge {book}</Link>)}
@@ -119,10 +150,16 @@ export default async function TestsCatalogPage({
               : "Luyện Reading, Listening, Writing và Speaking trên máy tính với đề từ nhiều bộ khác nhau."}
           </p>
         </div>
-        <Link href={LISTENING_TESTS_HUB} className={collectionLinkClass(false)}>
-          <Headphones aria-hidden="true" className="size-4" />
-          {isEn ? "IELTS Listening Tests" : "Kho đề IELTS Listening"}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href={READING_TESTS_HUB} className={collectionLinkClass(false)}>
+            <BookOpen aria-hidden="true" className="size-4" />
+            {isEn ? "IELTS Reading Tests" : "Kho đề IELTS Reading"}
+          </Link>
+          <Link href={LISTENING_TESTS_HUB} className={collectionLinkClass(false)}>
+            <Headphones aria-hidden="true" className="size-4" />
+            {isEn ? "IELTS Listening Tests" : "Kho đề IELTS Listening"}
+          </Link>
+        </div>
       </div>
 
       <div className="space-y-4">

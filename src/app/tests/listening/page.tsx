@@ -2,9 +2,9 @@ import { cache } from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { getIeltsTestSummaries } from "@/lib/db";
-import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
+import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import type { IeltsTest } from "@/lib/types";
 
 const pathname = LISTENING_TESTS_HUB;
@@ -41,13 +41,32 @@ export default async function ListeningTestsPage() {
     collections.set(label, group);
   }
 
+  const itemList = buildCollectionItemListJsonLd({
+    name: title,
+    description: isEn
+      ? `Choose from ${tests.length} IELTS Listening tests with audio, transcript, and explanations.`
+      : `Chọn trong ${tests.length} đề IELTS Listening có audio, transcript và giải thích đáp án.`,
+    pathname,
+    items: tests.map((test) => ({
+      name: isEn ? test.title_en : test.title_vi,
+      pathname: `/tests/${test.slug}`,
+    })),
+    maxItems: 80,
+  });
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <header className="space-y-3">
-        <Link href="/tests" className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-          {isEn ? "All IELTS tests" : "Tất cả đề IELTS"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
+          <Link href="/tests" className="text-emerald-700 hover:underline dark:text-emerald-300">
+            {isEn ? "← All IELTS tests" : "← Tất cả đề IELTS"}
+          </Link>
+          <Link href={READING_TESTS_HUB} className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Reading Tests →" : "Kho đề IELTS Reading →"}
+          </Link>
+        </div>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
         <p className="max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
           {isEn

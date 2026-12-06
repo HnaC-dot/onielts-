@@ -668,6 +668,7 @@ function mapTestSummaryRow(row: Record<string, unknown>): IeltsTest {
         : {},
     sections: [],
     created_at: String(row.created_at ?? new Date().toISOString()),
+    updated_at: row.updated_at ? String(row.updated_at) : undefined,
   };
 }
 
@@ -696,20 +697,30 @@ const getIeltsTestSummariesCached = cache(
     const sb = await getReadSupabase();
     if (!sb) return sortIeltsTestsForCatalog(await getSeedFallbackTests());
 
-    let query = sb
-      .from("ielts_tests")
-      .select(
-        "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, question_count:test_data->>questionCount, listening:test_data->listening, speaking_source:test_data->speakingExam->>source"
-      )
-      .order("created_at", { ascending: true });
-    if (!includeUnpublished) {
-      query = query.eq("is_published", true);
+    const allRows: Record<string, unknown>[] = [];
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+      let query = sb
+        .from("ielts_tests")
+        .select(
+          "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, updated_at, question_count:test_data->>questionCount, listening:test_data->listening, speaking_source:test_data->speakingExam->>source"
+        )
+        .order("created_at", { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (!includeUnpublished) {
+        query = query.eq("is_published", true);
+      }
+      const { data, error } = await query;
+      if (error || !data) {
+        if (allRows.length === 0) {
+          return sortIeltsTestsForCatalog(await getSeedFallbackTests());
+        }
+        break;
+      }
+      allRows.push(...(data as Record<string, unknown>[]));
+      if (data.length < pageSize) break;
     }
-    const { data, error } = await query;
-    if (error || !data) {
-      return sortIeltsTestsForCatalog(await getSeedFallbackTests());
-    }
-    const mapped = data.map((row) => mapTestSummaryRow(row as Record<string, unknown>));
+    const mapped = allRows.map((row) => mapTestSummaryRow(row));
     // Catalog order: Cambridge 21 → 10 (Test 1 → 4) first, other tests keep created_at order.
     return sortIeltsTestsForCatalog(
       includeUnpublished

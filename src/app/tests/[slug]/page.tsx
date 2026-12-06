@@ -10,14 +10,16 @@ import { ArrowRight, Eye, Mic, PenTool } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
 import { isStaffRole } from "@/lib/admin-auth";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
-import { getIeltsTestBySlug } from "@/lib/db";
+import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
 import { parsePracticeModeQuery } from "@/lib/exam-session";
 import { sanitizeTestForClient } from "@/lib/test-grader";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
+import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
+import { getTestSource } from "@/lib/test-sources";
 import { buildListeningDictation } from "@/lib/listening/dictation";
 import { ListeningDictationClient } from "@/components/exam/listening-dictation-client";
+import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
 import { TestEngineClient } from "@/components/test-engine-client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,7 @@ export default async function TestDetailPage({
     mode?: string;
     part?: string;
     group?: string;
+    start?: string;
   }>;
 }) {
   const [{ slug }, query, locale, authState] = await Promise.all([
@@ -85,17 +88,71 @@ export default async function TestDetailPage({
   if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}`);
   if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}`);
 
-  if (!allowPreview) {
+  if (!allowPreview && !isAuthenticated) {
     const returnPath = buildExamReturnPath(`/tests/${test.slug}`, {
       mode: query.mode,
       part: query.part,
       group: query.group,
     });
-    await requireExamAuth(returnPath);
+    const hasExplicitExamAction = Boolean(
+      query.mode || query.part || query.group || query.start
+    );
+    if (hasExplicitExamAction) {
+      await requireExamAuth(returnPath);
+    }
+
+    const safeTest = sanitizeTestForClient(test);
+    const allPublished = await getIeltsTestSummaries(false).catch(() => []);
+    const thisSource = getTestSource(test);
+    const related = allPublished
+      .filter((t) => t.slug !== test.slug && t.skill === test.skill)
+      .sort((a, b) => {
+        const aSame = getTestSource(a) === thisSource ? 0 : 1;
+        const bSame = getTestSource(b) === thisSource ? 0 : 1;
+        return aSame - bSame;
+      })
+      .slice(0, 6)
+      .map((t) => ({
+        slug: t.slug,
+        title: isEn ? t.title_en : t.title_vi,
+        href: `/tests/${t.slug}`,
+        skillLabel: t.skill,
+      }));
+
+    const actualQ =
+      safeTest.sections.reduce((sum, s) => sum + s.questions.length, 0) ||
+      safeTest.questionCount;
+    const kw = [
+      ...(test.seo_meta?.primaryKeyword ? [test.seo_meta.primaryKeyword] : []),
+      ...(test.seo_meta?.secondaryKeywords ?? []),
+      ...safeTest.sections.map((s) => s.title).filter(Boolean),
+    ];
+
+    return (
+      <ExamSeoLandingGate
+        skill={test.skill}
+        slug={test.slug}
+        titleVi={test.title_vi}
+        titleEn={test.title_en}
+        descriptionVi={test.seo_meta?.metaDescription || test.description_vi}
+        descriptionEn={test.description_en || test.seo_meta?.metaDescription || test.description_vi}
+        module={test.module}
+        durationMinutes={test.duration_minutes}
+        questionCount={actualQ}
+        pathname={`/tests/${test.slug}`}
+        loginHref={`/auth?next=${encodeURIComponent(returnPath)}`}
+        updatedAt={test.updated_at || test.created_at}
+        keywords={kw}
+        isEn={isEn}
+        objectiveTest={safeTest}
+        relatedTests={related}
+      />
+    );
   }
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
     { name: "Kho đề thi IELTS", pathname: "/tests" },
+    ...(test.skill === "reading" ? [{ name: "IELTS Reading", pathname: READING_TESTS_HUB }] : []),
     ...(test.skill === "listening" ? [{ name: "IELTS Listening", pathname: LISTENING_TESTS_HUB }] : []),
     { name: test.title_vi, pathname: `/tests/${test.slug}` },
   ]);

@@ -76,6 +76,26 @@ describe("Custom Domain Readiness & Technical SEO", () => {
       });
       expect(meta.alternates?.canonical).toBe("https://onielts.com/tests");
       expect(meta.openGraph?.url).toBe("https://onielts.com/tests");
+
+      // Stale *.vercel.app canonical & ogImage + duplicate site name must be stripped automatically
+      const staleHost = `preview-demo.${"vercel.app"}`;
+      const sanitized = buildNextMetadata({
+        title: "Cambridge IELTS 19 Reading Test 1 | Ôn IELTS",
+        description: "Luyện đề Cambridge 19 Reading Test 1.",
+        pathname: "/tests/cambridge-ielts-19-academic-reading-test-1",
+        seoMeta: {
+          metaTitle: "Cambridge IELTS 19 Reading Test 1 | Ôn IELTS",
+          canonicalUrl: `https://${staleHost}/tests/cambridge-ielts-19-academic-reading-test-1`,
+          ogImage: `https://${staleHost}/og-default.png`,
+        },
+      });
+      expect(sanitized.title).toBe("Cambridge IELTS 19 Reading Test 1");
+      expect(sanitized.alternates?.canonical).toBe(
+        "https://onielts.com/tests/cambridge-ielts-19-academic-reading-test-1"
+      );
+      expect(sanitized.openGraph?.url).toBe(
+        "https://onielts.com/tests/cambridge-ielts-19-academic-reading-test-1"
+      );
     } finally {
       if (prevSite === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
       else process.env.NEXT_PUBLIC_SITE_URL = prevSite;

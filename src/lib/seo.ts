@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { z } from "zod";
 import { getEffectiveSiteBaseUrl } from "./domain-redirect";
 import { extractFirstHeading, extractPlainText } from "./sanitize";
-import type { BlogPost, CourseItem, LearnVideo, SeoMeta } from "./types";
+import type { BlogPost, CourseItem, IeltsTest, LearnVideo, SeoMeta } from "./types";
 
 export const seoMetaSchema = z
   .object({
@@ -174,6 +174,26 @@ export function resolveAbsoluteAssetUrl(
   return `${baseUrl}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
 }
 
+function isStalePreviewHostUrl(raw: string | undefined | null): boolean {
+  const trimmed = (raw || "").trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    return host.endsWith(".vercel.app");
+  } catch {
+    return false;
+  }
+}
+
+function stripTrailingSiteName(rawTitle: string, siteName: string): string {
+  const trimmed = rawTitle.trim();
+  if (!trimmed || !siteName) return trimmed;
+  const escaped = siteName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return trimmed
+    .replace(new RegExp(`\\s*[|–—-]\\s*${escaped}\\s*$`, "i"), "")
+    .trim() || trimmed;
+}
+
 export function buildNextMetadata(params: {
   title: string;
   description: string;
@@ -194,13 +214,15 @@ export function buildNextMetadata(params: {
   const baseUrl = getAppBaseUrl();
   const seo = params.seoMeta ?? {};
   const siteName = (params.siteName || "Ôn IELTS").trim();
-  const metaTitle = (seo.metaTitle || params.title).trim();
+  const rawMetaTitle = (seo.metaTitle || params.title).trim();
+  const metaTitle = stripTrailingSiteName(rawMetaTitle, siteName);
   const metaDesc = (seo.metaDescription || params.description).trim();
-  const ogTitle = (seo.ogTitle || metaTitle).trim();
+  const ogTitle = stripTrailingSiteName((seo.ogTitle || metaTitle).trim(), siteName);
   const ogDesc = (seo.ogDescription || metaDesc).trim();
 
+  const safeSeoOgImage = isStalePreviewHostUrl(seo.ogImage) ? "" : (seo.ogImage || "");
   const rawImage = (
-    seo.ogImage ||
+    safeSeoOgImage ||
     params.imageUrl ||
     params.defaultImageUrl ||
     DEFAULT_FALLBACK_OG_IMAGE
@@ -221,9 +243,11 @@ export function buildNextMetadata(params: {
     : params.pathname.startsWith("/")
     ? params.pathname
     : `/${params.pathname}`;
-  const canonical = seo.canonicalUrl?.trim()
-    ? seo.canonicalUrl.trim()
-    : `${baseUrl}${normalizedPath || "/"}`;
+  const rawCanonical = seo.canonicalUrl?.trim() || "";
+  const canonical =
+    rawCanonical && !isStalePreviewHostUrl(rawCanonical)
+      ? rawCanonical
+      : `${baseUrl}${normalizedPath || "/"}`;
 
   const keywords = [
     ...(seo.primaryKeyword ? [seo.primaryKeyword] : []),
@@ -428,6 +452,91 @@ export function buildFaqPageJsonLd(
           text: f.answer.trim(),
         },
       })),
+  };
+}
+
+export function buildQuizTestJsonLd(
+  params: {
+    name: string;
+    description: string;
+    pathname: string;
+    skill: IeltsTest["skill"];
+    module: IeltsTest["module"];
+    durationMinutes: number;
+    questionCount: number;
+    keywords?: string[];
+    dateModified?: string;
+  },
+  baseUrl = getAppBaseUrl()
+) {
+  const url = `${baseUrl}${params.pathname.startsWith("/") ? "" : "/"}${params.pathname}`;
+  const skillLabel =
+    params.skill === "reading"
+      ? "IELTS Reading"
+      : params.skill === "listening"
+      ? "IELTS Listening"
+      : params.skill === "writing"
+      ? "IELTS Writing"
+      : "IELTS Speaking";
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    name: params.name,
+    description: params.description,
+    url,
+    learningResourceType: "Practice Test",
+    educationalUse: "practice",
+    educationalLevel: params.module === "academic" ? "IELTS Academic" : "IELTS General Training",
+    inLanguage: ["vi", "en"],
+    isAccessibleForFree: true,
+    timeRequired: `PT${Math.max(1, params.durationMinutes)}M`,
+    about: [
+      { "@type": "Thing", name: skillLabel },
+      { "@type": "Thing", name: "IELTS" },
+    ],
+    keywords: params.keywords?.filter(Boolean).join(", ") || undefined,
+    dateModified: params.dateModified || undefined,
+    provider: {
+      "@type": "EducationalOrganization",
+      name: "Ôn IELTS",
+      url: baseUrl,
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": url,
+    },
+  };
+}
+
+export function buildCollectionItemListJsonLd(
+  params: {
+    name: string;
+    description: string;
+    pathname: string;
+    items: Array<{ name: string; pathname: string }>;
+    maxItems?: number;
+  },
+  baseUrl = getAppBaseUrl()
+) {
+  const url = `${baseUrl}${params.pathname.startsWith("/") ? "" : "/"}${params.pathname}`;
+  const sliced = params.items.slice(0, params.maxItems ?? 60);
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: params.name,
+    description: params.description,
+    url,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: params.items.length,
+      itemListElement: sliced.map((item, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: item.name,
+        url: `${baseUrl}${item.pathname.startsWith("/") ? "" : "/"}${item.pathname}`,
+      })),
+    },
   };
 }
 

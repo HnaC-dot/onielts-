@@ -58,6 +58,7 @@ describe("Exam Room Authentication & Leave-Exam Guard", () => {
       expect(isExamRoomPath("/daily-exam")).toBe(true);
 
       expect(isExamRoomPath("/tests")).toBe(false);
+      expect(isExamRoomPath("/tests/reading")).toBe(false);
       expect(isExamRoomPath("/tests/listening")).toBe(false);
       expect(isExamRoomPath("/writing")).toBe(false);
       expect(isExamRoomPath("/writing/exercises")).toBe(false);
@@ -84,6 +85,7 @@ describe("Exam Room Authentication & Leave-Exam Guard", () => {
     it("keeps public catalog pages accessible without requireExamAuth for SEO", () => {
       for (const rel of [
         "src/app/tests/page.tsx",
+        "src/app/tests/reading/page.tsx",
         "src/app/tests/listening/page.tsx",
         "src/app/writing/page.tsx",
         "src/app/speaking/page.tsx",

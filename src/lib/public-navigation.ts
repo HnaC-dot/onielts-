@@ -59,6 +59,7 @@ export function hideFromPublicNavigation(href: string): boolean {
 
 export const LISTENING_HUB = "/luyen-nghe";
 export const LISTENING_TESTS_HUB = "/tests/listening";
+export const READING_TESTS_HUB = "/tests/reading";
 export const LISTENING_TABS = ["dictation", "shadowing", "video"] as const;
 export type ListeningTab = (typeof LISTENING_TABS)[number];
 

@@ -1,11 +1,15 @@
-import React from 'react';
-import { SPEAKING_PILOT_SLUG } from '@/lib/speaking-pilot';
-import { notFound } from 'next/navigation';
-import { buildPublicPageMetadata } from '@/lib/seo-server';
-import { buildExamReturnPath, requireExamAuth } from '@/lib/exam-auth';
-import { getSpeakingTestBySlug } from '@/lib/speaking-catalog';
-import type { SpeakingPartNumber } from '@/lib/speaking.types';
-import { SpeakingTestWorkspace } from '@/components/speaking/SpeakingTestWorkspace';
+import React from "react";
+import { notFound } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { getAuthState } from "@/lib/auth";
+import { getIeltsTestBySlug } from "@/lib/db";
+import { SPEAKING_PILOT_SLUG } from "@/lib/speaking-pilot";
+import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
+import { getSpeakingTestBySlug, getSpeakingTestCatalog } from "@/lib/speaking-catalog";
+import type { SpeakingPartNumber } from "@/lib/speaking.types";
+import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
+import { SpeakingTestWorkspace } from "@/components/speaking/SpeakingTestWorkspace";
 
 export async function generateMetadata({
   params,
@@ -13,27 +17,40 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const test = await getSpeakingTestBySlug(slug);
+  const [test, rawRow] = await Promise.all([
+    getSpeakingTestBySlug(slug),
+    getIeltsTestBySlug(slug, false),
+  ]);
   if (!test) notFound();
 
+  const topics = test.parts
+    .map((p) => p.topic)
+    .filter((t): t is string => Boolean(t));
   return buildPublicPageMetadata({
-    title: `${test.title} — Luyện thi IELTS Speaking`,
-    description: slug === SPEAKING_PILOT_SLUG
-      ? `Luyện ${test.title} đầy đủ ba Part với giọng đọc Anh-Anh và phản hồi về cách diễn đạt khi nộp bài.`
-      : `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1–3: nghe câu hỏi, thu âm trực tiếp và luyện nâng cấp bài nói.`,
+    title: `${test.title} — Đề IELTS Speaking Part 1–3, Chấm AI`,
+    description:
+      slug === SPEAKING_PILOT_SLUG
+        ? `Luyện ${test.title} đầy đủ ba Part với giọng đọc Anh-Anh và phản hồi về cách diễn đạt khi nộp bài.`
+        : rawRow?.description_vi ||
+          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1–3${topics.length ? ` (${topics.join(", ")})` : ""}: nghe câu hỏi giám khảo, thu âm trực tiếp và chấm phát âm AI.`,
     pathname: `/speaking/${test.slug}`,
-    type: 'website',
+    seoMeta: rawRow?.seo_meta,
+    keywords: [
+      test.title,
+      ...topics,
+      test.source,
+      "đề thi IELTS Speaking",
+      "luyện nói IELTS AI",
+    ],
+    type: "website",
   });
 }
 
-function parsePracticePart(
-  mode?: string,
-  part?: string
-): SpeakingPartNumber | null {
-  if (part === '1') return 1;
-  if (part === '2') return 2;
-  if (part === '3') return 3;
-  if (mode === 'part') return 1;
+function parsePracticePart(mode?: string, part?: string): SpeakingPartNumber | null {
+  if (part === "1") return 1;
+  if (part === "2") return 2;
+  if (part === "3") return 3;
+  if (mode === "part") return 1;
   return null;
 }
 
@@ -42,24 +59,79 @@ export default async function SpeakingTestPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ mode?: string; part?: string }>;
+  searchParams: Promise<{ mode?: string; part?: string; start?: string }>;
 }) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const test = await getSpeakingTestBySlug(slug);
+  const [{ slug }, query, locale, authState] = await Promise.all([
+    params,
+    searchParams,
+    getLocale(),
+    getAuthState(),
+  ]);
+  const [test, rawRow] = await Promise.all([
+    getSpeakingTestBySlug(slug),
+    getIeltsTestBySlug(slug, false),
+  ]);
   if (!test) notFound();
 
+  const isEn = locale === "en";
   const initialPracticePart = parsePracticePart(query.mode, query.part);
+  const returnPath = buildExamReturnPath(`/speaking/${test.slug}`, {
+    mode: query.mode,
+    part: query.part,
+  });
 
-  await requireExamAuth(
-    buildExamReturnPath(`/speaking/${test.slug}`, {
-      mode: query.mode,
-      part: query.part,
-    })
-  );
+  if (!authState.user) {
+    if (query.mode || query.part || query.start) {
+      await requireExamAuth(returnPath);
+    }
+    const catalog = await getSpeakingTestCatalog().catch(() => []);
+    const related = catalog
+      .filter((t) => t.slug !== test.slug)
+      .sort((a, b) => (a.source === test.source ? 0 : 1) - (b.source === test.source ? 0 : 1))
+      .slice(0, 6)
+      .map((t) => ({
+        slug: t.slug,
+        title: t.title,
+        href: `/speaking/${t.slug}`,
+        skillLabel: "speaking",
+      }));
+
+    return (
+      <ExamSeoLandingGate
+        skill="speaking"
+        slug={test.slug}
+        titleVi={rawRow?.title_vi || test.title}
+        titleEn={rawRow?.title_en || test.title}
+        descriptionVi={
+          rawRow?.seo_meta?.metaDescription ||
+          rawRow?.description_vi ||
+          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1, Part 2 Cue Card và Part 3 với giọng đọc giám khảo Anh–Anh và chấm điểm Speaking AI.`
+        }
+        descriptionEn={
+          rawRow?.description_en ||
+          `Practice ${test.title} (${test.source}) Parts 1–3 with examiner audio, live recording, and AI Band evaluation.`
+        }
+        module="academic"
+        durationMinutes={14}
+        questionCount={test.parts.length}
+        pathname={`/speaking/${test.slug}`}
+        loginHref={`/auth?next=${encodeURIComponent(returnPath)}`}
+        updatedAt={rawRow?.updated_at || test.createdAt}
+        keywords={[
+          ...(rawRow?.seo_meta?.primaryKeyword ? [rawRow.seo_meta.primaryKeyword] : []),
+          ...(rawRow?.seo_meta?.secondaryKeywords ?? []),
+          ...test.parts.map((p) => p.topic).filter((t): t is string => Boolean(t)),
+        ]}
+        isEn={isEn}
+        speakingTest={test}
+        relatedTests={related}
+      />
+    );
+  }
 
   return (
     <SpeakingTestWorkspace
-      key={`${test.slug}-${initialPracticePart ?? 'full'}`}
+      key={`${test.slug}-${initialPracticePart ?? "full"}`}
       test={test}
       initialPracticePart={initialPracticePart}
       pilotFeedbackEnabled={slug === SPEAKING_PILOT_SLUG && Boolean(process.env.GROQ_API_KEY)}

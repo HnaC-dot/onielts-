@@ -4,7 +4,7 @@ import { getLocale } from "next-intl/server";
 import { getPronunciationSounds } from "@/lib/db";
 import { getPlatformCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { listeningHubHref } from "@/lib/public-navigation";
+import { listeningHubHref, LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 
 export async function generateMetadata() {
@@ -29,6 +29,11 @@ export default async function HtmlSitemapPage() {
       title: isEn ? "IELTS Practice & Exams" : "Luyện thi IELTS & Bảng xếp hạng",
       links: [
         { href: "/tests", label: isEn ? "All IELTS Practice Tests" : "Tất cả đề thi IELTS" },
+        { href: READING_TESTS_HUB, label: isEn ? "IELTS Reading Tests (252 tests)" : "Kho đề IELTS Reading có đáp án" },
+        { href: LISTENING_TESTS_HUB, label: isEn ? "IELTS Listening Tests (242 tests)" : "Kho đề IELTS Listening có đáp án" },
+        { href: "/tests?skill=reading&source=cambridge&module=academic", label: "Cambridge IELTS 10–21 Reading" },
+        { href: "/tests?skill=reading&source=forecast&module=academic", label: "IELTS Reading Forecast 2026" },
+        { href: "/tests?skill=reading&source=ielts-vol&module=academic", label: "IELTS Vol 1–9 Reading" },
         { href: "/daily-exam", label: isEn ? "Daily Exam" : "Đề thi mỗi ngày" },
         { href: "/leaderboard", label: isEn ? "Leaderboards" : "Bảng xếp hạng" },
         { href: "/band-calculator", label: isEn ? "IELTS Band Calculator" : "Tính điểm Band IELTS" },

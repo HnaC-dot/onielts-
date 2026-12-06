@@ -3,7 +3,7 @@
  */
 
 const NON_EXAM_SUBPATHS: Record<string, ReadonlySet<string>> = {
-  tests: new Set(["listening"]),
+  tests: new Set(["listening", "reading"]),
   writing: new Set(["exercises", "generator"]),
   speaking: new Set(["generator"]),
 };

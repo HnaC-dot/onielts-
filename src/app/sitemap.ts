@@ -15,7 +15,7 @@ import {
 } from "@/lib/site-content";
 import { getAppBaseUrl } from "@/lib/seo";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
-import { dictationLessonHref, LISTENING_HUB, LISTENING_TESTS_HUB, publicFeatureForPath } from "@/lib/public-navigation";
+import { dictationLessonHref, LISTENING_HUB, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const coreRoutes = [
     "",
     "/tests",
+    READING_TESTS_HUB,
     LISTENING_TESTS_HUB,
     "/daily-exam",
     "/leaderboard",
@@ -139,7 +140,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (test.seo_meta?.robotsIndex === false) continue;
       entries.push({
         url: `${baseUrl}/${test.skill === "writing" ? "writing" : test.speakingSource || test.speakingExam ? "speaking" : "tests"}/${test.slug}`,
-        lastModified: now,
+        lastModified: safeDate(test.updated_at || test.created_at, now),
         changeFrequency: "weekly",
         priority: 0.85,
       });
