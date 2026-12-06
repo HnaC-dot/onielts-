@@ -8,7 +8,10 @@ export interface DiffSegment {
 export function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
-  return trimmed.split(/\s+/).filter(Boolean).length;
+  return trimmed
+    .split(/\s+/)
+    .filter((token) => /[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]/.test(token))
+    .length;
 }
 
 /**

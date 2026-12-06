@@ -572,19 +572,49 @@ function ExamSession({
     });
   };
 
-  // Timer tick (countdown in full/daily; count-up in part/group with pause support)
+  // Wall-clock synchronized timer tick (prevents drift on backgrounded tabs/mobile sleep)
+  const autoSubmittedRef = useRef(false);
   useEffect(() => {
     if (graded || dialog || !draftReady) return;
     if (!isCountdown && isTimerPaused) return;
-    const id = setInterval(() => {
+    let lastTickMs = Date.now();
+    const syncClock = () => {
+      const now = Date.now();
+      const deltaSec = Math.floor((now - lastTickMs) / 1000);
+      if (deltaSec <= 0) return;
+      lastTickMs += deltaSec * 1000;
       if (isCountdown) {
-        setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+        setSecondsLeft((prev) => Math.max(0, prev - deltaSec));
       } else {
-        setElapsedSeconds((prev) => prev + 1);
+        setElapsedSeconds((prev) => prev + deltaSec);
       }
-    }, 1000);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(syncClock, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncClock();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [graded, dialog, draftReady, isCountdown, isTimerPaused]);
+
+  const triggerTimeUpAutoSubmit = useEffectEvent(() => {
+    void handleSubmit();
+  });
+
+  // Auto-submit cleanly when countdown reaches 00:00 in Full Test or Daily Exam mode
+  useEffect(() => {
+    if (!isCountdown || graded || submitting || dialog || !draftReady) return;
+    if (secondsLeft > 0) {
+      autoSubmittedRef.current = false;
+      return;
+    }
+    if (autoSubmittedRef.current) return;
+    autoSubmittedRef.current = true;
+    triggerTimeUpAutoSubmit();
+  }, [isCountdown, secondsLeft, graded, submitting, dialog, draftReady]);
 
   const restoreListeningAudio = useEffectEvent((saved: ExamDraftPayload | null, sectionIdx: number) => {
     const position = saved?.listeningAudio;
@@ -1325,6 +1355,13 @@ function ExamSession({
         ? Math.max(1, totalSeconds - secondsLeft)
         : Math.max(1, elapsedSeconds);
 
+      const scopedSectionId =
+        practiceMode === "part" || practiceMode === "group"
+          ? currentSection?.id
+          : undefined;
+      const scopedGroupId =
+        practiceMode === "group" ? activeGroupEntry?.group.id : undefined;
+
       const res = await fetch("/api/tests/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1332,8 +1369,10 @@ function ExamSession({
           testSlug: test.slug,
           answers: scopedAnswers,
           durationSeconds,
-          listeningSectionId: isListening && practiceMode === "group" ? currentSection?.id : undefined,
-          listeningGroupId: isListening && practiceMode === "group" ? activeGroupEntry?.group.id : undefined,
+          sectionId: scopedSectionId,
+          groupId: scopedGroupId,
+          listeningSectionId: isListening ? scopedSectionId : undefined,
+          listeningGroupId: isListening ? scopedGroupId : undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1495,12 +1534,13 @@ function ExamSession({
         </div>
       )}
 
-      {/* Computer-Delivered Top Exam Bar */}
+      {/* Computer-Delivered Top Exam Bar (grouped cleanly with Listening audio bar to prevent sticky collision) */}
       <div
         className={`${
           focusMode ? "shrink-0" : isPreview ? "sticky top-2 z-30" : "sticky top-16 z-30"
-        } flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95`}
+        } space-y-2`}
       >
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge>{test.skill.toUpperCase()}</Badge>
@@ -1715,35 +1755,36 @@ function ExamSession({
             </div>
           )}
         </div>
-      </div>
-
-      {isListening && listeningSection?.audioUrl && (
-        <div ref={listeningAudioRef} className={`sticky z-30 shrink-0 space-y-1 rounded-xl bg-white dark:bg-slate-950 ${focusMode ? "top-0" : "top-[65px]"}`}>
-          {listeningExam && <p className="px-3 pt-2 text-xs font-semibold">Audio · {listeningSection.title}</p>}
-          <ListeningPlayer
-            key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
-            section={listeningSection}
-            exam={listeningExam}
-            autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
-            initialTime={listeningExam && draftReady ? initialAudioTime
-              : activeGroupEntry ? listeningSection.audioGroupStarts?.[activeGroupEntry.group.id] ?? 0
-              : 0}
-            onProgress={seconds => {
-              if (listeningExam) {
-                listeningTime.current = seconds;
-                if (seconds > 0 && !listeningStarted) setListeningStarted(true);
-              }
-            }}
-            evidence={listeningEvidence}
-            onEnded={() => {
-              if (!listeningExam) return;
-              const next = effectiveSectionIdx + 1;
-              if (next < test.sections.length) switchSection(next, true);
-              else submitDialogRef.current?.showModal();
-            }}
-          />
         </div>
-      )}
+
+        {isListening && listeningSection?.audioUrl && (
+          <div ref={listeningAudioRef} className="shrink-0 space-y-1 rounded-xl bg-white/95 shadow-sm backdrop-blur-md dark:bg-slate-950/95">
+            {listeningExam && <p className="px-3 pt-1.5 text-xs font-semibold">Audio · {listeningSection.title}</p>}
+            <ListeningPlayer
+              key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
+              section={listeningSection}
+              exam={listeningExam}
+              autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
+              initialTime={listeningExam && draftReady ? initialAudioTime
+                : activeGroupEntry ? listeningSection.audioGroupStarts?.[activeGroupEntry.group.id] ?? 0
+                : 0}
+              onProgress={seconds => {
+                if (listeningExam) {
+                  listeningTime.current = seconds;
+                  if (seconds > 0 && !listeningStarted) setListeningStarted(true);
+                }
+              }}
+              evidence={listeningEvidence}
+              onEnded={() => {
+                if (!listeningExam) return;
+                const next = effectiveSectionIdx + 1;
+                if (next < test.sections.length) switchSection(next, true);
+                else submitDialogRef.current?.showModal();
+              }}
+            />
+          </div>
+        )}
+      </div>
 
       {/* Practice Mode Selector + Section / Group Bar (Hidden in Daily Sprint) */}
       {!isDaily && (

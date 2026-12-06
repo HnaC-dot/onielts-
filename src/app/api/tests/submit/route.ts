@@ -16,6 +16,8 @@ import { getVietnamDateString } from "@/lib/utils";
 const submitSchema = z.object({
   testSlug: z.string().min(1),
   answers: z.record(z.string(), z.string()),
+  sectionId: z.string().min(1).max(100).optional(),
+  groupId: z.string().min(1).max(100).optional(),
   listeningSectionId: z.string().min(1).max(100).optional(),
   listeningGroupId: z.string().min(1).max(100).optional(),
   durationSeconds: z.number().min(0).max(7200),
@@ -73,7 +75,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Không tìm thấy đề thi." }, { status: 404 });
     }
 
-    const sections = selectListeningSubmissionSections(test, parsed.data.listeningSectionId, parsed.data.listeningGroupId);
+    const scopedSectionId = parsed.data.sectionId ?? parsed.data.listeningSectionId;
+    const scopedGroupId = parsed.data.groupId ?? parsed.data.listeningGroupId;
+    const sections = selectListeningSubmissionSections(test, scopedSectionId, scopedGroupId);
     if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi hoặc nhóm câu hỏi." }, { status: 400 });
     const answers = getScopedExamAnswers(sections.flatMap(section => section.questions), parsed.data.answers);
     const graded = gradeObjectiveTest({ ...test, sections }, answers, conversionTable);

@@ -490,7 +490,7 @@ export function SiteHeader({
 
       {/* Dynamic Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
           <div className="grid grid-cols-2 gap-2 text-sm font-medium">
             {visibleNavItems.map((item) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;

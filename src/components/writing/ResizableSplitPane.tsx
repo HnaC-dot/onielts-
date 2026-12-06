@@ -17,6 +17,8 @@ export interface ResizableSplitPaneProps {
   rightPane: React.ReactNode;
   leftLabel?: string;
   rightLabel?: string;
+  mobileTab?: 'left' | 'right';
+  onMobileTabChange?: (tab: 'left' | 'right') => void;
 }
 
 export function ResizableSplitPane({
@@ -24,10 +26,17 @@ export function ResizableSplitPane({
   rightPane,
   leftLabel = 'Đề bài & Bài mẫu',
   rightLabel = 'Bài làm & Chấm điểm',
+  mobileTab: controlledMobileTab,
+  onMobileTabChange,
 }: ResizableSplitPaneProps) {
   const [ratio, setRatio] = useState<number>(DEFAULT_RATIO);
   const [isDragging, setIsDragging] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'left' | 'right'>('left');
+  const [internalMobileTab, setInternalMobileTab] = useState<'left' | 'right'>('left');
+  const mobileTab = controlledMobileTab ?? internalMobileTab;
+  const setMobileTab = (next: 'left' | 'right') => {
+    setInternalMobileTab(next);
+    onMobileTabChange?.(next);
+  };
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {

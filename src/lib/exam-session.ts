@@ -449,9 +449,9 @@ export function parsePracticeModeQuery(
   return { practiceMode, sectionIdx, groupId };
 }
 
-/** Resolve Listening practice scope on the server using stored groups, not client question IDs. */
+/** Resolve Reading or Listening practice scope on the server using stored sections/groups, not client question IDs. */
 export function selectListeningSubmissionSections(test: IeltsTest, sectionId?: string, groupId?: string): IeltsTest["sections"] {
-  if (test.skill !== "listening" || (!sectionId && !groupId)) return test.sections;
+  if ((test.skill !== "listening" && test.skill !== "reading") || (!sectionId && !groupId)) return test.sections;
   const section = test.sections.find(item => item.id === sectionId);
   if (!section) return [];
   if (!groupId) return [section];

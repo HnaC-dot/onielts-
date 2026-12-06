@@ -64,17 +64,28 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
     const el = audio.current;
     if (!el || !evidence || exam) return;
     if (transcriptDisclosure.current) transcriptDisclosure.current.open = true;
+    let cancelled = false;
     function replay() {
-      if (!el) return;
+      if (cancelled || !el) return;
       const range = listeningEvidenceRange(evidence!, el.duration);
       if (!range) return;
       clipEnd.current = range.end;
       el.currentTime = range.start;
       play();
     }
-    if (el.readyState >= 1) replay();
-    el.addEventListener("loadedmetadata", replay);
-    return () => el.removeEventListener("loadedmetadata", replay);
+    if (el.readyState >= 1) {
+      replay();
+    } else {
+      el.addEventListener("loadedmetadata", replay, { once: true });
+      if (el.networkState !== el.NETWORK_LOADING) {
+        el.preload = "metadata";
+        el.load();
+      }
+    }
+    return () => {
+      cancelled = true;
+      el.removeEventListener("loadedmetadata", replay);
+    };
   }, [evidence, exam, play, source]);
 
   const seek = useCallback((seconds: number) => {
@@ -105,7 +116,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   }
 
   return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
-    <audio key={source} ref={audio} src={sources[source]} preload={autoplay || evidence || initialTime > 0 || source > 0 ? "metadata" : "none"}
+    <audio key={source} ref={audio} src={sources[source]} playsInline preload={autoplay || evidence || initialTime > 0 || source > 0 ? "metadata" : "none"}
       onLoadedMetadata={event => {
         const el = event.currentTarget;
         setDuration(el.duration);

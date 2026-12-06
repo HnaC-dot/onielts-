@@ -34,7 +34,8 @@ export function normalizeAudioMimeForGemini(mime: string): string {
   if (["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"].includes(base)) {
     return base;
   }
-  if (base === "audio/x-m4a" || base === "audio/m4a") return "audio/mp4";
+  if (base === "audio/x-m4a" || base === "audio/m4a" || base === "video/mp4") return "audio/mp4";
+  if (base === "video/webm") return "audio/webm";
   return "audio/webm";
 }
 

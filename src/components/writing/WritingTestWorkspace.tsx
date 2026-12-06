@@ -67,6 +67,7 @@ export function WritingTestWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [grading, setGrading] = useState<GradingResult | null>(null);
+  const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
 
   // Per-part revision state (cached by part + mode)
   const [activeRevisionModeByPart, setActiveRevisionModeByPart] = useState<
@@ -114,7 +115,7 @@ export function WritingTestWorkspace({
                 timeUpShownRef.current = true;
               }
             }
-            if (parsed.activePart === 1 || parsed.activePart === 2) {
+            if (initialPart === 1 && (parsed.activePart === 1 || parsed.activePart === 2)) {
               setActivePart(parsed.activePart);
             }
           }
@@ -126,7 +127,7 @@ export function WritingTestWorkspace({
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, limitSeconds]);
+  }, [storageKey, limitSeconds, initialPart]);
 
   const persistDraftNow = useCallback(() => {
     if (!hydratedRef.current || grading || typeof window === 'undefined') return;
@@ -176,20 +177,33 @@ export function WritingTestWorkspace({
     onBeforeLeave: persistDraftNow,
   });
 
-  // Auto-running timer + 60-minute modal trigger
+  // Wall-clock synchronized timer + 60-minute modal trigger (no drift on background tabs)
   useEffect(() => {
     if (grading || isPaused || restoreDialogOpen) return;
-    const id = window.setInterval(() => {
+    let lastTickMs = Date.now();
+    const syncClock = () => {
+      const now = Date.now();
+      const deltaSec = Math.floor((now - lastTickMs) / 1000);
+      if (deltaSec <= 0) return;
+      lastTickMs += deltaSec * 1000;
       setElapsedSeconds((prev) => {
-        const next = prev + 1;
+        const next = prev + deltaSec;
         if (next >= limitSeconds && !timeUpShownRef.current) {
           timeUpShownRef.current = true;
           setTimeUpModalOpen(true);
         }
         return next;
       });
-    }, 1000);
-    return () => window.clearInterval(id);
+    };
+    const id = window.setInterval(syncClock, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncClock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [grading, isPaused, restoreDialogOpen, limitSeconds]);
 
   // Focus Mode: Ctrl/Cmd + Shift + F shortcut + body scroll lock
@@ -304,6 +318,7 @@ export function WritingTestWorkspace({
 
       setGrading(result);
       setIsPaused(true);
+      setMobilePaneTab('right');
       try {
         window.localStorage.removeItem(storageKey);
       } catch {
@@ -397,12 +412,12 @@ export function WritingTestWorkspace({
 
   return (
     <>
-      {/* Main Full-Viewport 100vh Workspace */}
+      {/* Main Full-Viewport dvh Workspace (prevents mobile browser bar clipping) */}
       <div
         className={
           focusMode
-            ? 'print:hidden fixed inset-0 z-50 flex h-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex h-[calc(100vh-4rem)] min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            ? 'print:hidden fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            : 'print:hidden flex h-[calc(100dvh-4rem)] lg:min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
         <TopBar
@@ -415,6 +430,7 @@ export function WritingTestWorkspace({
           isSubmitted={Boolean(grading)}
           overallBand={grading ? grading.overallBand : null}
           focusMode={focusMode}
+          backHref="/writing"
           onTogglePause={() => setIsPaused((p) => !p)}
           onToggleFocusMode={toggleFocusMode}
           onExportPdf={handleExportPdf}
@@ -438,6 +454,8 @@ export function WritingTestWorkspace({
         <ResizableSplitPane
           leftLabel={grading ? 'Đề bài & Bài mẫu' : 'Đề bài'}
           rightLabel={grading ? 'Kết quả chấm & Sửa bài' : 'Khung viết bài'}
+          mobileTab={mobilePaneTab}
+          onMobileTabChange={setMobilePaneTab}
           leftPane={
             <QuestionPanel
               key={currentTask.partNumber}

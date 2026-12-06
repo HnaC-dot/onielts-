@@ -365,13 +365,26 @@ export function SpeakingTestWorkspace({
     return () => window.removeEventListener('pagehide', handlePageHide);
   }, [persistSpeakingDraftNow]);
 
-  // Elapsed timer tick
+  // Wall-clock synchronized elapsed timer tick
   useEffect(() => {
     if (isPaused || restoreDialogOpen) return;
-    const id = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
+    let lastTickMs = Date.now();
+    const syncClock = () => {
+      const now = Date.now();
+      const deltaSec = Math.floor((now - lastTickMs) / 1000);
+      if (deltaSec <= 0) return;
+      lastTickMs += deltaSec * 1000;
+      setElapsedSeconds((prev) => prev + deltaSec);
+    };
+    const id = window.setInterval(syncClock, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncClock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [isPaused, restoreDialogOpen]);
 
   // Stop speech synthesis on unmount
@@ -806,12 +819,12 @@ export function SpeakingTestWorkspace({
 
   return (
     <>
-      {/* Main Full-Viewport 100vh Workspace */}
+      {/* Main Full-Viewport dvh Workspace (prevents mobile browser bar clipping) */}
       <div
         className={
           focusMode
-            ? 'print:hidden fixed inset-0 z-50 flex h-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex h-[calc(100vh-4rem)] min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            ? 'print:hidden fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            : 'print:hidden flex h-[calc(100dvh-4rem)] lg:min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
         <SpeakingTopBar

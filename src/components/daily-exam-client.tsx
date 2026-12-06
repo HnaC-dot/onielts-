@@ -15,6 +15,7 @@ import { Badge } from "./ui/badge";
 interface DailyExamClientProps {
   examDate: string;
   durationSeconds: number;
+  initialRemainingSeconds?: number;
   test: IeltsTest;
   isLoggedIn: boolean;
   initialAttempt: DailyExamAttempt | null;
@@ -24,6 +25,7 @@ interface DailyExamClientProps {
 export function DailyExamClient({
   examDate,
   durationSeconds,
+  initialRemainingSeconds,
   test,
   isLoggedIn,
   initialAttempt,
@@ -36,7 +38,10 @@ export function DailyExamClient({
   const [started, setStarted] = useState(
     Boolean(initialAttempt && !initialAttempt.is_completed)
   );
-  const [remainingSeconds, setRemainingSeconds] = useState(durationSeconds);
+  const [stayInReview, setStayInReview] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    initialRemainingSeconds ?? durationSeconds
+  );
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
 
@@ -83,6 +88,7 @@ export function DailyExamClient({
         return null;
       }
       setAttempt(data.attempt);
+      setStayInReview(true);
       return data.graded as GradedTestResult;
     } catch {
       setError(
@@ -94,15 +100,49 @@ export function DailyExamClient({
     }
   };
 
-  if (started && attempt && !attempt.is_completed) {
+  if (started && attempt && (!attempt.is_completed || stayInReview)) {
     return (
-      <TestEngineClient
-        test={test}
-        mode="daily"
-        dailyAttemptId={attempt.id}
-        initialSecondsLeft={remainingSeconds}
-        onDailySubmit={handleDailySubmit}
-      />
+      <div>
+        {attempt.is_completed && stayInReview && (
+          <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+              <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <span>
+                  {isEn
+                    ? `Daily Exam submitted! Review your answers & explanations below.`
+                    : `Đã nộp Đề thi mỗi ngày thành công! Xem chi tiết đáp án và giải thích bên dưới.`}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/leaderboard">
+                  <Button size="sm">
+                    {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
+                  </Button>
+                </Link>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setStayInReview(false);
+                    setStarted(false);
+                  }}
+                >
+                  {isEn ? "Back to Daily Overview" : "Về tổng quan Đề hôm nay"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+        <TestEngineClient
+          test={test}
+          mode="daily"
+          dailyAttemptId={attempt.id}
+          initialSecondsLeft={remainingSeconds}
+          onDailySubmit={handleDailySubmit}
+        />
+      </div>
     );
   }
 
@@ -168,7 +208,7 @@ export function DailyExamClient({
               </div>
             </div>
           ) : !isLoggedIn ? (
-            <Link href="/auth">
+            <Link href="/auth?next=/daily-exam">
               <Button size="lg" className="bg-white text-emerald-900 hover:bg-emerald-50">
                 <Lock className="h-4 w-4" />
                 {isEn ? "Sign in to Start Daily Exam" : "Đăng nhập để bắt đầu thi hôm nay"}

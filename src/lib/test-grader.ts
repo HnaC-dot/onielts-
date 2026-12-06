@@ -138,6 +138,8 @@ export function normalizeAnswer(raw: string): string {
   return raw
     .trim()
     .toLowerCase()
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
     .replace(/[-–—]/g, " ")
     .replace(/[.,!?;:'"()]/g, "")
     .replace(/\s+/g, " ")
@@ -145,15 +147,41 @@ export function normalizeAnswer(raw: string): string {
 }
 
 /**
- * Expands slash-separated acceptable answer variants such as `"colour / color"`,
- * `"well-known/well known"`, or `"10 / ten"`, while preserving dates & fractions
- * like `"12/05"` or `"24/7"`.
+ * Expands acceptable answer variants such as `"colour / color"`, `"A | B"`,
+ * optional parenthetical words `"(the) library"` -> `["the library", "library"]`,
+ * or `"10 / ten"`, while preserving dates & fractions like `"12/05"` or `"24/7"`.
  */
 export function expandAcceptedAnswerVariants(acceptedAnswers: string[]): string[] {
   const expanded: string[] = [];
+
+  const pushWithOptionalParens = (token: string) => {
+    const t = token.trim();
+    if (!t) return;
+    expanded.push(t);
+    // Support IELTS optional word keys like "(the) library" or "library (hall)"
+    if (/\([^)]+\)/.test(t)) {
+      const withoutParens = t.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+      const withInnerText = t.replace(/[()]/g, "").replace(/\s+/g, " ").trim();
+      if (withoutParens && withoutParens !== t) expanded.push(withoutParens);
+      if (withInnerText && withInnerText !== t) expanded.push(withInnerText);
+    }
+  };
+
   for (const raw of acceptedAnswers) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
+
+    // Pipe-separated variants ("A | B")
+    if (trimmed.includes("|")) {
+      const pipeParts = trimmed
+        .split(/\s*\|\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (pipeParts.length >= 2) {
+        for (const p of pipeParts) pushWithOptionalParens(p);
+        continue;
+      }
+    }
 
     if (trimmed.includes("/")) {
       const parts = trimmed
@@ -168,14 +196,14 @@ export function expandAcceptedAnswerVariants(acceptedAnswers: string[]): string[
         parts.every((p) => /^\d+$/.test(p));
 
       if (!looksLikeNumericSlash && parts.length >= 2) {
-        expanded.push(...parts);
+        for (const p of parts) pushWithOptionalParens(p);
         continue;
       }
     }
 
-    expanded.push(trimmed);
+    pushWithOptionalParens(trimmed);
   }
-  return expanded;
+  return Array.from(new Set(expanded));
 }
 
 /**
@@ -383,7 +411,12 @@ export function evaluateAnswer(
 
   if (options?.exactText) {
     const normalize = (value: string) => {
-      const cleaned = value.trim().toLowerCase().replace(/\s+/g, " ");
+      const cleaned = value
+        .trim()
+        .toLowerCase()
+        .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+        .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+        .replace(/\s+/g, " ");
       return options.wordLimit?.allowNumber ? normalizeListeningNumberFormat(cleaned) : cleaned;
     };
     return { isCorrect: acceptedAnswers.some(answer => normalize(answer) === normalize(userAnswer)), wordLimitExceeded: false };

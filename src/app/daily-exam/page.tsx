@@ -24,11 +24,21 @@ export default async function DailyExamPage() {
 
   // Never send answer keys or explanations to the browser before submission
   const safeDailyTest = sanitizeTestForClient(dailyTest);
+  const totalDuration = durationSeconds ?? 900;
+  let initialRemainingSeconds = totalDuration;
+  if (existingAttempt && !existingAttempt.is_completed && existingAttempt.started_at) {
+    const startedMs = Date.parse(existingAttempt.started_at);
+    if (Number.isFinite(startedMs)) {
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+      initialRemainingSeconds = Math.max(1, totalDuration - elapsedSec);
+    }
+  }
 
   return (
     <DailyExamClient
       examDate={vnToday}
-      durationSeconds={durationSeconds ?? 900}
+      durationSeconds={totalDuration}
+      initialRemainingSeconds={initialRemainingSeconds}
       test={safeDailyTest}
       isLoggedIn={Boolean(user)}
       initialAttempt={existingAttempt}

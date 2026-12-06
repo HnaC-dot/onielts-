@@ -278,10 +278,17 @@ export const fullListeningTestSchema = z
   .superRefine((test, ctx) => {
     validate40UniqueSequentialQuestions(test.sections, test.questionCount, ctx);
     test.sections.forEach((sec, idx) => {
-      if (!sec.audioUrl || !/^\/audio\/listening\/[a-z0-9-]+\.mp3$/i.test(sec.audioUrl)) {
+      const isValidAudioUrl = Boolean(
+        sec.audioUrl &&
+          (/^\/audio\/[a-z0-9/_-]+\.(?:mp3|m4a|ogg|wav)$/i.test(sec.audioUrl) ||
+            /^https:\/\/[a-z0-9.-]+\/[^\s]+\.(?:mp3|m4a|ogg|wav)(?:\?[^\s]*)?$/i.test(
+              sec.audioUrl
+            ))
+      );
+      if (!isValidAudioUrl) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Listening section ${idx + 1} (${sec.id}) must have a valid /audio/listening/*.mp3 audioUrl`,
+          message: `Listening section ${idx + 1} (${sec.id}) must have a valid local /audio/* or HTTPS audio URL (.mp3/.m4a/.ogg/.wav)`,
           path: ["sections", idx, "audioUrl"],
         });
       }

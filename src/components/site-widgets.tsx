@@ -57,6 +57,19 @@ export function SiteWidgets({
     pathname === "/auth" ||
     pathname.startsWith("/auth/");
 
+  // Suppress floating overlays/popups/cookie banners inside timed IELTS exam rooms so they never block submit or palette bars
+  const isExamRoomRoute =
+    pathname === "/daily-exam" ||
+    (pathname.startsWith("/tests/") &&
+      pathname !== "/tests/reading" &&
+      pathname !== "/tests/listening") ||
+    (pathname.startsWith("/writing/") &&
+      pathname !== "/writing/exercises" &&
+      pathname !== "/writing/generator") ||
+    (pathname.startsWith("/speaking/") && pathname !== "/speaking/generator");
+
+  const suppressOverlays = isAdminOrAuthRoute || isExamRoomRoute;
+
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
   const [cookieOpen, setCookieOpen] = useState(false);
@@ -75,7 +88,7 @@ export function SiteWidgets({
     );
 
   const popupScheduled =
-    !isAdminOrAuthRoute &&
+    !suppressOverlays &&
     widgets.popup.enabled &&
     isWithinScheduleWindow(
       widgets.popup.startsAt,
@@ -103,7 +116,7 @@ export function SiteWidgets({
   }, [popupScheduled, widgets.popup.frequency, popupSignature, todayKey]);
 
   useEffect(() => {
-    if (isAdminOrAuthRoute || !widgets.cookieBanner.enabled) return;
+    if (suppressOverlays || !widgets.cookieBanner.enabled) return;
     const id = requestAnimationFrame(() => {
       try {
         if (localStorage.getItem(COOKIE_STORAGE_KEY) !== "1") {
@@ -114,7 +127,7 @@ export function SiteWidgets({
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [isAdminOrAuthRoute, widgets.cookieBanner.enabled]);
+  }, [suppressOverlays, widgets.cookieBanner.enabled]);
 
   const dismissPopup = () => {
     setPopupOpen(false);
@@ -223,7 +236,7 @@ export function SiteWidgets({
       ? widgets.floatingChat.zaloUrl.trim()
       : "";
   const showFloatingChat =
-    !isAdminOrAuthRoute &&
+    !suppressOverlays &&
     widgets.floatingChat.enabled &&
     Boolean(messengerUrl || zaloUrl);
 

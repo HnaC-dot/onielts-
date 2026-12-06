@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { MAX_AUDIO_BYTES, pickSupportedAudioMimeType } from '@/lib/audio-recorder';
 
 export interface AudioRecorderUploaderProps {
   minRecordingSeconds: number;
@@ -113,14 +114,9 @@ export function AudioRecorderUploader({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/webm')
-        ? 'audio/webm'
-        : '';
-
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
+      const selectedMime = pickSupportedAudioMimeType();
+      const recorder = selectedMime
+        ? new MediaRecorder(stream, { mimeType: selectedMime })
         : new MediaRecorder(stream);
 
       chunksRef.current = [];
@@ -134,8 +130,13 @@ export function AudioRecorderUploader({
       };
 
       recorder.onstop = () => {
+        const effectiveMime =
+          recorder.mimeType ||
+          selectedMime ||
+          chunksRef.current[0]?.type ||
+          'audio/mp4';
         const blob = new Blob(chunksRef.current, {
-          type: recorder.mimeType || 'audio/webm',
+          type: effectiveMime,
         });
         if (blob.size > 0) {
           const url = URL.createObjectURL(blob);
@@ -150,7 +151,13 @@ export function AudioRecorderUploader({
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start(250);
+      // Avoid 250ms timeslice on Safari/WebKit audio/mp4 (known to produce corrupt/empty chunks)
+      const isWebmOrOgg = /^audio\/(?:webm|ogg)/i.test(selectedMime);
+      if (isWebmOrOgg) {
+        recorder.start(250);
+      } else {
+        recorder.start();
+      }
       setIsRecording(true);
 
       timerRef.current = window.setInterval(() => {
@@ -196,6 +203,12 @@ export function AudioRecorderUploader({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > MAX_AUDIO_BYTES) {
+      setMicError(
+        'Tệp âm thanh vượt quá 10 MB. Vui lòng chọn tệp gọn hơn (khuyến nghị dưới 3,5 MB dạng .m4a hoặc .mp3).'
+      );
+      return;
+    }
     setMicError(null);
     clearRecordedAudio();
     const url = URL.createObjectURL(file);

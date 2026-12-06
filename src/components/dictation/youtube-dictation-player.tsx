@@ -263,12 +263,7 @@ export function YouTubeDictationPlayer({
 
   // 1. Fetch transcript from /api/dictation/transcript (skipped when initialCues provided from Admin CMS)
   useEffect(() => {
-    if (hasInitialCues) {
-      setCues(initialCues ?? []);
-      setLoadingTranscript(false);
-      setTranscriptError("");
-      return;
-    }
+    if (hasInitialCues) return;
 
     let cancelled = false;
 

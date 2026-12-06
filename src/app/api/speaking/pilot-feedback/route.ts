@@ -52,7 +52,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Vui lòng gửi số câu và bản ghi âm hợp lệ dưới 3,5 MB." }, { status: 400 });
   }
 
-  const format = formats[file.type.split(";")[0]];
+  const mimeBase = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
+  const extFromName = file.name?.split(".").pop()?.trim().toLowerCase() ?? "";
+  const allowedExts = new Set(["webm", "m4a", "mp4", "mp3", "wav", "ogg", "aac", "flac"]);
+  const format = formats[mimeBase] || (allowedExts.has(extFromName) ? extFromName : undefined);
   if (!format) return NextResponse.json({ error: "Định dạng audio chưa được hỗ trợ." }, { status: 415 });
   const test = await getSpeakingTestBySlug(SPEAKING_PILOT_SLUG);
   const question = test?.parts.flatMap((part) => part.questions).find((item) => item.questionNumber === number.data);
