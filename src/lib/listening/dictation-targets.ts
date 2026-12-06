@@ -163,7 +163,7 @@ const cambridge21ImportedTargets: Readonly<Record<string, Readonly<Record<number
     14: [2, 17, "your local park"],
     15: [2, 22, "second hand"],
     16: [2, 32, "look attractive"],
-    17: [2, 36, "working til midnight"],
+    17: [2, 36, "working till midnight"],
     18: [2, 37, "the price of fish"],
     19: [2, 41, "for more than 15 minutes"],
     20: [2, 44, "a special licence"],

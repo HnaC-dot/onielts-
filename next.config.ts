@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "i.ytimg.com" },
       { protocol: "https", hostname: "img.youtube.com" },
       { protocol: "https", hostname: "*.supabase.co" },
+      { protocol: "https", hostname: "pub-25ba9e6e180a4b919d30eeb2d37e4b51.r2.dev" },
     ],
   },
   async headers() {

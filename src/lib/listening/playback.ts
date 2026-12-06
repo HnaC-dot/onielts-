@@ -1,4 +1,4 @@
-import type { ListeningCue, ListeningEvidence, TestSection } from "../types";
+import type { ListeningCue, ListeningEvidence, TestQuestion, TestSection } from "../types";
 
 export function activeListeningCue(cues: readonly ListeningCue[], time: number): number {
   let low = 0;
@@ -118,6 +118,12 @@ export function listeningGroupStarts(
       start = previousLastCue !== undefined && previousLastCue < firstEvidence
         ? previousLastCue + 1
         : Math.max(0, firstEvidence - 1);
+      // Skip over an omitted mid-part narrator break (>= 20s gap) before this group starts.
+      for (let i = start + 1; i <= firstEvidence; i++) {
+        if (cues[i].startTime - cues[i - 1].endTime >= 20) {
+          start = i;
+        }
+      }
       while (start < firstEvidence && isListeningInstructionCue(cues[start].text)) {
         start++;
       }
@@ -158,6 +164,27 @@ export function listeningEvidenceQuestionNumbers(details: readonly { number: num
   return map;
 }
 
+export function resolveQuestionListeningEvidence(
+  question: Pick<TestQuestion, "number" | "evidence" | "dictation">,
+  audioDuration?: number,
+): ListeningEvidence[] | undefined {
+  if (!question.evidence?.length) return question.evidence;
+  const playbacks = new Map<string, { startTime: number; endTime: number }>();
+  for (const item of question.dictation ?? []) {
+    if ((item.questionNumber ?? question.number) !== question.number) continue;
+    const pb = item.playback;
+    if (!pb || !Number.isFinite(pb.startTime) || !Number.isFinite(pb.endTime)) continue;
+    if (pb.startTime < 0 || pb.endTime <= pb.startTime) continue;
+    if (audioDuration !== undefined && Number.isFinite(audioDuration) && pb.endTime > audioDuration) continue;
+    playbacks.set(item.transcriptId, pb);
+  }
+  if (!playbacks.size) return question.evidence;
+  return question.evidence.map(item => {
+    const pb = playbacks.get(item.transcriptId);
+    return pb ? { ...item, startTime: pb.startTime, endTime: pb.endTime } : item;
+  });
+}
+
 export function findListeningAnswerCue(
   cues: readonly ListeningCue[],
   detail: { acceptedAnswers: readonly string[]; evidence?: ListeningEvidence[] },
@@ -170,4 +197,47 @@ export function findListeningAnswerCue(
     const text = ` ${normalize(cue.text)} `;
     return answers.some(answer => text.includes(` ${answer} `));
   }) ?? evidenceCues[0];
+}
+
+export function findListeningAnswerEvidence(
+  cues: readonly ListeningCue[],
+  detail: { acceptedAnswers: readonly string[]; evidence?: ListeningEvidence[] },
+): ListeningEvidence | undefined {
+  const byId = new Map((detail.evidence ?? []).map(item => [item.transcriptId, item]));
+  const isPlayable = (item?: ListeningEvidence) => Boolean(item && item.endTime - item.startTime >= 0.4);
+  const cue = findListeningAnswerCue(cues, detail);
+  const matched = cue ? byId.get(cue.id) : undefined;
+  if (cue && matched && isPlayable(matched)) {
+    return { transcriptId: cue.id, text: cue.text, startTime: matched.startTime, endTime: matched.endTime };
+  }
+  const playableEvidence = detail.evidence?.find(isPlayable);
+  if (playableEvidence) return playableEvidence;
+  if (cue) {
+    return matched
+      ? { transcriptId: cue.id, text: cue.text, startTime: matched.startTime, endTime: matched.endTime }
+      : { transcriptId: cue.id, text: cue.text, startTime: cue.startTime, endTime: cue.endTime };
+  }
+  return detail.evidence?.[0];
+}
+
+export function resolveReviewCuePlayback(
+  cue: ListeningCue,
+  details: readonly { evidence?: ListeningEvidence[] }[],
+): ListeningEvidence {
+  const ranges = details.flatMap(detail =>
+    (detail.evidence ?? []).filter(item =>
+      item.transcriptId === cue.id && (item.startTime !== cue.startTime || item.endTime !== cue.endTime),
+    ),
+  );
+  if (ranges.length === 1) {
+    return { transcriptId: cue.id, text: cue.text, startTime: ranges[0].startTime, endTime: ranges[0].endTime };
+  }
+  if (ranges.length > 1 && cue.endTime - cue.startTime < 0.4) {
+    const startTime = Math.min(...ranges.map(item => item.startTime));
+    const endTime = Math.max(...ranges.map(item => item.endTime));
+    if (endTime > startTime) {
+      return { transcriptId: cue.id, text: cue.text, startTime, endTime };
+    }
+  }
+  return { transcriptId: cue.id, text: cue.text, startTime: cue.startTime, endTime: cue.endTime };
 }

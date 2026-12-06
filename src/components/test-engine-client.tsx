@@ -35,7 +35,7 @@ import {
 import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
 import { readingPassageTitle } from "@/lib/reading-display";
-import { findListeningAnswerCue } from "@/lib/listening/playback";
+import { findListeningAnswerEvidence } from "@/lib/listening/playback";
 import { locateEvidenceParagraph } from "@/lib/exam-evidence";
 import {
   normalizeSectionToGroups,
@@ -1367,12 +1367,12 @@ function ExamSession({
       const targetSection = test.sections[sectionIndex];
       const detail = graded.details.find((d) => d.questionId === qId);
       const targetAudio = targetSection && graded.listeningSections?.find((s) => s.id === targetSection.id);
-      const cue = detail && targetAudio?.transcript?.length
-        ? findListeningAnswerCue(targetAudio.transcript, detail)
+      const targetEvidence = detail && targetAudio?.transcript?.length
+        ? findListeningAnswerEvidence(targetAudio.transcript, detail)
         : undefined;
-      if (targetSection && cue) {
-        setTranscriptJump({ sectionId: targetSection.id, cueId: cue.id });
-        setListeningEvidence({ transcriptId: cue.id, text: cue.text, startTime: cue.startTime, endTime: cue.endTime });
+      if (targetSection && targetEvidence) {
+        setTranscriptJump({ sectionId: targetSection.id, cueId: targetEvidence.transcriptId });
+        setListeningEvidence(targetEvidence);
       }
     }
     setTimeout(() => {
@@ -2518,15 +2518,10 @@ function ExamSession({
                 }
                 onLocateEvidence={handleLocateEvidence}
                 onJumpToTranscript={isListeningReview && reviewAudio?.transcript?.length ? detail => {
-                  const cue = findListeningAnswerCue(reviewAudio.transcript ?? [], detail);
-                  if (!cue) return;
-                  setTranscriptJump({ sectionId: currentSection.id, cueId: cue.id });
-                  setListeningEvidence({
-                    transcriptId: cue.id,
-                    text: cue.text,
-                    startTime: cue.startTime,
-                    endTime: cue.endTime,
-                  });
+                  const targetEvidence = findListeningAnswerEvidence(reviewAudio.transcript ?? [], detail);
+                  if (!targetEvidence) return;
+                  setTranscriptJump({ sectionId: currentSection.id, cueId: targetEvidence.transcriptId });
+                  setListeningEvidence(targetEvidence);
                 } : undefined}
                 onListenEvidence={isListening ? (detail, evidence) => {
                   const index = test.sections.findIndex(section => section.id === detail.sectionId);

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { QuestionGradeDetail } from "@/lib/test-grader";
 import type { ListeningCue, ListeningEvidence } from "@/lib/types";
-import { activeListeningCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers } from "@/lib/listening/playback";
+import { activeListeningCue, groupListeningReviewCues, listeningEvidenceQuestionNumbers, resolveReviewCuePlayback } from "@/lib/listening/playback";
 import { Card } from "@/components/ui/card";
 
 export function ListeningReviewTranscript({ cues, script, jump, details, playerRef, isEn, focusMode, onListen }: {
@@ -66,7 +66,7 @@ export function ListeningReviewTranscript({ cues, script, jump, details, playerR
     const questionNumbers = evidence.get(cue.id);
     const active = cue.id === activeCueId;
     const jumpTarget = cue.id === jump?.cueId;
-    const play = () => onListen({ transcriptId: cue.id, text: cue.text, startTime: cue.startTime, endTime: cue.endTime });
+    const play = () => onListen(resolveReviewCuePlayback(cue, details));
     const controlClass = `cursor-pointer rounded-sm hover:underline ${active ? "underline decoration-emerald-600 underline-offset-4" : ""}`;
     const content = questionNumbers?.length
       ? <mark className={`box-decoration-clone text-inherit ${jumpTarget

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { listeningSchema, listeningShape, listeningTypes, toListeningTest, type ListeningImport } from "../src/lib/listening/schema";
 import { readListeningFiles, validateListeningFiles } from "../src/lib/listening/import-files";
-import { activeListeningCue, findListeningAnswerCue, groupListeningReviewCues, listeningContentStart, listeningEvidenceQuestionNumbers, listeningEvidenceRange } from "../src/lib/listening/playback";
+import { activeListeningCue, findListeningAnswerCue, findListeningAnswerEvidence, groupListeningReviewCues, listeningContentStart, listeningEvidenceQuestionNumbers, listeningEvidenceRange, listeningGroupStarts, resolveReviewCuePlayback } from "../src/lib/listening/playback";
 import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
 import { evaluateAnswer, gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
 import { DEFAULT_BAND_CONVERSIONS } from "../src/lib/seed-data";
@@ -231,9 +231,10 @@ describe("Listening dictation", () => {
     expect(test.sections[0].questions[0].evidence?.[0]).toMatchObject(timing);
   });
 
-  it("accepts punctuation, casing and written numbers while preserving spelling", () => {
+  it("accepts punctuation, casing, diacritics and written numbers while preserving spelling", () => {
     expect(normalizeDictationPhrase("Seventy-six restaurants worldwide!")).toBe(normalizeDictationPhrase("76 restaurants worldwide"));
     expect(normalizeDictationPhrase("  LEIGH  ")).toBe("leigh");
+    expect(normalizeDictationPhrase("cafe")).toBe(normalizeDictationPhrase("café"));
     expect(normalizeDictationPhrase("Lee")).not.toBe("leigh");
   });
 
@@ -250,6 +251,18 @@ describe("Listening dictation", () => {
     expect(dictation?.key[1]).toBe("take the overnight train");
     expect(dictation?.parts[0].blankPlayback).toEqual({ 1: playback });
     expect(dictation?.parts[0].cues[0]?.endTime).toBe(cue.endTime);
+    const graded = gradeObjectiveTest(test, {}, conversion);
+    const q1Detail = graded.details.find(d => d.number === 1)!;
+    expect(q1Detail.evidence?.[0]).toMatchObject(playback);
+    expect(findListeningAnswerEvidence(test.sections[0].transcript!, q1Detail)).toMatchObject({ transcriptId: cue.id, ...playback });
+    expect(resolveReviewCuePlayback(test.sections[0].transcript![0], graded.details)).toMatchObject({ transcriptId: cue.id, ...playback });
+    expect(findListeningAnswerEvidence(test.sections[0].transcript!, {
+      acceptedAnswers: ["A"],
+      evidence: [
+        { transcriptId: cue.id, text: cue.text, startTime: 10, endTime: 10.08 },
+        { transcriptId: source.sections[0].transcript[1].id, text: source.sections[0].transcript[1].text, startTime: 20, endTime: 24 },
+      ],
+    })).toMatchObject({ transcriptId: source.sections[0].transcript[1].id, startTime: 20, endTime: 24 });
     const exam = sanitizeTestForClient(test);
     expect(exam.sections[0].questions[0].dictation).toBeUndefined();
 
@@ -316,6 +329,27 @@ describe("Imported Skip start", () => {
     expect(buildListeningDictation(item)?.parts[0].audioContentStart).toBe(18.42);
     data.sections[0].audioContentStart = data.sections[0].audioDuration;
     expect(listeningSchema.safeParse(data).success).toBe(false);
+  });
+
+  it("skips omitted mid-part silence gaps when jumping to a later question group", () => {
+    const cues = [
+      { id: "c0", speaker: "A", text: "Shall we go through our project?", startTime: 45, endTime: 49 },
+      { id: "c1", speaker: "B", text: "Answer for group 1.", startTime: 130, endTime: 140 },
+      { id: "c2", speaker: "A", text: "Trailing remark before break.", startTime: 143, endTime: 156 },
+      { id: "c3", speaker: "A", text: "Shall we talk about the next topic?", startTime: 203, endTime: 207 },
+      { id: "c4", speaker: "B", text: "Answer for group 2.", startTime: 210, endTime: 216 },
+    ];
+    const starts = listeningGroupStarts({
+      transcript: cues,
+      questions: [
+        { id: "q1", number: 21, type: "mcq", prompt: "", correctAnswers: ["A"], explanation_vi: "", explanation_en: "", evidence: [{ transcriptId: "c1", text: cues[1].text, startTime: 130, endTime: 140 }] },
+        { id: "q2", number: 25, type: "matching_features", prompt: "", correctAnswers: ["B"], explanation_vi: "", explanation_en: "", evidence: [{ transcriptId: "c4", text: cues[4].text, startTime: 210, endTime: 216 }] },
+      ],
+    }, [
+      { id: "g1", questionIds: ["q1"] },
+      { id: "g2", questionIds: ["q2"] },
+    ]);
+    expect(starts).toEqual({ g1: 45, g2: 203 });
   });
 });
 

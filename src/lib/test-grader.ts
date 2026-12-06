@@ -7,7 +7,7 @@ import type {
   TestQuestion,
   TestSection,
 } from "./types";
-import { listeningSectionContentStart, listeningGroupStarts } from "./listening/playback";
+import { listeningSectionContentStart, listeningGroupStarts, resolveQuestionListeningEvidence } from "./listening/playback";
 import { convertRawToBand } from "./band-calculator";
 import { exceedsCombinedWordLimit, normalizeSectionToGroups } from "./test-groups";
 
@@ -628,7 +628,11 @@ export function gradeObjectiveTest(
         explanation_vi: q.explanation_vi,
         explanation_en: q.explanation_en,
         sectionRef: q.sectionRef,
-        ...(test.skill === "listening" ? { sectionId: section.id, evidence: q.evidence, distractors: q.distractors } : {}),
+        ...(test.skill === "listening" ? {
+          sectionId: section.id,
+          evidence: resolveQuestionListeningEvidence(q, section.audioDuration),
+          distractors: q.distractors,
+        } : {}),
       };
       if (wordLimitExceeded) {
         detail.wordLimitExceeded = true;

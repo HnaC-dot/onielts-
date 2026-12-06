@@ -28,7 +28,7 @@ interface BlankLocation {
 const UNIT_TOKEN = /^(?:cm|mm|km|kg|mg|ml|am|pm|st|nd|rd|th|yr|yrs|hr|hrs|min|mins|gb|mb|kb|hz|oz|lb|lbs)$/i;
 
 export function normalizeDictationPhrase(value: string): string {
-  const preNormalized = value.toLowerCase().normalize("NFKC")
+  const preNormalized = value.normalize("NFKC").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/\b([ap])\.m\.?/gi, "$1m")
     .replace(/(?<=\d),(?=\d{3}(?!\d))/g, "")
     .replace(/[’‘]/g, "'").replace(/['’]/g, "")
