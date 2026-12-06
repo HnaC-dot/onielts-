@@ -1,4 +1,5 @@
 import React from "react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { listLearningItems } from "@/lib/cms-learning";
 import { VideosCmsClient } from "@/components/admin/videos-cms-client";
 
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminVideosPage() {
+  await requireStaffPage("editor");
   const { items } = await listLearningItems("videos", {
     page: 1,
     pageSize: 100,

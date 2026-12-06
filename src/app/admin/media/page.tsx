@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { listMediaAssets } from "@/lib/cms-media";
 import { MediaLibraryClient } from "@/components/admin/media-library-client";
 
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminMediaPage() {
+  await requireStaffPage("editor");
   const initial = await listMediaAssets({
     page: 1,
     pageSize: 24,

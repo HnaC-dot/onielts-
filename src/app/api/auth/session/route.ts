@@ -188,7 +188,13 @@ export async function POST(req: Request) {
             status: error.status ?? null,
             message: error.message,
           });
-          return NextResponse.json({ error: error.message }, { status: 400 });
+          return NextResponse.json(
+            {
+              error:
+                "Không thể gửi mã đăng nhập lúc này. Vui lòng kiểm tra địa chỉ email hoặc thử lại sau ít phút.",
+            },
+            { status: 400 }
+          );
         }
         const res = NextResponse.json({
           ok: true,
@@ -234,7 +240,13 @@ export async function POST(req: Request) {
             status: error.status ?? null,
             message: error.message,
           });
-          return NextResponse.json({ error: error.message }, { status: 400 });
+          return NextResponse.json(
+            {
+              error:
+                "Mã xác thực không đúng hoặc đã hết hạn. Vui lòng yêu cầu mã mới và thử lại.",
+            },
+            { status: 400 }
+          );
         }
         if (verifyData.user) {
           await ensureProfileForAuthUser(routeClient.supabase, verifyData.user);

@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import {
   getDailyExamCalendarMonth,
   listDailyAttemptsForDate,
@@ -14,6 +15,7 @@ export const metadata = {
 };
 
 export default async function AdminDailyExamPage() {
+  await requireStaffPage("editor");
   const vnToday = getVietnamDateString();
   const [year, month] = vnToday.split("-").map(Number);
   const [calendar, attempts] = await Promise.all([

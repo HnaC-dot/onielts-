@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Mail } from "lucide-react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { listAdminBlogPosts } from "@/lib/cms-blog";
 import { BlogListClient } from "@/components/admin/blog-list-client";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ export const metadata = {
 };
 
 export default async function AdminBlogListPage() {
+  await requireStaffPage("editor");
   const initial = await listAdminBlogPosts({ page: 1, pageSize: 15 });
 
   return (

@@ -178,7 +178,9 @@ function sanitizeSafeUrl(
   if (!decoded) return null;
 
   if (options.allowRelative && (decoded.startsWith("/") || decoded.startsWith("#"))) {
-    if (decoded.startsWith("//")) return null; // disallow protocol-relative URLs
+    if (decoded.startsWith("//") || decoded.startsWith("/\\") || decoded.includes("\\")) {
+      return null; // disallow protocol-relative & backslash-normalized external URLs
+    }
     return rawUrl.trim();
   }
 
@@ -529,22 +531,38 @@ export function sanitizeSvg(
     return { ok: false, error: "File SVG không hợp lệ (thiếu thẻ <svg>)." };
   }
 
-  // Remove dangerous elements & their subtrees
+  // Strip XML/DOCTYPE declarations and dangerous elements iteratively until stable (blocks nested-tag reconstruction)
   let clean = trimmed
     .replace(/<\?xml[\s\S]*?\?>/gi, "")
     .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
-    .replace(/<(script|foreignObject|iframe|object|embed|audio|video)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(script|foreignObject|iframe|object|embed|set|animate\w*)\b[^>]*\/?>/gi, "");
+    .replace(/<!ENTITY[\s\S]*?>/gi, "");
 
-  // Remove inline event handlers (on*="...", on*='...', on*=unquoted)
-  clean = clean
-    .replace(/\s+on[a-z]+\s*=\s*"[^"]*"/gi, "")
-    .replace(/\s+on[a-z]+\s*=\s*'[^']*'/gi, "")
-    .replace(/\s+on[a-z]+\s*=\s*[^\s>]+/gi, "");
+  let prev = "";
+  let passes = 0;
+  while (clean !== prev && passes < 5) {
+    prev = clean;
+    passes++;
+    clean = clean
+      .replace(
+        /<(?:[a-z0-9_-]+:)?(script|style|foreignObject|iframe|object|embed|audio|video|applet|meta|link|base)\b[\s\S]*?<\/(?:[a-z0-9_-]+:)?\1\s*>/gi,
+        ""
+      )
+      .replace(
+        /<(?:[a-z0-9_-]+:)?(script|style|foreignObject|iframe|object|embed|set|animate\w*|handler|listener|meta|link|base)\b[^>]*\/?>/gi,
+        ""
+      )
+      // Remove inline event handlers (on*="...", on*='...', on*=unquoted)
+      .replace(/[\s/]+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  }
 
-  // Block javascript:, vbscript:, data:text/html in href / xlink:href / src
-  const decodedCheck = decodeHtmlEntities(clean).replace(/[\u0000-\u001f\s]+/g, "");
-  if (/(?:javascript|vbscript):|data:text\/html/i.test(decodedCheck)) {
+  // Reject dangerous URIs (javascript:, vbscript:, non-raster data:, or external href/xlink:href)
+  const decodedCheck = decodeHtmlEntities(clean).replace(/[\u0000-\u001f]+/g, "");
+  const compactCheck = decodedCheck.replace(/\s+/g, "");
+  if (
+    /(?:javascript|vbscript):/i.test(compactCheck) ||
+    /data:(?!image\/(?:png|jpeg|jpg|webp);base64,)/i.test(compactCheck) ||
+    /(?:xlink:)?href\s*=\s*["']?\s*(?:https?:|\/\/)/i.test(decodedCheck)
+  ) {
     return {
       ok: false,
       error: "File SVG chứa liên kết hoặc script không an toàn và đã bị từ chối.",

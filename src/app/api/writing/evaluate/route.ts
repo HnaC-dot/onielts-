@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
@@ -161,6 +162,16 @@ function buildMockWritingEvaluation(
 }
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 7_500_000) {
+    return NextResponse.json(
+      { error: "Tệp hình ảnh biểu đồ vượt quá giới hạn dung lượng cho phép." },
+      { status: 413 }
+    );
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(

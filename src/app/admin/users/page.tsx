@@ -14,7 +14,7 @@ export const metadata = {
 
 export default async function AdminUsersPage() {
   const authState = await getAuthState();
-  if (authState.user?.role !== "admin") {
+  if (authState.user?.role !== "admin" || authState.user?.is_locked) {
     return (
       <Card className="mx-auto max-w-lg p-8 text-center space-y-3">
         <ShieldAlert className="mx-auto h-8 w-8 text-red-500" />

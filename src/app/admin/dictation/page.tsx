@@ -1,4 +1,5 @@
 import React from "react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { listLearningItems } from "@/lib/cms-learning";
 import { DictationCmsClient } from "@/components/admin/dictation-cms-client";
 
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminDictationPage() {
+  await requireStaffPage("editor");
   const { items } = await listLearningItems("dictation", {
     page: 1,
     pageSize: 100,

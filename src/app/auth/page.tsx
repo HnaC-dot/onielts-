@@ -13,6 +13,7 @@ import {
   isSupabaseClientConfigured,
 } from "@/lib/supabase/client";
 import { isExamRoomPath } from "@/lib/exam-auth-shared";
+import { sanitizeCallbackNextPath } from "@/lib/domain-redirect";
 
 function getReadableAuthError(code: string, isEn: boolean): string {
   switch (code) {
@@ -48,8 +49,7 @@ function getReadableAuthError(code: string, isEn: boolean): string {
 }
 
 function sanitizeNextPath(raw: string | null): string {
-  if (!raw) return "/";
-  return raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+  return sanitizeCallbackNextPath(raw);
 }
 
 export default function AuthPage() {

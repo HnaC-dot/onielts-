@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
@@ -39,6 +40,9 @@ const mentorReplySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   const clientKey = getRequestClientKey(req, user?.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
@@ -84,7 +88,7 @@ export async function POST(req: Request) {
       reservationId: reservation.reservationId,
       systemPrompt: `You are "Mentor Ôn IELTS", a warm, structured Vietnamese IELTS study advisor on onielts.vn.
 Always reply in clear, motivating Vietnamese. Build concrete study plans tailored to the learner's current band, target band, timeline, and weak skills, linking directly to Ôn IELTS features (/tests, /writing, /speaking, /pronunciation, /dictation, /flashcards, /daily-exam, /courses).`,
-      userPrompt: `Recent chat:\n${context}\n\nLearner message:\n${sanitizeUserDataForPrompt(message, 1500)}`,
+      userPrompt: `Recent chat:\n${sanitizeUserDataForPrompt(context || "(none)", 4500)}\n\nLearner message:\n${sanitizeUserDataForPrompt(message, 1500)}`,
       schema: mentorReplySchema,
       jsonSchemaHint: `{
   "replyVi": "string (clear, warm Vietnamese coaching response)",

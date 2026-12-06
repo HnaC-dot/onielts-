@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { redirect } from "next/navigation";
 import { getAuthState } from "./auth";
 import {
   createSupabaseAdminClient,
@@ -56,7 +57,8 @@ export function verifySameOrigin(req: Request): boolean {
 
   const origin = req.headers.get("origin");
   const referer = req.headers.get("referer");
-  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const rawHost = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const host = rawHost ? rawHost.split(",")[0].trim() : null;
   const hasCookie = Boolean(req.headers.get("cookie")?.trim());
 
   if (!origin && !referer) {
@@ -84,7 +86,7 @@ export function verifySameOrigin(req: Request): boolean {
   const candidate = origin || referer || "";
   try {
     const parsedHost = new URL(candidate).host.toLowerCase();
-    return allowedHosts.size === 0 || allowedHosts.has(parsedHost);
+    return allowedHosts.size > 0 && allowedHosts.has(parsedHost);
   } catch {
     return false;
   }
@@ -164,6 +166,27 @@ export async function requireStaff(
   }
 
   return { ok: true, user: authState.user };
+}
+
+/**
+ * Per-page Server Component guard for `/admin/**` child routes so service-role
+ * queries never execute before verifying authenticated staff permissions.
+ */
+export async function requireStaffPage(
+  minRole: "editor" | "admin" = "editor"
+): Promise<SessionUser> {
+  const authState = await getAuthState();
+  const user = authState.user;
+  if (!user) {
+    redirect("/auth?next=/admin");
+  }
+  if (user.is_locked || !isStaffRole(user.role)) {
+    redirect("/admin?denied=forbidden");
+  }
+  if (minRole === "admin" && user.role !== "admin") {
+    redirect("/admin?denied=forbidden");
+  }
+  return user;
 }
 
 export async function recordAuditLog(params: {

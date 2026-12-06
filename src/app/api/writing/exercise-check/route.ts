@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
@@ -30,6 +31,9 @@ const resultSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   const clientKey = getRequestClientKey(req, user?.id);
   const rate = await checkRateLimit(clientKey, 25, 60_000);
@@ -70,7 +74,7 @@ export async function POST(req: Request) {
       reservationId: reservation.reservationId,
       systemPrompt:
         "You are an IELTS Writing tutor giving brief, motivating Vietnamese feedback on a learner's sentence rewrite compared against the original weak sentence and a Band 8 model.",
-      userPrompt: `Original weak sentence: ${weakSentence}\nTarget Band 8 model: ${band8Model}\nLearner rewrite:\n${sanitizeUserDataForPrompt(userRewrite, 800)}`,
+      userPrompt: `Original weak sentence:\n${sanitizeUserDataForPrompt(weakSentence, 500)}\n\nTarget Band 8 model:\n${sanitizeUserDataForPrompt(band8Model, 800)}\n\nLearner rewrite:\n${sanitizeUserDataForPrompt(userRewrite, 800)}`,
       schema: resultSchema,
       jsonSchemaHint: `{ "estimatedBand": number, "feedbackVi": "string", "strengthsVi": ["string"], "nextStepVi": "string" }`,
       mockFallback: () => {

@@ -104,9 +104,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       .maybeSingle();
 
     if (
-      profile &&
-      ((profile.role !== "admin" && profile.role !== "editor") ||
-        profile.is_locked === true)
+      !profile ||
+      (profile.role !== "admin" && profile.role !== "editor") ||
+      profile.is_locked === true
     ) {
       return NextResponse.json(
         { error: "Tài khoản không có quyền truy cập API quản trị." },
@@ -135,9 +135,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
         .maybeSingle();
 
       if (
-        profile &&
-        ((profile.role !== "admin" && profile.role !== "editor") ||
-          profile.is_locked === true)
+        !profile ||
+        (profile.role !== "admin" && profile.role !== "editor") ||
+        profile.is_locked === true
       ) {
         const deniedUrl = request.nextUrl.clone();
         deniedUrl.pathname = "/admin";

@@ -16,6 +16,17 @@ import {
 
 export const dynamic = "force-dynamic";
 
+interface StoredDictationProgressRow {
+  user_id: string;
+  video_id: string;
+  video_title: string;
+  channel_name: string;
+  current_index: number;
+  completed_indices: number[];
+  notes: Record<string, string>;
+  updated_at: string;
+}
+
 const NO_STORE_HEADERS = {
   "Cache-Control": "private, no-store, max-age=0",
 };
@@ -67,7 +78,13 @@ export async function GET(req: Request) {
 
   if (!isSupabaseConfigured()) {
     const store = readStore();
-    const found = (((store as unknown as { youtube_dictation_progress?: Array<Record<string, any>> }).youtube_dictation_progress) ?? []).find((p: Record<string, any>) => p.user_id === user.id && p.video_id === videoId
+    const rows = (
+      store as unknown as {
+        youtube_dictation_progress?: StoredDictationProgressRow[];
+      }
+    ).youtube_dictation_progress ?? [];
+    const found = rows.find(
+      (p) => p.user_id === user.id && p.video_id === videoId
     );
     const progress: DictationProgressData | null = found
       ? {
@@ -110,8 +127,12 @@ export async function GET(req: Request) {
         { headers: NO_STORE_HEADERS }
       );
     }
+    console.error("[dictation.progress] GET failed", {
+      code: error.code ?? null,
+      message: error.message,
+    });
     return NextResponse.json(
-      { ok: false, error: error.message },
+      { ok: false, error: "Không thể tải tiến độ nghe chép lúc này." },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }
@@ -183,9 +204,11 @@ export async function PUT(req: Request) {
 
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
-      const localStore = store as unknown as { youtube_dictation_progress?: Array<Record<string, any>> };
+      const localStore = store as unknown as {
+        youtube_dictation_progress?: StoredDictationProgressRow[];
+      };
       const list = [...(localStore.youtube_dictation_progress ?? [])];
-      const nextItem = {
+      const nextItem: StoredDictationProgressRow = {
         user_id: user.id,
         video_id: payload.videoId,
         video_title: payload.videoTitle,
@@ -196,7 +219,7 @@ export async function PUT(req: Request) {
         updated_at: nowIso,
       };
       const idx = list.findIndex(
-        (item: Record<string, any>) => item.user_id === user.id && item.video_id === payload.videoId
+        (item) => item.user_id === user.id && item.video_id === payload.videoId
       );
       if (idx >= 0) {
         list[idx] = nextItem;
@@ -252,8 +275,12 @@ export async function PUT(req: Request) {
         { headers: NO_STORE_HEADERS }
       );
     }
+    console.error("[dictation.progress] PUT failed", {
+      code: error.code ?? null,
+      message: error.message,
+    });
     return NextResponse.json(
-      { ok: false, error: error.message },
+      { ok: false, error: "Không thể lưu tiến độ nghe chép lúc này." },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }

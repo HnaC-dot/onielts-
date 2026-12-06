@@ -1,4 +1,5 @@
 import React from "react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { listInboxBundle } from "@/lib/cms-system";
 import { InboxCmsClient } from "@/components/admin/inbox-cms-client";
 
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminInboxPage() {
+  await requireStaffPage("editor");
   const bundle = await listInboxBundle();
   return (
     <InboxCmsClient

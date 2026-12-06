@@ -15,7 +15,7 @@ export async function GET() {
   const authState = await getAuthState();
   if (
     process.env.NODE_ENV === "production" &&
-    authState.user?.role !== "admin"
+    (authState.user?.role !== "admin" || authState.user?.is_locked)
   ) {
     return NextResponse.json(
       { error: "Chỉ quản trị viên mới có thể xem chẩn đoán xác thực." },

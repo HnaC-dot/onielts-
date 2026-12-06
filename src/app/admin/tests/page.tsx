@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { listAdminTests } from "@/lib/cms-tests";
 import { TestsListClient } from "@/components/admin/tests-list-client";
 
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminTestsPage() {
+  await requireStaffPage("editor");
   const initial = await listAdminTests({ page: 1, pageSize: 15 });
 
   return (

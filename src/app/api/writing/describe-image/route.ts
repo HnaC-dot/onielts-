@@ -1,11 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
-import { getActiveGeminiModel, isGeminiConfigured } from "@/lib/ai";
+import { generateVisionText, isGeminiConfigured } from "@/lib/ai";
 import { getWritingTestBySlug } from "@/lib/writing-catalog";
 import { withServerTtlCache } from "@/lib/server-ttl-cache";
 import type { WritingTask } from "@/lib/writing.types";
@@ -52,6 +52,72 @@ function buildFallbackDescription(task: WritingTask): string {
   return parts.join(" — ");
 }
 
+function isTrustedRemoteImageHost(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "onielts.vn" ||
+      host === "www.onielts.vn" ||
+      host.endsWith(".r2.dev") ||
+      host.endsWith(".supabase.co")
+    ) {
+      return true;
+    }
+    for (const envUrl of [
+      process.env.NEXT_PUBLIC_SITE_URL,
+      process.env.NEXT_PUBLIC_APP_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.R2_PUBLIC_URL,
+    ]) {
+      if (!envUrl?.trim()) continue;
+      try {
+        if (new URL(envUrl.trim()).hostname.toLowerCase() === host) return true;
+      } catch {
+        // ignore invalid env URL
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function readResponseBytesWithCap(
+  res: Response,
+  maxBytes: number
+): Promise<Buffer | null> {
+  const declaredLen = Number(res.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLen) && declaredLen > maxBytes) return null;
+
+  if (!res.body) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    return buf.byteLength > 0 && buf.byteLength <= maxBytes ? buf : null;
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (total === 0) return null;
+  return Buffer.concat(chunks, total);
+}
+
 async function loadTaskImageForVision(
   imageUrl: string
 ): Promise<{ base64Data: string; mimeType: string } | null> {
@@ -74,14 +140,15 @@ async function loadTaskImageForVision(
     }
   }
 
-  // 2. Remote HTTPS URL (comes strictly from trusted DB WritingTask record, not user input)
-  if (!/^https:\/\//i.test(trimmed)) return null;
+  // 2. Remote HTTPS URL (strict host allowlist, no redirects, bounded stream read)
+  if (!isTrustedRemoteImageHost(trimmed)) return null;
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10_000);
     try {
       const res = await fetch(trimmed, {
         method: "GET",
+        redirect: "error",
         headers: {
           Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8",
           "User-Agent":
@@ -96,10 +163,10 @@ async function loadTaskImageForVision(
         ? headerMime
         : inferMimeFromUrl(trimmed);
       if (!mime || !SUPPORTED_VISION_MIMES.has(mime)) return null;
-      const arrayBuf = await res.arrayBuffer();
-      if (arrayBuf.byteLength === 0 || arrayBuf.byteLength > MAX_IMAGE_BYTES) return null;
+      const buf = await readResponseBytesWithCap(res, MAX_IMAGE_BYTES);
+      if (!buf) return null;
       return {
-        base64Data: Buffer.from(arrayBuf).toString("base64"),
+        base64Data: buf.toString("base64"),
         mimeType: mime,
       };
     } finally {
@@ -110,54 +177,40 @@ async function loadTaskImageForVision(
   }
 }
 
-async function generateVisionDescription(task: WritingTask): Promise<string | null> {
+async function generateVisionDescription(
+  task: WritingTask,
+  userId: string
+): Promise<string | null> {
   if (!isGeminiConfigured() || !task.imageUrl) return null;
   const media = await loadTaskImageForVision(task.imageUrl);
   if (!media) return null;
 
-  try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-    const promptContext = task.promptParagraphs.join("\n").slice(0, 800);
-    const response = await ai.models.generateContent({
-      model: getActiveGeminiModel(),
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              inlineData: {
-                mimeType: media.mimeType,
-                data: media.base64Data,
-              },
-            },
-            {
-              text: [
-                "Describe this IELTS Academic Writing Task 1 visual (chart, graph, table, map, or process diagram) accurately and concisely in ONE clear English paragraph.",
-                "List the chart/table titles, categories, time periods, units, and key numeric values visible in the image so it can serve as a factual reference description.",
-                "Do not add markdown headings, bullet points, or commentary — return plain prose only.",
-                promptContext ? `Task prompt context:\n${promptContext}` : "",
-              ]
-                .filter(Boolean)
-                .join("\n\n"),
-            },
-          ],
-        },
-      ],
-      config: {
-        temperature: 0.1,
-        maxOutputTokens: 700,
-        thinkingConfig: { thinkingBudget: 0 },
-      },
-    });
+  const promptContext = task.promptParagraphs.join("\n").slice(0, 800);
+  const prompt = [
+    "Describe this IELTS Academic Writing Task 1 visual (chart, graph, table, map, or process diagram) accurately and concisely in ONE clear English paragraph.",
+    "List the chart/table titles, categories, time periods, units, and key numeric values visible in the image so it can serve as a factual reference description.",
+    "Do not add markdown headings, bullet points, or commentary — return plain prose only.",
+    promptContext ? `Task prompt context:\n${promptContext}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
-    const text = response.text?.replace(/\s+/g, " ").trim() ?? "";
-    return text.length >= 25 ? text : null;
-  } catch {
-    return null;
-  }
+  return generateVisionText({
+    feature: "writing:describe_image",
+    skill: "writing",
+    userId,
+    prompt,
+    mimeType: media.mimeType,
+    base64Data: media.base64Data,
+    maxOutputTokens: 700,
+    temperature: 0.1,
+  });
 }
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -210,7 +263,7 @@ export async function POST(req: Request) {
   const description = await withServerTtlCache(
     `writing:image_desc:v2:${test.slug}`,
     async () => {
-      const aiDesc = await generateVisionDescription(task1);
+      const aiDesc = await generateVisionDescription(task1, user.id);
       return aiDesc || buildFallbackDescription(task1);
     },
     DESCRIPTION_CACHE_TTL_MS

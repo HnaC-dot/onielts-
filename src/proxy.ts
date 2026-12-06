@@ -12,13 +12,21 @@ import {
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function verifyApiSameOrigin(request: NextRequest): boolean {
+  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return false;
+  }
+
   const origin = request.headers.get("origin");
   const referer = request.headers.get("referer");
   const hasCookie = Boolean(request.headers.get("cookie"));
 
   if (!origin && !referer) {
-    // Reject browser-cookie requests missing both Origin and Referer; allow non-cookie server callers
-    return !hasCookie;
+    // Reject browser-cookie requests missing both Origin and Referer unless browser certifies same-origin
+    if (hasCookie && secFetchSite !== "same-origin") {
+      return false;
+    }
+    return true;
   }
 
   const allowedHosts = new Set<string>();

@@ -2662,8 +2662,18 @@ export async function getDailyAiCostUsdSince(sinceIso: string): Promise<number> 
   }
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return 0;
+  if (!admin) {
+    return process.env.NODE_ENV === "production" ? Number.POSITIVE_INFINITY : 0;
+  }
 
+  // Prefer server-side SQL aggregate RPC (migration 0014) to avoid PostgREST 1,000-row cap
+  const rpcRes = await admin.rpc("get_daily_ai_spend_usd", { p_since: sinceIso });
+  if (!rpcRes.error && rpcRes.data !== null && rpcRes.data !== undefined) {
+    const parsed = Number(rpcRes.data);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+
+  // Fallback for environments before migration 0014 is applied
   const { data, error } = await admin
     .from("ai_usage_logs")
     .select("estimated_cost_usd")
@@ -2672,7 +2682,9 @@ export async function getDailyAiCostUsdSince(sinceIso: string): Promise<number> 
     .eq("status", "completed")
     .limit(5000);
 
-  if (error || !data) return 0;
+  if (error || !data) {
+    return process.env.NODE_ENV === "production" ? Number.POSITIVE_INFINITY : 0;
+  }
   return data.reduce((sum, row) => sum + Number(row.estimated_cost_usd ?? 0), 0);
 }
 

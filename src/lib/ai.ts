@@ -97,8 +97,41 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+const MAX_MEMORY_CACHE_ENTRIES = 500;
+const DEFAULT_GEMINI_TIMEOUT_MS = 25_000;
+const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
+
 const memoryCache = new Map<string, CacheEntry<unknown>>();
 let lastCostAlertLoggedAt = 0;
+
+function setMemoryCacheEntry(key: string, value: unknown, ttlMs: number): void {
+  if (memoryCache.has(key)) {
+    memoryCache.delete(key);
+  }
+  memoryCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+  while (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (!oldestKey) break;
+    memoryCache.delete(oldestKey);
+  }
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`Gemini request timed out after ${timeoutMs}ms`)),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export function clearAiMemoryCacheForTests(): void {
   memoryCache.clear();
@@ -229,6 +262,8 @@ export interface StructuredAiRequest<T> {
   schema: z.ZodType<T>;
   jsonSchemaHint: string;
   cacheTtlMs?: number;
+  maxOutputTokens?: number;
+  timeoutMs?: number;
   inlineMedia?: {
     mimeType: string;
     base64Data: string;
@@ -273,7 +308,13 @@ export async function generateStructuredAi<T>(
             model: activeModel,
             systemPrompt: req.systemPrompt,
             userPrompt: req.userPrompt,
-            mediaLen: req.inlineMedia?.base64Data.length ?? 0,
+            mediaMime: req.inlineMedia?.mimeType ?? "",
+            mediaDigest: req.inlineMedia?.base64Data
+              ? crypto
+                  .createHash("sha256")
+                  .update(req.inlineMedia.base64Data)
+                  .digest("hex")
+              : "",
           })
         )
         .digest("hex")
@@ -283,6 +324,9 @@ export async function generateStructuredAi<T>(
   if (cacheKey) {
     const hit = memoryCache.get(cacheKey);
     if (hit && hit.expiresAt > Date.now()) {
+      // Refresh LRU position
+      memoryCache.delete(cacheKey);
+      memoryCache.set(cacheKey, hit);
       await recordAiUsage({
         reservationId: req.reservationId,
         userId: req.userId,
@@ -366,15 +410,20 @@ export async function generateStructuredAi<T>(
         });
       }
 
-      const response = await ai.models.generateContent({
-        model: activeModel,
-        contents: [{ role: "user", parts }],
-        config: {
-          systemInstruction: fullSystem,
-          responseMimeType: "application/json",
-          temperature: attempt === 0 ? 0.35 : 0.1,
-        },
-      });
+      const timeoutMs = req.timeoutMs ?? DEFAULT_GEMINI_TIMEOUT_MS;
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model: activeModel,
+          contents: [{ role: "user", parts }],
+          config: {
+            systemInstruction: fullSystem,
+            responseMimeType: "application/json",
+            temperature: attempt === 0 ? 0.35 : 0.1,
+            maxOutputTokens: req.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+          },
+        }),
+        timeoutMs
+      );
 
       const rawText = response.text ?? "";
       const parsedJson = extractJsonObject(rawText);
@@ -400,10 +449,7 @@ export async function generateStructuredAi<T>(
       });
 
       if (cacheKey && req.cacheTtlMs) {
-        memoryCache.set(cacheKey, {
-          value: validated,
-          expiresAt: Date.now() + req.cacheTtlMs,
-        });
+        setMemoryCacheEntry(cacheKey, validated, req.cacheTtlMs);
       }
 
       void checkDailyCostAlertNonBlocking();
@@ -430,6 +476,98 @@ export async function generateStructuredAi<T>(
     "AI_PROVIDER_ERROR",
     "Hệ thống AI đang quá tải hoặc tạm gián đoạn. Vui lòng thử lại sau ít phút — lượt sử dụng của bạn không bị trừ."
   );
+}
+
+export interface VisionTextRequest {
+  feature: string;
+  skill?: string | null;
+  userId: string;
+  prompt: string;
+  mimeType: string;
+  base64Data: string;
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+  temperature?: number;
+}
+
+/**
+ * Centralized Gemini Vision plain-text helper (keeps @google/genai strictly inside src/lib/ai.ts).
+ * Enforces daily AI budget cap, request timeout, and usage/cost logging.
+ */
+export async function generateVisionText(
+  req: VisionTextRequest
+): Promise<string | null> {
+  if (!isGeminiConfigured()) return null;
+
+  const dailyBudgetUsd = parseOptionalPositiveUsd(process.env.AI_DAILY_BUDGET_USD);
+  if (dailyBudgetUsd !== null) {
+    const spentToday = await getDailyAiCostUsdSince(getVietnamMidnightIso());
+    if (spentToday >= dailyBudgetUsd) {
+      console.warn("[ai.budget] Daily AI budget cap reached; skipping vision call", {
+        feature: req.feature,
+        vnDate: getVietnamDateString(),
+        dailyCostUsd: Number.isFinite(spentToday) ? Number(spentToday.toFixed(4)) : null,
+        budgetUsd: dailyBudgetUsd,
+      });
+      return null;
+    }
+  }
+
+  const startedAt = Date.now();
+  const activeModel = getActiveGeminiModel();
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+    const response = await withTimeout(
+      ai.models.generateContent({
+        model: activeModel,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: req.mimeType,
+                  data: req.base64Data,
+                },
+              },
+              { text: req.prompt },
+            ],
+          },
+        ],
+        config: {
+          temperature: req.temperature ?? 0.1,
+          maxOutputTokens: req.maxOutputTokens ?? 700,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      }),
+      req.timeoutMs ?? 20_000
+    );
+
+    const text = response.text?.replace(/\s+/g, " ").trim() ?? "";
+    const pTok = response.usageMetadata?.promptTokenCount ?? estimateTokens(req.prompt) + 258;
+    const cTok = response.usageMetadata?.candidatesTokenCount ?? estimateTokens(text);
+
+    await recordAiUsage({
+      userId: req.userId,
+      feature: req.feature,
+      skill: req.skill ?? null,
+      model: activeModel,
+      promptTokens: pTok,
+      completionTokens: cTok,
+      cached: false,
+      latencyMs: Date.now() - startedAt,
+    });
+    void checkDailyCostAlertNonBlocking();
+
+    return text.length >= 25 ? text : null;
+  } catch (err) {
+    console.warn("[ai.vision] Gemini vision call failed", {
+      feature: req.feature,
+      model: activeModel,
+      message: err instanceof Error ? err.message : "unknown_error",
+    });
+    return null;
+  }
 }
 
 // =============================================================================

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
@@ -21,13 +22,20 @@ export const maxDuration = 60;
 
 const requestSchema = z.object({
   input: z.string().trim().min(3, "Vui lòng nhập ít nhất 3 ký tự.").max(5000),
-  options: z.record(z.string(), z.string()).optional().default({}),
+  options: z
+    .record(z.string().max(40), z.string().max(80))
+    .refine((obj) => Object.keys(obj).length <= 10, "Quá nhiều tùy chọn.")
+    .optional()
+    .default({}),
 });
 
 export async function POST(
   req: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
   const { slug } = await context.params;
   const tool = getGeneralAiTool(slug);
   if (!tool) {
@@ -81,7 +89,14 @@ export async function POST(
 
   try {
     const safeInput = sanitizeUserDataForPrompt(parsedData.input, tool.maxChars);
-    const optionsSummary = Object.entries(parsedData.options)
+    // Strict allowlist against configured tool options to prevent token amplification / prompt injection
+    const allowedOptions: Record<string, string> = {};
+    for (const optDef of tool.options) {
+      const requested = parsedData.options[optDef.key];
+      const validChoice = optDef.choices.find((c) => c.value === requested);
+      allowedOptions[optDef.key] = validChoice ? validChoice.value : optDef.defaultValue;
+    }
+    const optionsSummary = Object.entries(allowedOptions)
       .map(([k, v]) => `${k}: ${v}`)
       .join(", ");
 
@@ -99,7 +114,7 @@ export async function POST(
   "highlights": [{ "before": "string", "after": "string", "reasonVi": "string" }]
 }`,
       cacheTtlMs: 10 * 60 * 1000,
-      mockFallback: () => buildGeneralToolMock(tool.slug, parsedData.input, parsedData.options),
+      mockFallback: () => buildGeneralToolMock(tool.slug, parsedData.input, allowedOptions),
     });
 
     return NextResponse.json({

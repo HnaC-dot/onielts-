@@ -11,6 +11,7 @@ import {
   getUserCourseProgress,
   isValidUuid,
 } from "./db";
+import { getVietnamDateString } from "./utils";
 import { readStore, updateStore } from "./store";
 import { gradeObjectiveTest } from "./test-grader";
 import { calculateOverallBand } from "./band-calculator";
@@ -1134,7 +1135,7 @@ export async function getUserAttemptReview(
 
     if (kind === "daily") {
       const d = store.daily_exam_attempts.find(
-        (a) => a.id === id && a.user_id === userId
+        (a) => a.id === id && a.user_id === userId && a.is_completed
       );
       if (!d) return null;
       const test = allTests.find((t) => t.slug === d.test_slug);
@@ -1310,6 +1311,7 @@ export async function getUserAttemptReview(
       .select("*, daily_exams(exam_date, title_vi, test_id, ielts_tests(slug))")
       .eq("id", id)
       .eq("user_id", userId)
+      .eq("is_completed", true)
       .maybeSingle();
     if (!data) return null;
     const de = data.daily_exams as {
@@ -1464,8 +1466,10 @@ export async function clearUserLearningHistory(
         );
       }
       if (scope === "all" || scope === "daily") {
+        // Protect today's Daily Exam attempt so users cannot delete & retake today's leaderboard exam
+        const vnToday = getVietnamDateString();
         store.daily_exam_attempts = store.daily_exam_attempts.filter(
-          (d) => d.user_id !== userId
+          (d) => d.user_id !== userId || d.exam_date === vnToday
         );
       }
       if (scope === "all") {
@@ -1507,10 +1511,22 @@ export async function clearUserLearningHistory(
       await client.from("speaking_submissions").delete().eq("user_id", userId);
     }
     if (scope === "all" || scope === "daily") {
-      await (admin ?? client)
+      // Protect today's Daily Exam attempt so users cannot delete & retake today's leaderboard exam
+      const vnToday = getVietnamDateString();
+      const dbClient = admin ?? client;
+      const { data: todayExam } = await dbClient
+        .from("daily_exams")
+        .select("id")
+        .eq("exam_date", vnToday)
+        .maybeSingle();
+      let delQuery = dbClient
         .from("daily_exam_attempts")
         .delete()
         .eq("user_id", userId);
+      if (todayExam?.id) {
+        delQuery = delQuery.neq("daily_exam_id", String(todayExam.id));
+      }
+      await delQuery;
     }
     if (scope === "all" && admin) {
       await admin

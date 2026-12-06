@@ -1,8 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
-import { maskEmailAddress } from "@/lib/admin-auth";
-import { getAuthState } from "@/lib/auth";
+import { maskEmailAddress, requireStaffPage } from "@/lib/admin-auth";
 import { listNewsletterSubscribers } from "@/lib/cms-content-production";
 import { SubscribersCmsClient } from "@/components/admin/subscribers-cms-client";
 import { Button } from "@/components/ui/button";
@@ -13,11 +12,9 @@ export const metadata = {
 };
 
 export default async function AdminSubscribersPage() {
-  const [authState, initial] = await Promise.all([
-    getAuthState(),
-    listNewsletterSubscribers(),
-  ]);
-  const isAdmin = authState.user?.role === "admin";
+  const staffUser = await requireStaffPage("editor");
+  const initial = await listNewsletterSubscribers();
+  const isAdmin = staffUser.role === "admin";
   const initialItems = isAdmin
     ? initial.items
     : initial.items.map((item) => ({

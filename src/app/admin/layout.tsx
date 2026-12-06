@@ -36,6 +36,9 @@ function GrantAdminSqlNote({
   isEn: boolean;
   currentUserId?: string | null;
 }) {
+  if (process.env.NODE_ENV === "production") {
+    return null;
+  }
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left dark:border-slate-800 dark:bg-slate-900/70 space-y-2.5">
       <p className="text-xs font-bold text-slate-800 dark:text-slate-200">

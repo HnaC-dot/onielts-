@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
@@ -17,10 +18,12 @@ import { releaseAiQuotaRecord } from "@/lib/db";
 export const maxDuration = 45;
 
 const reqSchema = z.object({
-  symbol: z.string().min(1).max(20),
-  targetSentence: z.string().min(3).max(500),
-  audioBase64: z.string().max(8_000_000).optional(),
-  audioMimeType: z.string().max(60).optional(),
+  symbol: z.string().trim().min(1).max(20),
+  targetSentence: z.string().trim().min(3).max(500),
+  audioBase64: z.string().max(4_200_000).optional(),
+  audioMimeType: z
+    .enum(["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"])
+    .optional(),
 });
 
 const outputSchema = z.object({
@@ -32,6 +35,16 @@ const outputSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 4_500_000) {
+    return NextResponse.json(
+      { error: "Tệp ghi âm vượt quá giới hạn dung lượng cho phép (tối đa ~3MB)." },
+      { status: 413 }
+    );
+  }
   const user = await getCurrentUser();
   const clientKey = getRequestClientKey(req, user?.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
@@ -72,7 +85,7 @@ export async function POST(req: Request) {
       reservationId: reservation.reservationId,
       systemPrompt:
         "You are an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band, and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",
-      userPrompt: `Target IPA sound: ${symbol}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}`,
+      userPrompt: `Target IPA sound:\n${sanitizeUserDataForPrompt(symbol, 20)}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}`,
       schema: outputSchema,
       jsonSchemaHint: `{ "referenceScore": number, "estimatedBand": number, "labelVi": "điểm tham khảo", "feedbackVi": "string", "mouthAdjustmentVi": "string" }`,
       inlineMedia:

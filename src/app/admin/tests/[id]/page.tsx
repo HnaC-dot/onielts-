@@ -1,5 +1,6 @@
 import React from "react";
 import { notFound, redirect } from "next/navigation";
+import { requireStaffPage } from "@/lib/admin-auth";
 import { getAdminTestById } from "@/lib/cms-tests";
 import { TestBuilderClient } from "@/components/admin/test-builder-client";
 
@@ -13,6 +14,7 @@ export default async function AdminTestEditPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireStaffPage("editor");
   const { id } = await params;
   const test = await getAdminTestById(id);
   if (!test) notFound();

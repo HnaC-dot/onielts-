@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { getConversationTopicBySlug, releaseAiQuotaRecord } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
@@ -37,6 +38,9 @@ const replySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
+  }
   const user = await getCurrentUser();
   const clientKey = getRequestClientKey(req, user?.id);
   const rate = await checkRateLimit(clientKey, 25, 60_000);
@@ -89,10 +93,10 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user?.id ?? clientKey,
       reservationId: reservation.reservationId,
-      systemPrompt: `You are a warm, encouraging IELTS Speaking partner role-playing the topic "${dbTopic?.title_en || topicTitle}".
+      systemPrompt: `You are a warm, encouraging IELTS Speaking partner role-playing an IELTS Speaking conversation topic.
 Respond naturally in 2-3 sentences and ask one engaging follow-up question.
 Also give one brief, helpful Vietnamese tip improving the learner's previous reply (grammar or natural vocabulary), plus 3 Band 7.5-8.5 reply suggestions the learner can use next.${vocabHint}${customInstructions}`,
-      userPrompt: `Recent conversation:\n${transcript}\n\nLatest learner message:\n${sanitizeUserDataForPrompt(userMessage, 1000)}`,
+      userPrompt: `Topic:\n${sanitizeUserDataForPrompt(dbTopic?.title_en || topicTitle, 120)}\n\nRecent conversation:\n${sanitizeUserDataForPrompt(transcript || "(none)", 4000)}\n\nLatest learner message:\n${sanitizeUserDataForPrompt(userMessage, 1000)}`,
       schema: replySchema,
       jsonSchemaHint: `{
   "aiReply": "string (natural examiner reply + follow-up question)",

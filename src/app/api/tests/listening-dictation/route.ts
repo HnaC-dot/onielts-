@@ -31,9 +31,27 @@ export async function POST(req: Request) {
   const exercise = test && buildListeningDictation(test);
   if (!exercise || !Object.keys(exercise.key).length) return NextResponse.json({ error: "Đề này chưa có bài nghe chép." }, { status: 404 });
 
-  const results = Object.fromEntries(Object.entries(exercise.key).map(([number, expected]) => [
-    number,
-    { expected, correct: normalizeDictationPhrase(parsed.data.answers[number] ?? "") === normalizeDictationPhrase(expected) },
-  ]));
+  const attemptedEntries = Object.entries(exercise.key).filter(
+    ([number]) => (parsed.data.answers[number] ?? "").trim().length > 0
+  );
+  if (attemptedEntries.length === 0) {
+    return NextResponse.json(
+      { error: "Vui lòng điền ít nhất 1 ô trống trước khi kiểm tra đáp án." },
+      { status: 400, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+
+  // Only reveal expected dictation phrases for blanks the learner actually attempted
+  const results = Object.fromEntries(
+    attemptedEntries.map(([number, expected]) => [
+      number,
+      {
+        expected,
+        correct:
+          normalizeDictationPhrase(parsed.data.answers[number] ?? "") ===
+          normalizeDictationPhrase(expected),
+      },
+    ])
+  );
   return NextResponse.json(results, { headers: { "Cache-Control": "private, no-store" } });
 }
