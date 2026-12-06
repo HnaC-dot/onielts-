@@ -112,7 +112,8 @@ export function QuestionPanel({
             <img
               src={task.imageUrl}
               alt={task.imageAlt || `IELTS Writing Task 1 visual`}
-              className="mx-auto max-h-[380px] w-full object-contain transition duration-200 group-hover:scale-[1.01]"
+              decoding="async"
+              className="mx-auto max-h-[380px] min-h-[180px] w-full object-contain transition duration-200 group-hover:scale-[1.01]"
             />
             <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white opacity-90 shadow-xs backdrop-blur-xs transition group-hover:bg-emerald-600">
               <ZoomIn className="h-3.5 w-3.5" />

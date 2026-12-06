@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
-import { ArrowRight, Compass, Home } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Home } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
@@ -42,9 +42,15 @@ export default async function NotFoundPage() {
         {description}
       </p>
 
-      <div className="mt-7">
-        <Link href="/">
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <Link href="/tests">
           <Button size="lg">
+            <BookOpen className="h-4 w-4" />
+            {isEn ? "Explore IELTS Tests" : "Vào kho đề thi IELTS"}
+          </Button>
+        </Link>
+        <Link href="/">
+          <Button size="lg" variant="outline">
             <Home className="h-4 w-4" />
             {buttonLabel}
           </Button>

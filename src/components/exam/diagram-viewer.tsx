@@ -11,7 +11,7 @@ export function DiagramArtwork({ diagram }: { diagram: QuestionGroupDiagram }) {
   if (diagram.imageUrl?.trim()) {
     // Arbitrary CMS media URLs and SVGs are rendered at their intrinsic aspect ratio.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={diagram.imageUrl} alt={alt} draggable={false} className="block max-w-full select-none" />;
+    return <img src={diagram.imageUrl} alt={alt} draggable={false} loading="lazy" decoding="async" className="block max-w-full select-none" />;
   }
   return diagram.svgType ? (
     <span role="img" aria-label={alt} className="block w-full min-w-0">

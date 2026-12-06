@@ -33,6 +33,9 @@ export async function withServerTtlCache<T>(
   const now = Date.now();
   const cached = valueCache.get(key) as CacheEntry<T> | undefined;
   if (cached && cached.expiresAt > now) {
+    // Refresh LRU order so hot global keys (appearance, SEO, catalog) are never evicted by per-slug entries
+    valueCache.delete(key);
+    valueCache.set(key, cached);
     return cached.value;
   }
 

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { invalidateServerCache } from "@/lib/server-ttl-cache";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { logError, logInfo } from "@/lib/logger";
@@ -38,6 +39,7 @@ async function runPublishScheduled(req: Request) {
 
   const promoted = data ?? [];
   if (promoted.length > 0) {
+    invalidateServerCache("catalog:blog:");
     try {
       revalidatePath("/");
       revalidatePath("/blog");

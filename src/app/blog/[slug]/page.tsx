@@ -210,6 +210,8 @@ export default async function BlogDetailPage({
               }
               width={1200}
               height={630}
+              fetchPriority="high"
+              decoding="async"
               className="h-full w-full object-cover"
             />
           </div>

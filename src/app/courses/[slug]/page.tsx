@@ -100,6 +100,10 @@ export default async function CourseDetailPage({
             <img
               src={course.cover_image_url}
               alt={course.seo_meta?.coverImageAlt || course.title_vi}
+              fetchPriority="high"
+              decoding="async"
+              width={640}
+              height={352}
               className="h-44 w-full rounded-2xl border border-slate-200 object-cover shadow-xs dark:border-slate-800"
             />
           </div>

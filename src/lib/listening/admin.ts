@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { invalidateServerCache } from "@/lib/server-ttl-cache";
 import { recordAuditLog } from "../admin-auth";
 import { readStore, updateStore } from "../store";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "../supabase/server";
@@ -62,6 +63,8 @@ export async function saveListeningImport(source: ListeningImport, update: boole
     });
   }
   if (id) {
+    invalidateServerCache("catalog:tests:");
+    invalidateServerCache(`public_slug:${test.slug}`);
     await recordAuditLog({ actor, action: "import_listening_test", entityType: "ielts_test", entityId: id, entityLabel: test.title_en, summary: test.slug }).catch(() => {});
     revalidatePath("/tests");
     revalidatePath(`/tests/${test.slug}`);
@@ -85,6 +88,8 @@ export async function publishListeningImport(id: string, published: boolean, sou
     });
     if (!saved) return false;
   }
+  invalidateServerCache("catalog:tests:");
+  invalidateServerCache("public_slug:");
   await recordAuditLog({ actor, action: "publish_listening_test", entityType: "ielts_test", entityId: id,
     entityLabel: id, summary: published ? "Published" : "Draft" }).catch(() => {});
   revalidatePath("/tests");

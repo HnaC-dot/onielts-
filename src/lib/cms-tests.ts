@@ -59,6 +59,7 @@ function mapAdminTestRow(row: Record<string, unknown>): IeltsTest {
 
 function revalidateTestRoutes(slugs: string[]) {
   invalidateServerCache("catalog:tests");
+  invalidateServerCache("public_slug:");
   try {
     revalidatePath("/");
     revalidatePath("/tests");

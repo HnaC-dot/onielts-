@@ -19,11 +19,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     unoptimized: false,
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      { protocol: "https", hostname: "i.ytimg.com" },
+      { protocol: "https", hostname: "*.ytimg.com" },
       { protocol: "https", hostname: "img.youtube.com" },
       { protocol: "https", hostname: "*.supabase.co" },
-      { protocol: "https", hostname: "pub-25ba9e6e180a4b919d30eeb2d37e4b51.r2.dev" },
+      { protocol: "https", hostname: "*.r2.dev" },
     ],
   },
   async headers() {
@@ -42,6 +43,24 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/og-default.png",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
         source: "/api/(auth|checkout|profile|progress|flashcards|admin)/:path*",
         headers: [
           {
@@ -51,7 +70,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/profile",
+        source: "/api/(profile|flashcards|checkout|admin|progress)",
         headers: [
           {
             key: "Cache-Control",
@@ -60,7 +79,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/tests/draft",
+        source: "/api/(writing/submissions|courses/progress|dictation/progress|tests/draft)",
         headers: [
           {
             key: "Cache-Control",

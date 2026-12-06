@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, Home, RefreshCw } from "lucide-react";
+import { AlertTriangle, BookOpen, Home, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -50,6 +50,12 @@ export function RouteErrorCard({
             <RefreshCw className="h-4 w-4" />
             Thử lại
           </Button>
+          <Link href="/tests">
+            <Button variant="outline">
+              <BookOpen className="h-4 w-4" />
+              Kho đề thi IELTS
+            </Button>
+          </Link>
           <Link href="/">
             <Button variant="outline">
               <Home className="h-4 w-4" />

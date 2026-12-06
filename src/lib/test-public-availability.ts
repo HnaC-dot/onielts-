@@ -1,8 +1,9 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { readStore } from "./store";
+import { withServerTtlCache } from "./server-ttl-cache";
 
-export async function isPublishedTestSlug(slug: string): Promise<boolean | undefined> {
+async function queryPublishedTestSlug(slug: string): Promise<boolean | undefined> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
@@ -22,4 +23,14 @@ export async function isPublishedTestSlug(slug: string): Promise<boolean | undef
 
   // Let the page's regular lookup handle a temporary database failure.
   return error ? undefined : Boolean(data);
+}
+
+export async function isPublishedTestSlug(slug: string): Promise<boolean | undefined> {
+  const normalized = slug.trim();
+  if (!normalized) return false;
+  return withServerTtlCache(
+    `public_slug:${normalized}`,
+    () => queryPublishedTestSlug(normalized),
+    30_000
+  );
 }

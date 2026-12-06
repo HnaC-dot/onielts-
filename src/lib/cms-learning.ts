@@ -5,6 +5,7 @@ import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
 } from "./supabase/server";
+import { invalidateServerCache } from "./server-ttl-cache";
 import { recordAuditLog } from "./admin-auth";
 import { ensureSupabaseCatalogSeeded } from "./db";
 import { readStore, updateStore } from "./store";
@@ -116,6 +117,7 @@ const MODULE_CONFIGS: Record<LearningModuleKey, ModuleConfig> = {
 };
 
 function revalidateModulePaths(mod: LearningModuleKey, slugs: string[]) {
+  invalidateServerCache("catalog:");
   const cfg = MODULE_CONFIGS[mod];
   try {
     revalidatePath("/");

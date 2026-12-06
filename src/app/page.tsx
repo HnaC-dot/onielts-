@@ -618,7 +618,10 @@ export default async function HomePage() {
                             post.seo_meta?.coverImageAlt ||
                             (isEn ? post.title_en : post.title_vi)
                           }
+                          width={1200}
+                          height={630}
                           loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       </div>

@@ -105,11 +105,15 @@ export default async function PronunciationDetailPage({
             {isEn ? sound.tip_en : sound.mouthPosition_vi}
           </p>
           {sound.mouth_image_url && (
-            <img
-              src={sound.mouth_image_url}
-              alt={sound.seo_meta?.coverImageAlt || `Sơ đồ khẩu hình ${sound.symbol}`}
-              className="mt-2 max-h-56 w-full rounded-xl border border-slate-200 bg-slate-50 object-contain dark:border-slate-800 dark:bg-slate-900"
-            />
+            <div className="mt-2 aspect-[4/3] max-h-56 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
+              <img
+                src={sound.mouth_image_url}
+                alt={sound.seo_meta?.coverImageAlt || `Sơ đồ khẩu hình ${sound.symbol}`}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-contain"
+              />
+            </div>
           )}
         </Card>
         <Card className="border-amber-200 bg-amber-50/40 p-5 dark:border-amber-900 dark:bg-amber-950/20">

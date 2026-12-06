@@ -4,6 +4,7 @@ import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
 } from "./supabase/server";
+import { invalidateServerCache } from "./server-ttl-cache";
 import { recordAuditLog } from "./admin-auth";
 import {
   blogPostFormSchema,
@@ -64,6 +65,7 @@ function estimateReadMinutes(html: string): number {
 }
 
 function revalidateBlogRoutes(slugs: string[]) {
+  invalidateServerCache("catalog:blog:");
   try {
     revalidatePath("/");
     revalidatePath("/blog");

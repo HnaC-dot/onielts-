@@ -111,7 +111,7 @@ export default async function BlogIndexPage({
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
-          {posts.map((post) => (
+          {posts.map((post, idx) => (
             <Link key={post.id} href={`/blog/${post.slug}`}>
               <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-400 hover:shadow-md">
                 <div>
@@ -125,7 +125,9 @@ export default async function BlogIndexPage({
                         }
                         width={1200}
                         height={630}
-                        loading="lazy"
+                        loading={idx < 3 ? "eager" : "lazy"}
+                        fetchPriority={idx === 0 ? "high" : undefined}
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
                       />
                     </div>

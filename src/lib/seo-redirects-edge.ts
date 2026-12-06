@@ -13,10 +13,12 @@ type CachedRedirect = Pick<
 const CACHE_TTL_MS = 60_000;
 let cachedRedirects: CachedRedirect[] | null = null;
 let cacheExpiresAt = 0;
+let inflightRedirects: Promise<CachedRedirect[]> | null = null;
 
 export function invalidateSeoRedirectCache(): void {
   cachedRedirects = null;
   cacheExpiresAt = 0;
+  inflightRedirects = null;
 }
 
 async function fetchActiveRedirectsFromSupabase(): Promise<CachedRedirect[]> {
@@ -72,16 +74,25 @@ async function getCachedActiveRedirects(): Promise<CachedRedirect[]> {
   if (cachedRedirects && now < cacheExpiresAt) {
     return cachedRedirects;
   }
-  const fresh = await fetchActiveRedirectsFromSupabase();
-  cachedRedirects = fresh;
-  cacheExpiresAt = now + CACHE_TTL_MS;
-  return fresh;
+  if (inflightRedirects) {
+    return inflightRedirects;
+  }
+  inflightRedirects = fetchActiveRedirectsFromSupabase()
+    .then((fresh) => {
+      cachedRedirects = fresh;
+      cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+      return fresh;
+    })
+    .finally(() => {
+      inflightRedirects = null;
+    });
+  return inflightRedirects;
 }
 
 /**
  * Lightweight, fail-open redirect lookup designed for Next.js Proxy (`src/proxy.ts`).
  * - Immediately skips root `/`, `/admin/*`, `/api/*`, `/auth/*`, `/_next/*`, `/sitemap.xml`, `/robots.txt`
- * - Uses a 30s in-memory TTL cache backed by Supabase PostgREST (`seo_redirects_public_select`)
+ * - Uses a 60s in-memory TTL cache with in-flight coalescing backed by Supabase PostgREST (`seo_redirects_public_select`)
  * - Guarantees zero redirect loops and blocks external open redirects
  */
 export async function findMatchingActiveRedirect(

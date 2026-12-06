@@ -55,6 +55,10 @@ export default async function CoursesIndexPage() {
                       <img
                         src={course.cover_image_url}
                         alt={course.seo_meta?.coverImageAlt || (isEn ? course.title_en : course.title_vi)}
+                        loading="lazy"
+                        decoding="async"
+                        width={640}
+                        height={320}
                         className="h-40 w-full object-cover border-b border-slate-100 dark:border-slate-800"
                       />
                     )}
