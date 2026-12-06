@@ -21,12 +21,16 @@ export async function generateMetadata({
   ]);
   if (!test) notFound();
 
+  const task1 = test.tasks[0];
+
   return buildPublicPageMetadata({
     title: `${test.title} — Đề IELTS Writing Task 1 & 2, Chấm AI`,
     description:
       rawRow?.description_vi ||
       `Làm bài ${test.title} (${test.source}) với đủ Task 1, Task 2, ảnh biểu đồ gốc và chấm điểm IELTS Writing AI chi tiết 4 tiêu chí.`,
     pathname: `/writing/${test.slug}`,
+    imageUrl: task1?.imageUrl ?? undefined,
+    imageAlt: task1?.imageAlt ?? undefined,
     seoMeta: rawRow?.seo_meta,
     keywords: [
       test.title,
