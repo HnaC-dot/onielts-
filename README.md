@@ -103,20 +103,20 @@ Run the SQL migrations in **exact ascending order** inside **Supabase → SQL Ed
 
 1. **Google Cloud Console → Google Auth Platform** (`https://console.cloud.google.com/auth/overview`):
    - Create/select a project and complete **Get started** (`Audience: External`, support & developer contact email).
-   - Under **Branding**: set Application home page to `https://onielts.vercel.app` and Authorized domains to `onielts.vercel.app` and `<project-ref>.supabase.co`.
+   - Under **Branding**: set Application home page to `https://onielts.vn` and Authorized domains to `onielts.vn` and `<project-ref>.supabase.co`.
    - Under **Audience**: click **Publish App** for public learners (or add your email under **Test users** while testing).
    - Under **Clients → Create client → Web application**:
-     - **Authorized JavaScript origins**: `https://onielts.vercel.app`
+     - **Authorized JavaScript origins**: `https://onielts.vn`
      - **Authorized redirect URIs**: `https://<project-ref>.supabase.co/auth/v1/callback`
    - Copy the generated **Client ID** and **Client Secret**.
 2. **Supabase → Authentication → Sign In / Providers → Google**:
    - Toggle **Enable Sign in with Google** ON.
    - Paste **Client ID** and **Client Secret**, then click **Save**.
 3. **Supabase → Authentication → URL Configuration**:
-   - **Site URL**: `https://onielts.vercel.app`
+   - **Site URL**: `https://onielts.vn`
    - **Redirect URLs**: add both:
-     - `https://onielts.vercel.app/auth/callback`
-     - `https://onielts.vercel.app/auth/callback**`
+     - `https://onielts.vn/auth/callback`
+     - `https://onielts.vn/auth/callback**`
    - Click **Save**.
 
 ---
@@ -127,7 +127,7 @@ Run the SQL migrations in **exact ascending order** inside **Supabase → SQL Ed
 2. Add all three as **server-only** env vars in Vercel (ensure `PAYOS_SANDBOX=false` in production).
 3. Configure the PayOS webhook URL to:
    ```text
-   https://onielts.vercel.app/api/webhooks/payos
+   https://onielts.vn/api/webhooks/payos
    ```
    - `src/proxy.ts` explicitly excludes `/api/webhooks/*` from session proxy execution.
    - `src/app/api/webhooks/payos/route.ts` verifies the HMAC-SHA256 signature fail-closed (rejects requests when `PAYOS_CHECKSUM_KEY` is missing or signature mismatches) and uses unique `webhook_event_id` for idempotency.
@@ -138,13 +138,13 @@ Run the SQL migrations in **exact ascending order** inside **Supabase → SQL Ed
 
 Never auto-grant admin in application code. To promote an account to `admin`:
 
-1. Sign in once at `https://onielts.vercel.app/auth` so your user exists in `auth.users` and `public.profiles`.
+1. Sign in once at `https://onielts.vn/auth` so your user exists in `auth.users` and `public.profiles`.
 2. Find your exact UUID in **Supabase → Authentication → Users** (note: signing in with Google vs Email OTP can create separate `auth.users` UUIDs if not linked — always use the UUID of the login method you actually use; visiting `/admin` while signed in also prints your active UUID).
 3. Run in **Supabase → SQL Editor**:
    ```sql
    update public.profiles set role='admin' where id='<auth user uuid>';
    ```
-4. Refresh `https://onielts.vercel.app/admin`. Ensure `SUPABASE_SERVICE_ROLE_KEY` is set on Vercel so admin tables (`listAllProfiles`, `listOrders`, `listAiUsageLogs`) can load.
+4. Refresh `https://onielts.vn/admin`. Ensure `SUPABASE_SERVICE_ROLE_KEY` is set on Vercel so admin tables (`listAllProfiles`, `listOrders`, `listAiUsageLogs`) can load.
 
 ---
 

@@ -12,7 +12,9 @@ vi.mock("next/headers", () => ({
   })),
 }));
 
+import { NextRequest } from "next/server";
 import { config as proxyConfig } from "@/proxy";
+import { updateSession } from "@/lib/supabase/proxy";
 import { ensureProfileForAuthUser } from "@/lib/auth";
 import { GET as getAuthHealth } from "@/app/api/health/auth/route";
 import type { UserProfile } from "@/lib/types";
@@ -130,6 +132,36 @@ describe("Phase 1 — Next.js 16 Proxy Matcher", () => {
     ];
     for (const pathname of included) {
       expect(regex.test(pathname), `Expected matched: ${pathname}`).toBe(true);
+    }
+  });
+
+  it("skips Supabase getUser() session refresh on /auth/callback so PKCE verifiers are never wiped", async () => {
+    const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const prevKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_test_key";
+
+    try {
+      const req = new NextRequest(
+        "https://onielts.vn/auth/callback?code=pkce-test-code&next=/",
+        {
+          headers: {
+            cookie:
+              "sb-example-auth-token=stale-invalid-session; sb-example-auth-token-code-verifier=verifier123",
+          },
+        }
+      );
+
+      const res = await updateSession(req);
+      expect(res.status).toBe(200);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(res.cookies.getAll()).toHaveLength(0);
+    } finally {
+      if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+      if (prevKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevKey;
     }
   });
 });

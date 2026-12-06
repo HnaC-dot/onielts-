@@ -20,6 +20,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   }
 
   const pathname = request.nextUrl.pathname;
+  // Never refresh/validate the session on the OAuth/OTP callback route: if the
+  // browser still carries a stale/expired session cookie alongside the PKCE
+  // verifier cookie, `getUser()` calls `_removeSession()` ->
+  // `removeAllPKCEVerifiers()`, wiping the verifier before `/auth/callback` can
+  // run `exchangeCodeForSession()`.
+  if (pathname === "/auth/callback" || pathname.startsWith("/auth/callback/")) {
+    return supabaseResponse;
+  }
+
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminApi =
     pathname === "/api/admin" || pathname.startsWith("/api/admin/");
