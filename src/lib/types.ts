@@ -6,6 +6,11 @@ export type IeltsSkill = "reading" | "listening" | "writing" | "speaking";
 export type BandConversionSkill = "listening" | "reading_academic" | "reading_general";
 export type ContentPublishStatus = "draft" | "published" | "scheduled";
 
+export interface SeoFaqItem {
+  question: string;
+  answer: string;
+}
+
 export interface SeoMeta {
   metaTitle?: string;
   metaDescription?: string;
@@ -21,6 +26,10 @@ export interface SeoMeta {
   coverImageAlt?: string;
   /** Optional fallback mirror for per-post title size override ("", "lg", "xl"). */
   titleSize?: "" | "lg" | "xl";
+  /** Optional structured FAQ items rendered visibly and emitted as FAQPage JSON-LD. */
+  faq?: SeoFaqItem[];
+  /** Optional English FAQ items for EN locale views. */
+  faqEn?: SeoFaqItem[];
 }
 
 export interface MediaUsageRef {

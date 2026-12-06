@@ -116,15 +116,17 @@ export default async function BlogIndexPage({
               <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-400 hover:shadow-md">
                 <div>
                   {post.cover_image_url && (
-                    <div className="h-44 w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+                    <div className="aspect-[1200/630] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
                       <img
                         src={post.cover_image_url}
                         alt={
                           post.seo_meta?.coverImageAlt ||
                           (isEn ? post.title_en : post.title_vi)
                         }
+                        width={1200}
+                        height={630}
                         loading="lazy"
-                        className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                        className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
                       />
                     </div>
                   )}

@@ -8,9 +8,11 @@ import { getLocale } from "next-intl/server";
 import {
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   Clock,
   Crown,
   Eye,
+  HelpCircle,
   ListTree,
   RefreshCw,
   Star,
@@ -24,6 +26,7 @@ import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import {
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
+  buildFaqPageJsonLd,
   getAppBaseUrl,
   serializeJsonLd,
 } from "@/lib/seo";
@@ -144,6 +147,14 @@ export default async function BlogDetailPage({
     { name: "Blog & Mẹo thi IELTS", pathname: "/blog" },
     { name: post.title_vi, pathname: `/blog/${post.slug}` },
   ]);
+  const rawFaqs =
+    isEn && post.seo_meta?.faqEn && post.seo_meta.faqEn.length > 0
+      ? post.seo_meta.faqEn
+      : post.seo_meta?.faq ?? [];
+  const faqItems = rawFaqs.filter(
+    (item) => item.question?.trim() && item.answer?.trim()
+  );
+  const faqJsonLd = faqItems.length > 0 ? buildFaqPageJsonLd(faqItems) : null;
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
@@ -155,6 +166,12 @@ export default async function BlogDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+        />
+      )}
 
       {isUnpublishedPreview && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
@@ -183,7 +200,7 @@ export default async function BlogDetailPage({
 
       <Card className="overflow-hidden">
         {post.cover_image_url && (
-          <div className="max-h-[420px] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+          <div className="aspect-[1200/630] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
             <img
               src={post.cover_image_url}
               alt={
@@ -191,6 +208,8 @@ export default async function BlogDetailPage({
                 post.seo_meta?.ogImageAlt ||
                 articleTitle
               }
+              width={1200}
+              height={630}
               className="h-full w-full object-cover"
             />
           </div>
@@ -282,6 +301,40 @@ export default async function BlogDetailPage({
             dangerouslySetInnerHTML={{ __html: htmlWithAnchors }}
             />
           </AnnotationSurface>
+
+          {faqItems.length > 0 && (
+            <section
+              aria-labelledby="blog-faq-heading"
+              className="space-y-3 border-t border-slate-100 pt-6 dark:border-slate-800"
+            >
+              <div className="flex items-center gap-2">
+                <HelpCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <h2
+                  id="blog-faq-heading"
+                  className="text-lg font-bold text-slate-900 dark:text-white"
+                >
+                  {isEn ? "Frequently Asked Questions" : "Câu hỏi thường gặp (FAQ)"}
+                </h2>
+              </div>
+              <div className="space-y-2.5">
+                {faqItems.map((item, idx) => (
+                  <details
+                    key={idx}
+                    open
+                    className="group rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/50"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">
+                      <span>{item.question}</span>
+                      <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                      {item.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">
             {post.tags && post.tags.length > 0 ? (

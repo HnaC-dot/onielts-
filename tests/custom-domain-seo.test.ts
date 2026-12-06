@@ -13,7 +13,7 @@ import {
   PROTECTED_ROBOTS_DISALLOW,
   buildRobotsConfig,
 } from "@/lib/seo-cms-shared";
-import { buildNextMetadata } from "@/lib/seo";
+import { buildFaqPageJsonLd, buildNextMetadata, seoMetaSchema } from "@/lib/seo";
 
 function walkFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -287,5 +287,41 @@ describe("Custom Domain Readiness & Technical SEO", () => {
     expect(proxySrc).toContain('response.headers.set("X-Robots-Tag", "noindex, nofollow")');
     expect(proxySrc).toContain("LISTENING_TESTS_HUB");
     expect(proxySrc).toContain("READING_TESTS_HUB");
+  });
+
+  it("6. supports structured Blog FAQPage JSON-LD matching visible FAQ content and custom 1200x630 covers", () => {
+    const parsed = seoMetaSchema.parse({
+      metaTitle: "Cách tính điểm Band IELTS chuẩn 2026",
+      faq: [
+        {
+          question: "IELTS 6.25 làm tròn thành bao nhiêu?",
+          answer: "Điểm trung bình cộng 6.25 được làm tròn lên thành 6.5 theo quy chuẩn British Council và IDP.",
+        },
+      ],
+      faqEn: [
+        {
+          question: "How is 6.25 rounded in IELTS?",
+          answer: "An overall average ending in .25 is rounded up to the next half band (6.5).",
+        },
+      ],
+    });
+    expect(parsed.faq?.length).toBe(1);
+    expect(parsed.faqEn?.length).toBe(1);
+
+    const ld = buildFaqPageJsonLd(parsed.faq ?? []);
+    expect(ld["@type"]).toBe("FAQPage");
+    expect(ld.mainEntity).toHaveLength(1);
+    expect(ld.mainEntity[0].name).toContain("6.25");
+
+    const blogDetailSrc = fs.readFileSync(
+      path.join(root, "src/app/blog/[slug]/page.tsx"),
+      "utf8"
+    );
+    expect(blogDetailSrc).toContain("buildFaqPageJsonLd");
+    expect(blogDetailSrc).toContain("blog-faq-heading");
+
+    const coverDir = path.join(root, "public/images/blog");
+    const pngs = fs.readdirSync(coverDir).filter((f) => f.endsWith(".png"));
+    expect(pngs.length).toBeGreaterThanOrEqual(16);
   });
 });

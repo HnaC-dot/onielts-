@@ -4,6 +4,11 @@ import { getEffectiveSiteBaseUrl } from "./domain-redirect";
 import { extractFirstHeading, extractPlainText } from "./sanitize";
 import type { BlogPost, CourseItem, IeltsTest, LearnVideo, SeoMeta } from "./types";
 
+export const seoFaqItemSchema = z.object({
+  question: z.string().trim().min(5).max(240),
+  answer: z.string().trim().min(10).max(1200),
+});
+
 export const seoMetaSchema = z
   .object({
     metaTitle: z.string().max(120).optional(),
@@ -19,6 +24,8 @@ export const seoMetaSchema = z
     ogImageAlt: z.string().max(200).optional(),
     coverImageAlt: z.string().max(200).optional(),
     titleSize: z.enum(["", "lg", "xl"]).optional(),
+    faq: z.array(seoFaqItemSchema).max(12).optional(),
+    faqEn: z.array(seoFaqItemSchema).max(12).optional(),
   })
   .optional()
   .default({});
