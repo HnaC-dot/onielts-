@@ -63,7 +63,7 @@ function renderFormattedText(text: string): React.ReactNode {
   if (!text) return null;
   const nodes: React.ReactNode[] = [];
   const regex =
-    /\*\*((?:[^*\n]|\*(?!\*))+?)\*\*|\*(?!\*)((?:[^*\n]|\*\*[^*\n]+?\*\*)+?)\*(?!\*)/g;
+    /\\\*|\*\*((?:\\\*|[^*\n]|\*(?!\*))+?)\*\*|\*(?!\*)((?:\\\*|[^*\n]|\*\*[^*\n]+?\*\*)+?)\*(?!\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -72,7 +72,9 @@ function renderFormattedText(text: string): React.ReactNode {
     if (match.index > lastIndex) {
       nodes.push(text.slice(lastIndex, match.index));
     }
-    if (match[1] !== undefined) {
+    if (match[0] === "\\*") {
+      nodes.push("*");
+    } else if (match[1] !== undefined) {
       nodes.push(
         <strong key={key++} className="font-bold text-slate-900 dark:text-white">
           {renderFormattedText(match[1])}

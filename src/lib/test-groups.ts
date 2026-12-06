@@ -642,9 +642,12 @@ function htmlFragmentToPlainText(fragment: string): string {
 }
 
 function detectParagraphLabel(text: string): string | undefined {
+  const stripped = text.replace(/^\*{1,2}|\*{1,2}$/g, "").trim();
   const labelMatch =
-    text.match(/^(?:Paragraph|Section)\s+([A-Z])\b/i) ??
-    text.match(/^([A-Z])(?:\s{1,2}|[.:)\-—]\s+)/);
+    text.match(/^(?:\*{1,2})?(?:Paragraph|Section)\s+([A-Z])(?:\*{1,2})?(?:\b|[.:)\-—]|$)/i) ??
+    stripped.match(/^([A-Z])[.:)\-—]?$/) ??
+    text.match(/^\*{1,2}([A-Z])[.:)\-—]?\*{1,2}(?:\s+|$)/) ??
+    text.match(/^([A-Z])(?:\s{1,2}|[.:)\-—]\s+|\n)/);
   return labelMatch ? labelMatch[1].toUpperCase() : undefined;
 }
 

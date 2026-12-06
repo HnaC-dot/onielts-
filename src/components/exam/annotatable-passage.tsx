@@ -75,65 +75,52 @@ interface StyledRun {
   italic: boolean;
 }
 
-function parseInlineMarkdown(raw: string): { plainText: string; runs: StyledRun[] } {
+export function parseInlineMarkdown(raw: string): { plainText: string; runs: StyledRun[] } {
   if (!raw) return { plainText: "", runs: [] };
   const tokenRe =
-    /(\*\*\*(?!\s)[^*\n]+?(?<!\s)\*\*\*|\*\*(?!\s)[^*\n]+?(?<!\s)\*\*|\*(?!\s)[^*\n]+?(?<!\s)\*)/g;
+    /(\\\*|\*\*\*(?!\s)(?:\\\*|[^*\n])+?(?<!\s)\*\*\*|\*\*(?!\s)(?:\\\*|[^*\n])+?(?<!\s)\*\*|\*(?!\s)(?:\\\*|[^*\n])+?(?<!\s)\*)/g;
   const runs: StyledRun[] = [];
   let plainText = "";
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = tokenRe.exec(raw)) !== null) {
-    if (match.index > lastIndex) {
-      const chunk = raw.slice(lastIndex, match.index);
+  const pushRun = (text: string, bold: boolean, italic: boolean) => {
+    if (!text) return;
+    const prev = runs[runs.length - 1];
+    if (prev && prev.bold === bold && prev.italic === italic) {
+      prev.text += text;
+      prev.end += text.length;
+    } else {
       runs.push({
         start: plainText.length,
-        end: plainText.length + chunk.length,
-        text: chunk,
-        bold: false,
-        italic: false,
-      });
-      plainText += chunk;
-    }
-    const token = match[0];
-    let inner = token;
-    let bold = false;
-    let italic = false;
-    if (token.startsWith("***") && token.endsWith("***")) {
-      inner = token.slice(3, -3);
-      bold = true;
-      italic = true;
-    } else if (token.startsWith("**") && token.endsWith("**")) {
-      inner = token.slice(2, -2);
-      bold = true;
-    } else if (token.startsWith("*") && token.endsWith("*")) {
-      inner = token.slice(1, -1);
-      italic = true;
-    }
-    if (inner.length > 0) {
-      runs.push({
-        start: plainText.length,
-        end: plainText.length + inner.length,
-        text: inner,
+        end: plainText.length + text.length,
+        text,
         bold,
         italic,
       });
-      plainText += inner;
+    }
+    plainText += text;
+  };
+
+  while ((match = tokenRe.exec(raw)) !== null) {
+    if (match.index > lastIndex) {
+      pushRun(raw.slice(lastIndex, match.index), false, false);
+    }
+    const token = match[0];
+    if (token === "\\*") {
+      pushRun("*", false, false);
+    } else if (token.startsWith("***") && token.endsWith("***")) {
+      pushRun(token.slice(3, -3).replace(/\\\*/g, "*"), true, true);
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      pushRun(token.slice(2, -2).replace(/\\\*/g, "*"), true, false);
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      pushRun(token.slice(1, -1).replace(/\\\*/g, "*"), false, true);
     }
     lastIndex = tokenRe.lastIndex;
   }
 
   if (lastIndex < raw.length) {
-    const tail = raw.slice(lastIndex);
-    runs.push({
-      start: plainText.length,
-      end: plainText.length + tail.length,
-      text: tail,
-      bold: false,
-      italic: false,
-    });
-    plainText += tail;
+    pushRun(raw.slice(lastIndex), false, false);
   }
 
   return { plainText, runs };

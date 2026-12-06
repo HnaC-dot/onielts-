@@ -121,7 +121,7 @@ export const testQuestionSchema = z
     id: z.string().trim().min(2),
     number: z.number().int().min(1).max(40),
     type: questionTypeSchema,
-    prompt: z.string().trim().min(5),
+    prompt: z.string().trim().min(2),
     options: z.array(z.string().trim().min(1)).optional(),
     correctAnswers: z.array(z.string().trim().min(1)).min(1),
     explanation_vi: z.string().trim().min(5),
