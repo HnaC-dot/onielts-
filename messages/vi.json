@@ -2,7 +2,7 @@
   "brand": {
     "name": "Ôn IELTS",
     "tagline": "Ôn luyện IELTS thông minh cùng AI",
-    "disclaimer": "Ôn IELTS (onielts.vn) là nền tảng tự học độc lập, KHÔNG liên kết, tài trợ hay được chứng thực bởi British Council, IDP Education hay Cambridge Assessment English. Mọi đề thi mẫu và nội dung đều được biên soạn nguyên bản phục vụ mục đích học tập."
+    "disclaimer": "Ôn IELTS (onielts.vn) là nền tảng tự học độc lập, KHÔNG liên kết, tài trợ hay được chứng thực bởi British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng."
   },
   "nav": {
     "ielts": "IELTS",
@@ -52,7 +52,7 @@
     "ctaPrimary": "Dùng thử Premium",
     "ctaSecondary": "Làm đề miễn phí ngay",
     "stats": {
-      "tests": "Bộ đề thi nguyên bản (4 kỹ năng)",
+      "tests": "Đề thi luyện tập chuẩn máy tính (4 kỹ năng)",
       "questions": "Câu hỏi Reading & Listening tự chấm",
       "tools": "Công cụ AI & tiện ích học tập",
       "fullFormat": "Chuẩn đề Reading & Listening có MP3 thật"

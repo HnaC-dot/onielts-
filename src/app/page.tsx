@@ -40,7 +40,7 @@ export async function generateMetadata() {
     getSiteSeoSettings(),
     getPlatformCounts(),
   ]);
-  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS nguyên bản (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${counts.ipaSoundCount} âm IPA cùng bài luyện nghe và video IELTS — luyện thi IELTS thông minh cùng AI cho người Việt.`;
+  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS chuẩn máy tính (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${counts.ipaSoundCount} âm IPA cùng bài luyện nghe và video IELTS — luyện thi IELTS thông minh cùng AI cho người Việt.`;
 
   return buildPublicPageMetadata({
     title: seo.defaultMetaTitle,

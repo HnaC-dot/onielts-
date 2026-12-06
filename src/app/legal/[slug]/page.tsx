@@ -1,5 +1,6 @@
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getPublicFaqs, getStaticPageBySlug } from "@/lib/site-content";
@@ -50,7 +51,10 @@ export default async function LegalPage({
   const title = isEn ? cmsPage.title_en || cmsPage.title_vi : cmsPage.title_vi;
   const rawBody = isEn ? cmsPage.body_en || cmsPage.body_vi : cmsPage.body_vi;
   const safeHtml = renderBlogContentToSafeHtml(rawBody, (href) => !hideFromPublicNavigation(href));
-  const updatedLabel = new Date(cmsPage.updated_at).toLocaleDateString("vi-VN");
+  const updatedLabel = new Date(cmsPage.updated_at).toLocaleDateString(
+    isEn ? "en-US" : "vi-VN",
+    { timeZone: "Asia/Ho_Chi_Minh" }
+  );
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
@@ -116,6 +120,23 @@ export default async function LegalPage({
             ))}
           </div>
         )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-5 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:text-slate-400">
+          <Link href="/about" className="hover:text-emerald-700 hover:underline">
+            {isEn ? "About Ôn IELTS" : "Giới thiệu"}
+          </Link>
+          <Link href="/contact" className="hover:text-emerald-700 hover:underline">
+            {isEn ? "Contact" : "Liên hệ"}
+          </Link>
+          <Link href="/legal/privacy" className="hover:text-emerald-700 hover:underline">
+            {isEn ? "Privacy Policy" : "Chính sách bảo mật"}
+          </Link>
+          <Link href="/legal/terms" className="hover:text-emerald-700 hover:underline">
+            {isEn ? "Terms of Service" : "Điều khoản sử dụng"}
+          </Link>
+          <Link href="/legal/dmca" className="hover:text-emerald-700 hover:underline">
+            {isEn ? "Copyright & DMCA" : "Chính sách bản quyền / DMCA"}
+          </Link>
+        </div>
       </Card>
     </div>
   );

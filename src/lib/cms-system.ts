@@ -883,7 +883,7 @@ export async function upsertStaticPageCms(
     entityLabel: `/${cleanSlug}`,
     summary: `Cập nhật trang tĩnh /${cleanSlug} (${d.title_vi})`,
   });
-  safeRevalidate([`/${cleanSlug}`, "/about", "/legal/privacy", "/legal/terms", "/legal/disclaimers", "/legal/refund-policy", "/legal/faqs"]);
+  safeRevalidate([`/${cleanSlug}`, "/about", "/legal/privacy", "/legal/terms", "/legal/dmca", "/legal/disclaimers", "/legal/refund-policy", "/legal/faqs"]);
   return { ok: true, page: saved };
 }
 

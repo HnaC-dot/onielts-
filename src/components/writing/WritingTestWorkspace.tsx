@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { countWords } from '@/lib/writing-diff';
+import { trackStartTest, trackSubmitTest } from '@/lib/analytics';
 import { exportGradingResultDocx } from '@/lib/writing-export';
 import {
   requestEnhancedEssay,
@@ -84,6 +85,17 @@ export function WritingTestWorkspace({
 
   // Hydration guard so initial empty state doesn't overwrite localStorage
   const hydratedRef = useRef(false);
+  const startTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (startTrackedRef.current) return;
+    startTrackedRef.current = true;
+    trackStartTest({
+      testSlug: test.slug,
+      skill: 'writing',
+      mode: initialPart === 2 ? 'part_2' : 'full',
+    });
+  }, [test.slug, initialPart]);
 
   // Restore saved state from localStorage on mount
   useEffect(() => {
@@ -322,6 +334,12 @@ export function WritingTestWorkspace({
       setGrading(result);
       setIsPaused(true);
       setMobilePaneTab('right');
+      trackSubmitTest({
+        testSlug: test.slug,
+        skill: 'writing',
+        mode: 'full',
+        bandScore: result.overallBand,
+      });
       try {
         window.localStorage.removeItem(storageKey);
       } catch {

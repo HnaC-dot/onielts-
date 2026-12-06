@@ -99,6 +99,27 @@ function dedupeKeywords(list: string[], maxCount = 12): string[] {
   return out;
 }
 
+interface DbTestSection {
+  title?: string;
+}
+
+interface DbWritingTask {
+  partNumber?: number;
+  promptParagraphs?: string[];
+}
+
+interface DbSpeakingPart {
+  partNumber?: number;
+  topic?: string;
+  questions?: Array<{ promptParagraphs?: string[] }>;
+}
+
+interface DbTestData {
+  sections?: DbTestSection[];
+  writingExam?: { tasks?: DbWritingTask[] };
+  speakingExam?: { parts?: DbSpeakingPart[] };
+}
+
 interface DbTestRow {
   id: string;
   slug: string;
@@ -110,8 +131,8 @@ interface DbTestRow {
   description_en: string;
   duration_minutes: number;
   is_published: boolean;
-  test_data: Record<string, any>;
-  seo_meta: Record<string, any> | null;
+  test_data: DbTestData | null;
+  seo_meta: Record<string, unknown> | null;
 }
 
 function buildOptimizedSeo(row: DbTestRow): {
@@ -124,8 +145,8 @@ function buildOptimizedSeo(row: DbTestRow): {
   const shortTitle = compactTitle(title, 44);
   const sourceKey = getTestSource({ slug: row.slug, title_vi: title, title_en: titleEn });
   const sourceLabelVi = TEST_SOURCE_LABELS[sourceKey].vi;
-  const td = row.test_data || {};
-  const sections: any[] = Array.isArray(td.sections) ? td.sections : [];
+  const td: DbTestData = row.test_data || {};
+  const sections: DbTestSection[] = Array.isArray(td.sections) ? td.sections : [];
 
   if (row.skill === "reading") {
     const passageNames = sections
@@ -217,7 +238,7 @@ function buildOptimizedSeo(row: DbTestRow): {
   }
 
   if (row.skill === "writing") {
-    const tasks: any[] = Array.isArray(td.writingExam?.tasks) ? td.writingExam.tasks : [];
+    const tasks: DbWritingTask[] = Array.isArray(td.writingExam?.tasks) ? td.writingExam.tasks : [];
     const t2Raw = tasks.find((t) => t.partNumber === 2)?.promptParagraphs?.[0] || "";
     const t2Snippet = t2Raw ? truncateText(t2Raw, 62) : "";
     const metaTitle = truncateText(`${shortTitle} – Task 1 & 2, Chấm AI`, 68);
@@ -259,7 +280,7 @@ function buildOptimizedSeo(row: DbTestRow): {
   }
 
   // Speaking
-  const parts: any[] = Array.isArray(td.speakingExam?.parts) ? td.speakingExam.parts : [];
+  const parts: DbSpeakingPart[] = Array.isArray(td.speakingExam?.parts) ? td.speakingExam.parts : [];
   const rawTopics = parts
     .map((p) => String(p?.topic || "").trim())
     .filter((t) => t.length >= 2);
@@ -358,7 +379,7 @@ async function main() {
   console.log(`[optimize-seo] Loaded ${rows.length} tests from Supabase.`);
 
   const countsBySkill: Record<string, number> = {};
-  const samples: Record<string, any> = {};
+  const samples: Record<string, Record<string, unknown>> = {};
   const updates: Array<{
     id: string;
     slug: string;

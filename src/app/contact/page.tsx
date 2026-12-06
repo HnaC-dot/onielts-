@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
-import { CheckCircle2, Mail, Send } from "lucide-react";
+import { CheckCircle2, Clock, Mail, Scale, Send } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TurnstileWidget } from "@/components/turnstile-widget";
@@ -58,7 +59,52 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
+      {/* Direct Support & Legal Channels (E-E-A-T Trust Signals) */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="p-4 space-y-1.5">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+            <Mail className="h-3.5 w-3.5" />
+            {isEn ? "Support Email" : "Email hỗ trợ"}
+          </p>
+          <a
+            href="mailto:hotro@onielts.vn"
+            className="block text-sm font-bold text-slate-900 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-400"
+          >
+            hotro@onielts.vn
+          </a>
+          <p className="text-[11px] text-slate-500">
+            {isEn ? "Account, bug reports & study help" : "Tài khoản, lỗi đề thi & hỗ trợ học tập"}
+          </p>
+        </Card>
+        <Card className="p-4 space-y-1.5">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+            <Clock className="h-3.5 w-3.5" />
+            {isEn ? "Response Time" : "Thời gian phản hồi"}
+          </p>
+          <p className="text-sm font-bold text-slate-900 dark:text-white">
+            {isEn ? "Within 24h (Mon–Sat)" : "Trong 24 giờ làm việc"}
+          </p>
+          <p className="text-[11px] text-slate-500">
+            {isEn ? "Vietnam Time (UTC+7)" : "Giờ Việt Nam (UTC+7)"}
+          </p>
+        </Card>
+        <Card className="p-4 space-y-1.5">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+            <Scale className="h-3.5 w-3.5" />
+            {isEn ? "Copyright & Refunds" : "Bản quyền & Hoàn tiền"}
+          </p>
+          <div className="flex flex-col gap-1 text-xs font-semibold">
+            <Link href="/legal/dmca" className="text-emerald-700 hover:underline dark:text-emerald-400">
+              {isEn ? "DMCA Takedown Notice →" : "Quy trình gỡ bỏ DMCA →"}
+            </Link>
+            <Link href="/legal/refund-policy" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+              {isEn ? "7-Day Refund Policy →" : "Chính sách hoàn tiền 7 ngày →"}
+            </Link>
+          </div>
+        </Card>
+      </div>
+
       <Card className="p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">

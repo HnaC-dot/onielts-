@@ -2,9 +2,9 @@ import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
-import { CheckCircle2, HeartHandshake, ShieldCheck, Sparkles } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, HeartHandshake, Mail, Scale, ShieldCheck } from "lucide-react";
 import { getStaticPageBySlug } from "@/lib/site-content";
-import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, getAppBaseUrl, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { Card } from "@/components/ui/card";
@@ -16,7 +16,7 @@ export async function generateMetadata() {
     title: page?.title_vi || "Giới thiệu về Ôn IELTS",
     description:
       page?.seo_meta?.metaDescription ||
-      "Ôn IELTS — Nền tảng tự học và luyện thi IELTS toàn diện tích hợp AI cho người học Việt Nam.",
+      "Ôn IELTS (onielts.vn) — Nền tảng luyện thi IELTS chuẩn máy tính cho người học Việt Nam với giải thích song ngữ Việt–Anh, kiểm duyệt học thuật và bảo mật minh bạch.",
     pathname: "/about",
     seoMeta: page?.seo_meta,
     type: "website",
@@ -29,6 +29,7 @@ export default async function AboutPage() {
     getStaticPageBySlug("about", false),
   ]);
   const isEn = locale === "en";
+  const baseUrl = getAppBaseUrl();
 
   const title = cmsPage
     ? isEn
@@ -46,15 +47,35 @@ export default async function AboutPage() {
   const safeHtml = rawBody ? renderBlogContentToSafeHtml(rawBody, (href) => !hideFromPublicNavigation(href)) : "";
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
-    { name: "Trang chủ", pathname: "/" },
+    { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
     { name: title, pathname: "/about" },
   ]);
+
+  const aboutPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: title,
+    url: `${baseUrl}/about`,
+    inLanguage: isEn ? "en" : "vi",
+    dateModified: cmsPage?.updated_at || "2026-12-07T08:00:00.000Z",
+    mainEntity: {
+      "@type": "EducationalOrganization",
+      name: "Ôn IELTS",
+      url: baseUrl,
+      email: "hotro@onielts.vn",
+      logo: `${baseUrl}/apple-icon.png`,
+    },
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(aboutPageJsonLd) }}
       />
 
       <div className="max-w-3xl space-y-4">
@@ -70,22 +91,22 @@ export default async function AboutPage() {
         ) : (
           <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
             {isEn
-              ? "Ôn IELTS was created to make high-quality, structured IELTS preparation accessible to every Vietnamese learner — combining 100% original exam-style practice with instant, practical AI coaching."
-              : "Ôn IELTS ra đời với sứ mệnh giúp mọi học sinh, sinh viên và người đi làm Việt Nam tiếp cận lộ trình ôn thi IELTS bài bản, chi phí hợp lý và nhận phản hồi AI chi tiết ngay lập tức."}
+              ? "Ôn IELTS (onielts.vn) was created to make structured computer-delivered IELTS preparation accessible to every Vietnamese learner, pairing 4-skill practice rooms with bilingual explanations and reference AI study tools."
+              : "Ôn IELTS (onielts.vn) ra đời với sứ mệnh giúp mọi học sinh, sinh viên và người đi làm Việt Nam tiếp cận lộ trình ôn thi IELTS chuẩn máy tính bài bản, giải thích song ngữ chi tiết và công cụ hỗ trợ AI minh bạch."}
           </p>
         )}
       </div>
 
       <div className="grid gap-5 md:grid-cols-3">
         <Card className="p-6 space-y-3">
-          <Sparkles className="h-7 w-7 text-emerald-600" />
+          <BookOpenCheck className="h-7 w-7 text-emerald-600" />
           <h2 className="ht-pages-h2 text-lg font-bold">
-            {isEn ? "100% Original Content" : "100% Nội dung nguyên bản"}
+            {isEn ? "Academic Review & Bilingual Explanations" : "Biên soạn & Kiểm duyệt học thuật"}
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Every passage, audio script, cue card, and course lesson is authored cleanly from scratch without copying copyrighted exam papers."
-              : "Toàn bộ đề thi, kịch bản nghe, bài tập viết và khóa học được biên soạn nguyên bản, phù hợp đặc thù lỗi sai của người học Việt Nam."}
+              ? "Every Reading and Listening question is paired with Vietnamese–English explanations, passage evidence locators, and question-type mistake analytics tailored to Vietnamese learners."
+              : "Hệ thống lời giải thích song ngữ Việt–Anh, chỉ dẫn trích dẫn trực tiếp trong bài đọc/transcript và hướng dẫn chiến thuật dạng bài được biên soạn theo đặc thù người học Việt Nam."}
           </p>
         </Card>
         <Card className="p-6 space-y-3">
@@ -95,8 +116,8 @@ export default async function AboutPage() {
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Your essays stay private by default, AI pronunciation scores are clearly labeled as reference estimates, and pricing has zero hidden auto-renewals."
-              : "Bài viết của bạn luôn riêng tư mặc định, điểm AI minh bạch là điểm tham khảo, gói Premium trả 1 lần qua VietQR không tự động gia hạn."}
+              ? "Your essays stay private by default, AI scores are clearly labeled as reference estimates, and Premium plans are one-time VietQR payments with zero hidden auto-renewals."
+              : "Bài viết và bản ghi âm luôn riêng tư mặc định, điểm AI minh bạch là điểm tham khảo, gói Premium thanh toán 1 lần qua VietQR không tự động gia hạn."}
           </p>
         </Card>
         <Card className="p-6 space-y-3">
@@ -106,9 +127,69 @@ export default async function AboutPage() {
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Daily Exams, Streak Leaderboards, and highlight-to-save Flashcards turn small daily habits into real band score gains."
+              ? "Daily Exams, Streak Leaderboards, and highlight-to-save Flashcards turn small daily habits into steady band score progress."
               : "Đề thi mỗi ngày, bảng xếp hạng chuỗi ngày học (streak) và lưu Flashcard tức thì giúp duy trì thói quen 20–30 phút mỗi ngày."}
           </p>
+        </Card>
+      </div>
+
+      {/* E-E-A-T Editorial Standards, Copyright & Contact Card */}
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card className="p-6 space-y-3">
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+            <Scale className="h-5 w-5" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              {isEn ? "Independence & Copyright Compliance" : "Độc lập thương hiệu & Bản quyền DMCA"}
+            </h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            {isEn
+              ? "Ôn IELTS (onielts.vn) is an independent self-study platform and is NOT affiliated with or endorsed by the British Council, IDP Education, Cambridge Assessment English, or Cambridge University Press. IELTS® is a registered trademark of its respective owners."
+              : "Ôn IELTS (onielts.vn) là nền tảng tự học độc lập, KHÔNG liên kết hay được tài trợ bởi British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng."}
+          </p>
+          <div className="flex flex-wrap gap-3 text-xs font-semibold">
+            <Link href="/legal/dmca" className="text-emerald-700 hover:underline dark:text-emerald-400">
+              {isEn ? "Copyright & DMCA Policy →" : "Chính sách bản quyền & DMCA →"}
+            </Link>
+            <Link href="/legal/privacy" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+              {isEn ? "Privacy Policy" : "Chính sách bảo mật"}
+            </Link>
+            <Link href="/legal/terms" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+              {isEn ? "Terms of Service" : "Điều khoản sử dụng"}
+            </Link>
+          </div>
+        </Card>
+
+        <Card className="p-6 space-y-3">
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+            <Mail className="h-5 w-5" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              {isEn ? "Editorial & Learner Support Contact" : "Thông tin liên hệ & Hỗ trợ học viên"}
+            </h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            {isEn
+              ? "Have a question about an answer explanation, account support, refund, or copyright notice? Reach our team directly:"
+              : "Cần góp ý đáp án, hỗ trợ kỹ thuật, yêu cầu hoàn tiền hoặc thông báo bản quyền? Liên hệ trực tiếp với đội ngũ Ôn IELTS:"}
+          </p>
+          <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
+            <li>
+              Email:{" "}
+              <a href="mailto:hotro@onielts.vn" className="font-bold text-emerald-700 hover:underline dark:text-emerald-400">
+                hotro@onielts.vn
+              </a>
+            </li>
+            <li>
+              Website:{" "}
+              <span className="font-semibold">https://onielts.vn</span>
+            </li>
+            <li>
+              {isEn ? "Response time: within 24 business hours." : "Thời gian phản hồi: trong vòng 24 giờ làm việc."}
+            </li>
+          </ul>
+          <Link href="/contact" className="inline-block text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+            {isEn ? "Open Contact Form →" : "Gửi tin nhắn qua trang Liên hệ →"}
+          </Link>
         </Card>
       </div>
 
@@ -126,7 +207,7 @@ export default async function AboutPage() {
         </div>
         <div className="flex gap-2">
           <Link href="/tests"><Button>{isEn ? "Practice Tests" : "Làm đề thi"}</Button></Link>
-          <Link href="/pricing"><Button variant="outline">{isEn ? "View Pricing" : "Xem bảng giá"}</Button></Link>
+          <Link href="/band-calculator"><Button variant="outline">{isEn ? "Band Calculator" : "Tính điểm Band"}</Button></Link>
         </div>
       </Card>
     </div>

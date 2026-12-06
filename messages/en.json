@@ -2,7 +2,7 @@
   "brand": {
     "name": "Ôn IELTS",
     "tagline": "Smarter IELTS prep with AI",
-    "disclaimer": "Ôn IELTS (onielts.vn) is an independent learning platform and is NOT affiliated with, endorsed by, or sponsored by the British Council, IDP Education, or Cambridge Assessment English. All practice tests and content are 100% original."
+    "disclaimer": "Ôn IELTS (onielts.vn) is an independent learning platform and is NOT affiliated with, endorsed by, or sponsored by the British Council, IDP Education, Cambridge Assessment English, or Cambridge University Press. IELTS® is a registered trademark of its respective owners."
   },
   "nav": {
     "ielts": "IELTS",
@@ -52,7 +52,7 @@
     "ctaPrimary": "Try Premium",
     "ctaSecondary": "Start a Free Test",
     "stats": {
-      "tests": "Original practice tests (4 skills)",
+      "tests": "Computer-delivered practice tests (4 skills)",
       "questions": "Auto-graded Reading & Listening questions",
       "tools": "AI tools & study utilities",
       "fullFormat": "Full IELTS test format with real MP3 audio"

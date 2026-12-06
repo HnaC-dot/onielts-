@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { exportSpeakingResultDocx } from '@/lib/speaking-export';
+import { trackStartTest, trackSubmitTest } from '@/lib/analytics';
 import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSchema, type SpeakingPilotFeedback } from '@/lib/speaking-pilot';
 import {
   requestEnhancedSpeech,
@@ -369,6 +370,17 @@ export function SpeakingTestWorkspace({
   }, [persistSpeakingDraftNow]);
 
   // Wall-clock synchronized elapsed timer tick
+  const startTrackedRef = useRef(false);
+  useEffect(() => {
+    if (startTrackedRef.current) return;
+    startTrackedRef.current = true;
+    trackStartTest({
+      testSlug: test.slug,
+      skill: 'speaking',
+      mode: practicePart ? `part_${practicePart}` : 'full',
+    });
+  }, [test.slug, practicePart]);
+
   useEffect(() => {
     if (isPaused || restoreDialogOpen) return;
     let lastTickMs = Date.now();
@@ -608,6 +620,11 @@ export function SpeakingTestWorkspace({
         }
         const feedback = speakingPilotFeedbackSchema.parse(data);
         setPilotFeedback((previous) => ({ ...previous, [currentQuestion.questionNumber]: feedback }));
+        trackSubmitTest({
+          testSlug: test.slug,
+          skill: 'speaking',
+          mode: practicePart ? `part_${practicePart}` : 'full',
+        });
         return;
       }
       const result = await submitSpeakingAnswer({
@@ -621,6 +638,12 @@ export function SpeakingTestWorkspace({
         ...prev,
         [currentQuestion.questionNumber]: result,
       }));
+      trackSubmitTest({
+        testSlug: test.slug,
+        skill: 'speaking',
+        mode: practicePart ? `part_${practicePart}` : 'full',
+        bandScore: result.overallBand,
+      });
     } catch {
       setSubmitError(
         'Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên, hãy bấm Submit Answer lại.'

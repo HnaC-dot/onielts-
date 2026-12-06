@@ -205,7 +205,10 @@ export async function getStaticPageBySlug(
 ): Promise<StaticPageItem | null> {
   const clean = slug.replace(/^\/+|\/+$/g, "");
   if (!isSupabaseConfigured()) {
-    const found = readStore().static_pages.find((p) => p.slug === clean) ?? null;
+    const found =
+      readStore().static_pages.find((p) => p.slug === clean) ??
+      DEFAULT_STATIC_PAGES.find((p) => p.slug === clean) ??
+      null;
     if (!found) return null;
     if (!includeUnpublished && found.status === "draft") return null;
     return found;

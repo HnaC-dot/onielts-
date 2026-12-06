@@ -17,9 +17,9 @@ export const DEFAULT_SITE_GENERAL_SETTINGS: SiteGeneralSettings = {
   taglineEn:
     "All-in-one AI-powered IELTS self-study platform built for Vietnamese learners.",
   disclaimerVi:
-    "Ôn IELTS là nền tảng ôn luyện độc lập, không liên kết hay đại diện cho British Council, IDP Education hay Cambridge Assessment English. Điểm AI là điểm tham khảo phục vụ tự học.",
+    "Ôn IELTS (onielts.vn) là nền tảng ôn luyện độc lập, không liên kết hay đại diện cho British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng. Điểm AI là điểm tham khảo phục vụ tự học.",
   disclaimerEn:
-    "Ôn IELTS is an independent preparation platform not affiliated with British Council, IDP Education, or Cambridge Assessment English. AI scores are reference estimates.",
+    "Ôn IELTS (onielts.vn) is an independent preparation platform not affiliated with British Council, IDP Education, Cambridge Assessment English, or Cambridge University Press. IELTS® is a registered trademark of its respective owners. AI scores are reference estimates.",
   logoUrl: "",
   supportEmail: "hotro@onielts.vn",
   hotline: "",
@@ -168,18 +168,18 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Giới thiệu về Ôn IELTS",
     title_en: "About Ôn IELTS",
     body_vi:
-      "<p>Ôn IELTS ra đời với sứ mệnh giúp mọi học sinh, sinh viên và người đi làm Việt Nam tiếp cận lộ trình ôn thi IELTS bài bản, chi phí hợp lý và nhận phản hồi AI chi tiết ngay lập tức.</p><p>Toàn bộ đề thi, kịch bản nghe, bài tập viết và khóa học được biên soạn nguyên bản, phù hợp đặc thù lỗi sai của người học Việt Nam.</p>",
+      "<p><strong>Ôn IELTS (onielts.vn)</strong> là nền tảng luyện thi IELTS trực tuyến chuẩn máy tính (Computer-Delivered IELTS) dành cho học sinh, sinh viên và người đi làm Việt Nam. Chúng tôi tập trung vào trải nghiệm phòng thi chân thực cho cả 4 kỹ năng Reading, Listening, Writing và Speaking, kết hợp lời giải song ngữ Việt–Anh và công cụ phân tích AI tham khảo.</p><p>Đội ngũ học thuật Ôn IELTS biên soạn hệ thống giải thích đáp án, hướng dẫn chiến thuật theo từng dạng câu hỏi và lộ trình tự học phù hợp với lỗi sai phổ biến của người học Việt Nam.</p>",
     body_en:
-      "<p>Ôn IELTS was created to make high-quality, structured IELTS preparation accessible to every Vietnamese learner — combining 100% original exam-style practice with instant, practical AI coaching.</p>",
+      "<p><strong>Ôn IELTS (onielts.vn)</strong> is a computer-delivered IELTS preparation platform built for Vietnamese learners, combining structured 4-skill exam practice (Reading, Listening, Writing, Speaking), bilingual Vietnamese–English explanations, and reference AI study tools.</p>",
     sections_vi: [],
     sections_en: [],
     status: "published",
     seo_meta: {
-      metaTitle: "Giới thiệu về Ôn IELTS — Nền tảng tự học IELTS thông minh cùng AI",
+      metaTitle: "Giới thiệu về Ôn IELTS — Nền tảng luyện thi IELTS chuẩn máy tính",
       metaDescription:
-        "Tìm hiểu sứ mệnh, đội ngũ biên soạn nội dung gốc 100% và cam kết minh bạch, riêng tư của Ôn IELTS.",
+        "Tìm hiểu sứ mệnh, quy trình biên soạn học thuật, cam kết minh bạch và chính sách bảo vệ quyền riêng tư của nền tảng Ôn IELTS (onielts.vn).",
     },
-    updated_at: "2026-11-25T08:00:00.000Z",
+    updated_at: "2026-12-07T08:00:00.000Z",
   },
   {
     id: "page-legal-privacy",
@@ -187,16 +187,16 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Chính sách bảo mật",
     title_en: "Privacy Policy",
     body_vi:
-      "<h2>1. Dữ liệu chúng tôi thu thập</h2><p>Ôn IELTS chỉ thu thập thông tin cần thiết để phục vụ quá trình học tập của bạn: địa chỉ email đăng nhập, tên hiển thị, kết quả làm đề, bài viết/bài nói bạn chủ động gửi chấm AI và các bộ Flashcard bạn lưu.</p><h2>2. Quyền riêng tư mặc định đối với bài viết &amp; ghi âm</h2><p>Mọi bài luận Writing và bản ghi âm Speaking do bạn nộp đều ở chế độ RIÊNG TƯ theo mặc định (is_public = false). Không ai khác có thể xem bài của bạn trừ khi bạn chủ động bật công tắc chia sẻ công khai.</p><h2>3. Bảo mật cơ sở dữ liệu (Row Level Security)</h2><p>Mọi bảng dữ liệu trên hệ thống đều áp dụng chính sách bảo mật cấp dòng (Row Level Security), bảo đảm tài khoản của bạn chỉ truy cập được dữ liệu thuộc quyền sở hữu của chính bạn.</p>",
+      "<h2>1. Phạm vi và dữ liệu chúng tôi thu thập</h2><p>Khi bạn sử dụng nền tảng <strong>onielts.vn</strong>, chúng tôi chỉ thu thập các dữ liệu tối thiểu phục vụ việc học tập và vận hành tài khoản: địa chỉ email đăng nhập, tên hiển thị, lịch sử làm bài thi thử, bài viết Writing, bản ghi âm Speaking do bạn chủ động gửi chấm, bộ Flashcard cá nhân và thông tin đơn hàng (nếu nâng cấp Premium).</p><h2>2. Quyền riêng tư mặc định đối với bài viết &amp; bản ghi âm</h2><p>Mọi bài luận Writing và bản ghi âm Speaking do bạn nộp đều ở chế độ <strong>RIÊNG TƯ theo mặc định</strong> (<code>is_public = false</code>). Không ai khác có thể xem bài làm của bạn trừ khi bạn chủ động bật tính năng chia sẻ công khai.</p><h2>3. Cookie và công cụ đo lường</h2><p>Ôn IELTS sử dụng cookie thiết yếu để duy trì phiên đăng nhập, ngôn ngữ hiển thị (Việt/Anh) và giao diện Sáng/Tối. Khi được kích hoạt, hệ thống có thể sử dụng Google Analytics 4 (GA4) để thống kê lưu lượng truy cập ẩn danh nhằm cải thiện chất lượng nội dung và tốc độ tải trang.</p><h2>4. Bên xử lý dữ liệu thứ ba</h2><p>Để vận hành hệ thống ổn định, một số dữ liệu kỹ thuật được xử lý thông qua các đối tác uy tín theo tiêu chuẩn bảo mật quốc tế: <strong>Supabase</strong> (xác thực &amp; lưu trữ cơ sở dữ liệu có Row Level Security), <strong>Google Gemini AI / Groq</strong> (chỉ khi bạn bấm gửi bài chấm AI), <strong>PayOS</strong> (xử lý thanh toán chuyển khoản VietQR), <strong>Resend</strong> (gửi email đăng nhập/thông báo) và <strong>Cloudflare</strong> (bảo vệ chống bot và phân phối tài nguyên).</p><h2>5. Thời gian lưu trữ và quyền của chủ thể dữ liệu (Nghị định 13/2023/NĐ-CP)</h2><p>Bạn có toàn quyền xem lại lịch sử học tập, tự xóa lịch sử làm bài trong mục Tiến độ, yêu cầu xuất dữ liệu hoặc yêu cầu xóa vĩnh viễn tài khoản bất cứ lúc nào bằng cách gửi email tới <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a>. Chúng tôi cam kết xử lý yêu cầu bảo mật trong tối đa 72 giờ làm việc và KHÔNG bán dữ liệu người học cho bên thứ ba.</p>",
     body_en:
-      "<h2>1. Data We Collect</h2><p>Ôn IELTS collects only what is necessary to support your study journey: account email, display name, practice test attempts, essays/audio you submit for AI feedback, and saved flashcards.</p><h2>2. Private by Default</h2><p>All user Writing essays and Speaking recordings are PRIVATE by default. Other users cannot view your submissions unless you explicitly opt in to publish them.</p><h2>3. Row Level Security</h2><p>Every table in our PostgreSQL database enforces strict Row Level Security (RLS) policies to isolate personal data across accounts.</p>",
+      "<h2>1. Data We Collect</h2><p>Ôn IELTS (onielts.vn) collects only the minimum data needed to run your study workspace: account email, display name, practice test attempts, Writing essays or Speaking recordings you submit, saved flashcards, and payment order references.</p><h2>2. Private by Default</h2><p>All Writing submissions and Speaking recordings are PRIVATE by default (<code>is_public = false</code>). Other users cannot view your work unless you explicitly opt in.</p><h2>3. Cookies &amp; Analytics</h2><p>We use essential cookies for authentication, locale, and theme preferences, and may use Google Analytics 4 (GA4) for aggregated, anonymous site analytics.</p><h2>4. Sub-Processors &amp; Security</h2><p>Core infrastructure relies on Supabase (PostgreSQL with Row Level Security), Google Gemini AI / Groq (only when you invoke AI feedback), PayOS (VietQR payments), Resend (transactional email), and Cloudflare (bot protection &amp; CDN). We never sell learner data.</p><h2>5. Your Data Rights</h2><p>You may clear your learning history or request full account and data deletion at any time by emailing <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a> (processed within 72 business hours).</p>",
     status: "published",
     seo_meta: {
-      metaTitle: "Chính sách bảo mật · Ôn IELTS",
+      metaTitle: "Chính sách bảo mật",
       metaDescription:
-        "Cam kết bảo mật dữ liệu học viên, quyền riêng tư mặc định cho bài Writing/Speaking và bảo vệ Row Level Security tại Ôn IELTS.",
+        "Chính sách bảo mật dữ liệu cá nhân, cookie, đối tác xử lý AI/thanh toán và quyền xóa dữ liệu theo Nghị định 13/2023/NĐ-CP tại Ôn IELTS (onielts.vn).",
     },
-    updated_at: "2026-11-25T08:00:00.000Z",
+    updated_at: "2026-12-07T08:00:00.000Z",
   },
   {
     id: "page-legal-terms",
@@ -204,16 +204,33 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Điều khoản sử dụng",
     title_en: "Terms of Service",
     body_vi:
-      "<h2>1. Mục đích sử dụng</h2><p>Ôn IELTS cung cấp đề thi luyện tập gốc, khóa học và công cụ AI hỗ trợ tự học IELTS. Bạn đồng ý không lạm dụng API, không tự động thu thập dữ liệu hoặc chia sẻ tài khoản cho mục đích thương mại.</p><h2>2. Bản quyền nội dung gốc</h2><p>Toàn bộ bài đọc, kịch bản nghe, câu hỏi, bài mẫu và bài học trên Ôn IELTS đều được biên soạn nguyên bản. Người học được sử dụng cho mục đích ôn luyện cá nhân.</p><h2>3. Tài khoản Free và Premium</h2><p>Tài khoản Free được làm đầy đủ đề thi và nhận hạn mức chấm AI hàng tháng. Gói Premium mở khóa không giới hạn lượt chấm AI, trình tạo bài mẫu và hội thoại AI trong suốt thời hạn đã thanh toán một lần (không tự động trừ tiền gia hạn).</p>",
+      "<h2>1. Chấp nhận điều khoản &amp; Mục đích sử dụng</h2><p>Khi truy cập hoặc tạo tài khoản tại <strong>onielts.vn</strong>, bạn đồng ý sử dụng nền tảng cho mục đích tự học và ôn luyện IELTS cá nhân. Nghiêm cấm các hành vi lạm dụng API, tự động thu thập dữ liệu hàng loạt (scraping), vượt giới hạn lượt gọi AI hoặc chia sẻ/bán lại tài khoản cho mục đích thương mại.</p><h2>2. Nội dung học thuật &amp; Bản quyền</h2><p>Hệ thống giao diện phòng thi, bài viết blog, lời giải thích song ngữ do đội ngũ Ôn IELTS biên soạn thuộc quyền sở hữu của Ôn IELTS. Đối với các tài liệu luyện thi tham khảo có nhắc tới bộ đề phổ biến, vui lòng xem chi tiết cơ chế tiếp nhận và gỡ bỏ tại <a href=\"/legal/dmca\">Chính sách bản quyền / DMCA</a>.</p><h2>3. Tài khoản Free, Gói Premium &amp; Thanh toán</h2><p>Tài khoản Free được sử dụng kho đề thi và các công cụ hỗ trợ học tập trong hạn mức miễn phí. Gói Premium thanh toán một lần (one-time) theo chu kỳ 1, 3, 6 hoặc 12 tháng qua VietQR (PayOS), <strong>không tự động trừ tiền gia hạn</strong>. Xem thêm <a href=\"/legal/refund-policy\">Chính sách hoàn tiền 7 ngày</a>.</p><h2>4. Giới hạn trách nhiệm về điểm chấm AI</h2><p>Điểm Band ước lượng và nhận xét từ AI chỉ mang tính chất tham khảo phục vụ việc luyện tập, không thay thế kết quả chấm chính thức của giám khảo trong kỳ thi IELTS thật.</p><h2>5. Đình chỉ tài khoản &amp; Luật áp dụng</h2><p>Chúng tôi có quyền tạm khóa các tài khoản vi phạm bảo mật, tấn công hệ thống hoặc gian lận bảng xếp hạng. Điều khoản này được điều chỉnh bởi pháp luật nước Cộng hòa Xã hội Chủ nghĩa Việt Nam. Mọi thắc mắc vui lòng liên hệ <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a>.</p>",
     body_en:
-      "<h2>1. Acceptable Use</h2><p>Ôn IELTS provides original IELTS practice tests, courses, and AI study utilities for individual learners. Automated scraping, rate-limit abuse, or commercial redistribution is prohibited.</p><h2>2. Original Content Ownership</h2><p>All passages, listening scripts, questions, and sample essays on Ôn IELTS are 100% original educational content.</p><h2>3. One-Time Premium Access</h2><p>Premium plans are billed one-time in VND for 1, 3, 6, or 12 months with no surprise auto-renewals.</p>",
+      "<h2>1. Acceptable Use</h2><p>By using <strong>onielts.vn</strong>, you agree to use the platform solely for personal IELTS study. Automated scraping, API/AI quota abuse, leaderboard manipulation, or commercial resale of accounts is strictly prohibited.</p><h2>2. Intellectual Property &amp; DMCA</h2><p>Platform software, bilingual editorial explanations, and study guides authored by Ôn IELTS belong to Ôn IELTS. For copyright inquiries or takedown notices regarding reference practice materials, please review our <a href=\"/legal/dmca\">Copyright &amp; DMCA Policy</a>.</p><h2>3. Free &amp; One-Time Premium Plans</h2><p>Premium plans are billed one-time in VND for 1, 3, 6, or 12 months via PayOS VietQR with no automatic renewals.</p><h2>4. AI Score Limitation &amp; Governing Law</h2><p>AI-estimated scores are reference tools only and do not guarantee official IELTS results. These terms are governed by the laws of Vietnam. Contact <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a> for support.</p>",
     status: "published",
     seo_meta: {
-      metaTitle: "Điều khoản sử dụng · Ôn IELTS",
+      metaTitle: "Điều khoản sử dụng",
       metaDescription:
-        "Điều khoản sử dụng tài khoản Free/Premium, bản quyền nội dung gốc và quy định sử dụng hợp lệ tại Ôn IELTS.",
+        "Quy định sử dụng nền tảng, tài khoản Free/Premium, giới hạn trách nhiệm AI và bản quyền tại Ôn IELTS (onielts.vn).",
     },
-    updated_at: "2026-11-25T08:00:00.000Z",
+    updated_at: "2026-12-07T08:00:00.000Z",
+  },
+  {
+    id: "page-legal-dmca",
+    slug: "legal/dmca",
+    title_vi: "Chính sách bản quyền & DMCA",
+    title_en: "Copyright & DMCA Policy",
+    body_vi:
+      "<h2>1. Cam kết tôn trọng quyền sở hữu trí tuệ</h2><p><strong>Ôn IELTS (onielts.vn)</strong> tôn trọng quyền sở hữu trí tuệ của các tác giả, nhà xuất bản và tổ chức khảo thí trên toàn thế giới, tuân thủ Luật Sở hữu trí tuệ Việt Nam và quy trình Thông báo &amp; Gỡ bỏ theo Đạo luật Bản quyền Thiên niên kỷ Kỹ thuật số (DMCA).</p><h2>2. Tuyên bố về nhãn hiệu IELTS® &amp; Nhà xuất bản</h2><p>Ôn IELTS là nền tảng tự học độc lập, KHÔNG liên kết, không đại diện và không được tài trợ hay chứng thực bởi British Council, IDP Education, Cambridge Assessment English, Cambridge University Press hay bất kỳ nhà xuất bản bên thứ ba nào. <strong>IELTS®</strong> là nhãn hiệu đã đăng ký thuộc quyền sở hữu của các tổ chức tương ứng; mọi tên gọi bộ đề tham khảo chỉ được dùng nhằm mục đích mô tả định hướng học thuật.</p><h2>3. Quy trình gửi yêu cầu gỡ bỏ nội dung (DMCA Takedown Notice)</h2><p>Nếu bạn là chủ sở hữu bản quyền (hoặc đại diện được ủy quyền hợp pháp) và cho rằng bất kỳ nội dung, hình ảnh, văn bản hoặc tệp âm thanh nào trên <strong>onielts.vn</strong> xâm phạm quyền bản quyền của bạn, vui lòng gửi thông báo qua email <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a> với tiêu đề <code>[DMCA Takedown]</code> kèm đầy đủ thông tin sau:</p><ul><li>Họ tên, chức danh, tên tổ chức sở hữu bản quyền và thông tin liên hệ xác thực.</li><li>Mô tả rõ tác phẩm gốc được bảo hộ bản quyền.</li><li>Đường dẫn (URL) chính xác trên <code>https://onielts.vn/...</code> chứa nội dung yêu cầu gỡ bỏ.</li><li>Tuyên bố thiện chí rằng việc sử dụng nội dung đó không được chủ sở hữu bản quyền cho phép và các thông tin trong thông báo là chính xác.</li></ul><h2>4. Thời gian tiếp nhận và xử lý</h2><p>Ngay khi nhận được thông báo hợp lệ, ban quản trị Ôn IELTS sẽ xác nhận tiếp nhận trong vòng <strong>24 giờ</strong> và tiến hành tạm ẩn hoặc gỡ bỏ vĩnh viễn nội dung vi phạm trong vòng <strong>48 giờ làm việc</strong>, đồng thời gửi email phản hồi xác nhận hoàn tất tới người yêu cầu.</p><p>Bạn cũng có thể gửi yêu cầu trực tiếp thông qua biểu mẫu tại trang <a href=\"/contact\">Liên hệ Ôn IELTS</a>.</p>",
+    body_en:
+      "<h2>1. Respect for Intellectual Property</h2><p><strong>Ôn IELTS (onielts.vn)</strong> respects the intellectual property rights of authors, publishers, and testing organizations worldwide and complies with applicable Vietnamese IP law and DMCA Notice-and-Takedown procedures.</p><h2>2. Trademark &amp; Publisher Non-Affiliation Notice</h2><p>Ôn IELTS is an independent self-study platform and is NOT affiliated with, endorsed by, or sponsored by the British Council, IDP Education, Cambridge Assessment English, Cambridge University Press, or any third-party publisher. <strong>IELTS®</strong> is a registered trademark of its respective owners.</p><h2>3. How to Submit a DMCA Takedown Notice</h2><p>If you are a copyright owner or authorized agent and believe any text, diagram, image, or audio hosted on <strong>onielts.vn</strong> infringes your copyright, please email <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a> with subject <code>[DMCA Takedown]</code> including:</p><ul><li>Your full name, organization, and verifiable contact details.</li><li>Identification of the copyrighted work claimed to have been infringed.</li><li>The exact URL(s) on <code>https://onielts.vn/...</code> to be removed.</li><li>A good-faith statement that the disputed use is unauthorized and that your notice is accurate.</li></ul><h2>4. Response &amp; Removal SLA</h2><p>Valid takedown requests are acknowledged within <strong>24 hours</strong> and affected content is disabled or permanently removed within <strong>48 business hours</strong>. You may also reach us via our <a href=\"/contact\">Contact Page</a>.</p>",
+    status: "published",
+    seo_meta: {
+      metaTitle: "Chính sách bản quyền & DMCA",
+      metaDescription:
+        "Chính sách tôn trọng bản quyền, tuyên bố nhãn hiệu IELTS® và quy trình tiếp nhận, gỡ bỏ nội dung vi phạm DMCA trong 48 giờ tại Ôn IELTS (onielts.vn).",
+    },
+    updated_at: "2026-12-07T08:00:00.000Z",
   },
   {
     id: "page-legal-disclaimers",
@@ -221,16 +238,16 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Tuyên bố miễn trừ trách nhiệm",
     title_en: "Disclaimers",
     body_vi:
-      "<h2>1. Không liên kết với các tổ chức IELTS chính thức</h2><p>Ôn IELTS (onielts.vn) là nền tảng giáo dục độc lập. Chúng tôi KHÔNG liên kết, không đại diện và không được chứng thực bởi British Council, IDP Education hay Cambridge Assessment English. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng.</p><h2>2. Điểm chấm AI mang tính tham khảo</h2><p>Điểm Band Writing, Speaking và đặc biệt là điểm Phát âm (Pronunciation) do AI ước lượng là 'điểm tham khảo' nhằm giúp bạn phát hiện điểm yếu và cải thiện nhanh hơn, không thay thế kết quả chấm chính thức của giám khảo trong kỳ thi thật.</p>",
+      "<h2>1. Không liên kết với các tổ chức IELTS chính thức</h2><p>Ôn IELTS (onielts.vn) là nền tảng giáo dục độc lập. Chúng tôi KHÔNG liên kết, không đại diện và không được chứng thực bởi British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng.</p><h2>2. Điểm chấm AI mang tính tham khảo</h2><p>Điểm Band Writing, Speaking và đặc biệt là điểm Phát âm (Pronunciation) do AI ước lượng là 'điểm tham khảo' nhằm giúp bạn phát hiện điểm yếu và cải thiện nhanh hơn, không thay thế kết quả chấm chính thức của giám khảo trong kỳ thi thật.</p><h2>3. Quyền sở hữu trí tuệ &amp; Phản hồi bản quyền</h2><p>Nếu có bất kỳ thắc mắc nào liên quan đến bản quyền tài liệu học tập, vui lòng xem <a href=\"/legal/dmca\">Chính sách bản quyền / DMCA</a> hoặc gửi email tới <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a>.</p>",
     body_en:
-      "<h2>1. Non-Affiliation Notice</h2><p>Ôn IELTS (onielts.vn) is an independent preparation platform and is NOT affiliated with, endorsed by, or sponsored by the British Council, IDP Education, or Cambridge Assessment English.</p><h2>2. AI Scores Are Estimates</h2><p>AI Writing, Speaking, and Pronunciation scores are reference estimates designed to guide self-study and do not guarantee an identical official exam score.</p>",
+      "<h2>1. Non-Affiliation Notice</h2><p>Ôn IELTS (onielts.vn) is an independent preparation platform and is NOT affiliated with, endorsed by, or sponsored by the British Council, IDP Education, Cambridge Assessment English, or Cambridge University Press.</p><h2>2. AI Scores Are Estimates</h2><p>AI Writing, Speaking, and Pronunciation scores are reference estimates designed to guide self-study and do not guarantee an identical official exam score.</p><h2>3. Copyright Inquiries</h2><p>For intellectual property notices, please visit our <a href=\"/legal/dmca\">Copyright &amp; DMCA Policy</a> or email <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a>.</p>",
     status: "published",
     seo_meta: {
-      metaTitle: "Tuyên bố miễn trừ trách nhiệm · Ôn IELTS",
+      metaTitle: "Tuyên bố miễn trừ trách nhiệm",
       metaDescription:
-        "Thông báo độc lập thương hiệu IELTS và phạm vi tham khảo của điểm chấm AI tại Ôn IELTS.",
+        "Thông báo độc lập thương hiệu IELTS® và phạm vi tham khảo của điểm chấm AI tại Ôn IELTS (onielts.vn).",
     },
-    updated_at: "2026-11-25T08:00:00.000Z",
+    updated_at: "2026-12-07T08:00:00.000Z",
   },
   {
     id: "page-legal-refund",
@@ -238,16 +255,16 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Chính sách hoàn tiền",
     title_en: "Refund Policy",
     body_vi:
-      "<h2>1. Đảm bảo trải nghiệm trong 7 ngày</h2><p>Bạn có thể yêu cầu hoàn tiền 100% trong vòng 7 ngày kể từ khi thanh toán gói Premium nếu gặp sự cố kỹ thuật không thể khắc phục hoặc sử dụng dưới 5 lượt chấm AI chuyên sâu.</p><h2>2. Quy trình xử lý</h2><p>Gửi mã đơn hàng PayOS (VietQR) và email tài khoản qua trang Liên hệ. Chúng tôi xác minh và chuyển khoản hoàn lại trong vòng 3–5 ngày làm việc.</p>",
+      "<h2>1. Đảm bảo trải nghiệm trong 7 ngày</h2><p>Bạn có thể yêu cầu hoàn tiền 100% trong vòng 7 ngày kể từ khi thanh toán gói Premium nếu gặp sự cố kỹ thuật không thể khắc phục hoặc sử dụng dưới 5 lượt chấm AI chuyên sâu.</p><h2>2. Quy trình xử lý</h2><p>Gửi mã đơn hàng PayOS (VietQR) và email tài khoản qua <a href=\"/contact\">trang Liên hệ</a> hoặc email <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a>. Chúng tôi xác minh và chuyển khoản hoàn lại trong vòng 3–5 ngày làm việc.</p>",
     body_en:
-      "<h2>1. 7-Day Satisfaction Guarantee</h2><p>You may request a full refund within 7 days of purchasing a one-time Premium plan if you experienced unresolved technical issues or used fewer than 5 AI evaluations.</p><h2>2. How to Request</h2><p>Submit your PayOS order code and account email via our Contact page; approved refunds are processed within 3–5 business days.</p>",
+      "<h2>1. 7-Day Satisfaction Guarantee</h2><p>You may request a full refund within 7 days of purchasing a one-time Premium plan if you experienced unresolved technical issues or used fewer than 5 AI evaluations.</p><h2>2. How to Request</h2><p>Submit your PayOS order code and account email via our <a href=\"/contact\">Contact page</a> or <a href=\"mailto:hotro@onielts.vn\">hotro@onielts.vn</a>; approved refunds are processed within 3–5 business days.</p>",
     status: "published",
     seo_meta: {
-      metaTitle: "Chính sách hoàn tiền 7 ngày · Ôn IELTS",
+      metaTitle: "Chính sách hoàn tiền 7 ngày",
       metaDescription:
         "Chính sách hoàn tiền minh bạch trong 7 ngày đối với các gói Premium thanh toán 1 lần tại Ôn IELTS.",
     },
-    updated_at: "2026-11-25T08:00:00.000Z",
+    updated_at: "2026-12-07T08:00:00.000Z",
   },
   {
     id: "page-legal-faqs",
@@ -260,11 +277,11 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
       "<p>Answers to the most common questions about Free access, one-time Premium plans, Daily Exams, and AI feedback.</p>",
     status: "published",
     seo_meta: {
-      metaTitle: "Câu hỏi thường gặp (FAQs) · Ôn IELTS",
+      metaTitle: "Câu hỏi thường gặp (FAQs)",
       metaDescription:
         "Giải đáp mọi thắc mắc về gói học, thanh toán VietQR, Đề thi mỗi ngày UTC+7 và điểm chấm AI tại Ôn IELTS.",
     },
-    updated_at: "2026-11-25T08:00:00.000Z",
+    updated_at: "2026-12-07T08:00:00.000Z",
   },
 ];
 

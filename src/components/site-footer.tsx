@@ -53,6 +53,8 @@ export async function SiteFooter() {
   const visibleColumns = publicFooterNavigation(menus.publicFooter).filter((c) => c.visible && c.links.some((link) => link.visible));
   const hasBandLink = visibleColumns.some((column) => column.links.some((link) =>
     link.visible && internalNavigationPath(link.href) === "/band-calculator"));
+  const hasDmcaLink = visibleColumns.some((column) => column.links.some((link) =>
+    link.visible && internalNavigationPath(link.href) === "/legal/dmca"));
   const gridColsClass =
     visibleColumns.length === 0
       ? "lg:grid-cols-2"
@@ -140,15 +142,31 @@ export async function SiteFooter() {
           {/* Dynamic Footer Columns (toggleable & editable from /admin/appearance) */}
           {visibleColumns.map((col) => {
             const visibleLinks = (col.links ?? []).filter(
-              (l) => l.visible && isSafeNavHref(l.href)
+              (l) => l.visible && l.href.trim().length > 0 && isSafeNavHref(l.href)
             );
+            const isLegalCol =
+              col.id === "fcol-legal" ||
+              visibleLinks.some((l) => internalNavigationPath(l.href)?.startsWith("/legal/"));
+            const displayLinks =
+              isLegalCol && !hasDmcaLink
+                ? [
+                    ...visibleLinks,
+                    {
+                      id: "fl-dmca-fallback",
+                      labelVi: "Bản quyền & DMCA",
+                      labelEn: "Copyright & DMCA",
+                      href: "/legal/dmca",
+                      visible: true,
+                    },
+                  ]
+                : visibleLinks;
             return (
               <div key={col.id}>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   {isEn ? col.labelEn || col.labelVi : col.labelVi}
-                </h3>
+                </h2>
                 <ul className="mt-3 space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
-                  {visibleLinks.map((link) => {
+                  {displayLinks.map((link) => {
                     const text = isEn
                       ? link.labelEn || link.labelVi
                       : link.labelVi;

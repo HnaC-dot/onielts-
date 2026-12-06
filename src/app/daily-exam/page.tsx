@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDailyExamState } from "@/lib/db";
 import { sanitizeTestForClient } from "@/lib/test-grader";
 import { getVietnamDateString } from "@/lib/utils";
+import { getServerNowMs } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { DailyExamClient } from "@/components/daily-exam-client";
 
@@ -29,7 +30,7 @@ export default async function DailyExamPage() {
   if (existingAttempt && !existingAttempt.is_completed && existingAttempt.started_at) {
     const startedMs = Date.parse(existingAttempt.started_at);
     if (Number.isFinite(startedMs)) {
-      const elapsedSec = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+      const elapsedSec = Math.max(0, Math.floor((getServerNowMs() - startedMs) / 1000));
       initialRemainingSeconds = Math.max(1, totalDuration - elapsedSec);
     }
   }

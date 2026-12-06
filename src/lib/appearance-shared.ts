@@ -354,7 +354,7 @@ export const DEFAULT_UI_TEXT_KEYS: ReadonlyArray<{
   { key: "home.heroSubtitle", group: "Trang chủ", defaultVi: "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì bằng AI, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.", defaultEn: "Take computer-delivered mock tests, get instant AI feedback on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards." },
   { key: "home.ctaPrimary", group: "Trang chủ", defaultVi: "Dùng thử Premium", defaultEn: "Try Premium" },
   { key: "home.ctaSecondary", group: "Trang chủ", defaultVi: "Làm đề miễn phí ngay", defaultEn: "Start a Free Test" },
-  { key: "home.stats.tests", group: "Trang chủ", defaultVi: "Bộ đề thi nguyên bản (4 kỹ năng)", defaultEn: "Original practice tests (4 skills)" },
+  { key: "home.stats.tests", group: "Trang chủ", defaultVi: "Đề thi luyện tập chuẩn máy tính (4 kỹ năng)", defaultEn: "Computer-delivered practice tests (4 skills)" },
   { key: "home.stats.questions", group: "Trang chủ", defaultVi: "Câu hỏi Reading & Listening tự chấm", defaultEn: "Auto-graded Reading & Listening questions" },
   { key: "home.stats.tools", group: "Trang chủ", defaultVi: "Công cụ AI & tiện ích học tập", defaultEn: "AI tools & study utilities" },
   { key: "home.stats.fullFormat", group: "Trang chủ", defaultVi: "Chuẩn đề Reading & Listening có MP3 thật", defaultEn: "Full IELTS test format with real MP3 audio" },
@@ -658,6 +658,7 @@ export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
     links: [
       { id: "fl-privacy", labelVi: "Chính sách bảo mật", labelEn: "Privacy Policy", href: "/legal/privacy", visible: true, isSystem: true },
       { id: "fl-terms", labelVi: "Điều khoản sử dụng", labelEn: "Terms of Service", href: "/legal/terms", visible: true, isSystem: true },
+      { id: "fl-dmca", labelVi: "Bản quyền & DMCA", labelEn: "Copyright & DMCA", href: "/legal/dmca", visible: true, isSystem: true },
       { id: "fl-disc", labelVi: "Miễn trừ trách nhiệm", labelEn: "Disclaimers", href: "/legal/disclaimers", visible: true, isSystem: true },
       { id: "fl-refund", labelVi: "Chính sách hoàn tiền", labelEn: "Refund Policy", href: "/legal/refund-policy", visible: true, isSystem: true },
       { id: "fl-faqs", labelVi: "Câu hỏi thường gặp", labelEn: "FAQs", href: "/legal/faqs", visible: true, isSystem: true },

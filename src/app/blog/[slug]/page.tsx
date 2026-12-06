@@ -338,6 +338,39 @@ export default async function BlogDetailPage({
             </section>
           )}
 
+          {/* E-E-A-T Author & Editorial Review Box */}
+          <aside className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/60">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                  {isEn ? "Editorial & Academic Review" : "Biên soạn & Kiểm duyệt học thuật"}
+                </p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  {post.author_name || "Đội ngũ học thuật Ôn IELTS"}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {isEn
+                    ? "Published by the Ôn IELTS academic team (onielts.vn) for Vietnamese IELTS self-learners. Content is periodically reviewed against the latest official IELTS scoring criteria."
+                    : "Biên soạn và kiểm duyệt bởi đội ngũ học thuật Ôn IELTS (onielts.vn), cập nhật định kỳ theo tiêu chí chấm thi IELTS mới nhất dành cho người tự học tại Việt Nam."}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2 text-xs font-semibold">
+                <Link
+                  href="/about"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                  {isEn ? "About us" : "Về đội ngũ"}
+                </Link>
+                <Link
+                  href="/tests"
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-white hover:bg-emerald-700"
+                >
+                  {isEn ? "Practice IELTS" : "Luyện đề ngay"}
+                </Link>
+              </div>
+            </div>
+          </aside>
+
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">
             {post.tags && post.tags.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1.5">

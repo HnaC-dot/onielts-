@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Crown, Loader2, Mail, Shield, User } from "lucide-react";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/supabase/client";
 import { isExamRoomPath } from "@/lib/exam-auth-shared";
 import { sanitizeCallbackNextPath } from "@/lib/domain-redirect";
+import { trackSignUp } from "@/lib/analytics";
 
 function getReadableAuthError(code: string, isEn: boolean): string {
   switch (code) {
@@ -125,6 +127,7 @@ export default function AuthPage() {
       const supabase = createSupabaseBrowserClient();
       if (supabase) {
         const redirectTo = buildCallbackUrl();
+        trackSignUp("google");
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo },
@@ -231,6 +234,7 @@ export default function AuthPage() {
         setErrorMsg(data.error || "Mã OTP không hợp lệ");
         return;
       }
+      trackSignUp("email_otp");
       router.push(getNextPath());
       router.refresh();
     } catch {
@@ -255,6 +259,7 @@ export default function AuthPage() {
         setErrorMsg(data.error || "Chế độ dùng thử không khả dụng.");
         return;
       }
+      trackSignUp("email_otp");
       router.push(getNextPath());
       router.refresh();
     } finally {
@@ -434,6 +439,33 @@ export default function AuthPage() {
             </div>
           </div>
         )}
+        <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+          {isEn ? (
+            <>
+              By signing in, you agree to Ôn IELTS&apos;s{" "}
+              <Link href="/legal/terms" className="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/legal/privacy" className="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400">
+                Privacy Policy
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              Bằng việc đăng nhập, bạn đồng ý với{" "}
+              <Link href="/legal/terms" className="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400">
+                Điều khoản sử dụng
+              </Link>{" "}
+              và{" "}
+              <Link href="/legal/privacy" className="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400">
+                Chính sách bảo mật
+              </Link>{" "}
+              của Ôn IELTS.
+            </>
+          )}
+        </p>
       </Card>
     </div>
   );

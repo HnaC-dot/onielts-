@@ -75,6 +75,7 @@ import {
   updateAnnotationById,
 } from "@/lib/exam-annotations";
 import { formatDuration } from "@/lib/utils";
+import { trackStartTest, trackSubmitTest } from "@/lib/analytics";
 import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
@@ -577,6 +578,16 @@ function ExamSession({
 
   // Wall-clock synchronized timer tick (prevents drift on backgrounded tabs/mobile sleep)
   const autoSubmittedRef = useRef(false);
+  const startTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isPreview || startTrackedRef.current) return;
+    startTrackedRef.current = true;
+    trackStartTest({
+      testSlug: test.slug,
+      skill: test.skill,
+      mode: isDaily ? "daily" : practiceMode,
+    });
+  }, [isPreview, test.slug, test.skill, isDaily, practiceMode]);
   useEffect(() => {
     if (graded || dialog || !draftReady) return;
     if (!isCountdown && isTimerPaused) return;
@@ -602,22 +613,6 @@ function ExamSession({
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [graded, dialog, draftReady, isCountdown, isTimerPaused]);
-
-  const triggerTimeUpAutoSubmit = useEffectEvent(() => {
-    void handleSubmit();
-  });
-
-  // Auto-submit cleanly when countdown reaches 00:00 in Full Test or Daily Exam mode
-  useEffect(() => {
-    if (!isCountdown || graded || submitting || dialog || !draftReady) return;
-    if (secondsLeft > 0) {
-      autoSubmittedRef.current = false;
-      return;
-    }
-    if (autoSubmittedRef.current) return;
-    autoSubmittedRef.current = true;
-    triggerTimeUpAutoSubmit();
-  }, [isCountdown, secondsLeft, graded, submitting, dialog, draftReady]);
 
   const restoreListeningAudio = useEffectEvent((saved: ExamDraftPayload | null, sectionIdx: number) => {
     const position = saved?.listeningAudio;
@@ -1345,6 +1340,14 @@ function ExamSession({
           saveAttemptSnapshot();
           clearDraft();
           setGraded(res);
+          trackSubmitTest({
+            testSlug: test.slug,
+            skill: test.skill,
+            mode: "daily",
+            bandScore: res.bandScore,
+            rawScore: res.rawScore,
+            maxScore: res.maxScore,
+          });
         } else {
           setSubmitError(
             isEn
@@ -1398,6 +1401,14 @@ function ExamSession({
       setSaveStatus("idle");
       setGraded(data.graded);
       setMobilePane("questions");
+      trackSubmitTest({
+        testSlug: test.slug,
+        skill: test.skill,
+        mode: practiceMode,
+        bandScore: data.graded?.bandScore ?? null,
+        rawScore: data.graded?.rawScore,
+        maxScore: data.graded?.maxScore,
+      });
     } catch {
       setSubmitError(
         isEn
@@ -1408,6 +1419,22 @@ function ExamSession({
       setSubmitting(false);
     }
   };
+
+  const triggerTimeUpAutoSubmit = useEffectEvent(() => {
+    void handleSubmit();
+  });
+
+  // Auto-submit cleanly when countdown reaches 00:00 in Full Test or Daily Exam mode
+  useEffect(() => {
+    if (!isCountdown || graded || submitting || dialog || !draftReady) return;
+    if (secondsLeft > 0) {
+      autoSubmittedRef.current = false;
+      return;
+    }
+    if (autoSubmittedRef.current) return;
+    autoSubmittedRef.current = true;
+    triggerTimeUpAutoSubmit();
+  }, [isCountdown, secondsLeft, graded, submitting, dialog, draftReady]);
 
   const jumpToQuestion = (qId: string, sectionIndex: number) => {
     setQuestionId(qId);
