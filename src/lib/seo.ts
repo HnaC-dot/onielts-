@@ -197,8 +197,21 @@ function stripTrailingSiteName(rawTitle: string, siteName: string): string {
   if (!trimmed || !siteName) return trimmed;
   const escaped = siteName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return trimmed
-    .replace(new RegExp(`\\s*[|–—-]\\s*${escaped}\\s*$`, "i"), "")
+    .replace(new RegExp(`\\s*[|–—·-]\\s*${escaped}\\s*$`, "i"), "")
     .trim() || trimmed;
+}
+
+function isUnsupportedOgImageFormat(url: string): boolean {
+  const clean = url.split("?")[0]?.toLowerCase() ?? "";
+  return clean.endsWith(".svg");
+}
+
+function isStandardOgBannerImage(url: string): boolean {
+  const clean = url.split("?")[0]?.toLowerCase() ?? "";
+  return (
+    clean.endsWith("/og-default.png") ||
+    clean.includes("/images/blog/")
+  );
 }
 
 export function buildNextMetadata(params: {
@@ -227,16 +240,28 @@ export function buildNextMetadata(params: {
   const ogTitle = stripTrailingSiteName((seo.ogTitle || metaTitle).trim(), siteName);
   const ogDesc = (seo.ogDescription || metaDesc).trim();
 
-  const safeSeoOgImage = isStalePreviewHostUrl(seo.ogImage) ? "" : (seo.ogImage || "");
+  const safeSeoOgImage =
+    isStalePreviewHostUrl(seo.ogImage) || isUnsupportedOgImageFormat(seo.ogImage || "")
+      ? ""
+      : (seo.ogImage || "");
+  const safeParamImage =
+    isStalePreviewHostUrl(params.imageUrl) || isUnsupportedOgImageFormat(params.imageUrl || "")
+      ? ""
+      : (params.imageUrl || "");
+  const safeDefaultImage =
+    isStalePreviewHostUrl(params.defaultImageUrl) || isUnsupportedOgImageFormat(params.defaultImageUrl || "")
+      ? ""
+      : (params.defaultImageUrl || "");
   const rawImage = (
     safeSeoOgImage ||
-    params.imageUrl ||
-    params.defaultImageUrl ||
+    safeParamImage ||
+    safeDefaultImage ||
     DEFAULT_FALLBACK_OG_IMAGE
   ).trim();
   const absoluteImage =
     resolveAbsoluteAssetUrl(rawImage, baseUrl) ||
     `${baseUrl}${DEFAULT_FALLBACK_OG_IMAGE}`;
+  const includeStandardDimensions = isStandardOgBannerImage(absoluteImage);
   const imageAlt = (
     seo.ogImageAlt ||
     seo.coverImageAlt ||
@@ -287,12 +312,17 @@ export function buildNextMetadata(params: {
       publishedTime: params.publishedTime,
       authors: params.authors,
       images: [
-        {
-          url: absoluteImage,
-          width: 1200,
-          height: 630,
-          alt: imageAlt,
-        },
+        includeStandardDimensions
+          ? {
+              url: absoluteImage,
+              width: 1200,
+              height: 630,
+              alt: imageAlt,
+            }
+          : {
+              url: absoluteImage,
+              alt: imageAlt,
+            },
       ],
     },
     twitter: {
@@ -305,31 +335,99 @@ export function buildNextMetadata(params: {
   };
 }
 
+export function buildWebSiteJsonLd(
+  params?: { siteName?: string; description?: string },
+  baseUrl = getAppBaseUrl()
+) {
+  const siteName = (params?.siteName || "Ôn IELTS").trim();
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteName,
+    alternateName: ["On IELTS", "onielts.vn"],
+    url: baseUrl,
+    inLanguage: ["vi", "en"],
+    description:
+      params?.description ||
+      "Nền tảng luyện thi IELTS trực tuyến chuẩn máy tính (Reading, Listening, Writing, Speaking) có đáp án và giải thích chi tiết tại Việt Nam.",
+    publisher: {
+      "@type": "EducationalOrganization",
+      name: siteName,
+      url: baseUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: `${baseUrl}/apple-icon.png`,
+      },
+    },
+  };
+}
+
+export function buildWebApplicationJsonLd(
+  params: {
+    name: string;
+    description: string;
+    pathname: string;
+    applicationCategory?: string;
+  },
+  baseUrl = getAppBaseUrl()
+) {
+  const url = `${baseUrl}${params.pathname.startsWith("/") ? "" : "/"}${params.pathname}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: params.name,
+    description: params.description,
+    url,
+    applicationCategory: params.applicationCategory || "EducationalApplication",
+    operatingSystem: "Any",
+    inLanguage: ["vi", "en"],
+    isAccessibleForFree: true,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "VND",
+    },
+    provider: {
+      "@type": "EducationalOrganization",
+      name: "Ôn IELTS",
+      url: baseUrl,
+    },
+  };
+}
+
 export function buildArticleJsonLd(post: BlogPost, baseUrl = getAppBaseUrl()) {
   const url = `${baseUrl}/blog/${post.slug}`;
-  const rawImage = post.seo_meta?.ogImage || post.cover_image_url || "";
-  const image = rawImage
-    ? rawImage.startsWith("http")
-      ? rawImage
-      : `${baseUrl}${rawImage.startsWith("/") ? "" : "/"}${rawImage}`
-    : undefined;
+  const candidateImage =
+    !isStalePreviewHostUrl(post.seo_meta?.ogImage) && post.seo_meta?.ogImage
+      ? post.seo_meta.ogImage
+      : post.cover_image_url || DEFAULT_FALLBACK_OG_IMAGE;
+  const image = candidateImage.startsWith("http")
+    ? candidateImage
+    : `${baseUrl}${candidateImage.startsWith("/") ? "" : "/"}${candidateImage}`;
+  const authorName = (post.author_name || "Đội ngũ học thuật Ôn IELTS").trim();
+  const isOrgAuthor = /đội ngũ|ôn ielts|on ielts|editorial/i.test(authorName);
 
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.seo_meta?.metaTitle || post.title_vi,
     description: post.seo_meta?.metaDescription || post.excerpt_vi,
-    image: image ? [image] : undefined,
+    image: [image],
     datePublished: post.published_at,
     dateModified: post.updated_at || post.published_at,
     author: {
-      "@type": "Person",
-      name: post.author_name || "Đội ngũ học thuật Ôn IELTS",
+      "@type": isOrgAuthor ? "Organization" : "Person",
+      name: authorName,
+      url: `${baseUrl}/about`,
     },
     publisher: {
       "@type": "Organization",
       name: "Ôn IELTS",
       url: baseUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: `${baseUrl}/apple-icon.png`,
+      },
     },
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -383,7 +481,15 @@ export function buildCourseJsonLd(course: CourseItem, baseUrl = getAppBaseUrl())
     provider: {
       "@type": "Organization",
       name: "Ôn IELTS",
+      url: baseUrl,
       sameAs: baseUrl,
+    },
+    offers: {
+      "@type": "Offer",
+      category: course.is_premium ? "Paid" : "Free",
+      price: course.is_premium ? undefined : "0",
+      priceCurrency: "VND",
+      availability: "https://schema.org/InStock",
     },
     hasCourseInstance: {
       "@type": "CourseInstance",
@@ -419,6 +525,9 @@ export function buildVideoObjectJsonLd(video: LearnVideo, baseUrl = getAppBaseUr
   const thumbnailUrl = rawImage.startsWith("http")
     ? rawImage
     : `${baseUrl}${rawImage.startsWith("/") ? "" : "/"}${rawImage}`;
+  const uploadDate =
+    (video as LearnVideo & { created_at?: string }).created_at ||
+    "2026-11-01T00:00:00.000Z";
 
   return {
     "@context": "https://schema.org",
@@ -426,6 +535,7 @@ export function buildVideoObjectJsonLd(video: LearnVideo, baseUrl = getAppBaseUr
     name: video.seo_meta?.metaTitle || video.title_vi,
     description: video.seo_meta?.metaDescription || video.description_vi,
     thumbnailUrl: [thumbnailUrl],
+    uploadDate,
     embedUrl: `https://www.youtube-nocookie.com/embed/${video.youtube_id}`,
     contentUrl: `https://www.youtube.com/watch?v=${video.youtube_id}`,
     duration: durationLabelToIso8601(video.duration_label),
@@ -439,6 +549,10 @@ export function buildVideoObjectJsonLd(video: LearnVideo, baseUrl = getAppBaseUr
       "@type": "Organization",
       name: "Ôn IELTS",
       url: baseUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: `${baseUrl}/apple-icon.png`,
+      },
     },
   };
 }
@@ -536,7 +650,7 @@ export function buildCollectionItemListJsonLd(
     url,
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: params.items.length,
+      numberOfItems: sliced.length,
       itemListElement: sliced.map((item, idx) => ({
         "@type": "ListItem",
         position: idx + 1,

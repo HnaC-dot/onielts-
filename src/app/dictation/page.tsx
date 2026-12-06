@@ -5,13 +5,32 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { fetchYouTubeChannelFeeds } from "@/lib/youtube-dictation-server";
 import { DictationHubClient } from "@/components/dictation/dictation-hub-client";
 
-export async function generateMetadata() {
-  const lessons = await getDictationLessons(false);
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ lesson?: string }>;
+}) {
+  const [lessons, params] = await Promise.all([
+    getDictationLessons(false),
+    searchParams,
+  ]);
+  const matchedLesson = params.lesson
+    ? lessons.find((l) => l.slug === params.lesson)
+    : undefined;
+  if (matchedLesson) {
+    return buildPublicPageMetadata({
+      title: `${matchedLesson.title_vi} — Luyện nghe chép chính tả IELTS`,
+      description: `Luyện nghe chép chính tả bài "${matchedLesson.title_vi}" (${matchedLesson.sentences.length} câu, trình độ ${matchedLesson.difficulty}) kèm chấm từng từ và dịch tiếng Việt.`,
+      pathname: `/dictation?lesson=${encodeURIComponent(matchedLesson.slug)}`,
+      seoMeta: matchedLesson.seo_meta,
+      type: "article",
+    });
+  }
   const totalSentences = lessons.reduce((sum, l) => sum + l.sentences.length, 0);
   return buildPublicPageMetadata({
     title: "Chép chính tả YouTube (CNN/CNBC) & Dictation / Shadowing IELTS",
     description: `Luyện nghe chép chính tả từ video YouTube bất kỳ (CNBC, CNN...) và ${lessons.length} bài IELTS (${totalSentences} câu chuẩn giọng Anh – Mỹ – Úc) kèm chấm từng từ, dịch tiếng Việt và phiên âm IPA.`,
-    pathname: "/dictation",
+    pathname: "/luyen-nghe",
     type: "website",
   });
 }

@@ -22,7 +22,7 @@ import {
 } from "@/lib/appearance-shared";
 import { isValidSocialProfileUrl } from "@/lib/system-cms-shared";
 import { GA4_ID_REGEX, GSC_TOKEN_REGEX } from "@/lib/seo-cms-shared";
-import { getAppBaseUrl, serializeJsonLd } from "@/lib/seo";
+import { buildWebSiteJsonLd, getAppBaseUrl, serializeJsonLd } from "@/lib/seo";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -50,11 +50,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const gscCandidate = (
     seo.googleSiteVerification ||
     appearance.analytics.googleSiteVerification ||
+    process.env.NEXT_PUBLIC_GSC_VERIFICATION ||
     ""
   ).trim();
   const gscToken =
     gscCandidate && GSC_TOKEN_REGEX.test(gscCandidate) ? gscCandidate : "";
   const faviconUrl = appearance.branding.faviconUrl?.trim();
+  const defaultOgImage = `${baseUrl}/og-default.png`;
 
   return {
     metadataBase: new URL(baseUrl),
@@ -68,6 +70,29 @@ export async function generateMetadata(): Promise<Metadata> {
     keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords : undefined,
     icons: faviconUrl ? { icon: faviconUrl, shortcut: faviconUrl } : undefined,
     verification: gscToken ? { google: gscToken } : undefined,
+    openGraph: {
+      type: "website",
+      siteName,
+      locale: "vi_VN",
+      alternateLocale: ["en_US"],
+      title: seo.defaultMetaTitle,
+      description: seo.defaultMetaDescription,
+      url: baseUrl,
+      images: [
+        {
+          url: defaultOgImage,
+          width: 1200,
+          height: 630,
+          alt: seo.defaultMetaTitle,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seo.defaultMetaTitle,
+      description: seo.defaultMetaDescription,
+      images: [defaultOgImage],
+    },
     robots: {
       index: true,
       follow: true,
@@ -110,28 +135,43 @@ export default async function RootLayout({
   ].filter((u) => isValidSocialProfileUrl(u));
 
   const orgLogoUrl = toAbsoluteUrl(
-    seoSettings.organizationLogo || appearance.branding.logoLightUrl,
+    seoSettings.organizationLogo || appearance.branding.logoLightUrl || "/apple-icon.png",
     baseUrl
   );
 
-  const jsonLd = {
+  const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "EducationalOrganization",
     name: appearance.branding.siteName || "Ôn IELTS",
     url: baseUrl,
     logo: orgLogoUrl,
-    email: appearance.footer.email || undefined,
+    email: appearance.footer.email || "hotro@onielts.vn",
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: appearance.footer.email || "hotro@onielts.vn",
+      availableLanguage: ["Vietnamese", "English"],
+    },
     description:
       appearance.branding.taglineVi ||
       seoSettings.defaultMetaDescription ||
       "Nền tảng tự học và luyện thi IELTS toàn diện tích hợp AI cho người học Việt Nam.",
     sameAs: sameAs.length > 0 ? sameAs : undefined,
   };
+  const webSiteJsonLd = buildWebSiteJsonLd(
+    {
+      siteName: appearance.branding.siteName || "Ôn IELTS",
+      description: seoSettings.defaultMetaDescription,
+    },
+    baseUrl
+  );
 
-  // Strict allowlist check before rendering GA4 script (NO arbitrary <script> injection)
+  // Strict allowlist check before rendering GA4 script (supports CMS + env var fallback)
   const ga4Candidate = (
     seoSettings.googleAnalyticsId ||
     appearance.analytics.googleAnalyticsId ||
+    process.env.NEXT_PUBLIC_GA_ID ||
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||
     ""
   ).trim();
   const ga4Id =
@@ -168,7 +208,11 @@ export default async function RootLayout({
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(webSiteJsonLd) }}
         />
         {ga4Id && (
           <>
@@ -178,9 +222,9 @@ export default async function RootLayout({
             />
             <Script id="ga4-init" strategy="afterInteractive">
               {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${ga4Id}');`}
+window.gtag = function(){window.dataLayer.push(arguments);};
+window.gtag('js', new Date());
+window.gtag('config', '${ga4Id}');`}
             </Script>
           </>
         )}

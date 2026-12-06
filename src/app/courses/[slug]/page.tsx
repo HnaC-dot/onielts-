@@ -21,7 +21,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const course = await getCourseBySlug(slug, false);
-  if (!course) return {};
+  if (!course) return { robots: { index: false, follow: false } };
   return buildPublicPageMetadata({
     title: course.title_vi,
     description: course.description_vi,
@@ -59,6 +59,7 @@ export default async function CourseDetailPage({
   const courseJsonLd = buildCourseJsonLd(course);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
+    { name: "Khóa học IELTS", pathname: "/courses" },
     { name: course.title_vi, pathname: `/courses/${course.slug}` },
   ]);
 

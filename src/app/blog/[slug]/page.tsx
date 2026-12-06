@@ -46,7 +46,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug, false);
-  if (!post) return {};
+  if (!post) return { robots: { index: false, follow: false } };
 
   return buildPublicPageMetadata({
     title: post.title_vi,

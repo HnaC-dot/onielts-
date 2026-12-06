@@ -39,6 +39,7 @@ import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
 import { SpeechDiffCompare } from './SpeechDiffCompare';
 import { SpeakingBottomPalette } from './SpeakingBottomPalette';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
+import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedSpeakingState {
   activeQuestionNumber: number;
@@ -189,12 +190,14 @@ export interface SpeakingTestWorkspaceProps {
   test: SpeakingTest;
   initialPracticePart?: SpeakingPartNumber | null;
   pilotFeedbackEnabled?: boolean;
+  relatedTests?: RelatedExamLink[];
 }
 
 export function SpeakingTestWorkspace({
   test,
   initialPracticePart = null,
   pilotFeedbackEnabled = false,
+  relatedTests,
 }: SpeakingTestWorkspaceProps) {
   const isPilot = test.slug === SPEAKING_PILOT_SLUG;
   const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
@@ -813,6 +816,15 @@ export function SpeakingTestWorkspace({
             </Card>
           )}
         </div>
+      )}
+
+      {(currentResult || currentPilotFeedback) && (
+        <RelatedTestsCard
+          tests={relatedTests}
+          hubHref="/speaking"
+          hubLabel="Xem tất cả đề Speaking"
+          compact
+        />
       )}
     </div>
   );

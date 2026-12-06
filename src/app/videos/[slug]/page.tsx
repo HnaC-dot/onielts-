@@ -23,7 +23,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const video = await getLearnVideoBySlug(slug, false);
-  if (!video) return {};
+  if (!video) return { robots: { index: false, follow: false } };
   return buildPublicPageMetadata({
     title: video.title_vi,
     description: video.description_vi,

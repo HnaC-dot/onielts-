@@ -17,6 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 import { DiffCompareView } from './DiffCompareView';
 import {
   detectWritingInlineIssues,
@@ -42,6 +43,7 @@ export interface BandScorePanelProps {
   onRequestRevision: (mode: RevisionMode) => void;
   onCloseRevision: () => void;
   onExportDocx: () => void;
+  relatedTests?: RelatedExamLink[];
 }
 
 interface CriterionItem {
@@ -73,6 +75,7 @@ export function BandScorePanel({
   onRequestRevision,
   onCloseRevision,
   onExportDocx,
+  relatedTests,
 }: BandScorePanelProps) {
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({
     taskResponse: true,
@@ -553,6 +556,13 @@ export function BandScorePanel({
           />
         )}
       </div>
+
+      <RelatedTestsCard
+        tests={relatedTests}
+        hubHref="/writing"
+        hubLabel="Xem tất cả đề Writing"
+        compact
+      />
     </div>
   );
 }

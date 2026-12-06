@@ -389,6 +389,7 @@ export interface IeltsTest {
   is_premium?: boolean;
   seo_meta?: SeoMeta;
   sections: TestSection[];
+  writingSource?: WritingExam["source"];
   writingExam?: WritingExam;
   writingPrompt?: {
     taskType: "academic_t1" | "general_t1" | "task_2";

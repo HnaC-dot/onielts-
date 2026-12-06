@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
-import { getPronunciationSounds } from "@/lib/db";
+import { getIeltsTestSummaries, getPronunciationSounds } from "@/lib/db";
 import { getPlatformCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { listeningHubHref, LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
@@ -18,19 +18,32 @@ export async function generateMetadata() {
 }
 
 export default async function HtmlSitemapPage() {
-  const [locale, pronunciationSounds] = await Promise.all([
+  const [locale, pronunciationSounds, tests] = await Promise.all([
     getLocale(),
     getPronunciationSounds(),
+    getIeltsTestSummaries(false).catch(() => []),
   ]);
   const isEn = locale === "en";
+  const readingCount = tests.filter((t) => t.skill === "reading").length;
+  const listeningCount = tests.filter((t) => t.skill === "listening").length;
 
   const groups = [
     {
       title: isEn ? "IELTS Practice & Exams" : "Luyện thi IELTS & Bảng xếp hạng",
       links: [
         { href: "/tests", label: isEn ? "All IELTS Practice Tests" : "Tất cả đề thi IELTS" },
-        { href: READING_TESTS_HUB, label: isEn ? "IELTS Reading Tests (252 tests)" : "Kho đề IELTS Reading có đáp án" },
-        { href: LISTENING_TESTS_HUB, label: isEn ? "IELTS Listening Tests (242 tests)" : "Kho đề IELTS Listening có đáp án" },
+        {
+          href: READING_TESTS_HUB,
+          label: isEn
+            ? `IELTS Reading Tests (${readingCount} tests)`
+            : `Kho đề IELTS Reading có đáp án (${readingCount} đề)`,
+        },
+        {
+          href: LISTENING_TESTS_HUB,
+          label: isEn
+            ? `IELTS Listening Tests (${listeningCount} tests)`
+            : `Kho đề IELTS Listening có đáp án (${listeningCount} đề)`,
+        },
         { href: "/tests?skill=reading&source=cambridge&module=academic", label: "Cambridge IELTS 10–21 Reading" },
         { href: "/tests?skill=reading&source=forecast&module=academic", label: "IELTS Reading Forecast 2026" },
         { href: "/tests?skill=reading&source=ielts-vol&module=academic", label: "IELTS Vol 1–9 Reading" },
@@ -42,10 +55,10 @@ export default async function HtmlSitemapPage() {
     {
       title: isEn ? "AI Writing & Speaking" : "Luyện viết & Luyện nói cùng AI",
       links: [
-        { href: "/writing", label: isEn ? "AI Writing Checker" : "Chấm bài Writing AI" },
+        { href: "/writing", label: isEn ? "IELTS Writing Practice" : "Kho đề IELTS Writing" },
         { href: "/writing/generator", label: isEn ? "Band 9 Writing Generator" : "Tạo bài mẫu Writing Band 9" },
         { href: "/writing/exercises", label: isEn ? "Writing Improvement Exercises" : "Bài tập nâng cấp câu viết" },
-        { href: "/speaking", label: isEn ? "AI Speaking Checker" : "Chấm bài Speaking AI" },
+        { href: "/speaking", label: isEn ? "IELTS Speaking Practice" : "Kho đề IELTS Speaking" },
         { href: "/speaking/generator", label: isEn ? "Speaking Sample Generator" : "Tạo câu trả lời mẫu Speaking" },
       ],
     },
@@ -54,7 +67,6 @@ export default async function HtmlSitemapPage() {
       links: [
         { href: "/pronunciation", label: isEn ? "IPA Pronunciation" : "Phát âm bảng IPA" },
         { href: listeningHubHref(), label: isEn ? "Listening Practice" : "Luyện nghe" },
-        { href: "/flashcards", label: "Flashcards (Spaced Repetition)" },
         { href: "/blog", label: "Blog IELTS" },
       ],
     },
@@ -63,11 +75,11 @@ export default async function HtmlSitemapPage() {
       links: [
         { href: "/about", label: isEn ? "About Us" : "Giới thiệu" },
         { href: "/pricing", label: isEn ? "Pricing" : "Bảng giá Premium" },
-        { href: "/referral", label: isEn ? "Referral Program" : "Mời bạn bè" },
         { href: "/feature-requests", label: isEn ? "Feature Requests" : "Đề xuất tính năng" },
         { href: "/contact", label: isEn ? "Contact" : "Liên hệ" },
         { href: "/legal/privacy", label: isEn ? "Privacy Policy" : "Chính sách bảo mật" },
         { href: "/legal/terms", label: isEn ? "Terms of Service" : "Điều khoản sử dụng" },
+        { href: "/legal/dmca", label: isEn ? "Copyright & DMCA Policy" : "Chính sách bản quyền / DMCA" },
         { href: "/legal/disclaimers", label: isEn ? "Disclaimers" : "Miễn trừ trách nhiệm" },
         { href: "/legal/refund-policy", label: isEn ? "Refund Policy" : "Chính sách hoàn tiền" },
         { href: "/legal/faqs", label: "FAQs" },

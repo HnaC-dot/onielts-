@@ -11,7 +11,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const tool = getGeneralAiTool(slug);
-  if (!tool) return {};
+  if (!tool) return { robots: { index: false, follow: false } };
   return buildPublicPageMetadata({
     title: tool.titleVi,
     description: tool.descriptionVi,

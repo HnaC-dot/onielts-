@@ -89,9 +89,23 @@ export default async function SpeakingCatalogPage({
           </p>
         </div>
 
-        <Link href="/tests" className={collectionLinkClass(false)}>
-          {isEn ? "All 4 Skills Hub" : "Kho đề 4 kỹ năng"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/tests/reading" className={collectionLinkClass(false)}>
+            IELTS Reading
+          </Link>
+          <Link href="/tests/listening" className={collectionLinkClass(false)}>
+            IELTS Listening
+          </Link>
+          <Link href="/writing" className={collectionLinkClass(false)}>
+            IELTS Writing
+          </Link>
+          <Link href="/pronunciation" className={collectionLinkClass(false)}>
+            {isEn ? "IPA Pronunciation" : "Phát âm IPA"}
+          </Link>
+          <Link href="/band-calculator" className={collectionLinkClass(false)}>
+            {isEn ? "Band Calculator" : "Tính Band"}
+          </Link>
+        </div>
       </div>
 
       {/* Collection Filters */}
@@ -197,6 +211,7 @@ export default async function SpeakingCatalogPage({
                     <Link
                       key={part.partNumber}
                       href={`/speaking/${test.slug}?mode=part&part=${part.partNumber}`}
+                      rel="nofollow"
                       className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
                       title={`Part ${part.partNumber}${part.topic ? ` — ${part.topic}` : ""} (${part.questions.length} ${isEn ? "questions" : "câu"})`}
                     >
@@ -217,6 +232,7 @@ export default async function SpeakingCatalogPage({
                   <div className="flex items-center gap-3">
                     <Link
                       href={`/speaking/${test.slug}?mode=part&part=1`}
+                      rel="nofollow"
                       className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}

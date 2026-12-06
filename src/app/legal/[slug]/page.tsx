@@ -20,10 +20,12 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const page = await getStaticPageBySlug(`legal/${slug}`, false);
-  if (!page) return {};
+  if (!page) return { robots: { index: false, follow: false } };
   return buildPublicPageMetadata({
     title: page.title_vi,
-    description: page.seo_meta?.metaDescription || page.title_vi,
+    description:
+      page.seo_meta?.metaDescription ||
+      `${page.title_vi} — Quy định và thông tin chính thức của nền tảng luyện thi IELTS Ôn IELTS (onielts.vn).`,
     pathname: `/legal/${slug}`,
     seoMeta: page.seo_meta,
     type: "article",

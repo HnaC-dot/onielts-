@@ -646,6 +646,7 @@ function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
 function mapTestSummaryRow(row: Record<string, unknown>): IeltsTest {
   const rawSeo = row.seo_meta;
   return {
+    writingSource: (row.writing_source as IeltsTest["writingSource"]) ?? undefined,
     speakingSource: (row.speaking_source as IeltsTest["speakingSource"]) ?? undefined,
     listening: row.listening as IeltsTest["listening"],
     id: String(row.id),
@@ -703,7 +704,7 @@ const getIeltsTestSummariesCached = cache(
       let query = sb
         .from("ielts_tests")
         .select(
-          "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, updated_at, question_count:test_data->>questionCount, listening:test_data->listening, speaking_source:test_data->speakingExam->>source"
+          "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, updated_at, question_count:test_data->>questionCount, listening:test_data->listening, writing_source:test_data->writingExam->>source, speaking_source:test_data->speakingExam->>source"
         )
         .order("created_at", { ascending: true })
         .range(from, from + pageSize - 1);

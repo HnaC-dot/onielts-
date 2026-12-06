@@ -117,7 +117,7 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
                 {item.image && (
                   // YouTube assets are external and already used by the video detail pages.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.image} alt="" loading="lazy" width={480} height={270} className="aspect-video w-full object-cover" />
+                  <img src={item.image} alt={item.title} loading="lazy" decoding="async" width={480} height={270} className="aspect-video w-full object-cover" />
                 )}
                 <div className="flex grow flex-col gap-3 p-4">
                   <div className="flex flex-wrap gap-2">

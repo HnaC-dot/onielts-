@@ -2,7 +2,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { getIeltsTestSummaries } from "@/lib/db";
-import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
+import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, buildFaqPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import type { IeltsTest } from "@/lib/types";
@@ -54,10 +54,36 @@ export default async function ListeningTestsPage() {
     maxItems: 80,
   });
 
+  const faqs = isEn
+    ? [
+        {
+          question: "How many IELTS Listening tests are available on Ôn IELTS?",
+          answer: `There are currently ${tests.length} IELTS Listening tests across Cambridge IELTS, IELTS Trainer, Practice Test Plus, and more, complete with audio, synced transcripts, and detailed answers.`,
+        },
+        {
+          question: "Can I practice IELTS Listening by question type or dictation?",
+          answer:
+            "Yes. Every Listening test supports Full 40-question CBT mode, Question-Type practice, and interactive Listening Dictation with sentence-level audio replay.",
+        },
+      ]
+    : [
+        {
+          question: "Ôn IELTS hiện có bao nhiêu đề luyện thi IELTS Listening?",
+          answer: `Hệ thống hiện có ${tests.length} đề IELTS Listening từ Cambridge IELTS, IELTS Trainer, Practice Test Plus và nhiều bộ đề sát thật, kèm đầy đủ audio, transcript và giải thích đáp án.`,
+        },
+        {
+          question: "Tôi có thể luyện IELTS Listening theo dạng câu hỏi hoặc nghe chép chính tả không?",
+          answer:
+            "Có. Mỗi đề Listening hỗ trợ chế độ thi đủ 40 câu chuẩn máy tính, luyện riêng từng dạng bài và chế độ Nghe chép chính tả từng câu giúp cải thiện kỹ năng bắt từ khóa.",
+        },
+      ];
+  const faqJsonLd = buildFaqPageJsonLd(faqs);
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }} />
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
           <Link href="/tests" className="text-emerald-700 hover:underline dark:text-emerald-300">
@@ -65,6 +91,15 @@ export default async function ListeningTestsPage() {
           </Link>
           <Link href={READING_TESTS_HUB} className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
             {isEn ? "IELTS Reading Tests →" : "Kho đề IELTS Reading →"}
+          </Link>
+          <Link href="/writing" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Writing →" : "Kho đề IELTS Writing →"}
+          </Link>
+          <Link href="/speaking" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Speaking →" : "Kho đề IELTS Speaking →"}
+          </Link>
+          <Link href="/band-calculator" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "Band Calculator" : "Tính điểm Band"}
           </Link>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
@@ -92,6 +127,32 @@ export default async function ListeningTestsPage() {
           </ul>
         </section>
       ))}
+
+      <section aria-labelledby="listening-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">
+        <h2 id="listening-hub-faq" className="text-lg font-bold text-slate-900 dark:text-white">
+          {isEn ? "Frequently Asked Questions — IELTS Listening" : "Câu hỏi thường gặp về luyện đề IELTS Listening"}
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {faqs.map((faq) => (
+            <div key={faq.question} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/60">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {faq.question}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {faq.answer}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-semibold">
+          <Link href="/luyen-nghe" className="text-emerald-700 hover:underline dark:text-emerald-400">
+            {isEn ? "Practice YouTube Dictation & Shadowing →" : "Luyện nghe chép chính tả & Shadowing →"}
+          </Link>
+          <Link href="/band-calculator" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Listening Band Table →" : "Xem bảng quy đổi điểm Listening →"}
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

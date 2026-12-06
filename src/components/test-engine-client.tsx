@@ -80,6 +80,7 @@ import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
 import { AnnotatablePassage } from "./exam/annotatable-passage";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
+import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -111,6 +112,7 @@ interface TestEngineClientProps {
   initialGroupId?: string;
   isAuthenticated?: boolean;
   hasListeningDictation?: boolean;
+  relatedTests?: RelatedExamLink[];
   dailyAttemptId?: string;
   onDailySubmit?: (answers: Record<string, string>) => Promise<GradedTestResult | null>;
   /**
@@ -197,6 +199,7 @@ function ExamSession({
   initialGroupId,
   isAuthenticated = false,
   hasListeningDictation = false,
+  relatedTests,
   dailyAttemptId,
   onDailySubmit,
   onPreviewSubmit,
@@ -1998,11 +2001,23 @@ function ExamSession({
       )}
 
       {/* GRADED RESULT SUMMARY + MISTAKE ANALYTICS */}
-      {graded && isListening && <ListeningReviewSummary graded={graded} isEn={isEn} />}
+      {graded && isListening && (
+        <div className="shrink-0 space-y-3">
+          <ListeningReviewSummary graded={graded} isEn={isEn} />
+          <RelatedTestsCard
+            tests={relatedTests}
+            hubHref="/tests/listening"
+            hubLabel={isEn ? "All Listening Tests" : "Xem tất cả đề Listening"}
+            isEn={isEn}
+            compact
+          />
+        </div>
+      )}
       {graded && !isListening && (
+        <div className="shrink-0 space-y-4">
         <div
           id="test-result-summary"
-          className="shrink-0 grid gap-5 lg:grid-cols-12"
+          className="grid gap-5 lg:grid-cols-12"
         >
           <Card className="p-6 lg:col-span-5 flex items-center gap-5 bg-emerald-50/50 dark:bg-emerald-950/30">
             {subsetSummary ? (
@@ -2136,6 +2151,14 @@ function ExamSession({
               })}
             </div>
           </Card>
+        </div>
+        <RelatedTestsCard
+          tests={relatedTests}
+          hubHref="/tests/reading"
+          hubLabel={isEn ? "All Reading Tests" : "Xem tất cả đề Reading"}
+          isEn={isEn}
+          compact
+        />
         </div>
       )}
 

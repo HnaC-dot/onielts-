@@ -88,6 +88,28 @@ export default async function TestDetailPage({
   if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}`);
   if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}`);
 
+  const allPublished = await getIeltsTestSummaries(false).catch(() => []);
+  const thisSource = getTestSource(test);
+  const related = allPublished
+    .filter((t) => t.slug !== test.slug && t.skill === test.skill)
+    .sort((a, b) => {
+      const aSame = getTestSource(a) === thisSource ? 0 : 1;
+      const bSame = getTestSource(b) === thisSource ? 0 : 1;
+      return aSame - bSame;
+    })
+    .slice(0, 6)
+    .map((t) => ({
+      slug: t.slug,
+      title: isEn ? t.title_en : t.title_vi,
+      href:
+        t.skill === "writing" && (t.writingExam || t.writingSource)
+          ? `/writing/${t.slug}`
+          : t.skill === "speaking" && (t.speakingExam || t.speakingSource)
+          ? `/speaking/${t.slug}`
+          : `/tests/${t.slug}`,
+      skillLabel: t.skill,
+    }));
+
   if (!allowPreview && !isAuthenticated) {
     const returnPath = buildExamReturnPath(`/tests/${test.slug}`, {
       mode: query.mode,
@@ -102,22 +124,6 @@ export default async function TestDetailPage({
     }
 
     const safeTest = sanitizeTestForClient(test);
-    const allPublished = await getIeltsTestSummaries(false).catch(() => []);
-    const thisSource = getTestSource(test);
-    const related = allPublished
-      .filter((t) => t.slug !== test.slug && t.skill === test.skill)
-      .sort((a, b) => {
-        const aSame = getTestSource(a) === thisSource ? 0 : 1;
-        const bSame = getTestSource(b) === thisSource ? 0 : 1;
-        return aSame - bSame;
-      })
-      .slice(0, 6)
-      .map((t) => ({
-        slug: t.slug,
-        title: isEn ? t.title_en : t.title_vi,
-        href: `/tests/${t.slug}`,
-        skillLabel: t.skill,
-      }));
 
     const actualQ =
       safeTest.sections.reduce((sum, s) => sum + s.questions.length, 0) ||
@@ -193,6 +199,7 @@ export default async function TestDetailPage({
           initialGroupId={resolvedMode.groupId}
           isAuthenticated={isAuthenticated}
           hasListeningDictation={hasListeningDictation}
+          relatedTests={related}
         />
       </>
     );

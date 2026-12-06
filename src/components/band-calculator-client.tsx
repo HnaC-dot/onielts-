@@ -269,9 +269,9 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
 
           <Card className="p-6 lg:col-span-6">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {isEn ? "Database Conversion Table" : "Bảng quy đổi chuẩn (cấu hình trong Admin)"}
-              </h3>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {isEn ? "Official IELTS Band Conversion Table" : "Bảng quy đổi điểm Band IELTS chuẩn"}
+              </h2>
               <Badge variant="secondary">0–40</Badge>
             </div>
             <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">

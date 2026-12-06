@@ -25,6 +25,7 @@ import { EssayEditor } from './EssayEditor';
 import { BandScorePanel } from './BandScorePanel';
 import { BottomNavBar } from './BottomNavBar';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
+import type { RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedWritingState {
   answers: Record<1 | 2, string>;
@@ -40,11 +41,13 @@ function getStorageKey(slug: string): string {
 export interface WritingTestWorkspaceProps {
   test: WritingTest;
   initialPart?: 1 | 2;
+  relatedTests?: RelatedExamLink[];
 }
 
 export function WritingTestWorkspace({
   test,
   initialPart = 1,
+  relatedTests,
 }: WritingTestWorkspaceProps) {
   const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
   const limitSeconds = (test.durationMinutes || 60) * 60;
@@ -483,6 +486,7 @@ export function WritingTestWorkspace({
                   }))
                 }
                 onExportDocx={handleExportDocx}
+                relatedTests={relatedTests}
               />
             ) : (
               <EssayEditor

@@ -147,6 +147,15 @@ export default async function ReadingTestsPage() {
           <Link href={LISTENING_TESTS_HUB} className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
             {isEn ? "IELTS Listening Tests →" : "Kho đề IELTS Listening →"}
           </Link>
+          <Link href="/writing" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Writing →" : "Kho đề IELTS Writing →"}
+          </Link>
+          <Link href="/speaking" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Speaking →" : "Kho đề IELTS Speaking →"}
+          </Link>
+          <Link href="/band-calculator" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "Band Calculator" : "Tính điểm Band"}
+          </Link>
         </div>
         <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           {title}
@@ -205,6 +214,33 @@ export default async function ReadingTestsPage() {
           </ul>
         </section>
       ))}
+
+      {/* Visible FAQ section matching FAQPage JSON-LD (Google Structured Data policy compliance) */}
+      <section aria-labelledby="reading-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">
+        <h2 id="reading-hub-faq" className="text-lg font-bold text-slate-900 dark:text-white">
+          {isEn ? "Frequently Asked Questions — IELTS Reading" : "Câu hỏi thường gặp về luyện đề IELTS Reading"}
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {faqs.map((faq) => (
+            <div key={faq.question} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/60">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {faq.question}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {faq.answer}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-semibold">
+          <Link href="/band-calculator" className="text-emerald-700 hover:underline dark:text-emerald-400">
+            {isEn ? "Check IELTS Reading Band Conversion Table →" : "Xem bảng quy đổi điểm Reading 0–40 →"}
+          </Link>
+          <Link href="/blog" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+            {isEn ? "IELTS Reading Tips & Strategies →" : "Đọc chiến thuật làm IELTS Reading →"}
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

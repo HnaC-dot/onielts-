@@ -89,9 +89,23 @@ export default async function WritingCatalogPage({
           </p>
         </div>
 
-        <Link href="/tests" className={collectionLinkClass(false)}>
-          {isEn ? "All 4 Skills Hub" : "Kho đề 4 kỹ năng"}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/tests/reading" className={collectionLinkClass(false)}>
+            IELTS Reading
+          </Link>
+          <Link href="/tests/listening" className={collectionLinkClass(false)}>
+            IELTS Listening
+          </Link>
+          <Link href="/speaking" className={collectionLinkClass(false)}>
+            IELTS Speaking
+          </Link>
+          <Link href="/writing/exercises" className={collectionLinkClass(false)}>
+            {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
+          </Link>
+          <Link href="/band-calculator" className={collectionLinkClass(false)}>
+            {isEn ? "Band Calculator" : "Tính Band"}
+          </Link>
+        </div>
       </div>
 
       {/* Collection Filters */}
@@ -192,6 +206,7 @@ export default async function WritingCatalogPage({
                 <div className="flex items-center gap-3">
                   <Link
                     href={`/writing/${test.slug}?part=1`}
+                    rel="nofollow"
                     className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                   >
                     {isEn ? "By Part" : "Luyện từng phần"}

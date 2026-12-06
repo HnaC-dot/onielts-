@@ -20,7 +20,7 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const sound = await getPronunciationSoundBySlug(slug, false);
-  if (!sound) return {};
+  if (!sound) return { robots: { index: false, follow: false } };
   return buildPublicPageMetadata({
     title: `Cách phát âm ${sound.symbol} (${sound.title_vi})`,
     description: sound.vietnameseTip_vi,

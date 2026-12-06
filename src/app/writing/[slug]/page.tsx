@@ -2,8 +2,9 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getAuthState } from "@/lib/auth";
-import { getIeltsTestBySlug } from "@/lib/db";
-import { getWritingTestBySlug, getWritingTestCatalog } from "@/lib/writing-catalog";
+import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
+import { getWritingTestBySlug } from "@/lib/writing-catalog";
+import { getTestSource } from "@/lib/test-sources";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
@@ -69,21 +70,27 @@ export default async function WritingTestPage({
     part: query.part === "2" ? "2" : undefined,
   });
 
+  const allPublished = await getIeltsTestSummaries(false).catch(() => []);
+  const thisSource = rawRow ? getTestSource(rawRow) : undefined;
+  const related = allPublished
+    .filter((t) => t.slug !== test.slug && t.skill === "writing" && (t.writingExam || t.writingSource))
+    .sort((a, b) => {
+      const aSame = thisSource && getTestSource(a) === thisSource ? 0 : 1;
+      const bSame = thisSource && getTestSource(b) === thisSource ? 0 : 1;
+      return aSame - bSame;
+    })
+    .slice(0, 6)
+    .map((t) => ({
+      slug: t.slug,
+      title: isEn ? t.title_en : t.title_vi,
+      href: `/writing/${t.slug}`,
+      skillLabel: "writing",
+    }));
+
   if (!authState.user) {
     if (query.part || query.start) {
       await requireExamAuth(returnPath);
     }
-    const catalog = await getWritingTestCatalog().catch(() => []);
-    const related = catalog
-      .filter((t) => t.slug !== test.slug)
-      .sort((a, b) => (a.source === test.source ? 0 : 1) - (b.source === test.source ? 0 : 1))
-      .slice(0, 6)
-      .map((t) => ({
-        slug: t.slug,
-        title: t.title,
-        href: `/writing/${t.slug}`,
-        skillLabel: "writing",
-      }));
 
     return (
       <ExamSeoLandingGate
@@ -117,5 +124,5 @@ export default async function WritingTestPage({
     );
   }
 
-  return <WritingTestWorkspace test={test} initialPart={initialPart} />;
+  return <WritingTestWorkspace test={test} initialPart={initialPart} relatedTests={related} />;
 }

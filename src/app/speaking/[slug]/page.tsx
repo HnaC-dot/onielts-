@@ -2,11 +2,12 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getAuthState } from "@/lib/auth";
-import { getIeltsTestBySlug } from "@/lib/db";
+import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
 import { SPEAKING_PILOT_SLUG } from "@/lib/speaking-pilot";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
-import { getSpeakingTestBySlug, getSpeakingTestCatalog } from "@/lib/speaking-catalog";
+import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
+import { getTestSource } from "@/lib/test-sources";
 import type { SpeakingPartNumber } from "@/lib/speaking.types";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
 import { SpeakingTestWorkspace } from "@/components/speaking/SpeakingTestWorkspace";
@@ -80,21 +81,27 @@ export default async function SpeakingTestPage({
     part: query.part,
   });
 
+  const allPublished = await getIeltsTestSummaries(false).catch(() => []);
+  const thisSource = rawRow ? getTestSource(rawRow) : undefined;
+  const related = allPublished
+    .filter((t) => t.slug !== test.slug && t.skill === "speaking" && (t.speakingExam || t.speakingSource))
+    .sort((a, b) => {
+      const aSame = thisSource && getTestSource(a) === thisSource ? 0 : 1;
+      const bSame = thisSource && getTestSource(b) === thisSource ? 0 : 1;
+      return aSame - bSame;
+    })
+    .slice(0, 6)
+    .map((t) => ({
+      slug: t.slug,
+      title: isEn ? t.title_en : t.title_vi,
+      href: `/speaking/${t.slug}`,
+      skillLabel: "speaking",
+    }));
+
   if (!authState.user) {
     if (query.mode || query.part || query.start) {
       await requireExamAuth(returnPath);
     }
-    const catalog = await getSpeakingTestCatalog().catch(() => []);
-    const related = catalog
-      .filter((t) => t.slug !== test.slug)
-      .sort((a, b) => (a.source === test.source ? 0 : 1) - (b.source === test.source ? 0 : 1))
-      .slice(0, 6)
-      .map((t) => ({
-        slug: t.slug,
-        title: t.title,
-        href: `/speaking/${t.slug}`,
-        skillLabel: "speaking",
-      }));
 
     return (
       <ExamSeoLandingGate
@@ -135,6 +142,7 @@ export default async function SpeakingTestPage({
       test={test}
       initialPracticePart={initialPracticePart}
       pilotFeedbackEnabled={slug === SPEAKING_PILOT_SLUG && Boolean(process.env.GROQ_API_KEY)}
+      relatedTests={related}
     />
   );
 }

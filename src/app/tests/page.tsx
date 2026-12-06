@@ -118,7 +118,7 @@ export default async function TestsCatalogPage({
       pathname:
         test.skill === "speaking" && (test.speakingExam || test.speakingSource)
           ? `/speaking/${test.slug}`
-          : test.skill === "writing"
+          : test.skill === "writing" && (test.writingExam || test.writingSource)
           ? `/writing/${test.slug}`
           : `/tests/${test.slug}`,
     })),
@@ -256,14 +256,16 @@ export default async function TestsCatalogPage({
                   {(test.skill === "reading" || test.skill === "listening") && (
                     <Link
                       href={`/tests/${test.slug}?mode=${test.skill === "listening" ? "group" : "part"}`}
+                      rel="nofollow"
                       className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {test.skill === "listening" ? (isEn ? "By Question Type" : "Luyện theo dạng") : (isEn ? "By Part" : "Luyện từng phần")}
                     </Link>
                   )}
-                  {test.skill === "writing" && (
+                  {test.skill === "writing" && (test.writingExam || test.writingSource) && (
                     <Link
                       href={`/writing/${test.slug}?part=1`}
+                      rel="nofollow"
                       className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}
@@ -272,6 +274,7 @@ export default async function TestsCatalogPage({
                   {test.skill === "speaking" && (test.speakingExam || test.speakingSource) && (
                     <Link
                       href={`/speaking/${test.slug}?mode=part&part=1`}
+                      rel="nofollow"
                       className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}
@@ -281,7 +284,7 @@ export default async function TestsCatalogPage({
                     href={
                       test.skill === "speaking" && (test.speakingExam || test.speakingSource)
                         ? `/speaking/${test.slug}`
-                        : test.skill === "writing"
+                        : test.skill === "writing" && (test.writingExam || test.writingSource)
                         ? `/writing/${test.slug}`
                         : `/tests/${test.slug}`
                     }

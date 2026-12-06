@@ -304,10 +304,10 @@ export default async function HomePage() {
                       </span>
                       <Link
                         href={
-                          test.skill === "writing"
-                            ? "/writing"
-                            : test.skill === "speaking"
-                            ? "/speaking"
+                          test.skill === "writing" && (test.writingExam || test.writingSource)
+                            ? `/writing/${test.slug}`
+                            : test.skill === "speaking" && (test.speakingExam || test.speakingSource)
+                            ? `/speaking/${test.slug}`
                             : `/tests/${test.slug}`
                         }
                         className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"

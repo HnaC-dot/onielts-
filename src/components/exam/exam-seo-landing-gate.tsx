@@ -324,8 +324,8 @@ export function ExamSeoLandingGate({
           <h2 className="ht-tests-h2 text-xl font-bold text-slate-900 dark:text-white">
             {skill === "reading"
               ? isEn
-                ? `Structure of ${titleEn} (3 Passages · ${questionCount} Questions)`
-                : `Nội dung đề ${titleVi} (3 bài đọc · ${questionCount} câu hỏi)`
+                ? `Structure of ${titleEn} (${objectiveTest.sections.length} Passages · ${questionCount} Questions)`
+                : `Nội dung đề ${titleVi} (${objectiveTest.sections.length} bài đọc · ${questionCount} câu hỏi)`
               : isEn
               ? `Structure of ${titleEn} (${objectiveTest.sections.length} Parts · ${questionCount} Questions)`
               : `Cấu trúc đề ${titleVi} (${objectiveTest.sections.length} phần nghe · ${questionCount} câu hỏi)`}

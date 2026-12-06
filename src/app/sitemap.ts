@@ -20,7 +20,9 @@ import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 
 export const dynamic = "force-dynamic";
 
-function safeDate(raw?: string | null, fallback = new Date()): Date {
+const STATIC_FALLBACK_DATE = new Date("2026-12-07T00:00:00.000Z");
+
+function safeDate(raw?: string | null, fallback = STATIC_FALLBACK_DATE): Date {
   if (!raw) return fallback;
   const parsed = new Date(raw);
   return Number.isNaN(parsed.getTime()) ? fallback : parsed;
@@ -28,7 +30,7 @@ function safeDate(raw?: string | null, fallback = new Date()): Date {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getAppBaseUrl();
-  const now = new Date();
+  const staticLastMod = STATIC_FALLBACK_DATE;
   const features = await getPublishedPublicFeatures();
   const [
     seo,
@@ -86,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = coreRoutes.map((path) => ({
     url: `${baseUrl}${path}`,
-    lastModified: now,
+    lastModified: staticLastMod,
     changeFrequency: path === "" || path === "/daily-exam" ? "daily" : "weekly",
     priority: path === "" ? 1.0 : 0.8,
   }));
@@ -96,6 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       "/about",
       "/legal/privacy",
       "/legal/terms",
+      "/legal/dmca",
       "/legal/disclaimers",
       "/legal/refund-policy",
       "/legal/faqs",
@@ -108,7 +111,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (page.seo_meta?.robotsIndex === false) continue;
       entries.push({
         url: `${baseUrl}${path}`,
-        lastModified: safeDate(page.updated_at, now),
+        lastModified: safeDate(page.updated_at, staticLastMod),
         changeFrequency: "monthly",
         priority: path === "/about" ? 0.75 : 0.6,
       });
@@ -118,7 +121,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (seen.has(fallbackPath) || staticPageMap.has(fallbackPath)) continue;
       entries.push({
         url: `${baseUrl}${fallbackPath}`,
-        lastModified: now,
+        lastModified: staticLastMod,
         changeFrequency: "monthly",
         priority: fallbackPath === "/about" ? 0.75 : 0.6,
       });
@@ -128,19 +131,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const t of features.tools ? GENERAL_AI_TOOLS : []) {
     entries.push({
       url: `${baseUrl}/tools/${t.slug}`,
-      lastModified: now,
+      lastModified: staticLastMod,
       changeFrequency: "weekly",
       priority: 0.8,
     });
   }
 
-  // Published IELTS tests
+  // Published IELTS tests (route legacy Writing/Speaking tests without CBT exam payload to /tests/[slug] to avoid 404)
   if (seo.sitemapIncludeTests) {
     for (const test of tests) {
       if (test.seo_meta?.robotsIndex === false) continue;
+      const routePrefix =
+        test.skill === "writing" && (test.writingSource || test.writingExam)
+          ? "writing"
+          : test.skill === "speaking" && (test.speakingSource || test.speakingExam)
+          ? "speaking"
+          : "tests";
       entries.push({
-        url: `${baseUrl}/${test.skill === "writing" ? "writing" : test.speakingSource || test.speakingExam ? "speaking" : "tests"}/${test.slug}`,
-        lastModified: safeDate(test.updated_at || test.created_at, now),
+        url: `${baseUrl}/${routePrefix}/${test.slug}`,
+        lastModified: safeDate(test.updated_at || test.created_at, staticLastMod),
         changeFrequency: "weekly",
         priority: 0.85,
       });
@@ -153,7 +162,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (c.seo_meta?.robotsIndex === false) continue;
       entries.push({
         url: `${baseUrl}/courses/${c.slug}`,
-        lastModified: now,
+        lastModified: staticLastMod,
         changeFrequency: "weekly",
         priority: 0.8,
       });
@@ -161,7 +170,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (!lesson.id) continue;
         entries.push({
           url: `${baseUrl}/courses/${c.slug}?lesson=${encodeURIComponent(lesson.id)}`,
-          lastModified: now,
+          lastModified: staticLastMod,
           changeFrequency: "monthly",
           priority: 0.7,
         });
@@ -175,7 +184,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (p.seo_meta?.robotsIndex === false) continue;
       entries.push({
         url: `${baseUrl}/pronunciation/${p.slug}`,
-        lastModified: now,
+        lastModified: staticLastMod,
         changeFrequency: "monthly",
         priority: 0.75,
       });
@@ -187,7 +196,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (d.seo_meta?.robotsIndex === false || !d.sentences.length) continue;
     entries.push({
       url: `${baseUrl}${dictationLessonHref(d.slug)}`,
-      lastModified: now,
+      lastModified: staticLastMod,
       changeFrequency: "monthly",
       priority: 0.7,
     });
@@ -197,7 +206,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const conv of conversations) {
     entries.push({
       url: `${baseUrl}/conversations?topic=${encodeURIComponent(conv.slug)}`,
-      lastModified: now,
+      lastModified: staticLastMod,
       changeFrequency: "monthly",
       priority: 0.65,
     });
@@ -205,7 +214,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const ex of writingExercises) {
     entries.push({
       url: `${baseUrl}/writing/exercises?slug=${encodeURIComponent(ex.slug)}`,
-      lastModified: now,
+      lastModified: staticLastMod,
       changeFrequency: "monthly",
       priority: 0.65,
     });
@@ -217,7 +226,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (v.seo_meta?.robotsIndex === false) continue;
       entries.push({
         url: `${baseUrl}/videos/${v.slug}`,
-        lastModified: now,
+        lastModified: staticLastMod,
         changeFrequency: "weekly",
         priority: 0.75,
       });
@@ -230,15 +239,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (post.seo_meta?.robotsIndex === false) continue;
       entries.push({
         url: `${baseUrl}/blog/${post.slug}`,
-        lastModified: safeDate(post.updated_at || post.published_at, now),
+        lastModified: safeDate(post.updated_at || post.published_at, staticLastMod),
         changeFrequency: "weekly",
         priority: 0.8,
       });
     }
   }
 
-  return entries.filter(({ url }) => {
-    const feature = publicFeatureForPath(new URL(url).pathname);
-    return !feature || features[feature];
-  });
+  const deduped = new Map<string, MetadataRoute.Sitemap[number]>();
+  for (const entry of entries) {
+    const feature = publicFeatureForPath(new URL(entry.url).pathname);
+    if (feature && !features[feature]) continue;
+    if (!deduped.has(entry.url)) {
+      deduped.set(entry.url, entry);
+    }
+  }
+  return Array.from(deduped.values());
 }
