@@ -35,7 +35,13 @@ export async function POST(req: Request) {
   }
 
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập để nhận phản hồi bài nói." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(`speaking-pilot:${clientKey}`, 5, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Vui lòng đợi trước khi gửi bài tiếp." }, { status: 429 });
 

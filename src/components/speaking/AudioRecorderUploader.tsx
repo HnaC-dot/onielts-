@@ -18,6 +18,7 @@ export interface AudioRecorderUploaderProps {
   isSubmitting: boolean;
   hasGradedResult: boolean;
   onSubmitAudio: (audioBlob: Blob | File, durationSeconds: number) => void;
+  onActivityChange?: (state: { isRecording: boolean; hasPendingAudio: boolean }) => void;
 }
 
 export function AudioRecorderUploader({
@@ -26,6 +27,7 @@ export function AudioRecorderUploader({
   isSubmitting,
   hasGradedResult,
   onSubmitAudio,
+  onActivityChange,
 }: AudioRecorderUploaderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -78,6 +80,13 @@ export function AudioRecorderUploader({
       if (uploadedUrl) URL.revokeObjectURL(uploadedUrl);
     };
   }, [uploadedUrl]);
+
+  useEffect(() => {
+    onActivityChange?.({
+      isRecording,
+      hasPendingAudio: Boolean(recordedBlob || uploadedFile),
+    });
+  }, [isRecording, recordedBlob, uploadedFile, onActivityChange]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {

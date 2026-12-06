@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ finalize: vi.fn(), release: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  finalize: vi.fn(),
+  release: vi.fn(async () => undefined),
+  getCurrentUser: vi.fn<() => Promise<{ id: string; role: string } | null>>(async () => ({
+    id: "learner-pilot-1",
+    role: "learner",
+  })),
+}));
 vi.mock("@/lib/admin-auth", () => ({ verifySameOrigin: () => true }));
-vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => null }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: () => mocks.getCurrentUser() }));
 vi.mock("@/lib/db", () => ({ finalizeAiQuotaRecord: mocks.finalize, releaseAiQuotaRecord: mocks.release }));
 vi.mock("@/lib/ai-route-helpers", () => ({ buildQuotaDeniedResponse: () => new Response(null, { status: 429 }) }));
 vi.mock("@/lib/rate-limit", () => ({ getRequestClientKey: () => "test", checkRateLimit: async () => ({ allowed: true }) }));
@@ -60,6 +67,13 @@ describe("Cambridge 21 Speaking Test 4 pilot", () => {
     });
     expect(mocks.finalize).toHaveBeenCalledOnce();
     expect(mocks.release).not.toHaveBeenCalled();
+  });
+
+  it("rejects unauthenticated requests with 401", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-only");
+    mocks.getCurrentUser.mockResolvedValueOnce(null);
+    const result = await POST(submission());
+    expect(result.status).toBe(401);
   });
 
   it("reports missing configuration and provider limits without fabricating feedback", async () => {

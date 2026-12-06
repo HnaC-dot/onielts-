@@ -31,6 +31,12 @@ export async function POST(req: Request) {
 
   try {
     const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Vui lòng đăng nhập để nộp bài thi." },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
     const rate = await checkRateLimit(
       `test-submit:${getRequestClientKey(req, user?.id)}`,
       20,

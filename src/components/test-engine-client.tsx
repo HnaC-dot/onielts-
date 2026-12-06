@@ -3,6 +3,7 @@
 import { ListeningPlayer } from "./exam/listening-player";
 import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
+import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
 import type { ListeningEvidence } from "@/lib/types";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -319,6 +320,7 @@ function ExamSession({
   const [submitError, setSubmitError] = useState("");
   const [graded, setGraded] = useState<GradedTestResult | null>(null);
   const [showScript, setShowScript] = useState(false);
+  const [listeningStarted, setListeningStarted] = useState(false);
 
   const [draftAttempt, setDraftAttempt] = useState<{ scope: string; id: string } | null>(null);
   const submitDialogRef = useRef<HTMLDialogElement>(null);
@@ -773,7 +775,6 @@ function ExamSession({
   ]);
 
   const draftSignature = JSON.stringify({ attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, isTimerPaused });
-  const lastLocalSignature = useRef("");
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
     if (discarded.current || dialog || isPreview || graded || !draftReady) return false;
@@ -783,10 +784,9 @@ function ExamSession({
     // Preserve explicit clears after a draft has previously been saved.
     if (!hasMeaningfulDraftContent(payload) && payload.timerSeconds === (isCountdown ? totalSeconds : 0) && !payload.activeQuestionId && !readLocalDraft(key)) return false;
     if (!writeLocalDraft(key, payload)) return false;
-    lastLocalSignature.current = draftSignature;
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [draftSignature, dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
+  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
 
   const saveLocal = useEffectEvent(() => {
     if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);
@@ -857,7 +857,7 @@ function ExamSession({
     };
   }, [dialog, isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature]);
 
-  // Warn before closing tab / refreshing when unsubmitted answers, highlights, or notes exist
+  // Warn via beforeunload & in-app leave dialog when an unsubmitted exam has active progress
   const hasUnsavedWork =
     !isPreview &&
     !graded &&
@@ -865,17 +865,26 @@ function ExamSession({
     (effectiveSectionIdx !== safeInitialSectionIdx || questionId !== "" || Object.values(flagged).some(Boolean) || scopedAnsweredCount > 0 ||
       notesText.trim().length > 0 ||
       annotations.length > 0);
-  useEffect(() => {
-    if (isPreview || graded || !draftReady || dialog === "restore" || typeof window === "undefined") return;
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (discarded.current || lastLocalSignature.current === draftSignature || (!hasUnsavedWork && !lastLocalSignature.current)) return;
-      flushOnPageHide();
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasUnsavedWork, draftSignature, isPreview, graded, draftReady, dialog]);
+  const shouldGuardLeave =
+    !isPreview &&
+    !graded &&
+    draftReady &&
+    dialog !== "restore" &&
+    (hasUnsavedWork || isDaily || submitting || (isListening && practiceMode === "full" && listeningStarted));
+  const leaveGuard = useExamLeaveGuard({
+    enabled: shouldGuardLeave,
+    onBeforeLeave: () => {
+      persistCurrentLocalDraft();
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      const listeningAudio = listeningAudioRef.current?.querySelector("audio");
+      listeningAudio?.pause();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    },
+  });
 
   // Cleanup TTS and annotation flash timer on unmount
   useEffect(() => {
@@ -1089,6 +1098,7 @@ function ExamSession({
     }
     setInitialAudioTime(0);
     listeningTime.current = 0;
+    setListeningStarted(false);
     setAdvancePlayback(false);
     setAudioEpoch(epoch => epoch + 1);
     setListeningEvidence(undefined);
@@ -1427,16 +1437,55 @@ function ExamSession({
       }
     >
       <dialog ref={dialogRef} aria-labelledby="exam-progress-prompt" onCancel={e => e.preventDefault()}
-        className="fixed inset-0 m-auto rounded-xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-slate-900 dark:text-white">
-        <h2 id="exam-progress-prompt" className="mb-4 font-semibold">{dialog === "restore" ? "Would you like to restore your answers?" : "Are you sure you want to retake this test?"}</h2>
-        <div className="flex gap-3">
+        className="fixed inset-0 m-auto w-[min(92vw,26rem)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 dark:border-slate-800 dark:bg-slate-900 dark:text-white">
+        <h2 id="exam-progress-prompt" className="text-base font-bold">
+          {dialog === "restore"
+            ? isEn
+              ? "Restore your previous exam progress?"
+              : "Bạn có muốn khôi phục bài đang làm dở không?"
+            : isEn
+            ? "Are you sure you want to retake this test?"
+            : "Bạn có chắc chắn muốn làm lại bài thi này không?"}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {dialog === "restore"
+            ? isEn
+              ? "We found saved answers from your latest unfinished attempt on this browser."
+              : "Hệ thống tìm thấy bài làm gần nhất chưa nộp trên trình duyệt này. Bạn có thể tiếp tục làm hoặc xóa để bắt đầu mới."
+            : isEn
+            ? "Your timer will reset to the beginning of this test session."
+            : "Đồng hồ sẽ đặt lại từ đầu cho lượt làm bài mới."}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={resetSession}>
+            {dialog === "restore"
+              ? isEn
+                ? "Start fresh"
+                : "Làm lại từ đầu"
+              : isEn
+              ? "Retake"
+              : "Làm lại"}
+          </Button>
           <Button onClick={() => {
             if (dialog === "restore" && questionId) requestAnimationFrame(() => document.getElementById(`question-card-${questionId}`)?.scrollIntoView({ block: "center" }));
             setDialog(null);
-          }}>{dialog === "restore" ? "Yes" : "Cancel"}</Button>
-          <Button variant="outline" onClick={resetSession}>{dialog === "restore" ? "No, delete them" : "Okay"}</Button>
+          }}>
+            {dialog === "restore"
+              ? isEn
+                ? "Continue test"
+                : "Tiếp tục làm bài"
+              : isEn
+              ? "Cancel"
+              : "Hủy"}
+          </Button>
         </div>
       </dialog>
+      <ExamLeaveDialog
+        open={leaveGuard.isOpen}
+        isEn={isEn}
+        onStay={leaveGuard.cancelLeave}
+        onConfirmLeave={leaveGuard.confirmLeave}
+      />
       {submitError && (
         <div
           role="alert"
@@ -1679,7 +1728,12 @@ function ExamSession({
             initialTime={listeningExam && draftReady ? initialAudioTime
               : activeGroupEntry ? listeningSection.audioGroupStarts?.[activeGroupEntry.group.id] ?? 0
               : 0}
-            onProgress={seconds => { if (listeningExam) listeningTime.current = seconds; }}
+            onProgress={seconds => {
+              if (listeningExam) {
+                listeningTime.current = seconds;
+                if (seconds > 0 && !listeningStarted) setListeningStarted(true);
+              }
+            }}
             evidence={listeningEvidence}
             onEnded={() => {
               if (!listeningExam) return;
@@ -1745,6 +1799,7 @@ function ExamSession({
               })}
               {hasListeningDictation && (
                 <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
+                  data-exam-leave-allow="true"
                   onClick={() => { persistCurrentLocalDraft(); stopAllAudio(); }}
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
                   <Headphones className="h-3.5 w-3.5" />

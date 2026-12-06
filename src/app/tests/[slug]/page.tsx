@@ -9,6 +9,7 @@ import { getLocale } from "next-intl/server";
 import { ArrowRight, Eye, Mic, PenTool } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
 import { isStaffRole } from "@/lib/admin-auth";
+import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { getIeltsTestBySlug } from "@/lib/db";
 import { parsePracticeModeQuery } from "@/lib/exam-session";
 import { sanitizeTestForClient } from "@/lib/test-grader";
@@ -83,6 +84,15 @@ export default async function TestDetailPage({
   const speakingExam = toSpeakingTest(test);
   if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}`);
   if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}`);
+
+  if (!allowPreview) {
+    const returnPath = buildExamReturnPath(`/tests/${test.slug}`, {
+      mode: query.mode,
+      part: query.part,
+      group: query.group,
+    });
+    await requireExamAuth(returnPath);
+  }
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Trang chủ", pathname: "/" },
     { name: "Kho đề thi IELTS", pathname: "/tests" },

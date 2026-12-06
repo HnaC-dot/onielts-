@@ -38,6 +38,7 @@ import { PronunciationFeedbackCard } from './PronunciationFeedbackCard';
 import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
 import { SpeechDiffCompare } from './SpeechDiffCompare';
 import { SpeakingBottomPalette } from './SpeakingBottomPalette';
+import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
 
 interface PersistedSpeakingState {
   activeQuestionNumber: number;
@@ -243,6 +244,11 @@ export function SpeakingTestWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [listeningQuestion, setListeningQuestion] = useState(false);
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const [recorderActivity, setRecorderActivity] = useState({
+    isRecording: false,
+    hasPendingAudio: false,
+  });
   const [pilotFeedback, setPilotFeedback] = useState<Record<number, SpeakingPilotFeedback>>({});
   const questionAudio = useRef<HTMLAudioElement | null>(null);
   const stopQuestionAudio = useCallback(() => {
@@ -286,11 +292,23 @@ export function SpeakingTestWorkspace({
             ) {
               setElapsedSeconds(Math.floor(parsed.elapsedSeconds));
             }
+            const restoredNotes =
+              typeof parsed.part2Notes === 'string' ? parsed.part2Notes : '';
             if (typeof parsed.part2Notes === 'string') {
-              setPart2Notes(parsed.part2Notes);
+              setPart2Notes(restoredNotes);
             }
-            if (parsed.gradedByQuestion && typeof parsed.gradedByQuestion === 'object') {
-              setGradedByQuestion(parsed.gradedByQuestion);
+            const restoredGraded =
+              parsed.gradedByQuestion && typeof parsed.gradedByQuestion === 'object'
+                ? parsed.gradedByQuestion
+                : null;
+            if (restoredGraded) {
+              setGradedByQuestion(restoredGraded);
+            }
+            if (
+              restoredNotes.trim().length > 0 ||
+              (restoredGraded && Object.keys(restoredGraded).length > 0)
+            ) {
+              setRestoreDialogOpen(true);
             }
           }
         }
@@ -303,9 +321,26 @@ export function SpeakingTestWorkspace({
     return () => window.cancelAnimationFrame(rafId);
   }, [storageKey, allQuestions, initialPracticePart]);
 
+  const persistSpeakingDraftNow = useCallback(() => {
+    if (!hydratedRef.current || typeof window === 'undefined') return;
+    if (!part2Notes.trim() && Object.keys(gradedByQuestion).length === 0) return;
+    const payload: PersistedSpeakingState = {
+      activeQuestionNumber,
+      elapsedSeconds,
+      part2Notes,
+      gradedByQuestion,
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, storageKey]);
+
   // Persist progress to localStorage
   useEffect(() => {
-    if (!hydratedRef.current || typeof window === 'undefined') return;
+    if (!hydratedRef.current || restoreDialogOpen || typeof window === 'undefined') return;
     const payload: PersistedSpeakingState = {
       activeQuestionNumber,
       elapsedSeconds,
@@ -321,16 +356,23 @@ export function SpeakingTestWorkspace({
       }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, storageKey]);
+  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, restoreDialogOpen, storageKey]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePageHide = () => persistSpeakingDraftNow();
+    window.addEventListener('pagehide', handlePageHide);
+    return () => window.removeEventListener('pagehide', handlePageHide);
+  }, [persistSpeakingDraftNow]);
 
   // Elapsed timer tick
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || restoreDialogOpen) return;
     const id = window.setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isPaused]);
+  }, [isPaused, restoreDialogOpen]);
 
   // Stop speech synthesis on unmount
   useEffect(() => {
@@ -408,6 +450,42 @@ export function SpeakingTestWorkspace({
         .length,
     [visibleQuestions, gradedQuestionNumbers]
   );
+
+  const handleResetSpeakingSession = useCallback(() => {
+    stopQuestionAudio();
+    setListeningQuestion(false);
+    setRestoreDialogOpen(false);
+    setPart2Notes('');
+    setGradedByQuestion({});
+    setPilotFeedback({});
+    setActiveRevisionModeByQ({});
+    setRevisionsCache({});
+    setElapsedSeconds(0);
+    setIsPaused(false);
+    setSubmitError(null);
+    setActiveQuestionNumber(initialQuestionNumber);
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [initialQuestionNumber, stopQuestionAudio, storageKey]);
+
+  const shouldGuardLeave =
+    !restoreDialogOpen &&
+    (recorderActivity.isRecording ||
+      recorderActivity.hasPendingAudio ||
+      isSubmitting ||
+      part2Notes.trim().length > 0 ||
+      (visibleGradedCount > 0 && visibleGradedCount < visibleQuestions.length));
+
+  const leaveGuard = useExamLeaveGuard({
+    enabled: shouldGuardLeave,
+    onBeforeLeave: () => {
+      persistSpeakingDraftNow();
+      stopQuestionAudio();
+    },
+  });
 
   const averageBand = useMemo(() => {
     if (isPilot) return null;
@@ -663,6 +741,7 @@ export function SpeakingTestWorkspace({
         isSubmitting={isSubmitting}
         hasGradedResult={Boolean(currentResult || currentPilotFeedback)}
         onSubmitAudio={(blob, duration) => void handleSubmitAudio(blob, duration)}
+        onActivityChange={setRecorderActivity}
       />
 
       {currentPilotFeedback && (
@@ -833,6 +912,43 @@ export function SpeakingTestWorkspace({
           onSelectPart={handleSelectPart}
         />
       </div>
+
+      {/* Restore Saved Speaking Progress Modal */}
+      {restoreDialogOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="speaking-restore-dialog-title"
+          className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <h2
+              id="speaking-restore-dialog-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
+              Bạn có muốn khôi phục bài Speaking đang làm dở không?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Hệ thống tìm thấy tiến độ luyện nói gần nhất trên trình duyệt này ({visibleGradedCount}/
+              {visibleQuestions.length} câu đã chấm).
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={handleResetSpeakingSession}>
+                Làm lại từ đầu
+              </Button>
+              <Button type="button" onClick={() => setRestoreDialogOpen(false)}>
+                Tiếp tục làm bài
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ExamLeaveDialog
+        open={leaveGuard.isOpen}
+        onStay={leaveGuard.cancelLeave}
+        onConfirmLeave={leaveGuard.confirmLeave}
+      />
 
       {/* LoadingOverlay while analyzing speech */}
       {isSubmitting && (

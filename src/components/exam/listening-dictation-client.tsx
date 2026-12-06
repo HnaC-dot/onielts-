@@ -7,6 +7,7 @@ import type { ClozeCue, ClozePart, DictationPlayback } from "@/lib/listening/dic
 import type { ListeningEvidence } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ExamLeaveDialog, useExamLeaveGuard } from "./exam-leave-guard";
 import { ListeningPlayer } from "./listening-player";
 
 const modeClass = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold";
@@ -25,6 +26,9 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
   const total = parts.reduce((count, part) => count + part.questions.length, 0);
   const completed = Object.values(answers).filter(value => value.trim()).length;
   const score = results ? Object.values(results).filter(r => r.correct).length : 0;
+  const leaveGuard = useExamLeaveGuard({
+    enabled: (completed > 0 && !results) || busy,
+  });
 
   async function checkAnswers() {
     setError("");
@@ -71,6 +75,13 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
 
   const examUrl = `/tests/${slug}`;
   return <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6">
+    <ExamLeaveDialog
+      open={leaveGuard.isOpen}
+      isEn={isEn}
+      draftSavedNote={false}
+      onStay={leaveGuard.cancelLeave}
+      onConfirmLeave={leaveGuard.confirmLeave}
+    />
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-xl font-bold">{title}</h1>

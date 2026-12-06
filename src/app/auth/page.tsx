@@ -12,6 +12,7 @@ import {
   createSupabaseBrowserClient,
   isSupabaseClientConfigured,
 } from "@/lib/supabase/client";
+import { isExamRoomPath } from "@/lib/exam-auth-shared";
 
 function getReadableAuthError(code: string, isEn: boolean): string {
   switch (code) {
@@ -68,10 +69,12 @@ export default function AuthPage() {
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fromExamRoom, setFromExamRoom] = useState(false);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams(window.location.search);
+    const examRedirect = isExamRoomPath(params.get("next"));
     const ref = params.get("ref");
     if (ref && /^[a-z0-9_-]{3,32}$/i.test(ref)) {
       document.cookie = `onielts_ref=${encodeURIComponent(ref.toUpperCase())}; path=/; max-age=2592000; samesite=lax`;
@@ -82,6 +85,7 @@ export default function AuthPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!active) return;
+        setFromExamRoom(examRedirect);
         if (authError) {
           setErrorMsg(getReadableAuthError(authError, isEn));
         }
@@ -91,6 +95,7 @@ export default function AuthPage() {
       })
       .catch(() => {
         if (!active) return;
+        setFromExamRoom(examRedirect);
         if (authError) {
           setErrorMsg(getReadableAuthError(authError, isEn));
         }
@@ -269,6 +274,14 @@ export default function AuthPage() {
         <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-400">
           {t("subtitle")}
         </p>
+
+        {fromExamRoom && (
+          <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-center text-xs font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+            {isEn
+              ? "Please sign in to enter the exam room and automatically save your progress & scores."
+              : "Vui lòng đăng nhập để vào phòng thi và tự động lưu tiến độ, điểm số của bạn."}
+          </p>
+        )}
 
         <Button
           type="button"

@@ -162,7 +162,13 @@ function buildMockWritingEvaluation(
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập để chấm bài Writing." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(

@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { getWritingTestBySlug } from '@/lib/writing-catalog';
 import { buildPublicPageMetadata } from '@/lib/seo-server';
+import { buildExamReturnPath, requireExamAuth } from '@/lib/exam-auth';
 import { WritingTestWorkspace } from '@/components/writing/WritingTestWorkspace';
 
 export async function generateMetadata({
@@ -32,6 +33,12 @@ export default async function WritingTestPage({
   const test = await getWritingTestBySlug(slug);
   if (!test) notFound();
   const initialPart: 1 | 2 = query.part === '2' ? 2 : 1;
+
+  await requireExamAuth(
+    buildExamReturnPath(`/writing/${test.slug}`, {
+      part: query.part === '2' ? '2' : undefined,
+    })
+  );
 
   return <WritingTestWorkspace test={test} initialPart={initialPart} />;
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { SPEAKING_PILOT_SLUG } from '@/lib/speaking-pilot';
 import { notFound } from 'next/navigation';
 import { buildPublicPageMetadata } from '@/lib/seo-server';
+import { buildExamReturnPath, requireExamAuth } from '@/lib/exam-auth';
 import { getSpeakingTestBySlug } from '@/lib/speaking-catalog';
 import type { SpeakingPartNumber } from '@/lib/speaking.types';
 import { SpeakingTestWorkspace } from '@/components/speaking/SpeakingTestWorkspace';
@@ -48,6 +49,13 @@ export default async function SpeakingTestPage({
   if (!test) notFound();
 
   const initialPracticePart = parsePracticePart(query.mode, query.part);
+
+  await requireExamAuth(
+    buildExamReturnPath(`/speaking/${test.slug}`, {
+      mode: query.mode,
+      part: query.part,
+    })
+  );
 
   return (
     <SpeakingTestWorkspace

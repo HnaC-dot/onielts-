@@ -24,6 +24,7 @@ import { QuestionPanel } from './QuestionPanel';
 import { EssayEditor } from './EssayEditor';
 import { BandScorePanel } from './BandScorePanel';
 import { BottomNavBar } from './BottomNavBar';
+import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
 
 interface PersistedWritingState {
   answers: Record<1 | 2, string>;
@@ -59,6 +60,7 @@ export function WritingTestWorkspace({
   const [focusMode, setFocusMode] = useState(false);
 
   // Modals & submission state
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [timeUpModalOpen, setTimeUpModalOpen] = useState(false);
   const timeUpShownRef = useRef(false);
   const [shortWarningOpen, setShortWarningOpen] = useState(false);
@@ -89,10 +91,17 @@ export function WritingTestWorkspace({
           const parsed = JSON.parse(raw) as Partial<PersistedWritingState>;
           if (parsed && typeof parsed === 'object') {
             if (parsed.answers && typeof parsed.answers === 'object') {
+              const restored1 =
+                typeof parsed.answers[1] === 'string' ? parsed.answers[1] : '';
+              const restored2 =
+                typeof parsed.answers[2] === 'string' ? parsed.answers[2] : '';
               setAnswers({
-                1: typeof parsed.answers[1] === 'string' ? parsed.answers[1] : '',
-                2: typeof parsed.answers[2] === 'string' ? parsed.answers[2] : '',
+                1: restored1,
+                2: restored2,
               });
+              if (restored1.trim().length > 0 || restored2.trim().length > 0) {
+                setRestoreDialogOpen(true);
+              }
             }
             if (
               typeof parsed.elapsedSeconds === 'number' &&
@@ -119,9 +128,25 @@ export function WritingTestWorkspace({
     return () => window.cancelAnimationFrame(rafId);
   }, [storageKey, limitSeconds]);
 
+  const persistDraftNow = useCallback(() => {
+    if (!hydratedRef.current || grading || typeof window === 'undefined') return;
+    if (!answers[1].trim() && !answers[2].trim()) return;
+    const payload: PersistedWritingState = {
+      answers,
+      elapsedSeconds,
+      activePart,
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [answers, elapsedSeconds, activePart, grading, storageKey]);
+
   // Persist answers, timer, and activePart to localStorage
   useEffect(() => {
-    if (!hydratedRef.current || grading || typeof window === 'undefined') return;
+    if (!hydratedRef.current || grading || restoreDialogOpen || typeof window === 'undefined') return;
     const payload: PersistedWritingState = {
       answers,
       elapsedSeconds,
@@ -136,11 +161,24 @@ export function WritingTestWorkspace({
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [answers, elapsedSeconds, activePart, grading, storageKey]);
+  }, [answers, elapsedSeconds, activePart, grading, restoreDialogOpen, storageKey]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePageHide = () => persistDraftNow();
+    window.addEventListener('pagehide', handlePageHide);
+    return () => window.removeEventListener('pagehide', handlePageHide);
+  }, [persistDraftNow]);
+
+  const hasWrittenDraft = answers[1].trim().length > 0 || answers[2].trim().length > 0;
+  const leaveGuard = useExamLeaveGuard({
+    enabled: !grading && !restoreDialogOpen && (hasWrittenDraft || isSubmitting),
+    onBeforeLeave: persistDraftNow,
+  });
 
   // Auto-running timer + 60-minute modal trigger
   useEffect(() => {
-    if (grading || isPaused) return;
+    if (grading || isPaused || restoreDialogOpen) return;
     const id = window.setInterval(() => {
       setElapsedSeconds((prev) => {
         const next = prev + 1;
@@ -152,7 +190,7 @@ export function WritingTestWorkspace({
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [grading, isPaused, limitSeconds]);
+  }, [grading, isPaused, restoreDialogOpen, limitSeconds]);
 
   // Focus Mode: Ctrl/Cmd + Shift + F shortcut + body scroll lock
   const toggleFocusMode = useCallback(() => {
@@ -292,6 +330,7 @@ export function WritingTestWorkspace({
   };
 
   const handleResetSession = () => {
+    setRestoreDialogOpen(false);
     setGrading(null);
     setAnswers({ 1: '', 2: '' });
     setElapsedSeconds(0);
@@ -453,6 +492,43 @@ export function WritingTestWorkspace({
           onResetClick={handleResetSession}
         />
       </div>
+
+      {/* Restore Saved Writing Draft Modal */}
+      {restoreDialogOpen && !grading && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="writing-restore-dialog-title"
+          className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <h2
+              id="writing-restore-dialog-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
+              Bạn có muốn khôi phục bài viết đang làm dở không?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Hệ thống tìm thấy bản nháp bài viết gần nhất chưa nộp trên trình duyệt này (Part 1:{' '}
+              <strong>{part1WordCount} từ</strong>, Part 2: <strong>{part2WordCount} từ</strong>).
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={handleResetSession}>
+                Làm lại từ đầu
+              </Button>
+              <Button type="button" onClick={() => setRestoreDialogOpen(false)}>
+                Tiếp tục viết
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ExamLeaveDialog
+        open={leaveGuard.isOpen}
+        onStay={leaveGuard.cancelLeave}
+        onConfirmLeave={leaveGuard.confirmLeave}
+      />
 
       {/* 60-Minute Time-Up Modal */}
       {timeUpModalOpen && !grading && (

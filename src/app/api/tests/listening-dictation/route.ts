@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
+import { getCurrentUser } from "@/lib/auth";
 import { getIeltsTestBySlug } from "@/lib/db";
 import { buildListeningDictation, normalizeDictationPhrase } from "@/lib/listening/dictation";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
@@ -13,7 +14,14 @@ const submission = z.object({
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
-  const rate = await checkRateLimit(`listening-dictation:${getRequestClientKey(req)}`, 20, 60_000);
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Vui lòng đăng nhập để kiểm tra đáp án." },
+      { status: 401, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+  const rate = await checkRateLimit(`listening-dictation:${getRequestClientKey(req, user.id)}`, 20, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Bạn kiểm tra đáp án quá nhanh. Hãy thử lại sau." }, { status: 429 });
   const body = await readJsonBody(req);
   if (!body.ok) return body.response;
