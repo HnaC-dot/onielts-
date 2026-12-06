@@ -285,5 +285,7 @@ describe("Custom Domain Readiness & Technical SEO", () => {
     const proxySrc = fs.readFileSync(path.join(root, "src/proxy.ts"), "utf8");
     expect(proxySrc).toContain("computeCanonicalDomainRedirect");
     expect(proxySrc).toContain('response.headers.set("X-Robots-Tag", "noindex, nofollow")');
+    expect(proxySrc).toContain("LISTENING_TESTS_HUB");
+    expect(proxySrc).toContain("READING_TESTS_HUB");
   });
 });

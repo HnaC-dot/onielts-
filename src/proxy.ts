@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
-import { featureApiForPath, legacyListeningRedirect, LISTENING_TESTS_HUB, publicFeatureForPath } from "@/lib/public-navigation";
+import { featureApiForPath, legacyListeningRedirect, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { isPublishedTestSlug } from "@/lib/test-public-availability";
 import { updateSession } from "@/lib/supabase/proxy";
 import { findMatchingActiveRedirect } from "@/lib/seo-redirects-edge";
@@ -122,9 +122,11 @@ export async function proxy(request: NextRequest) {
     }
     // Resolve missing public tests before the App Router can stream its loading shell.
     const testSlug = pathname.match(/^\/tests\/([a-z0-9-]+)\/?$/i)?.[1];
+    const normalizedTestPath = testSlug ? `/tests/${testSlug.toLowerCase()}` : "";
     if (
       testSlug &&
-      `/tests/${testSlug.toLowerCase()}` !== LISTENING_TESTS_HUB &&
+      normalizedTestPath !== LISTENING_TESTS_HUB &&
+      normalizedTestPath !== READING_TESTS_HUB &&
       request.nextUrl.searchParams.get("preview") !== "1" &&
       (await isPublishedTestSlug(testSlug)) === false
     ) {
