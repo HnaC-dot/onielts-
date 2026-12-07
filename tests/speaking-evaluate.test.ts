@@ -119,6 +119,22 @@ describe("Speaking Evaluate API (/api/speaking/evaluate) + Azure Telemetry + Dee
 
     const invalid = { ...valid, next_step_tip_vi: "" };
     expect(speakingEvaluateAiSchema.safeParse(invalid).success).toBe(false);
+
+    // Band 8.0+ allows empty full_text (vocabulary/phrase polish only)
+    const band8NoRewrite = {
+      ...valid,
+      overall_band: 8.0,
+      upgraded_answer: { ...valid.upgraded_answer, full_text: "" },
+    };
+    expect(speakingEvaluateAiSchema.safeParse(band8NoRewrite).success).toBe(true);
+
+    // Below Band 8.0 still requires a real upgraded answer
+    const band65NoRewrite = {
+      ...valid,
+      overall_band: 6.5,
+      upgraded_answer: { ...valid.upgraded_answer, full_text: "" },
+    };
+    expect(speakingEvaluateAiSchema.safeParse(band65NoRewrite).success).toBe(false);
   });
 
   it("sends Azure transcript + pronunciationAssessment to deepseek-chat (temperature 0.4) and retries once on schema error", async () => {

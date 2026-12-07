@@ -347,6 +347,9 @@ export async function POST(req: Request) {
       meaningVi: p.meaning_vi,
     }));
 
+    const isBand8Plus = overallBand >= 8.0;
+    const upgradedFullText = isBand8Plus ? "" : ai.upgraded_answer.full_text;
+
     const finalEvaluation: SpeakingEvaluation = {
       transcript: resolvedTranscript,
       overallBand,
@@ -375,11 +378,11 @@ export async function POST(req: Request) {
         mappedMistakes.length > 0
           ? mappedMistakes.map((m) => `${m.original} → ${m.improved}: ${m.explanationVi}`)
           : [ai.next_step_tip_vi],
-      improvedAnswer: ai.upgraded_answer.full_text,
+      improvedAnswer: upgradedFullText,
       keyMistakes: mappedMistakes,
       upgradedAnswer: {
         targetBand: ai.upgraded_answer.target_band,
-        fullText: ai.upgraded_answer.full_text,
+        fullText: upgradedFullText,
         highlightPhrases: mappedHighlightPhrases,
       },
       nextStepTipVi: ai.next_step_tip_vi,

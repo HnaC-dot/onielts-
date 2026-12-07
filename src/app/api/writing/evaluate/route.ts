@@ -34,32 +34,42 @@ const criterionSchema = z.object({
   feedbackEn: z.string().min(1),
 });
 
-const writingEvaluationSchema: z.ZodType<WritingEvaluation> = z.object({
-  overallBand: z.number().min(0).max(9),
-  criteria: z.object({
-    taskResponse: criterionSchema,
-    coherenceCohesion: criterionSchema,
-    lexicalResource: criterionSchema,
-    grammaticalRange: criterionSchema,
-  }),
-  inlineErrors: z.array(
-    z.object({
-      original: z.string(),
-      correction: z.string(),
-      category: z.enum(["grammar", "vocabulary", "coherence", "spelling"]),
-      explanationVi: z.string(),
-    })
-  ),
-  vocabUpgrades: z.array(
-    z.object({
-      basic: z.string(),
-      upgraded: z.string(),
-      noteVi: z.string(),
-    })
-  ),
-  band8Rewrite: z.string().min(20),
-  summaryVi: z.string().min(10),
-});
+const writingEvaluationSchema: z.ZodType<WritingEvaluation> = z
+  .object({
+    overallBand: z.number().min(0).max(9),
+    criteria: z.object({
+      taskResponse: criterionSchema,
+      coherenceCohesion: criterionSchema,
+      lexicalResource: criterionSchema,
+      grammaticalRange: criterionSchema,
+    }),
+    inlineErrors: z.array(
+      z.object({
+        original: z.string(),
+        correction: z.string(),
+        category: z.enum(["grammar", "vocabulary", "coherence", "spelling"]),
+        explanationVi: z.string(),
+      })
+    ),
+    vocabUpgrades: z.array(
+      z.object({
+        basic: z.string(),
+        upgraded: z.string(),
+        noteVi: z.string(),
+      })
+    ),
+    band8Rewrite: z.string(),
+    summaryVi: z.string().min(10),
+  })
+  .superRefine((data, ctx) => {
+    if (data.overallBand < 8.0 && data.band8Rewrite.trim().length < 20) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["band8Rewrite"],
+        message: "band8Rewrite is required (min 20 chars) when overallBand < 8.0.",
+      });
+    }
+  });
 
 function buildMockWritingEvaluation(
   taskType: "academic_t1" | "general_t1" | "task_2",
@@ -239,7 +249,10 @@ export async function POST(req: Request) {
       reservationId: reservation.reservationId,
       systemPrompt: `You are a certified senior IELTS Writing Examiner teaching Vietnamese learners.
 Grade the learner's ${taskLabel} strictly against the 4 official IELTS Writing criteria (Task Achievement/Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy).
-Identify specific exact substrings from the essay as inlineErrors with corrections and clear Vietnamese explanations. Suggest 3-5 vocabulary upgrades and provide a full Band 8.5+ rewrite.`,
+Identify specific exact substrings from the essay as inlineErrors with corrections and clear Vietnamese explanations.
+IMPORTANT BAND 8.0+ RULE:
+- If overallBand >= 8.0, do NOT rewrite the full essay — set band8Rewrite to an empty string "" and focus vocabUpgrades on 4-6 high-level C1/C2 lexical & collocation refinements to polish the essay toward Band 8.5–9.0.
+- If overallBand < 8.0, suggest 3-5 vocabulary upgrades and provide a full Band 8.5+ rewrite in band8Rewrite.`,
       userPrompt: `Task Type: ${taskLabel}\nPrompt:\n${safePrompt}\n\nLearner Essay (${wordCount} words):\n${safeEssay}`,
       schema: writingEvaluationSchema,
       jsonSchemaHint: `{
@@ -252,11 +265,16 @@ Identify specific exact substrings from the essay as inlineErrors with correctio
   },
   "inlineErrors": [{ "original": "exact substring from essay", "correction": "string", "category": "grammar|vocabulary|coherence|spelling", "explanationVi": "string" }],
   "vocabUpgrades": [{ "basic": "string", "upgraded": "string", "noteVi": "string" }],
-  "band8Rewrite": "string",
+  "band8Rewrite": "string (empty string '' when overallBand >= 8.0; full Band 8.5+ rewrite when overallBand < 8.0)",
   "summaryVi": "string"
 }`,
       mockFallback: () => buildMockWritingEvaluation(taskType, essayText),
     });
+
+    const finalEvaluation: WritingEvaluation =
+      aiRes.data.overallBand >= 8.0
+        ? { ...aiRes.data, band8Rewrite: "" }
+        : aiRes.data;
 
     // Persist real AI evaluations ONLY — never store mock data in database
     const submission = aiRes.mocked
@@ -268,7 +286,7 @@ Identify specific exact substrings from the essay as inlineErrors with correctio
           chart_image_name: chartImageName ?? null,
           essay_text: essayText,
           word_count: wordCount,
-          evaluation: aiRes.data,
+          evaluation: finalEvaluation,
           is_public: false,
           created_at: new Date().toISOString(),
         }
@@ -279,7 +297,7 @@ Identify specific exact substrings from the essay as inlineErrors with correctio
           chartImageName: chartImageName ?? null,
           essayText,
           wordCount,
-          evaluation: aiRes.data,
+          evaluation: finalEvaluation,
         });
 
     const updatedUsage = await checkUsageLimit(user, "writing_eval", clientKey);

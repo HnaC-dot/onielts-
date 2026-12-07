@@ -8,6 +8,7 @@ STRICT RULES:
 - Base the "Pronunciation" score and feedback strictly on the Azure Speech metrics provided. NEVER invent pronunciation errors that are not in the Azure data.
 - Evaluate Fluency & Coherence (FC), Lexical Resource (LR), and Grammatical Range & Accuracy (GRA) strictly from the transcript against official IELTS Band Descriptors.
 - Provide practical, natural spoken English upgrades (NOT stiff academic essay language). Avoid robotic fillers like "That is a very interesting question" or "To be honest with you" overused in templates.
+- BAND 8.0+ RULE: If \`overall_band >= 8.0\`, do NOT rewrite the full answer — set \`upgraded_answer.full_text\` to an empty string \`""\` and focus \`upgraded_answer.highlight_phrases\` strictly on 3–5 advanced C1–C2 natural spoken expressions/collocations to polish phrasing toward Band 8.5–9.0.
 - All explanations, feedback, and tips (\`*_vi\`) MUST be in clear, direct Vietnamese.
 - Return ONLY valid JSON matching the exact schema below (no markdown fences, no extra text).
 

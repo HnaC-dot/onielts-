@@ -669,79 +669,104 @@ export function SpeakingCheckerClient({
             )}
           </Card>
 
-          {/* Block 3: Band 8.0+ Upgraded Answer + Highlight Phrases */}
-          <Card className="p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {isEn
-                    ? `Band ${active.evaluation.upgradedAnswer?.targetBand || "8.0+"} Upgraded Answer`
-                    : `Bài nâng cấp Band ${active.evaluation.upgradedAnswer?.targetBand || "8.0+"}`}
-                </h3>
-              </div>
-              <Button
-                type="button"
-                variant={playingAudio === "improved" ? "default" : "outline"}
-                size="sm"
-                onClick={() =>
-                  handleToggleTts(
-                    "improved",
-                    active.evaluation.upgradedAnswer?.fullText || active.evaluation.improvedAnswer
-                  )
-                }
-              >
-                {playingAudio === "improved" ? (
-                  <Square className="h-3.5 w-3.5 fill-current" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
-                )}
-                {playingAudio === "improved"
-                  ? isEn
-                    ? "Stop"
-                    : "Dừng"
-                  : isEn
-                  ? "Listen (Female)"
-                  : "Nghe mẫu giọng nữ"}
-              </Button>
-            </div>
-
-            <AnnotationSurface
-              contextId={`speaking:${active.id}:improved`}
-              source="Speaking · Improved answer"
-            >
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-7 text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
-                {active.evaluation.upgradedAnswer?.fullText || active.evaluation.improvedAnswer}
-              </p>
-            </AnnotationSurface>
-
-            {active.evaluation.upgradedAnswer &&
-              active.evaluation.upgradedAnswer.highlightPhrases.length > 0 && (
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
-                    <BookmarkCheck className="h-3.5 w-3.5" />
-                    {isEn
-                      ? "Natural Highlight Phrases"
-                      : "Cụm từ & Idiom ăn điểm (bôi đen để lưu Flashcard)"}
+          {/* Block 3: Band 8.0+ Upgraded Answer (omitted when overall_band >= 8.0; lexical phrases only) */}
+          {(() => {
+            const isBand8Plus = active.overall_band >= 8.0;
+            const upgradedText =
+              active.evaluation.upgradedAnswer?.fullText || active.evaluation.improvedAnswer || "";
+            const showFullRewrite = !isBand8Plus && Boolean(upgradedText.trim());
+            return (
+              <Card className="p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      {isBand8Plus
+                        ? isEn
+                          ? "Advanced Spoken Phrases Polish (Band 8.0+)"
+                          : "Gợi ý nâng cấp từ & cụm diễn đạt nâng cao (Band 8.0+)"
+                        : isEn
+                        ? `Band ${active.evaluation.upgradedAnswer?.targetBand || "8.0+"} Upgraded Answer`
+                        : `Bài nâng cấp Band ${active.evaluation.upgradedAnswer?.targetBand || "8.0+"}`}
+                    </h3>
                   </div>
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {active.evaluation.upgradedAnswer.highlightPhrases.map((item, idx) => (
-                      <div
-                        key={`${item.phrase}-${idx}`}
-                        className="rounded-xl border border-emerald-200/80 bg-white p-3 text-xs dark:border-emerald-900/60 dark:bg-slate-950/60"
-                      >
-                        <p className="font-bold text-emerald-700 dark:text-emerald-400">
-                          {item.phrase}
-                        </p>
-                        <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-                          {item.meaningVi}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                  {showFullRewrite ? (
+                    <Button
+                      type="button"
+                      variant={playingAudio === "improved" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleToggleTts("improved", upgradedText)}
+                    >
+                      {playingAudio === "improved" ? (
+                        <Square className="h-3.5 w-3.5 fill-current" />
+                      ) : (
+                        <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
+                      )}
+                      {playingAudio === "improved"
+                        ? isEn
+                          ? "Stop"
+                          : "Dừng"
+                        : isEn
+                        ? "Listen (Female)"
+                        : "Nghe mẫu giọng nữ"}
+                    </Button>
+                  ) : isBand8Plus ? (
+                    <Badge variant="default">
+                      {isEn
+                        ? "Band 8.0+ · Vocabulary polish only"
+                        : "Đã đạt Band 8.0+ · Chỉ gợi ý từ nâng cao"}
+                    </Badge>
+                  ) : null}
                 </div>
-              )}
-          </Card>
+
+                {isBand8Plus && (
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    {isEn
+                      ? "Your spoken response already achieves Band 8.0+, so no full rewrite is needed — use these advanced C1–C2 spoken expressions to polish toward 8.5–9.0."
+                      : "Bài nói đã đạt Band 8.0+ nên không cần viết lại toàn bài — chỉ cần tinh chỉnh thêm các cụm từ nâng cao tự nhiên dưới đây để hướng tới 8.5–9.0."}
+                  </p>
+                )}
+
+                {showFullRewrite && (
+                  <AnnotationSurface
+                    contextId={`speaking:${active.id}:improved`}
+                    source="Speaking · Improved answer"
+                  >
+                    <p className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-7 text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
+                      {upgradedText}
+                    </p>
+                  </AnnotationSurface>
+                )}
+
+                {active.evaluation.upgradedAnswer &&
+                  active.evaluation.upgradedAnswer.highlightPhrases.length > 0 && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                        <BookmarkCheck className="h-3.5 w-3.5" />
+                        {isEn
+                          ? "Natural Highlight Phrases"
+                          : "Cụm từ & Idiom ăn điểm (bôi đen để lưu Flashcard)"}
+                      </div>
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {active.evaluation.upgradedAnswer.highlightPhrases.map((item, idx) => (
+                          <div
+                            key={`${item.phrase}-${idx}`}
+                            className="rounded-xl border border-emerald-200/80 bg-white p-3 text-xs dark:border-emerald-900/60 dark:bg-slate-950/60"
+                          >
+                            <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                              {item.phrase}
+                            </p>
+                            <p className="mt-0.5 text-slate-600 dark:text-slate-400">
+                              {item.meaningVi}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+              </Card>
+            );
+          })()}
 
           {/* Block 4: Next-Step Actionable Tip */}
           {(active.evaluation.nextStepTipVi || active.evaluation.improvementsVi[0]) && (

@@ -577,58 +577,98 @@ export function WritingCheckerClient({
             </Card>
           </div>
 
-          {/* Vocabulary Upgrades + Band 8+ Rewrite */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <Card className="p-6 lg:col-span-5 space-y-3">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {isEn ? "Vocabulary Upgrades" : "Gợi ý nâng cấp từ vựng"}
-              </h3>
-              {activeSubmission.evaluation.vocabUpgrades.map((v, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-800"
+          {/* Vocabulary Upgrades (+ Band 8+ Rewrite only when overallBand < 8.0) */}
+          {(() => {
+            const isBand8Plus = activeSubmission.overall_band >= 8.0;
+            const showRewrite =
+              !isBand8Plus && Boolean(activeSubmission.evaluation.band8Rewrite?.trim());
+            return (
+              <div className="grid gap-6 lg:grid-cols-12">
+                <Card
+                  className={`p-6 space-y-3 ${showRewrite ? "lg:col-span-5" : "lg:col-span-12"}`}
                 >
-                  <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                    <span className="text-slate-500">{v.basic}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-emerald-600" />
-                    <span className="text-emerald-700 dark:text-emerald-400">{v.upgraded}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      {isBand8Plus
+                        ? isEn
+                          ? "Advanced Vocabulary Polish (Band 8.0+)"
+                          : "Gợi ý nâng cấp từ vựng chuyên sâu (Band 8.0+)"
+                        : isEn
+                        ? "Vocabulary Upgrades"
+                        : "Gợi ý nâng cấp từ vựng"}
+                    </h3>
+                    {isBand8Plus && (
+                      <Badge variant="default">
+                        {isEn
+                          ? "Band 8.0+ · Vocabulary polish only"
+                          : "Đã đạt Band 8.0+ · Chỉ gợi ý từ nâng cao"}
+                      </Badge>
+                    )}
                   </div>
-                  <p className="mt-1 text-slate-600 dark:text-slate-400">{v.noteVi}</p>
-                </div>
-              ))}
-            </Card>
-
-            <Card className="p-6 lg:col-span-7 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {isEn ? "Band 8+ Polished Rewrite" : "Bài viết lại chuẩn Band 8+"}
-                </h3>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(
-                      activeSubmission.evaluation.band8Rewrite
-                    );
-                    setCopiedRewrite(true);
-                    setTimeout(() => setCopiedRewrite(false), 1500);
-                  }}
-                >
-                  {copiedRewrite ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                  {isBand8Plus && (
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {isEn
+                        ? "Your essay already meets Band 8.0+ structure and flow, so no full rewrite is needed — focus on these C1–C2 lexical refinements to push toward 8.5–9.0."
+                        : "Bài viết đã đạt chuẩn Band 8.0+ về bố cục và lập luận nên không cần gợi ý viết lại toàn bài — chỉ cần tinh chỉnh thêm các cụm từ nâng cao dưới đây để hướng tới Band 8.5–9.0."}
+                    </p>
                   )}
-                  {copiedRewrite ? "Đã sao chép" : "Sao chép"}
-                </Button>
+                  <div className={showRewrite ? "space-y-3" : "grid gap-3 sm:grid-cols-2"}>
+                    {activeSubmission.evaluation.vocabUpgrades.map((v, i) => (
+                      <div
+                        key={i}
+                        className="rounded-xl border border-slate-200 p-3.5 text-xs dark:border-slate-800"
+                      >
+                        <div className="flex flex-wrap items-center gap-1.5 font-semibold">
+                          <span className="text-slate-500">{v.basic}</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-emerald-600" />
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            {v.upgraded}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-slate-600 dark:text-slate-400">{v.noteVi}</p>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {showRewrite && (
+                  <Card className="p-6 lg:col-span-7 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        {isEn ? "Band 8+ Polished Rewrite" : "Bài viết lại chuẩn Band 8+"}
+                      </h3>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(
+                            activeSubmission.evaluation.band8Rewrite
+                          );
+                          setCopiedRewrite(true);
+                          setTimeout(() => setCopiedRewrite(false), 1500);
+                        }}
+                      >
+                        {copiedRewrite ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedRewrite ? "Đã sao chép" : "Sao chép"}
+                      </Button>
+                    </div>
+                    <AnnotationSurface
+                      contextId={`writing:${activeSubmission.id}:rewrite`}
+                      source="Writing · Band 8+ rewrite"
+                    >
+                      <div className="whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-relaxed text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
+                        <p>{activeSubmission.evaluation.band8Rewrite}</p>
+                      </div>
+                    </AnnotationSurface>
+                  </Card>
+                )}
               </div>
-              <AnnotationSurface contextId={`writing:${activeSubmission.id}:rewrite`} source="Writing · Band 8+ rewrite">
-                <div className="whitespace-pre-line rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-relaxed text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
-                <p>{activeSubmission.evaluation.band8Rewrite}</p>
-                </div>
-              </AnnotationSurface>
-            </Card>
-          </div>
+            );
+          })()}
         </div>
       )}
 

@@ -196,31 +196,42 @@ export function BandScorePanel({
     },
   ];
 
+  const isBand8Plus = taskResult.overallBand >= 8.0;
+
   const revisionActions: {
     mode: RevisionMode;
     label: string;
     desc: string;
     icon: React.ComponentType<{ className?: string }>;
-  }[] = [
-    {
-      mode: 'polished',
-      label: 'Show Polished Writing',
-      desc: 'Sửa lỗi ngữ pháp & diễn đạt',
-      icon: Wand2,
-    },
-    {
-      mode: 'naturalness',
-      label: 'Improve Naturalness',
-      desc: 'Viết lại tự nhiên hơn',
-      icon: Sparkles,
-    },
-    {
-      mode: 'enhanced',
-      label: 'Enhance Answer',
-      desc: 'Nâng cấp từ vựng & cấu trúc',
-      icon: Zap,
-    },
-  ];
+  }[] = isBand8Plus
+    ? [
+        {
+          mode: 'enhanced',
+          label: 'Gợi ý từ vựng nâng cao (C1–C2)',
+          desc: 'Tinh chỉnh sắc thái từ vựng & collocation lên Band 8.5–9.0',
+          icon: Zap,
+        },
+      ]
+    : [
+        {
+          mode: 'polished',
+          label: 'Show Polished Writing',
+          desc: 'Sửa lỗi ngữ pháp & diễn đạt',
+          icon: Wand2,
+        },
+        {
+          mode: 'naturalness',
+          label: 'Improve Naturalness',
+          desc: 'Viết lại tự nhiên hơn',
+          icon: Sparkles,
+        },
+        {
+          mode: 'enhanced',
+          label: 'Enhance Answer',
+          desc: 'Nâng cấp từ vựng & cấu trúc',
+          icon: Zap,
+        },
+      ];
 
   return (
     <div className="space-y-5">
@@ -259,26 +270,28 @@ export function BandScorePanel({
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={loadingRevisionMode === 'polished'}
-            onClick={handleOpenPolished}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60 cursor-pointer"
-          >
-            {loadingRevisionMode === 'polished' ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Polishing...</span>
-              </>
-            ) : activeRevisionMode === 'polished' ? (
-              <span>Hide Polished Writing</span>
-            ) : (
-              <>
-                <span>Show Polished Writing</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </>
-            )}
-          </button>
+          {!isBand8Plus && (
+            <button
+              type="button"
+              disabled={loadingRevisionMode === 'polished'}
+              onClick={handleOpenPolished}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60 cursor-pointer"
+            >
+              {loadingRevisionMode === 'polished' ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Polishing...</span>
+                </>
+              ) : activeRevisionMode === 'polished' ? (
+                <span>Hide Polished Writing</span>
+              ) : (
+                <>
+                  <span>Show Polished Writing</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
@@ -486,14 +499,18 @@ export function BandScorePanel({
       <div ref={revisionSectionRef} className="space-y-3">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            Công cụ sửa &amp; nâng cấp bài viết — Part {partNumber}
+            {isBand8Plus
+              ? `Gợi ý nâng cấp từ vựng chuyên sâu — Part ${partNumber}`
+              : `Công cụ sửa & nâng cấp bài viết — Part ${partNumber}`}
           </h3>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Chọn một chế độ để so sánh trực quan 2 cột giữa bài gốc và bản sửa.
+            {isBand8Plus
+              ? 'Bài viết đã đạt Band 8.0+ nên không cần viết lại toàn bài — chỉ cần gợi ý sửa từ vựng nâng cao.'
+              : 'Chọn một chế độ để so sánh trực quan 2 cột giữa bài gốc và bản sửa.'}
           </p>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-3">
+        <div className={`grid gap-2.5 ${isBand8Plus ? 'sm:grid-cols-1' : 'sm:grid-cols-3'}`}>
           {revisionActions.map((action) => {
             const Icon = action.icon;
             const isActive = activeRevisionMode === action.mode;
