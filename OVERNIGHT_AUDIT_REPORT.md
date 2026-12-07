@@ -125,13 +125,12 @@ Các hạng mục dưới đây **không được tự ý sửa** do đụng t�
   1. Trên Vercel, **bắt buộc cấu hình** `AI_DAILY_BUDGET_USD=15` (hoặc mức bạn muốn), `AI_DAILY_COST_ALERT_USD=5` (Upstash Redis đã xác nhận bật sẵn trên production), và khuyến nghị bật **Cloudflare Turnstile** (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`).
   2. Giai đoạn sau nên nén ảnh/audio client xuống dưới `3 MB` (hoặc chuyển sang upload trực tiếp lên bucket Supabase Storage `speaking-audio` / `writing-charts`).
 
-### 3.4. [P1 — Database Supabase RLS] Siết quyền bảng cho vai trò `editor` & chặn xóa trực tiếp `daily_exam_attempts`
-- **Thực trạng:** Ở tầng Next.js API và Server Component đã khóa chặt (đã sửa đêm nay), nhưng ở tầng PostgreSQL RLS (`0005`, `0006`, `0007`), một tài khoản vai trò `editor` nếu dùng trực tiếp Supabase REST API vẫn có quyền xóa đề/blog/subscriber hoặc ghi đè `seo_redirects`, và người dùng thường vẫn có policy `daily_attempts_delete_own` cho phép xóa lượt Daily Exam qua PostgREST trực tiếp.
-- **Lý do chưa tự sửa:** Guardrail cấm chạy migration/thay đổi database trực tiếp.
-- **Hướng dẫn sáng mai:** Duyệt chạy thêm 1 migration nhỏ `0015_harden_editor_and_daily_rls.sql` trong Supabase SQL Editor:
-  - Thu hồi policy `daily_attempts_delete_own` trên `public.daily_exam_attempts`.
-  - Đổi các policy `DELETE` trên `ielts_tests`, `blog_posts`, `courses`, `newsletter_subscribers` và ghi `seo_redirects` từ `is_staff()` sang `is_admin()`.
-  - Thu hồi `INSERT` trực tiếp của `authenticated` trên `admin_audit_logs` (chỉ ghi qua `service_role`).
+### 3.4. [P1 — Database Supabase RLS] Đã tạo sẵn file migration `0015_harden_editor_and_daily_rls.sql` (chờ bạn chạy trên Supabase)
+- **Thực trạng:** File SQL idempotent & an toàn đã được tạo sẵn tại `supabase/migrations/0015_harden_editor_and_daily_rls.sql` (chưa tự động chạy vào DB thật theo đúng Guardrail).
+- **Hướng dẫn chạy (30 giây):** Mở **Supabase Dashboard → SQL Editor → New query**, copy toàn bộ nội dung file `supabase/migrations/0015_harden_editor_and_daily_rls.sql` dán vào rồi bấm **Run**:
+  - Thu hồi policy `daily_attempts_delete_own` trên `public.daily_exam_attempts` (chỉ còn `is_admin()` và server `service_role`).
+  - Chuyển quyền ghi `seo_redirects` và quyền `DELETE` trên `ielts_tests`, `blog_posts`, `courses`, `newsletter_subscribers` sang chỉ `is_admin()` (giữ nguyên quyền tạo/sửa của `editor`).
+  - Thu hồi quyền `INSERT/UPDATE/DELETE` trực tiếp từ client trên `admin_audit_logs` (chỉ ghi qua `service_role`).
 
 ### 3.5. [P1 — Dữ liệu & Kiến trúc] Một số tồn đọng dữ liệu/kiến trúc cần lưu ý
 1. **3 video YouTube mẫu giả trong `src/lib/seed-data.ts:985-1103`:** Các mã `M7lc1UVf-VE` (demo YouTube API), `aqz-KE-bpKQ` (hoạt hình Big Buck Bunny), `ysz5S6PUM-U` vẫn nằm trong dữ liệu seed dự phòng `DEFAULT_LEARN_VIDEOS`. Sáng mai hãy vào `/admin/videos` kiểm tra xem trên Supabase thật có còn 3 video này không và xóa/thay bằng video IELTS thật.

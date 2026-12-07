@@ -171,5 +171,14 @@ describe("Overnight Go-Live Audit Regression Suite", () => {
     expect(speakingSvc).toContain("/api/speaking/submit");
     expect(speakingSvc).toContain("/api/speaking/revise");
     expect(speakingSvc).not.toContain("MOCK_USER_TRANSCRIPTS");
+
+    const rlsMigration = fs.readFileSync(
+      path.resolve(process.cwd(), "supabase/migrations/0015_harden_editor_and_daily_rls.sql"),
+      "utf-8"
+    );
+    expect(rlsMigration).toContain('DROP POLICY IF EXISTS "daily_attempts_delete_own"');
+    expect(rlsMigration).toContain('CREATE POLICY "seo_redirects_admin_all"');
+    expect(rlsMigration).toContain('CREATE POLICY "ielts_tests_admin_delete"');
+    expect(rlsMigration).toContain('DROP POLICY IF EXISTS "audit_logs_staff_insert"');
   });
 });
