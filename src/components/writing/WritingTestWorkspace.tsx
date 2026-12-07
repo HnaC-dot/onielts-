@@ -11,7 +11,9 @@ import {
   requestNaturalness,
   requestPolishedWriting,
   submitWritingTest,
+  WritingAiServiceError,
 } from '@/lib/writing-service';
+import { PaywallModal } from '@/components/paywall-modal';
 import type {
   GradingResult,
   RevisionComparison,
@@ -70,6 +72,7 @@ export function WritingTestWorkspace({
   const [shortWarningOpen, setShortWarningOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [paywallOpen, setPaywallOpen] = useState(false);
   const [grading, setGrading] = useState<GradingResult | null>(null);
   const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
 
@@ -288,11 +291,14 @@ export function WritingTestWorkspace({
     setIsSubmitting(true);
 
     try {
+      const hasTask1Essay = countWords(answers[1]) >= 10;
       const needsImageDesc = Boolean(
-        test.tasks[0]?.imageUrl && !test.tasks[0]?.imageDescription?.trim()
+        hasTask1Essay &&
+          test.tasks[0]?.imageUrl &&
+          !test.tasks[0]?.imageDescription?.trim()
       );
-      const imageDescPromise = needsImageDesc
-        ? fetch('/api/writing/describe-image', {
+      const fetchedImageDesc = needsImageDesc
+        ? await fetch('/api/writing/describe-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ testSlug: test.slug }),
@@ -307,22 +313,20 @@ export function WritingTestWorkspace({
                 : null;
             })
             .catch(() => null)
-        : Promise.resolve(null);
+        : null;
 
-      const [result, fetchedImageDesc] = await Promise.all([
-        submitWritingTest(
-          {
-            testSlug: test.slug,
-            elapsedSeconds,
-            answers: [
-              { partNumber: 1, essay: answers[1] },
-              { partNumber: 2, essay: answers[2] },
-            ],
-          },
-          test
-        ),
-        imageDescPromise,
-      ]);
+      const result = await submitWritingTest(
+        {
+          testSlug: test.slug,
+          elapsedSeconds,
+          answers: [
+            { partNumber: 1, essay: answers[1] },
+            { partNumber: 2, essay: answers[2] },
+          ],
+        },
+        test,
+        fetchedImageDesc
+      );
 
       if (fetchedImageDesc && !result.tasks[1].imageDescription) {
         result.tasks[1] = {
@@ -345,9 +349,14 @@ export function WritingTestWorkspace({
       } catch {
         // Ignore
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof WritingAiServiceError && err.limitReached) {
+        setPaywallOpen(true);
+      }
       setSubmitError(
-        'Có lỗi xảy ra khi chấm bài. Bài viết của bạn vẫn được giữ nguyên, vui lòng thử bấm Submit lại.'
+        err instanceof Error && err.message
+          ? err.message
+          : 'Có lỗi xảy ra khi chấm bài. Bài viết của bạn vẫn được giữ nguyên, vui lòng thử bấm Submit lại.'
       );
     } finally {
       setIsSubmitting(false);
@@ -395,6 +404,7 @@ export function WritingTestWorkspace({
       return;
     }
 
+    setSubmitError(null);
     setLoadingRevisionMode(mode);
     setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: mode }));
     try {
@@ -407,6 +417,16 @@ export function WritingTestWorkspace({
           : await requestEnhancedEssay(activePart, essay);
 
       setRevisionsCache((prev) => ({ ...prev, [cacheKey]: comparison }));
+    } catch (err) {
+      setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: null }));
+      if (err instanceof WritingAiServiceError && err.limitReached) {
+        setPaywallOpen(true);
+      }
+      setSubmitError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể tạo bản sửa bài AI lúc này. Vui lòng thử lại sau.'
+      );
     } finally {
       setLoadingRevisionMode(null);
     }
@@ -760,6 +780,14 @@ export function WritingTestWorkspace({
           );
         })}
       </div>
+      <PaywallModal
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        title="Bạn đã dùng hết lượt chấm Writing AI miễn phí tháng này"
+        used={2}
+        limit={2}
+        period="monthly"
+      />
     </>
   );
 }

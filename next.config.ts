@@ -97,7 +97,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/(writing/submissions|courses/progress|dictation/progress)",
+        source:
+          "/api/(writing/submissions|writing/submit|writing/revise|speaking/submit|speaking/revise|courses/progress|dictation/progress)",
         headers: [
           {
             key: "Cache-Control",

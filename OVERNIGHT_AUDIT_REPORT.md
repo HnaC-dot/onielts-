@@ -104,12 +104,11 @@ Toàn bộ các sửa đổi an toàn đã được chia gọn thành **6 git co
 
 Các hạng mục dưới đây **không được tự ý sửa** do đụng tới quyết định sản phẩm, khóa bí mật/biến môi trường production, thay đổi database/RLS, hoặc thay đổi kiến trúc lớn:
 
-### 3.1. [P0 — Quyết định sản phẩm] Phòng thi Writing & Speaking CBT đang chấm điểm mô phỏng
-- **Thực trạng:** `src/lib/writing-service.ts` chấm điểm dựa trên độ dài từ và sửa bài bằng regex cố định; `src/lib/speaking-service.ts` (trừ 1 đề pilot `cambridge-ielts-21-academic-speaking-test-4`) trả transcript mẫu cứng và file âm thanh mẫu dạng tiếng bíp sóng sin. Trong khi đó, trang xem trước đề SEO (`ExamSeoLandingGate`) đang giới thiệu là *"Chấm bài tự động bằng AI theo 4 tiêu chí"*.
-- **Lý do chưa tự sửa:** Nối thẳng vào `/api/writing/evaluate` và `/api/speaking/evaluate` sẽ phát sinh chi phí Gemini thật trên mỗi lượt nộp bài và thay đổi định dạng kết quả UI hiện tại; cần bạn quyết định ngân sách AI trước khi bật.
-- **Hướng dẫn sáng mai (chọn 1 trong 2):**
-  1. *Nhanh nhất để Go-live trung thực (5 phút):* Gắn nhãn rõ trên trang xem trước Writing/Speaking là *"Phòng luyện viết/nói chuẩn máy tính kèm bài mẫu Band 8+ (Chấm AI chuyên sâu đang mở thử nghiệm)"*, hoặc
-  2. *Đầy đủ tính năng (nửa ngày):* Nối `submitWritingTest` gọi `/api/writing/evaluate` (đã có sẵn hạn mức Free/Premium & chống đốt tiền) và mở rộng Groq Whisper + LLM từ đề pilot ra toàn bộ đề Speaking.
+### 3.1. [P0 — ĐÃ SỬA XONG SÁNG 07/12] Phòng thi Writing & Speaking CBT đã nối AI chấm thật 100%
+- **Đã hoàn tất:**
+  - Tạo mới 4 API AI thật chuẩn bảo mật (`POST /api/writing/submit`, `POST /api/writing/revise`, `POST /api/speaking/submit`, `POST /api/speaking/revise`), đều qua cổng tập trung `src/lib/ai.ts` (Gemini), áp dụng đầy đủ `verifySameOrigin`, bắt buộc đăng nhập `401`, hạn mức Free/Premium (`reserveUsageLimit`), giới hạn ngân sách ngày `AI_DAILY_BUDGET_USD`, lưu lịch sử thật vào DB và fail-closed hoàn quota khi lỗi hoặc audio im lặng.
+  - Xóa hoàn toàn chấm mô phỏng trong `src/lib/writing-service.ts` và `src/lib/speaking-service.ts`, bỏ file tải âm thanh sóng sin giả trong `SpeechDiffCompare.tsx`, bỏ dòng cảnh báo "Kết quả mô phỏng" và gắn `PaywallModal` khi hết lượt miễn phí trên cả 2 phòng thi.
+  - Đề Speaking `cambridge-ielts-21-academic-speaking-test-4` giữ nguyên luồng Groq Whisper khi bật `GROQ_API_KEY`, và tự động dùng Gemini AI chấm thật nếu chưa cấu hình Groq.
 
 ### 3.2. [P0 — Cấu hình Vercel / Admin] Chưa gắn mã GA4 thật & Google Search Console thật
 - **Lý do chưa tự sửa:** Guardrail cấm sửa `.env*` và không có ID thật của bạn.

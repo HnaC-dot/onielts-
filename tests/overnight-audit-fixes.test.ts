@@ -20,6 +20,7 @@ import {
   buildWebSiteJsonLd,
 } from "@/lib/seo";
 import { DEFAULT_STATIC_PAGES } from "@/lib/system-cms-shared";
+import { inferQuotaBucketFromFeature } from "@/lib/db";
 import { DEFAULT_LEARN_VIDEOS } from "@/lib/seed-data";
 import { FULL_SEED_TESTS } from "@/lib/seed-tests";
 import { countWords } from "@/lib/writing-diff";
@@ -120,10 +121,14 @@ describe("Overnight Go-Live Audit Regression Suite", () => {
     expect(countWords("Hello world — test / 2026")).toBe(4);
   });
 
-  it("enforces authenticated session on all 9 Gemini AI routes (zero anonymous AI spend)", () => {
+  it("enforces authenticated session and atomic quota on all 13 Gemini AI routes (zero anonymous AI spend)", () => {
     const aiRoutes = [
       "src/app/api/writing/evaluate/route.ts",
+      "src/app/api/writing/submit/route.ts",
+      "src/app/api/writing/revise/route.ts",
       "src/app/api/speaking/evaluate/route.ts",
+      "src/app/api/speaking/submit/route.ts",
+      "src/app/api/speaking/revise/route.ts",
       "src/app/api/writing/generate/route.ts",
       "src/app/api/speaking/generate/route.ts",
       "src/app/api/conversations/reply/route.ts",
@@ -135,11 +140,36 @@ describe("Overnight Go-Live Audit Regression Suite", () => {
 
     for (const rel of aiRoutes) {
       const src = fs.readFileSync(path.resolve(process.cwd(), rel), "utf-8");
+      expect(src, `${rel} must verify same-origin`).toContain("verifySameOrigin(");
       expect(src, `${rel} must fetch session user`).toContain("await getCurrentUser()");
       expect(src, `${rel} must block anonymous requests`).toMatch(/if\s*\(\s*!user\s*\)/);
       expect(src, `${rel} must return 401/auth required`).toMatch(
         /buildAuthRequiredResponse\(|status:\s*401/
       );
+      expect(src, `${rel} must reserve AI quota`).toContain("reserveUsageLimit(");
+      expect(src, `${rel} must release AI quota on failure`).toContain("releaseAiQuotaRecord(");
+      expect(src, `${rel} must fail closed on AI error`).toContain("buildAiErrorResponse(");
     }
+
+    expect(inferQuotaBucketFromFeature("writing:cbt_submit")).toBe("writing_eval");
+    expect(inferQuotaBucketFromFeature("speaking:cbt_submit")).toBe("speaking_eval");
+    expect(inferQuotaBucketFromFeature("speaking:pilot-feedback")).toBe("speaking_eval");
+    expect(inferQuotaBucketFromFeature("writing:cbt_revise")).toBe("writing_exercise");
+    expect(inferQuotaBucketFromFeature("speaking:cbt_revise")).toBe("general_tool");
+
+    const writingSvc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/lib/writing-service.ts"),
+      "utf-8"
+    );
+    const speakingSvc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/lib/speaking-service.ts"),
+      "utf-8"
+    );
+    expect(writingSvc).toContain("/api/writing/submit");
+    expect(writingSvc).toContain("/api/writing/revise");
+    expect(writingSvc).not.toContain("buildMockTaskResult");
+    expect(speakingSvc).toContain("/api/speaking/submit");
+    expect(speakingSvc).toContain("/api/speaking/revise");
+    expect(speakingSvc).not.toContain("MOCK_USER_TRANSCRIPTS");
   });
 });

@@ -17,10 +17,12 @@ import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSch
 import {
   requestEnhancedSpeech,
   requestNaturalSpeech,
+  SpeakingAiServiceError,
   speakTextWithVoice,
   stopBrowserSpeech,
   submitSpeakingAnswer,
 } from '@/lib/speaking-service';
+import { PaywallModal } from '@/components/paywall-modal';
 import type {
   SpeakingPartGroup,
   SpeakingPartNumber,
@@ -201,6 +203,7 @@ export function SpeakingTestWorkspace({
   relatedTests,
 }: SpeakingTestWorkspaceProps) {
   const isPilot = test.slug === SPEAKING_PILOT_SLUG;
+  const usePilotGroq = isPilot && pilotFeedbackEnabled;
   const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
 
   const [practicePart, setPracticePart] = useState<SpeakingPartNumber | null>(
@@ -247,6 +250,7 @@ export function SpeakingTestWorkspace({
   >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [paywallOpen, setPaywallOpen] = useState(false);
   const [listeningQuestion, setListeningQuestion] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [recorderActivity, setRecorderActivity] = useState({
@@ -464,7 +468,7 @@ export function SpeakingTestWorkspace({
     test.parts.find((p) => p.partNumber === currentQuestion.partNumber) ??
     test.parts[0];
 
-  const currentResult = isPilot ? null : gradedByQuestion[currentQuestion.questionNumber] ?? null;
+  const currentResult = usePilotGroq ? null : gradedByQuestion[currentQuestion.questionNumber] ?? null;
   const currentPilotFeedback = pilotFeedback[currentQuestion.questionNumber];
 
   const gradedQuestionNumbers = useMemo(
@@ -516,13 +520,13 @@ export function SpeakingTestWorkspace({
   });
 
   const averageBand = useMemo(() => {
-    if (isPilot) return null;
+    if (usePilotGroq) return null;
     const results = Object.values(gradedByQuestion);
     if (results.length === 0) return null;
     const avg =
       results.reduce((sum, r) => sum + r.overallBand, 0) / results.length;
     return Math.round(avg * 2) / 2;
-  }, [gradedByQuestion, isPilot]);
+  }, [gradedByQuestion, usePilotGroq]);
 
   const navigateToQuestion = (qNum: number) => {
     stopQuestionAudio();
@@ -594,17 +598,13 @@ export function SpeakingTestWorkspace({
   };
 
   const handleSubmitAudio = async (audioBlob: Blob | File, durationSeconds: number) => {
-    if (isPilot && !pilotFeedbackEnabled) {
-      setSubmitError("Giọng đọc mới đã sẵn sàng. Chấm bài đang chờ cấu hình Groq.");
-      return;
-    }
     setIsSubmitting(true);
     setSubmitError(null);
     stopQuestionAudio();
     setListeningQuestion(false);
 
     try {
-      if (isPilot) {
+      if (usePilotGroq) {
         if (audioBlob.size > 3_500_000) {
           setSubmitError("Bản ghi tối đa 3,5 MB. Bạn có thể tải một bản MP3 hoặc M4A nhỏ hơn.");
           return;
@@ -614,6 +614,9 @@ export function SpeakingTestWorkspace({
         form.set("questionNumber", String(currentQuestion.questionNumber));
         const response = await fetch("/api/speaking/pilot-feedback", { method: "POST", body: form });
         const data = await response.json();
+        if (response.status === 402 || data.limitReached) {
+          setPaywallOpen(true);
+        }
         if (!response.ok) {
           setSubmitError(typeof data.error === "string" ? data.error : "Chưa nhận được phản hồi. Bạn có thể thử lại.");
           return;
@@ -644,9 +647,14 @@ export function SpeakingTestWorkspace({
         mode: practicePart ? `part_${practicePart}` : 'full',
         bandScore: result.overallBand,
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof SpeakingAiServiceError && err.limitReached) {
+        setPaywallOpen(true);
+      }
       setSubmitError(
-        'Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên, hãy bấm Submit Answer lại.'
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên, hãy bấm Submit Answer lại.'
       );
     } finally {
       setIsSubmitting(false);
@@ -665,6 +673,7 @@ export function SpeakingTestWorkspace({
       return;
     }
 
+    setSubmitError(null);
     setLoadingRevisionMode(mode);
     setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: mode }));
     try {
@@ -673,12 +682,23 @@ export function SpeakingTestWorkspace({
             .map((w) => w.word)
             .join(' ')
         : '';
+      const questionPrompt = currentQuestion.promptParagraphs.join('\n');
       const comparison =
         mode === 'naturalness'
-          ? await requestNaturalSpeech(qNum, originalText)
-          : await requestEnhancedSpeech(qNum, originalText);
+          ? await requestNaturalSpeech(qNum, originalText, questionPrompt)
+          : await requestEnhancedSpeech(qNum, originalText, questionPrompt);
 
       setRevisionsCache((prev) => ({ ...prev, [cacheKey]: comparison }));
+    } catch (err) {
+      setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: null }));
+      if (err instanceof SpeakingAiServiceError && err.limitReached) {
+        setPaywallOpen(true);
+      }
+      setSubmitError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể tạo bản nâng cấp bài nói lúc này. Vui lòng thử lại sau.'
+      );
     } finally {
       setLoadingRevisionMode(null);
     }
@@ -765,11 +785,9 @@ export function SpeakingTestWorkspace({
         )}
       </Card>
 
-      {isPilot && (
+      {usePilotGroq && (
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          {pilotFeedbackEnabled
-            ? "Khi nộp bài, bản ghi được gửi đến Groq để chép lời và góp ý cách diễn đạt."
-            : "Bạn có thể nghe giọng đọc thử nghiệm. Tính năng góp ý đang chờ kết nối."}
+          Khi nộp bài, bản ghi được gửi đến Groq Whisper để chép lời và góp ý cách diễn đạt.
         </p>
       )}
       {/* Recorder & Audio Uploader */}
@@ -796,8 +814,8 @@ export function SpeakingTestWorkspace({
       )}
       {/* Grading Results Stack (Shown after Submit) */}
       {currentResult && (
-        <p className="mx-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Kết quả mô phỏng. Phần chấm hiện chưa phân tích ghi âm của bạn.
+        <p className="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
+          Kết quả được AI chép lời &amp; phân tích trực tiếp từ bản ghi âm của bạn (điểm Phát âm là điểm tham khảo ước lượng từ AI, không thay thế giám khảo IELTS chính thức).
         </p>
       )}
       {currentResult && (
@@ -1074,6 +1092,14 @@ export function SpeakingTestWorkspace({
           </section>
         ))}
       </div>
+      <PaywallModal
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        title="Bạn đã dùng hết lượt chấm Speaking AI miễn phí tháng này"
+        used={2}
+        limit={2}
+        period="monthly"
+      />
     </>
   );
 }

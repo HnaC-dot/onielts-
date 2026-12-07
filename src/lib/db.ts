@@ -2417,14 +2417,22 @@ const guestMemoryLogs: AiUsageLog[] = [];
 const STALE_RESERVATION_MS = 3 * 60 * 1000;
 
 export function inferQuotaBucketFromFeature(feature: string): string {
-  if (feature === "writing:evaluate") return "writing_eval";
-  if (feature === "speaking:evaluate") return "speaking_eval";
-  if (feature.startsWith("tool:")) return "general_tool";
+  if (feature === "writing:evaluate" || feature === "writing:cbt_submit") return "writing_eval";
+  if (
+    feature === "speaking:evaluate" ||
+    feature === "speaking:cbt_submit" ||
+    feature === "speaking:pilot-feedback"
+  ) {
+    return "speaking_eval";
+  }
+  if (feature.startsWith("tool:") || feature === "speaking:cbt_revise") return "general_tool";
   if (feature.endsWith(":generate")) return "generator";
   if (feature === "conversation:reply") return "conversation";
   if (feature === "mentor:chat") return "mentor";
   if (feature === "pronunciation:check") return "pronunciation";
-  if (feature === "writing:exercise_check") return "writing_exercise";
+  if (feature === "writing:exercise_check" || feature === "writing:cbt_revise") {
+    return "writing_exercise";
+  }
   if (feature === "flashcard:autofill") return "flashcard_autofill";
   return feature;
 }

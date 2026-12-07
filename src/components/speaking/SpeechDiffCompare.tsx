@@ -19,7 +19,6 @@ import { computeSideBySideDiff } from '@/lib/writing-diff';
 import {
   speakTextWithVoice,
   stopBrowserSpeech,
-  synthesizeSpeechAudio,
 } from '@/lib/speaking-service';
 import type {
   SpeechRevisionComparison,
@@ -65,30 +64,17 @@ export function SpeechDiffCompare({
     });
   };
 
-  const handleDownload = async (voice: 'male' | 'female') => {
-    if (!comparison || downloadingVoice) return;
+  const handleDownload = (voice: 'male' | 'female') => {
+    if (!comparison) return;
+    const presetUrl =
+      voice === 'male' ? comparison.maleAudioUrl : comparison.femaleAudioUrl;
+    if (!presetUrl) return;
     setDownloadingVoice(voice);
     try {
-      const presetUrl =
-        voice === 'male' ? comparison.maleAudioUrl : comparison.femaleAudioUrl;
-      if (presetUrl) {
-        const a = document.createElement('a');
-        a.href = presetUrl;
-        a.download = `speaking-q${comparison.questionNumber}-${comparison.mode}-${voice}.mp3`;
-        a.click();
-      } else {
-        const { audioUrl, filename } = await synthesizeSpeechAudio(
-          comparison.revisedText,
-          voice
-        );
-        const a = document.createElement('a');
-        a.href = audioUrl;
-        a.download = `speaking-q${comparison.questionNumber}-${comparison.mode}-${filename}`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.setTimeout(() => URL.revokeObjectURL(audioUrl), 1000);
-      }
+      const a = document.createElement('a');
+      a.href = presetUrl;
+      a.download = `speaking-q${comparison.questionNumber}-${comparison.mode}-${voice}.mp3`;
+      a.click();
     } finally {
       setDownloadingVoice(null);
     }
@@ -303,34 +289,38 @@ export function SpeechDiffCompare({
                   )}
                   Play Female
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={downloadingVoice === 'male'}
-                  onClick={() => void handleDownload('male')}
-                >
-                  {downloadingVoice === 'male' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  Download Male
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={downloadingVoice === 'female'}
-                  onClick={() => void handleDownload('female')}
-                >
-                  {downloadingVoice === 'female' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5" />
-                  )}
-                  Download Female
-                </Button>
+                {comparison.maleAudioUrl && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={downloadingVoice === 'male'}
+                    onClick={() => handleDownload('male')}
+                  >
+                    {downloadingVoice === 'male' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download Male
+                  </Button>
+                )}
+                {comparison.femaleAudioUrl && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={downloadingVoice === 'female'}
+                    onClick={() => handleDownload('female')}
+                  >
+                    {downloadingVoice === 'female' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Download className="h-3.5 w-3.5" />
+                    )}
+                    Download Female
+                  </Button>
+                )}
               </div>
             </div>
           </div>
