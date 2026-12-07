@@ -5,13 +5,11 @@ import {
   AlertTriangle,
   ArrowDown,
   Check,
-  CheckCircle2,
+  ChevronRight,
   Flag,
   GripVertical,
   Info,
-  LocateFixed,
   X,
-  XCircle,
 } from "lucide-react";
 import type {
   QuestionGroup,
@@ -23,6 +21,7 @@ import type {
   TestQuestion,
 } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
+import { condenseReviewExplanation } from "@/lib/exam-evidence";
 import { cleanMatchingPrompt, cleanReadingBankText, instructionWithoutReuseNote } from "@/lib/reading-display";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
@@ -57,6 +56,8 @@ export interface QuestionGroupRendererProps {
   onJumpToTranscript?: (detail: QuestionGradeDetail) => void;
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
   canLocateEvidence?: boolean;
+  activeEvidenceQuestion?: number | null;
+  matchedEvidenceQuestionIds?: ReadonlySet<string>;
 }
 
 function renderFormattedText(text: string): React.ReactNode {
@@ -146,6 +147,8 @@ export function QuestionGroupRenderer({
   onJumpToTranscript,
   onListenEvidence,
   canLocateEvidence = false,
+  activeEvidenceQuestion = null,
+  matchedEvidenceQuestionIds,
 }: QuestionGroupRendererProps) {
   const [activeDiagramQuestion, setActiveDiagramQuestion] = useState<string | null>(null);
   const [armedOptionId, setArmedOptionId] = useState<string | null>(null);
@@ -250,19 +253,76 @@ export function QuestionGroupRenderer({
     );
   };
 
-  const renderLocateEvidenceButton = (detail: QuestionGradeDetail) => {
-    if (detail.sectionId || !onLocateEvidence || !canLocateEvidence) return null;
-    if (!detail.sectionRef && detail.acceptedAnswers.length === 0) return null;
+  const formatAcceptedAnswer = (detail: QuestionGradeDetail) => {
+    if (bankById.size > 0 && detail.acceptedAnswers.length === 1) {
+      const token = normalizeTokenId(detail.acceptedAnswers[0]);
+      const opt = bankById.get(token);
+      if (opt && opt.text !== opt.id) {
+        return `${opt.id}. ${opt.text}`;
+      }
+    }
+    return detail.acceptedAnswers.join(" / ");
+  };
+
+  const renderQuestionNumberBadge = (q: TestQuestion, allowJump = true) => {
+    const detail = detailById.get(q.id);
+    const content = diagramNumber(q, false);
+    const isActive = activeEvidenceQuestion === q.number;
+
+    if (!detail) {
+      return (
+        <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+          {content}
+        </span>
+      );
+    }
+
+    const canJumpListening = Boolean(allowJump && onJumpToTranscript && detail.evidence?.length);
+    const canJumpReading = Boolean(allowJump && !detail.sectionId && onLocateEvidence && canLocateEvidence);
+    const isClickable = canJumpListening || canJumpReading;
+
+    const statusCls = detail.isCorrect
+      ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 dark:border-emerald-500 dark:bg-emerald-600"
+      : "border-red-800 bg-red-800 text-white hover:bg-red-900 dark:border-red-700 dark:bg-red-800";
+    const activeCls = isActive
+      ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900"
+      : "";
+
+    if (isClickable) {
+      const label = canJumpListening
+        ? isEn
+          ? `Play evidence for question ${q.number}`
+          : `Nghe dẫn chứng câu ${q.number}`
+        : isEn
+        ? `View evidence in passage · Question ${q.number}${detail.sectionRef ? ` (${detail.sectionRef})` : ""}`
+        : `Xem đoạn chứa đáp án · Câu ${q.number}${detail.sectionRef ? ` (${detail.sectionRef})` : ""}`;
+
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (canJumpListening && onJumpToTranscript) {
+              onJumpToTranscript(detail);
+            } else if (onLocateEvidence) {
+              onLocateEvidence(detail);
+            }
+          }}
+          aria-label={label}
+          title={label}
+          className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border px-1.5 text-[11px] font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${statusCls} ${activeCls}`}
+        >
+          {content}
+        </button>
+      );
+    }
+
     return (
-      <button
-        type="button"
-        onClick={() => onLocateEvidence(detail)}
-        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60 cursor-pointer"
+      <span
+        className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border px-1.5 text-[11px] font-bold ${statusCls} ${activeCls}`}
       >
-        <LocateFixed className="h-3.5 w-3.5 shrink-0" />
-        {isEn ? "View evidence in passage" : "Xem đoạn chứa đáp án"}
-        {detail.sectionRef ? ` (${detail.sectionRef})` : ""}
-      </button>
+        {content}
+      </span>
     );
   };
 
@@ -274,11 +334,15 @@ export function QuestionGroupRenderer({
       {detail.explanation_en && <p lang="en" data-annotatable><strong>Explanation</strong> · {detail.explanation_en}</p>}
       {detail.evidence?.map(e => <div key={e.transcriptId}>
         <p data-annotatable>{e.text}</p>
-        {onListenEvidence && <button type="button" className="font-semibold underline" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
+        {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
       </div>)}
       {detail.distractors?.map((option, i) => <div key={i}><span data-annotatable><strong>{option.value}</strong> · <span lang="vi">{option.explanation_vi}</span></span><p lang="en" data-annotatable>{option.explanation_en}</p></div>)}
     </div>;
-    const explanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
+    const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
+    const hasInlineMatch = Boolean(matchedEvidenceQuestionIds?.has(detail.questionId));
+    const explanation = rawExplanation
+      ? condenseReviewExplanation(rawExplanation, hasInlineMatch)
+      : "";
     return explanation ? (
       <p className="text-slate-700 dark:text-slate-300" data-annotatable>
         <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong> {explanation}
@@ -286,118 +350,68 @@ export function QuestionGroupRenderer({
     ) : null;
   };
 
-  const renderQuestionExplanation = (q: TestQuestion) => {
-    const detail = detailById.get(q.id);
-    if (!detail) return null;
+  const renderExplainPill = (detail: QuestionGradeDetail, inlineMode = false) => {
+    const hasListeningBody = Boolean(detail.sectionId);
+    const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
+    if (!hasListeningBody && !rawExplanation && !detail.sectionRef) return null;
+
     return (
-      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs space-y-1.5 dark:border-slate-800 dark:bg-slate-950">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 font-bold">
-            {detail.isCorrect ? (
-              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-4 w-4" />
-                {isEn ? "Correct" : "Chính xác"}
-              </span>
-            ) : (
-              <span className="inline-flex flex-wrap items-center gap-1 text-red-600 dark:text-red-400">
-                <XCircle className="h-4 w-4 shrink-0" />
-                {isEn ? "Incorrect" : "Chưa đúng"} ·{" "}
-                {isEn ? "Answer:" : "Đáp án:"}{" "}
-                <strong data-annotatable className="select-text text-emerald-700 dark:text-emerald-400">
-                  {detail.acceptedAnswers.join(" / ")}
-                </strong>
-              </span>
-            )}
-            {detail.wordLimitExceeded && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                <AlertTriangle className="h-3 w-3" />
-                {isEn ? "Word limit exceeded" : "Vượt giới hạn số từ"}
-              </span>
-            )}
-          </div>
-          {renderLocateEvidenceButton(detail)}
+      <details
+        className={`group/explain ${
+          inlineMode
+            ? "inline-block align-middle open:basis-full open:mt-1.5"
+            : "inline-block open:basis-full open:w-full"
+        }`}
+      >
+        <summary
+          data-no-annotation
+          className="inline-flex list-none select-none items-center gap-0.5 rounded-md border border-sky-200/90 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold italic text-sky-800 transition hover:bg-sky-100 cursor-pointer dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-200 dark:hover:bg-sky-900/60 [&::-webkit-details-marker]:hidden"
+        >
+          <span>{isEn ? "Explain more" : "Giải thích"}</span>
+          <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open/explain:rotate-90" />
+        </summary>
+        <div className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50/90 px-3 py-2 text-xs leading-relaxed text-slate-700 space-y-1.5 dark:border-slate-800 dark:bg-slate-950/80 dark:text-slate-300">
+          {detail.sectionRef && !onLocateEvidence && (
+            <p data-annotatable className="text-emerald-800 dark:text-emerald-300">
+              <strong>{isEn ? "Evidence:" : "Đoạn chứa đáp án:"}</strong>{" "}
+              {detail.sectionRef}
+            </p>
+          )}
+          {renderExplanationText(detail)}
         </div>
-        {detail.sectionRef && !onLocateEvidence && (
-          <p data-annotatable className="text-emerald-800 dark:text-emerald-300">
-            <strong>{isEn ? "Evidence:" : "Đoạn chứa đáp án:"}</strong>{" "}
-            {detail.sectionRef}
-          </p>
-        )}
-        {renderExplanationText(detail)}
-      </div>
+      </details>
     );
   };
 
-  const renderGroupReviewDrawer = () => {
-    if (!graded) return null;
-    const groupDetails = questions
-      .map((q) => ({ q, detail: detailById.get(q.id) }))
-      .filter((item): item is { q: TestQuestion; detail: QuestionGradeDetail } =>
-        Boolean(item.detail)
-      );
-    if (groupDetails.length === 0) return null;
-
+  const renderCompactInlineReview = (q: TestQuestion, showNumber = false) => {
+    const detail = detailById.get(q.id);
+    if (!detail) return null;
     return (
-      <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
-        <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          {isEn ? "Answer Key & Explanations" : "Đáp án & Giải thích chi tiết"}
-        </p>
-        <div className="space-y-2">
-          {groupDetails.map(({ q, detail }) => (
-            <div
-              key={q.id}
-              className={`rounded-xl border p-3 text-xs space-y-1.5 ${
-                detail.isCorrect
-                  ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/20"
-                  : "border-red-200 bg-red-50/40 dark:border-red-900 dark:bg-red-950/20"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-[11px] font-bold text-white ${
-                      detail.isCorrect ? "bg-emerald-600" : "bg-red-500"
-                    }`}
-                  >
-                    {diagramNumber(q, false)}
-                  </span>
-                  {detail.isCorrect ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span data-annotatable className="select-text">{detail.userAnswer || detail.acceptedAnswers[0]}</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex flex-wrap items-center gap-1.5 text-red-700 dark:text-red-300">
-                      <XCircle className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {isEn ? "Yours:" : "Bạn chọn:"}{" "}
-                        <strong data-annotatable className="select-text">{detail.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}</strong>
-                      </span>
-                      <span className="text-slate-400">→</span>
-                      <span className="text-emerald-700 dark:text-emerald-400">
-                        {isEn ? "Key:" : "Đáp án:"}{" "}
-                        <strong data-annotatable className="select-text">{detail.acceptedAnswers.join(" / ")}</strong>
-                      </span>
-                    </span>
-                  )}
-                  {detail.wordLimitExceeded && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                      <AlertTriangle className="h-3 w-3" />
-                      {isEn ? "Word limit exceeded" : "Vượt giới hạn số từ"}
-                    </span>
-                  )}
-                </div>
-                {renderLocateEvidenceButton(detail)}
-              </div>
-              {detail.sectionRef && !onLocateEvidence && (
-                <p data-annotatable className="text-emerald-800 dark:text-emerald-300">
-                  <strong>{isEn ? "Evidence:" : "Đoạn chứa đáp án:"}</strong> {detail.sectionRef}
-                </p>
-              )}
-              {renderExplanationText(detail)}
-            </div>
-          ))}
-        </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+        {showNumber && renderQuestionNumberBadge(q)}
+        {detail.isCorrect ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+            <Check className="h-3.5 w-3.5 shrink-0 stroke-[2.75]" />
+            {isEn ? "Correct" : "Chính xác"}
+          </span>
+        ) : (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <X className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-red-700 dark:text-red-400" />
+            <span className="font-bold italic text-slate-900 dark:text-white">
+              {isEn ? "Answer:" : "Đáp án:"}{" "}
+              <span data-annotatable className="select-text">
+                {formatAcceptedAnswer(detail)}
+              </span>
+            </span>
+          </span>
+        )}
+        {detail.wordLimitExceeded && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-300">
+            <AlertTriangle className="h-3 w-3" />
+            {isEn ? "Word limit exceeded" : "Vượt giới hạn số từ"}
+          </span>
+        )}
+        {renderExplainPill(detail, false)}
       </div>
     );
   };
@@ -415,7 +429,7 @@ export function QuestionGroupRenderer({
     const borderCls = detail
       ? detail.isCorrect
         ? "border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-100"
-        : "border-red-400 bg-red-50/70 text-red-950 dark:border-red-700 dark:bg-red-950/50 dark:text-red-100"
+        : "border-slate-300 bg-white text-red-900 dark:border-slate-700 dark:bg-slate-950 dark:text-red-200"
       : warning.exceeded
       ? "border-amber-500 bg-amber-50/60 text-slate-900 ring-2 ring-amber-400/30 dark:border-amber-500 dark:bg-amber-950/40 dark:text-white"
       : "border-slate-300 bg-white text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
@@ -423,11 +437,22 @@ export function QuestionGroupRenderer({
     return (
       <span
         id={`question-card-${q.id}`}
-        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1 align-middle normal-case tracking-normal"
+        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
       >
-        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-          {diagramNumber(q)}
-        </span>
+        {renderQuestionNumberBadge(q)}
+        {detail && (
+          detail.isCorrect ? (
+            <Check
+              aria-label={isEn ? "Correct" : "Chính xác"}
+              className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-emerald-600 dark:text-emerald-400"
+            />
+          ) : (
+            <X
+              aria-label={isEn ? "Incorrect" : "Chưa đúng"}
+              className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-red-700 dark:text-red-400"
+            />
+          )
+        )}
         <input
           type="text"
           disabled={isLocked}
@@ -435,7 +460,7 @@ export function QuestionGroupRenderer({
           onChange={(e) => onAnswerChange(q.id, e.target.value)}
           aria-label={isEn ? `Answer for question ${q.number}` : `Đáp án câu ${q.number}`}
           aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
-          placeholder={isEn ? "Type answer" : "Nhập đáp án"}
+          placeholder={isLocked ? "" : isEn ? "Type answer" : "Nhập đáp án"}
           className={`h-8 w-36 sm:w-40 rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none ${borderCls}`}
         />
         {!isLocked && warning.wordCount > 0 && effectiveLimit?.maxWords ? (
@@ -459,11 +484,21 @@ export function QuestionGroupRenderer({
             {warning.message}
           </span>
         ) : null}
-        {detail && !detail.isCorrect ? (
-          <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            ✓ <span data-annotatable className="select-text">{detail.acceptedAnswers[0]}</span>
+        {detail?.wordLimitExceeded ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-300">
+            <AlertTriangle className="h-3 w-3" />
+            {isEn ? "Word limit exceeded" : "Vượt giới hạn số từ"}
           </span>
         ) : null}
+        {detail && !detail.isCorrect ? (
+          <span className="text-xs font-bold italic text-slate-900 dark:text-white">
+            {isEn ? "Answer:" : "Đáp án:"}{" "}
+            <span data-annotatable className="select-text">
+              {formatAcceptedAnswer(detail)}
+            </span>
+          </span>
+        ) : null}
+        {detail ? renderExplainPill(detail, true) : null}
       </span>
     );
   };
@@ -476,14 +511,14 @@ export function QuestionGroupRenderer({
     const tokenId = rawVal ? normalizeTokenId(rawVal) : "";
     const placedOpt = tokenId ? bankById.get(tokenId) : undefined;
     const detail = detailById.get(q.id);
-    const hasEvidenceJump = Boolean(onJumpToTranscript && detail?.evidence?.length);
+    const hasExternalBadge = Boolean(detail);
     const isDropTarget = dragOverQuestionId === q.id;
     const isArmed = Boolean(armedOptionId) && !isLocked;
 
     const slotCls = detail
       ? detail.isCorrect
         ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-200"
-        : "border-red-400 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-950/50 dark:text-red-200"
+        : "border-red-300 bg-red-50/50 text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
       : isDropTarget
       ? "border-emerald-500 bg-emerald-50/90 ring-2 ring-emerald-500/40 dark:bg-emerald-950/60"
       : isArmed
@@ -513,12 +548,21 @@ export function QuestionGroupRenderer({
           }
           setDragOverQuestionId(null);
         }}
-        className="mx-1 my-0.5 inline-flex items-center gap-1 align-middle normal-case tracking-normal"
+        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
       >
-        {hasEvidenceJump && (
-          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800">
-            {diagramNumber(q)}
-          </span>
+        {hasExternalBadge && renderQuestionNumberBadge(q)}
+        {detail && (
+          detail.isCorrect ? (
+            <Check
+              aria-label={isEn ? "Correct" : "Chính xác"}
+              className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-emerald-600 dark:text-emerald-400"
+            />
+          ) : (
+            <X
+              aria-label={isEn ? "Incorrect" : "Chưa đúng"}
+              className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-red-700 dark:text-red-400"
+            />
+          )
         )}
         <button
           type="button"
@@ -550,9 +594,9 @@ export function QuestionGroupRenderer({
               ? `Blank for question ${q.number}. Drop an option or select an option below then click here.`
               : `Ô trống câu ${q.number}. Kéo đáp án vào đây hoặc chọn đáp án bên dưới rồi bấm.`
           }
-          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
+          className={`inline-flex ${isLocked ? "min-h-[34px]" : "min-h-[44px] cursor-pointer"} items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
         >
-          {!hasEvidenceJump && (
+          {!hasExternalBadge && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 text-[11px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
               {diagramNumber(q, false)}
             </span>
@@ -566,7 +610,11 @@ export function QuestionGroupRenderer({
             </span>
           ) : (
             <span className="italic opacity-75">
-              {isArmed
+              {isLocked
+                ? isEn
+                  ? "(blank)"
+                  : "(bỏ trống)"
+                : isArmed
                 ? isEn
                   ? `Place ${armedOptionId}`
                   : `Điền ${armedOptionId}`
@@ -590,6 +638,15 @@ export function QuestionGroupRenderer({
             <X className="h-3.5 w-3.5" />
           </button>
         )}
+        {detail && !detail.isCorrect ? (
+          <span className="text-xs font-bold italic text-slate-900 dark:text-white">
+            {isEn ? "Answer:" : "Đáp án:"}{" "}
+            <span data-annotatable className="select-text">
+              {formatAcceptedAnswer(detail)}
+            </span>
+          </span>
+        ) : null}
+        {detail ? renderExplainPill(detail, true) : null}
       </span>
     );
   };
@@ -783,8 +840,8 @@ export function QuestionGroupRenderer({
               >
                 <div className="flex items-start justify-between gap-3">
                   <legend className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
-                    <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                      {diagramNumber(q)}
+                    <span className="mt-0.5 inline-flex shrink-0">
+                      {renderQuestionNumberBadge(q)}
                     </span>
                     <span data-annotatable>{renderFormattedText(cleanedPrompt)}</span>
                   </legend>
@@ -846,7 +903,7 @@ export function QuestionGroupRenderer({
                   })}
                 </div>
 
-                {renderQuestionExplanation(q)}
+                {renderCompactInlineReview(q)}
               </fieldset>
             );
           })}
@@ -904,12 +961,7 @@ export function QuestionGroupRenderer({
             <div className="flex items-start gap-2">
               <div className="flex shrink-0 items-center gap-1 pt-0.5">
                 {questions.map((q) => (
-                  <span
-                    key={q.id}
-                    className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  >
-                    {diagramNumber(q)}
-                  </span>
+                  <React.Fragment key={q.id}>{renderQuestionNumberBadge(q)}</React.Fragment>
                 ))}
               </div>
               <p className="text-sm font-medium leading-relaxed text-slate-900 dark:text-white" data-annotatable>
@@ -1040,7 +1092,13 @@ export function QuestionGroupRenderer({
             </p>
           )}
 
-          {renderGroupReviewDrawer()}
+          {graded && (
+            <div className="space-y-1 pt-1">
+              {questions.map((q) => (
+                <React.Fragment key={q.id}>{renderCompactInlineReview(q, true)}</React.Fragment>
+              ))}
+            </div>
+          )}
         </div>
       );
     }
@@ -1125,8 +1183,8 @@ export function QuestionGroupRenderer({
                       <td className="px-3.5 py-3 align-middle">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-2 text-xs font-medium leading-relaxed text-slate-900 dark:text-slate-100">
-                            <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                              {diagramNumber(q)}
+                            <span className="mt-0.5 inline-flex shrink-0">
+                              {renderQuestionNumberBadge(q)}
                             </span>
                             <span data-annotatable data-annotation-choice>
                               {renderFormattedText(cleanMatchingPrompt(q.prompt, group.type, group.instruction))}
@@ -1134,6 +1192,7 @@ export function QuestionGroupRenderer({
                           </div>
                           {renderFlagButton(q)}
                         </div>
+                        {renderCompactInlineReview(q)}
                       </td>
                       {columns.map((col) => {
                         const isSelected = val === col.id;
@@ -1180,8 +1239,6 @@ export function QuestionGroupRenderer({
               </tbody>
             </table>
           </div>
-
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1295,9 +1352,7 @@ export function QuestionGroupRenderer({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-                      <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                        {diagramNumber(q)}
-                      </span>
+                      {renderQuestionNumberBadge(q)}
                       <span data-annotatable data-annotation-choice>
                         {renderFormattedText(cleanMatchingPrompt(q.prompt, group.type, group.instruction))}
                       </span>
@@ -1354,12 +1409,11 @@ export function QuestionGroupRenderer({
                       })}
                     </select>
                   </div>
+                  {renderCompactInlineReview(q)}
                 </div>
               );
             })}
           </div>
-
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1387,7 +1441,6 @@ export function QuestionGroupRenderer({
           </div>
 
           {renderBankTray("stacked")}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1436,7 +1489,6 @@ export function QuestionGroupRenderer({
           )}
 
           {renderBankTray("chips")}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1534,7 +1586,6 @@ export function QuestionGroupRenderer({
           </div>
           {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1566,7 +1617,6 @@ export function QuestionGroupRenderer({
           </div>
           {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1598,7 +1648,6 @@ export function QuestionGroupRenderer({
           </div>
           {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1620,7 +1669,6 @@ export function QuestionGroupRenderer({
           </div>
           {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1636,7 +1684,6 @@ export function QuestionGroupRenderer({
           </ul>
           {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1657,7 +1704,6 @@ export function QuestionGroupRenderer({
           </div>
           {bankItems.length > 0 && renderBankTray("chips")}
           {renderCompactFlagRow()}
-          {renderGroupReviewDrawer()}
         </div>
       );
     }
@@ -1685,8 +1731,8 @@ export function QuestionGroupRenderer({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
-                  <span className="mt-0.5 inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                    {diagramNumber(q)}
+                  <span className="mt-0.5 inline-flex shrink-0">
+                    {renderQuestionNumberBadge(q)}
                   </span>
                   <label htmlFor={`input-${q.id}`} data-annotatable>
                     {renderFormattedText(stripLegacyPromptPrefix(q.prompt))}
@@ -1736,7 +1782,7 @@ export function QuestionGroupRenderer({
                 </p>
               )}
 
-              {renderQuestionExplanation(q)}
+              {renderCompactInlineReview(q)}
             </div>
           );
         })}

@@ -1,0 +1,275 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { AnnotatablePassage } from "@/components/exam/annotatable-passage";
+import { QuestionGroupRenderer } from "@/components/exam/question-group-renderer";
+import {
+  condenseReviewExplanation,
+  resolvePassageEvidenceSpans,
+  stripPassageInlineMarkdown,
+} from "@/lib/exam-evidence";
+import { splitPassageParagraphs } from "@/lib/test-groups";
+import type { GradedTestResult } from "@/lib/test-grader";
+import type { QuestionGroup, TestQuestion } from "@/lib/types";
+
+const CARNEGIE_PASSAGE = [
+  "The Scottish-born American industrialist and philanthropist Andrew Carnegie was born in 1835 in Scotland.",
+  "With the invention of weaving machines, William Carnegie’s job disappeared, and eventually the family was forced into poverty. In 1848 the family left Scotland and settled in Pittsburgh, Pennsylvania, in the USA. William found a job in a cotton factory, but he soon quit to return to his home handloom, making linens and trying to sell them door-to-door. Andrew Carnegie also worked in the cotton factory, but after his father died in 1855, his strong desire to help take care of the family pushed him to educate himself. He became an avid reader, a theatergoer, and a lover of music.",
+  "Paragraph C\nThomas A. Scott, superintendent of the western division of the Pennsylvania Railroad, made the eighteen-year-old his secretary. Carnegie was soon earning enough to buy a house for his mother.",
+].join("\n\n");
+
+describe("Sentence-level Reading evidence & focused inline review UI", () => {
+  it("resolves exact character spans for verbatim quotes, paragraph-ref sentence scoring, and markdown passages", () => {
+    const paragraphs = splitPassageParagraphs(CARNEGIE_PASSAGE);
+    const spans = resolvePassageEvidenceSpans(paragraphs, [
+      {
+        questionId: "q1",
+        number: 1,
+        type: "note_completion",
+        acceptedAnswers: ["father"],
+        explanation_en:
+          "In paragraph 2, the passage says “William found a job in a cotton factory, but he soon quit to return to his home handloom, making linens and trying to sell them door-to-door. Andrew Carnegie also worked in the cotton factory, but after his father died in 1855”. The detail needed for “found employment in the same workplace as his …” is father. The limit is “ONE WORD ONLY”.",
+        explanation_vi:
+          "Ở đoạn văn 2, bài viết nêu “William found a job in a cotton factory, but he soon quit to return to his home handloom, making linens and trying to sell them door-to-door. Andrew Carnegie also worked in the cotton factory, but after his father died in 1855”. Câu “found employment in the same workplace as his …” cần chi tiết father. Giới hạn của đề là “ONE WORD ONLY”.",
+      },
+      {
+        questionId: "q2",
+        number: 2,
+        type: "note_completion",
+        acceptedAnswers: ["music"],
+        explanation_en:
+          "In paragraph 2, the passage says “He became an avid reader, a theatergoer, and a lover of music”. The detail needed is music.",
+      },
+      {
+        questionId: "q3",
+        number: 3,
+        type: "tfng",
+        acceptedAnswers: ["TRUE"],
+        prompt: "Carnegie earned enough money to purchase a home for his mother.",
+        explanation_en:
+          "Paragraph C notes that Carnegie earned enough income to buy a house for his mother, confirming TRUE.",
+      },
+    ]);
+
+    expect(spans).toHaveLength(3);
+
+    const p2Plain = stripPassageInlineMarkdown(paragraphs[1].text);
+    expect(spans[0].matchedBy).toBe("quote");
+    expect(spans[0].paragraphIndex).toBe(1);
+    expect(p2Plain.slice(spans[0].startOffset, spans[0].endOffset)).toBe(
+      "William found a job in a cotton factory, but he soon quit to return to his home handloom, making linens and trying to sell them door-to-door. Andrew Carnegie also worked in the cotton factory, but after his father died in 1855"
+    );
+
+    expect(spans[1].matchedBy).toBe("quote");
+    expect(spans[1].paragraphIndex).toBe(1);
+    expect(p2Plain.slice(spans[1].startOffset, spans[1].endOffset)).toBe(
+      "He became an avid reader, a theatergoer, and a lover of music"
+    );
+
+    const p3Plain = stripPassageInlineMarkdown(paragraphs[2].text);
+    expect(spans[2].matchedBy).toBe("sentence_score");
+    expect(spans[2].paragraphIndex).toBe(2);
+    expect(p3Plain.slice(spans[2].startOffset, spans[2].endOffset)).toBe(
+      "Carnegie was soon earning enough to buy a house for his mother."
+    );
+  });
+
+  it("condenses redundant pasted passage quotes and word-limit boilerplate without emptying short explanations", () => {
+    const verboseVi =
+      "Ở đoạn văn 2, bài viết nêu “He became an avid reader, a theatergoer, and a lover of music”. Câu “educated himself through books, theatrical performances and …” cần chi tiết music. Giới hạn của đề là “ONE WORD ONLY”.";
+    expect(condenseReviewExplanation(verboseVi, true)).toBe(
+      "Câu “educated himself through books, theatrical performances and …” cần chi tiết music."
+    );
+    expect(condenseReviewExplanation("Thông tin nằm ở đầu đoạn B.", false)).toBe(
+      "Thông tin nằm ở đầu đoạn B."
+    );
+  });
+
+  it("renders inline evidence sentences, [1]/[2] badges with data-annotation-ui, toggle switch, and preserves user highlights", () => {
+    const paragraphs = splitPassageParagraphs(CARNEGIE_PASSAGE);
+    const spans = resolvePassageEvidenceSpans(paragraphs, [
+      {
+        questionId: "q1",
+        number: 1,
+        type: "note_completion",
+        acceptedAnswers: ["father"],
+        explanation_en:
+          "In paragraph 2, the passage says “Andrew Carnegie also worked in the cotton factory, but after his father died in 1855”.",
+      },
+      {
+        questionId: "q2",
+        number: 2,
+        type: "note_completion",
+        acceptedAnswers: ["music"],
+        explanation_en:
+          "In paragraph 2, the passage says “He became an avid reader, a theatergoer, and a lover of music”.",
+      },
+    ]);
+
+    const visibleMarkup = renderToStaticMarkup(
+      createElement(AnnotatablePassage, {
+        sectionId: "p1",
+        paragraphs,
+        annotations: [
+          {
+            id: "user-ann-1",
+            sectionId: "p1",
+            paragraphIndex: 1,
+            startOffset: 522,
+            endOffset: 547,
+            text: "He became an avid reader,",
+            color: "amber",
+          },
+        ],
+        textSizeClass: "text-sm",
+        isEn: false,
+        evidenceSpans: spans,
+        activeEvidenceQuestion: 1,
+        showEvidenceHighlights: true,
+        onToggleEvidenceHighlights: () => {},
+        onClickEvidenceBadge: () => {},
+        onAddAnnotations: () => {},
+        onUpdateAnnotation: () => {},
+        onDeleteAnnotation: () => {},
+      })
+    );
+
+    expect(visibleMarkup).toContain('role="switch" aria-checked="true"');
+    expect(visibleMarkup).toContain('data-evidence-span="true"');
+    expect(visibleMarkup).toContain('data-annotation-ui="true" data-evidence-badge="1"');
+    expect(visibleMarkup).toContain('data-annotation-ui="true" data-evidence-badge="2"');
+    // Overlapping user highlight mark is preserved cleanly
+    expect(visibleMarkup).toContain('data-annotation-id="user-ann-1"');
+    expect(visibleMarkup).toContain("He became an avid reader,");
+
+    const hiddenMarkup = renderToStaticMarkup(
+      createElement(AnnotatablePassage, {
+        sectionId: "p1",
+        paragraphs,
+        annotations: [],
+        textSizeClass: "text-sm",
+        isEn: false,
+        evidenceSpans: spans,
+        showEvidenceHighlights: false,
+        onToggleEvidenceHighlights: () => {},
+        onAddAnnotations: () => {},
+        onUpdateAnnotation: () => {},
+        onDeleteAnnotation: () => {},
+      })
+    );
+
+    expect(hiddenMarkup).toContain('role="switch" aria-checked="false"');
+    expect(hiddenMarkup).not.toContain('data-evidence-badge="1"');
+  });
+
+  it("renders focused inline review without bottom Answer Key drawer or trap button", () => {
+    const questions: TestQuestion[] = [
+      {
+        id: "q1",
+        number: 1,
+        type: "note_completion",
+        prompt: "found employment in the same workplace as his {{1}}",
+        correctAnswers: ["father"],
+        explanation_vi:
+          "Ở đoạn văn 2, bài viết nêu “Andrew Carnegie also worked in the cotton factory, but after his father died in 1855”. Câu này cần từ father.",
+        explanation_en: "In paragraph 2, the passage says “Andrew Carnegie also worked in the cotton factory, but after his father died in 1855”. The answer is father.",
+      },
+      {
+        id: "q2",
+        number: 2,
+        type: "note_completion",
+        prompt: "educated himself through books, theatrical performances and {{2}}",
+        correctAnswers: ["music"],
+        explanation_vi: "Bài viết nêu rõ music.",
+        explanation_en: "The passage mentions music.",
+      },
+    ];
+
+    const group: QuestionGroup = {
+      id: "p1-g1",
+      questionRange: { start: 1, end: 2 },
+      type: "note_completion",
+      questionIds: ["q1", "q2"],
+      sharedContent: {
+        kind: "notes",
+        notes: {
+          title: "Carnegie's Life",
+          sections: [
+            {
+              heading: "1835–1855",
+              bullets: [
+                "found employment in the same workplace as his {{1}}",
+                "educated himself through books, theatrical performances and {{2}}",
+              ],
+            },
+          ],
+        },
+      },
+    };
+
+    const graded: GradedTestResult = {
+      rawScore: 1,
+      maxScore: 2,
+      accuracyPercent: 50,
+      isFullIeltsTest: false,
+      bandScore: null,
+      breakdownByType: { note_completion: { correct: 1, total: 2 } },
+      details: [
+        {
+          questionId: "q1",
+          number: 1,
+          type: "note_completion",
+          userAnswer: "",
+          acceptedAnswers: ["father"],
+          isCorrect: false,
+          explanation_vi: questions[0].explanation_vi,
+          explanation_en: questions[0].explanation_en,
+        },
+        {
+          questionId: "q2",
+          number: 2,
+          type: "note_completion",
+          userAnswer: "music",
+          acceptedAnswers: ["music"],
+          isCorrect: true,
+          explanation_vi: questions[1].explanation_vi,
+          explanation_en: questions[1].explanation_en,
+        },
+      ],
+    };
+
+    const markup = renderToStaticMarkup(
+      createElement(QuestionGroupRenderer, {
+        group,
+        questions,
+        answers: { q1: "", q2: "music" },
+        flagged: {},
+        graded,
+        isEn: true,
+        onAnswerChange: () => {},
+        onAnswersPatch: () => {},
+        onToggleFlag: () => {},
+        onLocateEvidence: () => {},
+        canLocateEvidence: true,
+        matchedEvidenceQuestionIds: new Set(["q1"]),
+      })
+    );
+
+    // Clickable colored number buttons jumping directly to evidence
+    expect(markup).toMatch(/<button type="button"[^>]*aria-label="View evidence in passage · Question 1"[^>]*bg-red-800[^>]*>1<\/button>/);
+    expect(markup).toMatch(/<button type="button"[^>]*aria-label="View evidence in passage · Question 2"[^>]*bg-emerald-600[^>]*>2<\/button>/);
+    // Inline Answer + collapsible Explain more (closed by default, no trap button)
+    expect(markup).toContain("Answer:");
+    expect(markup).toContain("father");
+    expect(markup).toContain("Explain more");
+    expect(markup).toContain("<details");
+    expect(markup).not.toMatch(/<details[^>]*\sopen(?:\s|=|>)/);
+    expect(markup).not.toContain("What&#x27;s the trap");
+    // Bottom drawer is completely removed
+    expect(markup).not.toContain("Answer Key &amp; Explanations");
+    expect(markup).not.toContain("Đáp án &amp; Giải thích chi tiết");
+    // Condensed explanation removes redundant pasted passage quote for q1
+    expect(markup).toContain("The answer is father.");
+    expect(markup).not.toContain("Andrew Carnegie also worked in the cotton factory");
+  });
+});

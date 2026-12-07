@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { ExamAnnotationColor, ExamTextAnnotation } from "@/lib/exam-session";
+import type { PassageEvidenceSpan } from "@/lib/exam-evidence";
 import type { PassageParagraph } from "@/lib/test-groups";
 import {
   buildParagraphSegments,
@@ -35,6 +36,11 @@ interface AnnotatablePassageProps {
   flashedAnnotationId?: string | null;
   highlightedEvidenceParagraphIndex?: number | null;
   evidenceBadgeText?: string | null;
+  evidenceSpans?: PassageEvidenceSpan[];
+  activeEvidenceQuestion?: number | null;
+  showEvidenceHighlights?: boolean;
+  onToggleEvidenceHighlights?: (show: boolean) => void;
+  onClickEvidenceBadge?: (questionNumber: number, questionId: string) => void;
   onAddAnnotations: (items: ExamTextAnnotation[]) => void;
   onUpdateAnnotation: (
     id: string,
@@ -307,6 +313,11 @@ export function AnnotatablePassage({
   flashedAnnotationId = null,
   highlightedEvidenceParagraphIndex = null,
   evidenceBadgeText = null,
+  evidenceSpans,
+  activeEvidenceQuestion = null,
+  showEvidenceHighlights = true,
+  onToggleEvidenceHighlights,
+  onClickEvidenceBadge,
   onAddAnnotations,
   onUpdateAnnotation,
   onDeleteAnnotation,
@@ -360,6 +371,17 @@ export function AnnotatablePassage({
     }
     return map;
   }, [sectionAnnotations]);
+
+  const evidenceSpansByParagraph = useMemo(() => {
+    const map = new Map<number, PassageEvidenceSpan[]>();
+    if (!showEvidenceHighlights || !evidenceSpans?.length) return map;
+    for (const span of evidenceSpans) {
+      const list = map.get(span.paragraphIndex) ?? [];
+      list.push(span);
+      map.set(span.paragraphIndex, list);
+    }
+    return map;
+  }, [evidenceSpans, showEvidenceHighlights]);
 
   const activeAnnotation = useMemo(() => {
     if (!activePopover) return null;
@@ -660,6 +682,53 @@ export function AnnotatablePassage({
       )}
 
       {!showHint && copiedToast && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{isEn ? "Copied!" : "Đã sao chép!"}</span>}
+      {!children && evidenceSpans && evidenceSpans.length > 0 && onToggleEvidenceHighlights && (
+        <div
+          data-annotation-ui="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-1.5 text-xs dark:border-emerald-900/70 dark:bg-emerald-950/30"
+        >
+          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-900 dark:text-emerald-200">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 rounded-xs bg-emerald-300 ring-1 ring-emerald-500/60 dark:bg-emerald-700"
+            />
+            {isEn
+              ? `Answer evidence (${evidenceSpans.length} questions)`
+              : `Đối chiếu dẫn chứng (${evidenceSpans.length} câu)`}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showEvidenceHighlights}
+            onClick={() => onToggleEvidenceHighlights(!showEvidenceHighlights)}
+            className="inline-flex items-center gap-2 text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-100 cursor-pointer"
+          >
+            <span>
+              {showEvidenceHighlights
+                ? isEn
+                  ? "Hide highlights"
+                  : "Ẩn dẫn chứng"
+                : isEn
+                ? "Show highlights"
+                : "Hiện dẫn chứng"}
+            </span>
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                showEvidenceHighlights
+                  ? "bg-emerald-600"
+                  : "bg-slate-300 dark:bg-slate-700"
+              }`}
+            >
+              <span
+                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                  showEvidenceHighlights ? "translate-x-3.5" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+      )}
       {children ?? (
       <div
         className={`space-y-4 ${textSizeClass} text-slate-800 dark:text-slate-200 selection:bg-emerald-200/70 dark:selection:bg-emerald-700/60`}
@@ -667,6 +736,13 @@ export function AnnotatablePassage({
         {parsedParagraphs.map((para) => {
           const paraAnnotations = annotationsByParagraph.get(para.index) ?? [];
           const segments = buildParagraphSegments(para.text, paraAnnotations);
+          const paraEvidence = (evidenceSpansByParagraph.get(para.index) ?? [])
+            .map((span) => {
+              const startOffset = Math.max(0, Math.min(para.text.length, span.startOffset));
+              const endOffset = Math.max(startOffset, Math.min(para.text.length, span.endOffset));
+              return { ...span, startOffset, endOffset };
+            })
+            .filter((span) => span.endOffset > span.startOffset);
           const isEvidenceHighlighted =
             highlightedEvidenceParagraphIndex === para.index;
           return (
@@ -697,78 +773,204 @@ export function AnnotatablePassage({
                     : para.kind === "heading"
                     ? "ht-tests-h3 whitespace-pre-line text-slate-900 dark:text-white"
                     : "whitespace-pre-line";
-                let cursor = 0;
+
+                const renderUserMark = (
+                  key: string,
+                  ann: ExamTextAnnotation,
+                  content: React.ReactNode,
+                  showNoteIcon: boolean,
+                  isActiveEv: boolean
+                ) => {
+                  const hasNote = Boolean(ann.note && ann.note.trim().length > 0);
+                  const isFlashed = flashedAnnotationId === ann.id;
+                  const colorCls =
+                    MARK_COLOR_CLASSES[ann.color] ?? MARK_COLOR_CLASSES.amber;
+                  return (
+                    <mark
+                      key={key}
+                      data-annotation-id={ann.id}
+                      role="button"
+                      tabIndex={0}
+                      title={
+                        hasNote
+                          ? ann.note
+                          : isEn
+                          ? "Click to change color, add note, save to flashcard, or remove"
+                          : "Nhấn để đổi màu, thêm ghi chú, lưu Flashcard hoặc xóa"
+                      }
+                      onClick={(e) => handleClickMark(e, ann)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const pos = clampPopoverPosition(rect, 310);
+                          setPendingSelection(null);
+                          setNewNoteMode(false);
+                          setActivePopover({
+                            annotationId: ann.id,
+                            x: pos.x,
+                            y: pos.y,
+                            placeBelow: pos.placeBelow,
+                            editingNote: false,
+                            noteDraft: ann.note ?? "",
+                          });
+                        }
+                      }}
+                      className={`cursor-pointer rounded-xs px-0.5 transition ${colorCls} ${
+                        hasNote
+                          ? "underline decoration-emerald-600/85 decoration-2 underline-offset-2 dark:decoration-emerald-400"
+                          : ""
+                      } ${
+                        isFlashed || isActiveEv
+                          ? "ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-slate-900"
+                          : ""
+                      } ${isFlashed ? "animate-pulse" : ""}`}
+                    >
+                      {content}
+                      {hasNote && showNoteIcon && (
+                        <span
+                          data-annotation-ui="true"
+                          aria-hidden="true"
+                          className="ml-0.5 inline-flex select-none align-super text-emerald-700 dark:text-emerald-300"
+                        >
+                          <StickyNote className="h-3 w-3" />
+                        </span>
+                      )}
+                    </mark>
+                  );
+                };
+
+                if (paraEvidence.length === 0) {
+                  let cursor = 0;
+                  return (
+                    <Tag
+                      data-paragraph-index={para.index}
+                      className={blockClass}
+                    >
+                      {segments.map((seg, idx) => {
+                        const segStart = cursor;
+                        const segEnd = cursor + seg.text.length;
+                        cursor = segEnd;
+                        const content = renderStyledSlice(para.runs, segStart, segEnd);
+
+                        if (seg.type === "text" || !seg.annotation) {
+                          return <React.Fragment key={idx}>{content}</React.Fragment>;
+                        }
+                        return renderUserMark(seg.annotation.id, seg.annotation, content, true, false);
+                      })}
+                    </Tag>
+                  );
+                }
+
+                // Layered atomic segmentation: merges user highlight ranges with inline
+                // sentence evidence spans without altering plain-text character offsets.
+                let annCursor = 0;
+                const annRanges = segments.map((seg) => {
+                  const start = annCursor;
+                  const end = annCursor + seg.text.length;
+                  annCursor = end;
+                  return { start, end, annotation: seg.type === "annotation" ? seg.annotation : undefined };
+                });
+
+                const pointSet = new Set<number>([0, para.text.length]);
+                for (const r of annRanges) {
+                  pointSet.add(r.start);
+                  pointSet.add(r.end);
+                }
+                for (const ev of paraEvidence) {
+                  pointSet.add(ev.startOffset);
+                  pointSet.add(ev.endOffset);
+                }
+                const points = Array.from(pointSet).sort((a, b) => a - b);
+
                 return (
                   <Tag
                     data-paragraph-index={para.index}
                     className={blockClass}
                   >
-                    {segments.map((seg, idx) => {
-                      const segStart = cursor;
-                      const segEnd = cursor + seg.text.length;
-                      cursor = segEnd;
-                      const content = renderStyledSlice(para.runs, segStart, segEnd);
+                    {points.slice(0, -1).map((sliceStart, idx) => {
+                      const sliceEnd = points[idx + 1];
+                      if (sliceEnd <= sliceStart) return null;
+                      const content = renderStyledSlice(para.runs, sliceStart, sliceEnd);
+                      const coveringAnn = annRanges.find(
+                        (r) => r.annotation && r.start <= sliceStart && r.end >= sliceEnd
+                      );
+                      const coveringEv = paraEvidence.filter(
+                        (ev) => ev.startOffset <= sliceStart && ev.endOffset >= sliceEnd
+                      );
+                      const endingEv = paraEvidence
+                        .filter((ev) => ev.endOffset === sliceEnd)
+                        .sort((a, b) => a.questionNumber - b.questionNumber);
+                      const isActiveEv = coveringEv.some(
+                        (ev) => activeEvidenceQuestion === ev.questionNumber
+                      );
 
-                      if (seg.type === "text" || !seg.annotation) {
-                        return <React.Fragment key={idx}>{content}</React.Fragment>;
-                      }
-                      const ann = seg.annotation;
-                      const hasNote = Boolean(ann.note && ann.note.trim().length > 0);
-                      const isFlashed = flashedAnnotationId === ann.id;
-                      const colorCls =
-                        MARK_COLOR_CLASSES[ann.color] ?? MARK_COLOR_CLASSES.amber;
-                      return (
-                        <mark
-                          key={ann.id}
-                          data-annotation-id={ann.id}
-                          role="button"
-                          tabIndex={0}
-                          title={
-                            hasNote
-                              ? ann.note
-                              : isEn
-                              ? "Click to change color, add note, save to flashcard, or remove"
-                              : "Nhấn để đổi màu, thêm ghi chú, lưu Flashcard hoặc xóa"
-                          }
-                          onClick={(e) => handleClickMark(e, ann)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              const pos = clampPopoverPosition(rect, 310);
-                              setPendingSelection(null);
-                              setNewNoteMode(false);
-                              setActivePopover({
-                                annotationId: ann.id,
-                                x: pos.x,
-                                y: pos.y,
-                                placeBelow: pos.placeBelow,
-                                editingNote: false,
-                                noteDraft: ann.note ?? "",
-                              });
+                      let bodyNode: React.ReactNode;
+                      if (coveringAnn?.annotation) {
+                        bodyNode = renderUserMark(
+                          `${coveringAnn.annotation.id}-${sliceStart}`,
+                          coveringAnn.annotation,
+                          content,
+                          coveringAnn.end === sliceEnd,
+                          isActiveEv
+                        );
+                      } else if (coveringEv.length > 0) {
+                        bodyNode = (
+                          <span
+                            data-evidence-span="true"
+                            data-evidence-questions={coveringEv
+                              .map((e) => e.questionNumber)
+                              .join(",")}
+                            className={
+                              isActiveEv
+                                ? "rounded-xs bg-emerald-300/85 text-slate-950 underline decoration-emerald-700/85 decoration-2 underline-offset-3 box-decoration-clone transition-colors dark:bg-emerald-700/75 dark:text-white dark:decoration-emerald-300"
+                                : "rounded-xs bg-emerald-100/85 text-slate-950 box-decoration-clone transition-colors dark:bg-emerald-900/50 dark:text-emerald-50"
                             }
-                          }}
-                          className={`cursor-pointer rounded-xs px-0.5 transition ${colorCls} ${
-                            hasNote
-                              ? "underline decoration-emerald-600/85 decoration-2 underline-offset-2 dark:decoration-emerald-400"
-                              : ""
-                          } ${
-                            isFlashed
-                              ? "ring-2 ring-emerald-500 ring-offset-2 dark:ring-offset-slate-900 animate-pulse"
-                              : ""
-                          }`}
-                        >
-                          {content}
-                          {hasNote && (
-                            <span
-                              data-annotation-ui="true"
-                              aria-hidden="true"
-                              className="ml-0.5 inline-flex select-none align-super text-emerald-700 dark:text-emerald-300"
-                            >
-                              <StickyNote className="h-3 w-3" />
-                            </span>
-                          )}
-                        </mark>
+                          >
+                            {content}
+                          </span>
+                        );
+                      } else {
+                        bodyNode = content;
+                      }
+
+                      return (
+                        <React.Fragment key={`${sliceStart}-${sliceEnd}`}>
+                          {bodyNode}
+                          {endingEv.map((ev) => {
+                            const isBadgeActive =
+                              activeEvidenceQuestion === ev.questionNumber;
+                            return (
+                              <button
+                                key={`ev-badge-${ev.questionId}`}
+                                type="button"
+                                data-annotation-ui="true"
+                                data-evidence-badge={ev.questionNumber}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onClickEvidenceBadge?.(ev.questionNumber, ev.questionId);
+                                }}
+                                title={
+                                  isEn
+                                    ? `Jump to Question ${ev.questionNumber}`
+                                    : `Đi tới Câu ${ev.questionNumber}`
+                                }
+                                aria-label={
+                                  isEn
+                                    ? `Evidence for Question ${ev.questionNumber}`
+                                    : `Dẫn chứng câu ${ev.questionNumber}`
+                                }
+                                className={`mx-0.5 inline-flex h-[1.15rem] min-w-[1.15rem] select-none items-center justify-center rounded border px-1 align-baseline font-sans text-[11px] font-bold leading-none transition cursor-pointer ${
+                                  isBadgeActive
+                                    ? "border-emerald-700 bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-400/70 dark:border-emerald-300 dark:bg-emerald-500 dark:text-slate-950"
+                                    : "border-slate-700/75 bg-white text-slate-900 hover:border-emerald-600 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-400/70 dark:bg-slate-900 dark:text-emerald-100 dark:hover:bg-emerald-950"
+                                }`}
+                              >
+                                {ev.questionNumber}
+                              </button>
+                            );
+                          })}
+                        </React.Fragment>
                       );
                     })}
                   </Tag>

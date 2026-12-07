@@ -37,7 +37,7 @@ import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
 import { readingPassageTitle } from "@/lib/reading-display";
 import { findListeningAnswerEvidence } from "@/lib/listening/playback";
-import { locateEvidenceParagraph } from "@/lib/exam-evidence";
+import { locateEvidenceParagraph, resolvePassageEvidenceSpans } from "@/lib/exam-evidence";
 import {
   normalizeSectionToGroups,
   resolveSectionDiagramPlacement,
@@ -294,6 +294,8 @@ function ExamSession({
     paragraphIndex: number;
     label: string;
   } | null>(null);
+  const [showEvidenceHighlights, setShowEvidenceHighlights] = useState(true);
+  const [activeEvidenceQuestion, setActiveEvidenceQuestion] = useState<number | null>(null);
   const evidenceTimerRef = useRef<number | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesText, setNotesText] = useState("");
@@ -1013,6 +1015,7 @@ function ExamSession({
   const switchSection = (nextIdx: number, continuePlayback = false) => {
     if (submitting && practiceMode === "part") return;
     if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return;
+    setActiveEvidenceQuestion(null);
     if (practiceMode === "part") {
       persistCurrentLocalDraft();
       setDraftAttempt(null);
@@ -1138,6 +1141,8 @@ function ExamSession({
     setShowScript(false);
     setNotesOpen(false);
     setEvidenceHighlight(null);
+    setActiveEvidenceQuestion(null);
+    setShowEvidenceHighlights(true);
     setDialog(null);
 
     if (deleting) {
@@ -1212,6 +1217,43 @@ function ExamSession({
     [audioParagraphs]
   );
 
+  const sectionEvidenceSpans = useMemo(() => {
+    if (!graded || !currentSection) return [];
+    const targetParagraphs = currentSection.passage
+      ? allPassageParagraphs
+      : audioPassageParagraphs;
+    if (targetParagraphs.length === 0) return [];
+    const promptById = new Map(currentSection.questions.map((q) => [q.id, q.prompt]));
+    const sectionQIds = new Set(currentSection.questions.map((q) => q.id));
+    const sectionDetails = graded.details
+      .filter((d) => sectionQIds.has(d.questionId))
+      .map((d) => ({
+        ...d,
+        prompt: promptById.get(d.questionId),
+      }));
+    return resolvePassageEvidenceSpans(targetParagraphs, sectionDetails);
+  }, [graded, currentSection, allPassageParagraphs, audioPassageParagraphs]);
+
+  const matchedEvidenceQuestionIds = useMemo(
+    () =>
+      new Set(
+        sectionEvidenceSpans
+          .filter((s) => s.matchedBy === "quote" || s.matchedBy === "quote_fuzzy")
+          .map((s) => s.questionId)
+      ),
+    [sectionEvidenceSpans]
+  );
+
+  const handleClickEvidenceBadge = (questionNumber: number, questionId: string) => {
+    setActiveEvidenceQuestion(questionNumber);
+    setMobilePane("questions");
+    window.setTimeout(() => {
+      document
+        .getElementById(`question-card-${questionId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
+
   const handleLocateEvidence = (detail: QuestionGradeDetail) => {
     if (!currentSection) return;
     const isReadingPassage = Boolean(currentSection.passage);
@@ -1223,6 +1265,40 @@ function ExamSession({
     const targetSectionId = isReadingPassage
       ? currentSection.id
       : `${currentSection.id}::transcript`;
+
+    setShowEvidenceHighlights(true);
+    setActiveEvidenceQuestion(detail.number);
+
+    const matchedSpan = sectionEvidenceSpans.find(
+      (s) => s.questionId === detail.questionId
+    );
+    if (matchedSpan) {
+      if (isReadingPassage && passageResolution.isFiltered && !showFullPassage) {
+        const visibleIndices = new Set(passageResolution.paragraphs.map((p) => p.index));
+        if (!visibleIndices.has(matchedSpan.paragraphIndex)) {
+          setShowFullPassage(true);
+        }
+      }
+      if (!isReadingPassage) {
+        setShowScript(true);
+      }
+      setMobilePane("passage");
+      if (evidenceTimerRef.current) {
+        window.clearTimeout(evidenceTimerRef.current);
+      }
+      setEvidenceHighlight(null);
+
+      window.setTimeout(() => {
+        const badgeEl = document.querySelector<HTMLElement>(
+          `[data-section-id="${CSS.escape(targetSectionId)}"] [data-evidence-badge="${detail.number}"]`
+        );
+        const paraEl = document.querySelector<HTMLElement>(
+          `[data-section-id="${CSS.escape(targetSectionId)}"] [data-paragraph-index="${matchedSpan.paragraphIndex}"]`
+        );
+        (badgeEl ?? paraEl)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 90);
+      return;
+    }
 
     const located = locateEvidenceParagraph(
       targetParagraphs,
@@ -2396,6 +2472,11 @@ function ExamSession({
                           ? evidenceHighlight.label
                           : null
                       }
+                      evidenceSpans={sectionEvidenceSpans}
+                      activeEvidenceQuestion={activeEvidenceQuestion}
+                      showEvidenceHighlights={showEvidenceHighlights}
+                      onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                      onClickEvidenceBadge={handleClickEvidenceBadge}
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
                       onDeleteAnnotation={handleDeleteAnnotation}
@@ -2474,6 +2555,11 @@ function ExamSession({
                           ? evidenceHighlight.label
                           : null
                       }
+                      evidenceSpans={sectionEvidenceSpans}
+                      activeEvidenceQuestion={activeEvidenceQuestion}
+                      showEvidenceHighlights={showEvidenceHighlights}
+                      onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                      onClickEvidenceBadge={handleClickEvidenceBadge}
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
                       onDeleteAnnotation={handleDeleteAnnotation}
@@ -2560,6 +2646,11 @@ function ExamSession({
                     ? evidenceHighlight.label
                     : null
                 }
+                evidenceSpans={sectionEvidenceSpans}
+                activeEvidenceQuestion={activeEvidenceQuestion}
+                showEvidenceHighlights={showEvidenceHighlights}
+                onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                onClickEvidenceBadge={handleClickEvidenceBadge}
                 onAddAnnotations={handleAddAnnotations}
                 onUpdateAnnotation={handleUpdateAnnotation}
                 onDeleteAnnotation={handleDeleteAnnotation}
@@ -2679,6 +2770,8 @@ function ExamSession({
                 canLocateEvidence={Boolean(
                   currentSection.passage || currentSection.audioScript
                 )}
+                activeEvidenceQuestion={activeEvidenceQuestion}
+                matchedEvidenceQuestionIds={matchedEvidenceQuestionIds}
               />
               </AnnotationSurface>
             ))}
