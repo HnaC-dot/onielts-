@@ -44,9 +44,9 @@ export function textNodes(element: HTMLElement): Text[] {
 
 export function captureAnnotationChunks(blocks: AnnotationBlock[], selection: Range) {
   const selected = blocks;
-  const endpointAllowed = (node: Node) => selected.some(({ element }) => element.contains(node)) &&
-    !isExcluded(node instanceof Element ? node : node.parentElement);
-  if (!endpointAllowed(selection.startContainer) || !endpointAllowed(selection.endContainer)) return [];
+  const isNodeExcluded = (node: Node) =>
+    isExcluded(node instanceof Element ? node : node.parentElement);
+  if (isNodeExcluded(selection.startContainer) || isNodeExcluded(selection.endContainer)) return [];
   return selected.flatMap(({ element, paragraphIndex }) => {
     if (!selection.intersectsNode(element)) return [];
     let startOffset = -1, endOffset = -1, offset = 0;

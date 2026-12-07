@@ -96,5 +96,72 @@ describe("Reading question controls", () => {
     expect(markup).toContain("<option value=\"i\" selected=\"\">i</option>");
     expect(markup).toContain("<option value=\"i\" disabled=\"\">i (used)</option>");
     expect(markup).toContain("Each heading may be used once");
+    expect(markup).toMatch(/<p data-annotatable="true"[^>]*>List of Headings<\/p>/);
+  });
+
+  it("marks note completion title and emerald section headings as annotatable and renders blanks inside headings", () => {
+    const markup = renderGroup("note_completion", {
+      sharedContent: {
+        kind: "notes",
+        notes: {
+          title: "Carnegie's Life",
+          sections: [
+            {
+              heading: "1835–1855",
+              bullets: ["found employment in the same workplace as his {{1}}"],
+            },
+            {
+              heading: "Excavations inside {{2}} revealed:",
+              bullets: ["axes made out of stone"],
+            },
+          ],
+        },
+      },
+    });
+    expect(markup).toMatch(/<h4 data-annotatable="true"[^>]*>Carnegie&#x27;s Life<\/h4>/);
+    expect(markup).toMatch(/text-emerald-700[^>]*><span data-annotatable="true">1835–1855<\/span><\/p>/);
+    expect(markup).toMatch(
+      /text-emerald-700[^>]*><span data-annotatable="true">Excavations inside <\/span><span id="question-card-q2"[^>]*normal-case[^>]*>[\s\S]*?<input [\s\S]*?aria-label="Answer for question 2"[\s\S]*?<\/span><span data-annotatable="true"> revealed:<\/span><\/p>/
+    );
+  });
+
+  it("marks completion titles, matching list titles, and reuse notes as annotatable", () => {
+    const summaryMarkup = renderGroup("summary_completion", {
+      sharedContent: {
+        kind: "summary",
+        listTitle: "Early European reaction",
+        text: "First {{1}} and second {{2}}.",
+      },
+    });
+    expect(summaryMarkup).toMatch(/<h4 data-annotatable="true"[^>]*>Early European reaction<\/h4>/);
+
+    const bankSummaryMarkup = renderGroup("summary_completion", {
+      answerBank: [{ id: "A", text: "wood" }, { id: "B", text: "boats" }],
+      sharedContent: {
+        kind: "summary",
+        listTitle: "Summary with Word Bank",
+        text: "First {{1}} and second {{2}}.",
+      },
+    });
+    expect(bankSummaryMarkup).toMatch(/<h4 data-annotatable="true"[^>]*>Summary with Word Bank<\/h4>/);
+
+    const flowMarkup = renderGroup("flowchart_completion", {
+      sharedContent: {
+        kind: "flowchart",
+        flowchart: {
+          title: "Manufacturing Process",
+          steps: ["Step {{1}}", "Step {{2}}"],
+        },
+      },
+    });
+    expect(flowMarkup).toMatch(/<h4 data-annotatable="true"[^>]*>Manufacturing Process<\/h4>/);
+
+    const matchMarkup = renderGroup("matching_features", {
+      allowReuse: true,
+      title: "List of Researchers",
+      answerBank: [{ id: "A", text: "Smith" }, { id: "B", text: "Jones" }],
+    });
+    expect(matchMarkup).toMatch(/<p data-annotatable="true"[^>]*>[\s\S]*?NB You may use any letter more than once\.<\/p>/);
+    expect(matchMarkup).toMatch(/<p data-annotatable="true"[^>]*>List of Researchers<\/p>/);
   });
 });

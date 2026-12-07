@@ -268,15 +268,15 @@ export function QuestionGroupRenderer({
 
   const renderExplanationText = (detail: QuestionGradeDetail) => {
     if (detail.sectionId) return <div className="space-y-1">
-      <p><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
-      <p><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
-      {detail.explanation_vi && <p lang="vi"><strong>Giải thích</strong> · {detail.explanation_vi}</p>}
-      {detail.explanation_en && <p lang="en"><strong>Explanation</strong> · {detail.explanation_en}</p>}
+      <p data-annotatable><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
+      <p data-annotatable><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
+      {detail.explanation_vi && <p lang="vi" data-annotatable><strong>Giải thích</strong> · {detail.explanation_vi}</p>}
+      {detail.explanation_en && <p lang="en" data-annotatable><strong>Explanation</strong> · {detail.explanation_en}</p>}
       {detail.evidence?.map(e => <div key={e.transcriptId}>
-        <p>{e.text}</p>
+        <p data-annotatable>{e.text}</p>
         {onListenEvidence && <button type="button" className="font-semibold underline" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
       </div>)}
-      {detail.distractors?.map((option, i) => <div key={i}><strong>{option.value}</strong> · <span lang="vi">{option.explanation_vi}</span><p lang="en">{option.explanation_en}</p></div>)}
+      {detail.distractors?.map((option, i) => <div key={i}><span data-annotatable><strong>{option.value}</strong> · <span lang="vi">{option.explanation_vi}</span></span><p lang="en" data-annotatable>{option.explanation_en}</p></div>)}
     </div>;
     const explanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
     return explanation ? (
@@ -318,7 +318,7 @@ export function QuestionGroupRenderer({
           {renderLocateEvidenceButton(detail)}
         </div>
         {detail.sectionRef && !onLocateEvidence && (
-          <p className="text-emerald-800 dark:text-emerald-300">
+          <p data-annotatable className="text-emerald-800 dark:text-emerald-300">
             <strong>{isEn ? "Evidence:" : "Đoạn chứa đáp án:"}</strong>{" "}
             {detail.sectionRef}
           </p>
@@ -390,7 +390,7 @@ export function QuestionGroupRenderer({
                 {renderLocateEvidenceButton(detail)}
               </div>
               {detail.sectionRef && !onLocateEvidence && (
-                <p className="text-emerald-800 dark:text-emerald-300">
+                <p data-annotatable className="text-emerald-800 dark:text-emerald-300">
                   <strong>{isEn ? "Evidence:" : "Đoạn chứa đáp án:"}</strong> {detail.sectionRef}
                 </p>
               )}
@@ -423,7 +423,7 @@ export function QuestionGroupRenderer({
     return (
       <span
         id={`question-card-${q.id}`}
-        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1 align-middle"
+        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1 align-middle normal-case tracking-normal"
       >
         <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
           {diagramNumber(q)}
@@ -513,7 +513,7 @@ export function QuestionGroupRenderer({
           }
           setDragOverQuestionId(null);
         }}
-        className="mx-1 my-0.5 inline-flex items-center gap-1 align-middle"
+        className="mx-1 my-0.5 inline-flex items-center gap-1 align-middle normal-case tracking-normal"
       >
         {hasEvidenceJump && (
           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-300 bg-slate-100 px-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-800">
@@ -1057,7 +1057,7 @@ export function QuestionGroupRenderer({
       return (
         <div className="space-y-4">
           {allowReuse && (
-            <p className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs italic font-medium text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+            <p data-annotatable className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs italic font-medium text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
               <Info className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               {isEn
                 ? "NB You may use any letter more than once."
@@ -1067,7 +1067,7 @@ export function QuestionGroupRenderer({
 
           {hasDescriptiveFeatures && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-slate-950/70">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+              <p data-annotatable className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 {group.sharedContent?.listTitle ||
                   group.title ||
                   (isEn ? "List of Options" : "Danh sách đối tượng")}
@@ -1193,7 +1193,7 @@ export function QuestionGroupRenderer({
           {bankItems.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-2.5 dark:border-slate-800 dark:bg-slate-950/70">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
+                <p data-annotatable className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                   {group.title || (isEn ? "List of Headings" : "Danh sách tiêu đề (List of Headings)")}
                 </p>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1405,7 +1405,7 @@ export function QuestionGroupRenderer({
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
             {summaryTitle && (
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(summaryTitle)}
               </h4>
             )}
@@ -1545,7 +1545,7 @@ export function QuestionGroupRenderer({
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-2 dark:border-slate-800 dark:bg-slate-900/60">
             {title && (
-              <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(title)}
               </h4>
             )}
@@ -1577,7 +1577,7 @@ export function QuestionGroupRenderer({
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900/60">
             {title && (
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(title)}
               </h4>
             )}
@@ -1585,7 +1585,7 @@ export function QuestionGroupRenderer({
               <div key={sIdx} className="space-y-2">
                 {sec.heading && (
                   <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                    {renderFormattedText(sec.heading)}
+                    {renderTemplateText(sec.heading, completionMode)}
                   </p>
                 )}
                 <ul className="list-disc space-y-2.5 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
@@ -1610,7 +1610,7 @@ export function QuestionGroupRenderer({
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
             {summaryTitle && (
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(summaryTitle)}
               </h4>
             )}
