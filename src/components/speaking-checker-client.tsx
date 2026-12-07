@@ -6,13 +6,17 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
   AlertCircle,
+  ArrowRight,
+  BookmarkCheck,
   CheckCircle2,
+  Lightbulb,
   Loader2,
   Mic,
   Sparkles,
   Square,
   Upload,
   Volume2,
+  Wrench,
 } from "lucide-react";
 import type { SpeakingSubmission } from "@/lib/types";
 import type { UsageCheckResult } from "@/lib/usage-limits";
@@ -411,8 +415,9 @@ export function SpeakingCheckerClient({
 
       {/* Evaluation Output */}
       {active && (
-        <div id="speaking-eval-result" className="space-y-6">
-          <Card className="p-6">
+        <div id="speaking-eval-result" className="space-y-5">
+          {/* Block 1: Overall Band + 4 Criteria Cards + Transcript & Azure Word-by-Word */}
+          <Card className="p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-800">
               <div className="flex items-center gap-4">
                 <div className="flex h-20 w-20 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white">
@@ -447,20 +452,28 @@ export function SpeakingCheckerClient({
               </Link>
             </div>
 
-            {/* 4 Criteria */}
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {/* 4 Criteria Cards */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { title: "Fluency & Coherence (FC)", data: active.evaluation.criteria.fluencyCoherence },
                 { title: "Lexical Resource (LR)", data: active.evaluation.criteria.lexicalResource },
-                { title: "Grammatical Range (GRA)", data: active.evaluation.criteria.grammaticalRange },
                 {
-                  title: isEn
-                    ? "Pronunciation (reference score)"
-                    : "Pronunciation (điểm tham khảo)",
+                  title: "Grammatical Range & Accuracy (GRA)",
+                  data: active.evaluation.criteria.grammaticalRange,
+                },
+                {
+                  title: active.evaluation.pronunciationDetails
+                    ? "Pronunciation (Azure)"
+                    : isEn
+                    ? "Pronunciation (reference)"
+                    : "Pronunciation (tham khảo)",
                   data: active.evaluation.criteria.pronunciation,
                 },
               ].map((c) => (
-                <div key={c.title} className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+                <div
+                  key={c.title}
+                  className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-950/40"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                       {c.title}
@@ -475,18 +488,18 @@ export function SpeakingCheckerClient({
                 </div>
               ))}
             </div>
-          </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="p-6 space-y-4">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {isEn ? "Transcript & Feedback" : "Bản ghi lời nói & Nhận xét"}
-              </h3>
+            {/* Transcript & Azure Word-by-Word Pronunciation */}
+            <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isEn ? "Your Spoken Transcript" : "Bản ghi lời nói của bạn"}
+              </p>
               <AnnotationSurface contextId={`speaking:${active.id}:transcript`} source="Speaking · Transcript">
                 <p className="rounded-xl bg-slate-50 p-4 text-sm italic leading-relaxed text-slate-700 dark:bg-slate-950 dark:text-slate-300">
-                “{active.evaluation.transcript}”
+                  “{active.evaluation.transcript}”
                 </p>
               </AnnotationSurface>
+
               {active.evaluation.pronunciationDetails &&
                 active.evaluation.pronunciationDetails.words.length > 0 && (() => {
                   const details = active.evaluation.pronunciationDetails;
@@ -498,7 +511,7 @@ export function SpeakingCheckerClient({
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                           {isEn
                             ? "Word-by-Word Pronunciation (Azure Speech)"
-                            : "Chấm phát âm từng từ (Azure Speech)"}
+                            : "Chấm phát âm từng từ (Azure Speech — bấm vào từ để xem IPA)"}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                           <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
@@ -507,6 +520,11 @@ export function SpeakingCheckerClient({
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
                             Fluency {details.fluencyScore}%
                           </span>
+                          {typeof details.completenessScore === "number" && (
+                            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+                              Completeness {details.completenessScore}%
+                            </span>
+                          )}
                           {typeof details.prosodyScore === "number" && (
                             <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200">
                               Prosody {details.prosodyScore}%
@@ -575,55 +593,174 @@ export function SpeakingCheckerClient({
                     </div>
                   );
                 })()}
-              <div className="space-y-2 text-xs">
-                <p className="font-bold text-emerald-700 dark:text-emerald-400">Điểm mạnh:</p>
-                {active.evaluation.strengthsVi.map((s, i) => (
-                  <p key={i} className="flex items-start gap-1.5 text-slate-700 dark:text-slate-300">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                    {s}
-                  </p>
-                ))}
-                <p className="pt-2 font-bold text-amber-700 dark:text-amber-400">Cần cải thiện:</p>
-                {active.evaluation.improvementsVi.map((s, i) => (
-                  <p key={i} className="text-slate-700 dark:text-slate-300">
-                    • {s}
-                  </p>
-                ))}
-              </div>
-            </Card>
+            </div>
+          </Card>
 
-            <Card className="p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {isEn ? "Band 8.0+ Improved Answer" : "Câu trả lời nâng cấp Band 8.0+"}
-                </h3>
-                <Button
-                  type="button"
-                  variant={playingAudio === "improved" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => handleToggleTts("improved", active.evaluation.improvedAnswer)}
-                >
-                  {playingAudio === "improved" ? (
-                    <Square className="h-3.5 w-3.5 fill-current" />
-                  ) : (
-                    <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
-                  )}
-                  {playingAudio === "improved"
-                    ? isEn
-                      ? "Stop"
-                      : "Dừng"
-                    : isEn
-                    ? "Listen (Female)"
-                    : "Nghe mẫu giọng nữ"}
-                </Button>
+          {/* Block 2: Key Mistakes (original -> improved) */}
+          <Card className="p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <Wrench className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                {isEn ? "Key Mistakes to Fix" : "Danh sách lỗi cần sửa"}
+              </h3>
+            </div>
+
+            {active.evaluation.keyMistakes && active.evaluation.keyMistakes.length > 0 ? (
+              <div className="space-y-3">
+                {active.evaluation.keyMistakes.map((mistake, idx) => {
+                  const typeStyles: Record<string, string> = {
+                    grammar:
+                      "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300",
+                    vocabulary:
+                      "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300",
+                    pronunciation:
+                      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300",
+                    coherence:
+                      "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
+                  };
+                  const typeLabels: Record<string, string> = {
+                    grammar: "Ngữ pháp",
+                    vocabulary: "Từ vựng",
+                    pronunciation: "Phát âm",
+                    coherence: "Mạch lạc",
+                  };
+                  return (
+                    <div
+                      key={`${mistake.original}-${idx}`}
+                      className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-950/50"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase ${
+                            typeStyles[mistake.type] ??
+                            "border-slate-200 bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {typeLabels[mistake.type] ?? mistake.type}
+                        </span>
+                        <span className="rounded bg-rose-100/80 px-2 py-0.5 font-medium text-rose-800 line-through dark:bg-rose-950/70 dark:text-rose-300">
+                          {mistake.original}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span className="rounded bg-emerald-100/80 px-2 py-0.5 font-semibold text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200">
+                          {mistake.improved}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {mistake.explanationVi}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
-              <AnnotationSurface contextId={`speaking:${active.id}:improved`} source="Speaking · Improved answer">
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-7 text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
-                {active.evaluation.improvedAnswer}
-                </p>
-              </AnnotationSurface>
+            ) : active.evaluation.improvementsVi.length > 0 ? (
+              <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                {active.evaluation.improvementsVi.map((item, i) => (
+                  <p key={i} className="flex items-start gap-1.5">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <span>{item}</span>
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Không phát hiện lỗi nghiêm trọng trong câu trả lời này.
+              </p>
+            )}
+          </Card>
+
+          {/* Block 3: Band 8.0+ Upgraded Answer + Highlight Phrases */}
+          <Card className="p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {isEn
+                    ? `Band ${active.evaluation.upgradedAnswer?.targetBand || "8.0+"} Upgraded Answer`
+                    : `Bài nâng cấp Band ${active.evaluation.upgradedAnswer?.targetBand || "8.0+"}`}
+                </h3>
+              </div>
+              <Button
+                type="button"
+                variant={playingAudio === "improved" ? "default" : "outline"}
+                size="sm"
+                onClick={() =>
+                  handleToggleTts(
+                    "improved",
+                    active.evaluation.upgradedAnswer?.fullText || active.evaluation.improvedAnswer
+                  )
+                }
+              >
+                {playingAudio === "improved" ? (
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
+                )}
+                {playingAudio === "improved"
+                  ? isEn
+                    ? "Stop"
+                    : "Dừng"
+                  : isEn
+                  ? "Listen (Female)"
+                  : "Nghe mẫu giọng nữ"}
+              </Button>
+            </div>
+
+            <AnnotationSurface
+              contextId={`speaking:${active.id}:improved`}
+              source="Speaking · Improved answer"
+            >
+              <p className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm leading-7 text-slate-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-slate-200">
+                {active.evaluation.upgradedAnswer?.fullText || active.evaluation.improvedAnswer}
+              </p>
+            </AnnotationSurface>
+
+            {active.evaluation.upgradedAnswer &&
+              active.evaluation.upgradedAnswer.highlightPhrases.length > 0 && (
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                    <BookmarkCheck className="h-3.5 w-3.5" />
+                    {isEn
+                      ? "Natural Highlight Phrases"
+                      : "Cụm từ & Idiom ăn điểm (bôi đen để lưu Flashcard)"}
+                  </div>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {active.evaluation.upgradedAnswer.highlightPhrases.map((item, idx) => (
+                      <div
+                        key={`${item.phrase}-${idx}`}
+                        className="rounded-xl border border-emerald-200/80 bg-white p-3 text-xs dark:border-emerald-900/60 dark:bg-slate-950/60"
+                      >
+                        <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                          {item.phrase}
+                        </p>
+                        <p className="mt-0.5 text-slate-600 dark:text-slate-400">
+                          {item.meaningVi}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </Card>
+
+          {/* Block 4: Next-Step Actionable Tip */}
+          {(active.evaluation.nextStepTipVi || active.evaluation.improvementsVi[0]) && (
+            <Card className="border-amber-200/90 bg-amber-50/70 p-5 dark:border-amber-900/70 dark:bg-amber-950/30">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                  <Lightbulb className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                    {isEn ? "Next-Step Improvement Tip" : "Lời khuyên cải thiện cho lần nói tiếp theo"}
+                  </h3>
+                  <p className="mt-1 text-xs leading-6 text-amber-950/90 dark:text-amber-100/90">
+                    {active.evaluation.nextStepTipVi || active.evaluation.improvementsVi[0]}
+                  </p>
+                </div>
+              </div>
             </Card>
-          </div>
+          )}
         </div>
       )}
 

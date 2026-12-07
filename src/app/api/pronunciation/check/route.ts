@@ -6,7 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
   generateStructuredAi,
-  getActiveGeminiModel,
+  getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
@@ -14,6 +14,7 @@ import {
   buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
+import { assessPronunciationWithAzure } from "@/lib/azure-speech";
 import { releaseAiQuotaRecord } from "@/lib/db";
 
 export const maxDuration = 45;
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
     feature: "pronunciation",
     rawFeatureName: "pronunciation:check",
     skill: "speaking",
-    model: getActiveGeminiModel(),
+    model: getActiveAiModel(),
     fallbackActorId: clientKey,
   });
   if (!reservation.allowed) {
@@ -82,30 +83,46 @@ export async function POST(req: Request) {
 
   try {
     const { symbol, targetSentence, audioBase64, audioMimeType } = parsedData;
+    const azureAssessment =
+      audioBase64 && audioMimeType === "audio/wav"
+        ? await assessPronunciationWithAzure(
+            Buffer.from(audioBase64, "base64"),
+            targetSentence
+          )
+        : null;
+
+    const azureTelemetry = azureAssessment
+      ? `\nReal Azure AI Speech Assessment:\n- Recognized speech: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 500)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100 | Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weak words/IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged"}`
+      : "";
+
     const aiRes = await generateStructuredAi({
       feature: "pronunciation:check",
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt:
-        "You are an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band, and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",
-      userPrompt: `Target IPA sound:\n${sanitizeUserDataForPrompt(symbol, 20)}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}`,
+        "You are an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band (4.0-9.0), and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",
+      userPrompt: `Target IPA sound:\n${sanitizeUserDataForPrompt(symbol, 20)}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}${azureTelemetry}`,
       schema: outputSchema,
       jsonSchemaHint: `{ "referenceScore": number, "estimatedBand": number, "labelVi": "điểm tham khảo", "feedbackVi": "string", "mouthAdjustmentVi": "string" }`,
-      inlineMedia:
-        audioBase64 && audioMimeType
-          ? { mimeType: audioMimeType, base64Data: audioBase64 }
-          : undefined,
       mockFallback: () => ({
-        referenceScore: 82,
-        estimatedBand: 7.0,
+        referenceScore: azureAssessment?.accuracyScore ?? 82,
+        estimatedBand: azureAssessment ? Math.max(4, azureAssessment.pronunciationBand) : 7.0,
         labelVi: "điểm tham khảo",
         feedbackVi: `Bạn phát âm khá rõ âm ${symbol} trong các từ chính! Hãy giữ nhịp câu đều hơn và chú ý bật nhẹ phụ âm cuối để câu nói sắc nét hơn.`,
         mouthAdjustmentVi: `Kiểm tra lại khẩu hình cho âm ${symbol}: tập đọc chậm 2 lần từng từ ví dụ trước khi ghép vào cả câu với tốc độ bình thường.`,
       }),
     });
 
-    return NextResponse.json({ ok: true, result: aiRes.data, mocked: aiRes.mocked });
+    const finalResult = azureAssessment
+      ? {
+          ...aiRes.data,
+          referenceScore: azureAssessment.accuracyScore,
+          estimatedBand: Math.max(4, azureAssessment.pronunciationBand),
+        }
+      : aiRes.data;
+
+    return NextResponse.json({ ok: true, result: finalResult, mocked: aiRes.mocked });
   } catch (err) {
     await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
     return buildAiErrorResponse(err, "Không thể chấm phát âm lúc này.");

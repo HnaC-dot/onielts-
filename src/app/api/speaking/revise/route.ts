@@ -41,6 +41,18 @@ export async function POST(req: Request) {
     return buildAuthRequiredResponse("Vui lòng đăng nhập để nâng cấp bài nói cùng AI.");
   }
 
+  if (!user.isPremium && user.role !== "admin") {
+    return NextResponse.json(
+      {
+        error:
+          "Tính năng nâng cấp bài nói Speaking AI chỉ dành cho tài khoản Premium. Vui lòng nâng cấp để sử dụng.",
+        limitReached: true,
+        premiumRequired: true,
+      },
+      { status: 402, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
+
   const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(`speaking-cbt-revise:${clientKey}`, 15, 60_000);
   if (!rate.allowed) {

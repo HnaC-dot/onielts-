@@ -10,6 +10,7 @@ interface PaywallModalProps {
   open: boolean;
   onClose: () => void;
   title?: string;
+  description?: string;
   used?: number;
   limit?: number;
   period?: "monthly" | "daily";
@@ -19,6 +20,7 @@ export function PaywallModal({
   open,
   onClose,
   title,
+  description,
   used = 2,
   limit = 2,
   period = "monthly",
@@ -57,9 +59,10 @@ export function PaywallModal({
               : "Bạn đã dùng hết lượt AI miễn phí")}
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
-            ? `Your Free plan includes ${limit} ${period === "monthly" ? "evaluations per skill per month" : "uses per day"} (${used}/${limit} used). Upgrade to Premium for unlimited access.`
-            : `Gói Miễn phí bao gồm ${limit} lượt ${period === "monthly" ? "chấm AI mỗi kỹ năng/tháng" : "dùng công cụ mỗi ngày"} (đã dùng ${used}/${limit}). Nâng cấp Premium để mở khóa không giới hạn.`}
+          {description ||
+            (isEn
+              ? `Your Free plan includes ${limit} ${period === "monthly" ? "evaluations per skill per month" : "AI uses per day"} (${used}/${limit} used). Upgrade to Premium for unlimited access.`
+              : `Gói Miễn phí bao gồm ${limit} lượt ${period === "monthly" ? "chấm AI mỗi kỹ năng/tháng" : "sử dụng AI mỗi ngày"} (đã dùng ${used}/${limit}). Nâng cấp Premium để mở khóa không giới hạn.`)}
         </p>
 
         <ul className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs text-slate-700 dark:bg-slate-800/70 dark:text-slate-200">

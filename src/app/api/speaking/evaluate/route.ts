@@ -6,7 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
   generateStructuredAi,
-  getActiveGeminiModel,
+  getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
@@ -14,11 +14,44 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { calculateCriterionBand } from "@/lib/band-calculator";
-import { assessPronunciationWithAzure } from "@/lib/azure-speech";
+import {
+  assessPronunciationWithAzure,
+  azureScoreToIeltsBand,
+  isAzureSpeechConfigured,
+  type AzurePronunciationAssessment,
+} from "@/lib/azure-speech";
 import { releaseAiQuotaRecord, saveSpeakingSubmission } from "@/lib/db";
+import {
+  speakingEvaluateAiSchema,
+  type SpeakingEvaluateAiOutput,
+} from "@/lib/speaking-evaluate-schema";
 import type { SpeakingEvaluation } from "@/lib/types";
+import { SPEAKING_EVALUATE_SYSTEM_PROMPT } from "../../../../../prompts/speakingEvaluateSystemPrompt";
 
 export const maxDuration = 60;
+
+const optionalAzureMetricsSchema = z
+  .object({
+    accuracyScore: z.number().min(0).max(100),
+    fluencyScore: z.number().min(0).max(100),
+    completenessScore: z.number().min(0).max(100).optional().default(100),
+    prosodyScore: z.number().min(0).max(100).nullable().optional().default(null),
+    pronunciationBand: z.number().min(0).max(9).optional(),
+    flaggedWords: z
+      .array(
+        z.object({
+          word: z.string().max(80),
+          accuracyScore: z.number().min(0).max(100),
+          ipa: z.string().max(80).optional(),
+          errorType: z
+            .enum(["none", "mispronunciation", "omission", "insertion"])
+            .optional(),
+        })
+      )
+      .max(30)
+      .optional(),
+  })
+  .optional();
 
 // Cap base64 string ~14MB (corresponds to 10MB binary audio)
 const evaluateSpeakingSchema = z.object({
@@ -30,85 +63,80 @@ const evaluateSpeakingSchema = z.object({
     .enum(["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"])
     .optional(),
   transcriptHint: z.string().trim().max(4000).optional(),
+  pronunciationAssessment: optionalAzureMetricsSchema,
 });
 
-const speakingEvalSchema: z.ZodType<SpeakingEvaluation> = z.object({
-  transcript: z.string().min(1),
-  overallBand: z.number().min(0).max(9),
-  isReferenceScore: z.literal(true),
-  criteria: z.object({
-    fluencyCoherence: z.object({ band: z.number().min(0).max(9), feedbackVi: z.string() }),
-    lexicalResource: z.object({ band: z.number().min(0).max(9), feedbackVi: z.string() }),
-    grammaticalRange: z.object({ band: z.number().min(0).max(9), feedbackVi: z.string() }),
-    pronunciation: z.object({
-      band: z.number().min(0).max(9),
-      feedbackVi: z.string(),
-      referenceNoteVi: z.string(),
-    }),
-  }),
-  strengthsVi: z.array(z.string()),
-  improvementsVi: z.array(z.string()),
-  improvedAnswer: z.string().min(10),
-});
+function formatPartLabel(part: "part_1" | "part_2" | "part_3"): string {
+  if (part === "part_1") return "Part 1";
+  if (part === "part_2") return "Part 2";
+  return "Part 3";
+}
 
-function buildMockSpeakingEvaluation(
+function buildMockSpeakingAiOutput(
   part: "part_1" | "part_2" | "part_3",
-  promptText: string,
-  transcriptHint?: string
-): SpeakingEvaluation {
-  const transcript =
-    transcriptHint?.trim() ||
-    (part === "part_2"
-      ? "I would like to talk about a quiet riverside park in my hometown where I often go on Sunday mornings. I started visiting it about two years ago when I wanted to jog and escape my busy screen schedule. What makes the park memorable is the long row of old trees and the friendly elderly residents doing morning exercises there. Whenever I spend an hour walking along the water, I feel much calmer and more focused for the coming week."
-      : "Honestly, I really enjoy spending my weekends exploring small coffee shops with close friends. It helps me recharge after a demanding week at work, and we usually catch up on books or travel plans.");
-
+  transcript: string,
+  pronBand?: number
+): SpeakingEvaluateAiOutput {
   const words = transcript.split(/\s+/).filter(Boolean).length;
   const fc = words >= 45 ? 7.0 : 6.0;
   const lr = words >= 40 ? 6.5 : 6.0;
   const gra = 6.5;
-  const pron = 6.5;
+  const pron = pronBand ?? 6.5;
   const overall = calculateCriterionBand(fc, lr, gra, pron).band;
 
   return {
-    transcript,
-    overallBand: overall,
-    isReferenceScore: true,
+    overall_band: overall,
     criteria: {
-      fluencyCoherence: {
+      fluency_coherence: {
         band: fc,
-        feedbackVi:
-          "Mạch nói tương đối tự nhiên, liên kết ý rõ ràng bằng các từ nối giao tiếp. Hãy giảm ngập ngừng khi chuyển sang ví dụ cụ thể.",
+        comment_vi:
+          "Mạch nói rõ ràng và giữ đúng trọng tâm câu hỏi; nên mở rộng thêm một chi tiết cụ thể để kéo dài câu trả lời tự nhiên hơn.",
       },
-      lexicalResource: {
+      lexical_resource: {
         band: lr,
-        feedbackVi:
-          "Dùng được một số cụm tự nhiên (recharge, demanding week). Bổ sung thêm thành ngữ ngữ cảnh nhẹ nhàng và tính từ mô tả sắc thái sẽ nâng lên 7.5.",
+        comment_vi:
+          "Diễn đạt được ý chính rõ ràng nhưng từ vựng còn ở mức quen thuộc; bổ sung collocation nói tự nhiên sẽ dễ bật lên Band 7.5.",
       },
-      grammaticalRange: {
+      grammatical_range_accuracy: {
         band: gra,
-        feedbackVi:
-          "Sử dụng tốt thì hiện tại đơn và quá khứ đơn; nên xen kẽ thêm câu điều kiện loại 2 hoặc mệnh đề quan hệ để tăng độ đa dạng.",
+        comment_vi:
+          "Cấu trúc câu đơn và câu ghép cơ bản đúng ngữ pháp; nên kết hợp thêm mệnh đề quan hệ hoặc câu điều kiện nhẹ nhàng khi giải thích lý do.",
       },
       pronunciation: {
         band: pron,
-        feedbackVi:
-          "Rõ chữ và dễ hiểu. Chú ý bật rõ âm cuối /t/, /d/, /s/ ở cuối cụm từ và nhấn trọng âm rõ vào từ mang nghĩa chính.",
-        referenceNoteVi:
-          "Điểm Phát âm là điểm tham khảo ước lượng từ AI, không thay thế giám khảo chính thức.",
+        comment_vi: pronBand
+          ? "Phát âm tổng thể dễ hiểu theo chỉ số đo Azure Speech; chú ý giữ rõ phụ âm cuối và nhấn trọng âm từ mang nghĩa chính."
+          : "Điểm tham khảo ước lượng từ bản văn bản (chưa có tệp ghi âm để đo âm học trực tiếp).",
       },
     },
-    strengthsVi: [
-      "Trả lời trực tiếp trọng tâm câu hỏi và mở rộng có lý do cụ thể.",
-      "Giữ được ngữ điệu tự nhiên, không bị cảm giác học thuộc lòng máy móc.",
+    key_mistakes: [
+      {
+        original: "very good / helps me relax",
+        improved: "a great way to unwind after a hectic week",
+        type: "vocabulary",
+        explanation_vi:
+          "Dùng cụm động từ 'unwind' và tính từ 'hectic' tự nhiên hơn nhiều trong văn nói Band 8.0+.",
+      },
     ],
-    improvementsVi: [
-      "Chú ý bật âm cuối (-ed, -s) rõ ràng hơn khi nói nhanh.",
-      `Mở rộng thêm một góc nhìn đối lập nhẹ cho chủ đề: "${promptText.slice(0, 60)}..."`,
-    ],
-    improvedAnswer:
-      part === "part_2"
-        ? "One place I'm genuinely fond of is a tranquil riverside park just ten minutes from my home. I first discovered it a couple of years ago while looking for a peaceful spot to jog before work. What makes it truly stand out is the canopy of mature trees lining the walkway and the warm sense of community—you always see retirees practicing tai chi alongside university students sketching by the water. Spending even half an hour there completely clears my head and reminds me to slow down amidst the pace of city life."
-        : "To be honest, I'm quite keen on spending Sunday afternoons at cozy neighborhood cafés with a couple of close friends. After a hectic week staring at spreadsheets, it's a lovely way to unwind, trade book recommendations, and feel recharged before Monday rolls around.",
+    upgraded_answer: {
+      target_band: "8.0+",
+      full_text:
+        part === "part_2"
+          ? "One place I'm genuinely fond of is a tranquil riverside park just ten minutes from my home. I first discovered it a couple of years ago while looking for a peaceful spot to jog before work. What makes it truly stand out is the canopy of mature trees lining the walkway and the warm sense of community—you always see retirees practicing tai chi alongside university students sketching by the water. Spending even half an hour there completely clears my head and reminds me to slow down amidst the pace of city life."
+          : "I'm really into spending Sunday afternoons at cozy neighborhood cafés with a couple of close friends. After a hectic week staring at spreadsheets, it's a lovely way to unwind, trade book recommendations, and feel recharged before Monday rolls around.",
+      highlight_phrases: [
+        {
+          phrase: "a lovely way to unwind",
+          meaning_vi: "một cách tuyệt vời để thư giãn, xả hơi",
+        },
+        {
+          phrase: "after a hectic week",
+          meaning_vi: "sau một tuần bận rộn, quay cuồng",
+        },
+      ],
+    },
+    next_step_tip_vi:
+      "Ở lần nói tiếp theo, sau khi đưa ra ý kiến chính hãy thêm ngay 1 ví dụ cụ thể trong đời sống hàng ngày để kéo dài câu trả lời thêm 2–3 câu tự nhiên.",
   };
 }
 
@@ -166,7 +194,7 @@ export async function POST(req: Request) {
     feature: "speaking_eval",
     rawFeatureName: "speaking:evaluate",
     skill: "speaking",
-    model: getActiveGeminiModel(),
+    model: getActiveAiModel(),
     fallbackActorId: clientKey,
   });
   if (!reservation.allowed) {
@@ -174,85 +202,200 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { part, promptText, durationSec, audioBase64, audioMimeType, transcriptHint } =
-      parsedData;
+    const {
+      part,
+      promptText,
+      durationSec,
+      audioBase64,
+      audioMimeType,
+      transcriptHint,
+      pronunciationAssessment: providedMetrics,
+    } = parsedData;
 
-    const azureAssessment =
-      audioBase64 && audioMimeType === "audio/wav"
-        ? await assessPronunciationWithAzure(Buffer.from(audioBase64, "base64"))
-        : null;
+    let azureAssessment: AzurePronunciationAssessment | null = null;
+    if (audioBase64) {
+      if (audioMimeType === "audio/wav") {
+        if (!isAzureSpeechConfigured() && !transcriptHint) {
+          await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+          return NextResponse.json(
+            {
+              error:
+                "Dịch vụ nhận diện phát âm Azure AI Speech chưa được cấu hình. Vui lòng nhập transcript hoặc thử lại sau (không bị trừ lượt AI).",
+              quotaDeducted: false,
+            },
+            { status: 503, headers: { "Cache-Control": "private, no-store" } }
+          );
+        }
+        azureAssessment = await assessPronunciationWithAzure(Buffer.from(audioBase64, "base64"));
+        if (!azureAssessment && !transcriptHint) {
+          await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+          return NextResponse.json(
+            {
+              error:
+                "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn hoặc nhập transcript để chấm (không bị trừ lượt AI).",
+              quotaDeducted: false,
+            },
+            { status: 422, headers: { "Cache-Control": "private, no-store" } }
+          );
+        }
+      } else if (!transcriptHint) {
+        await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+        return NextResponse.json(
+          {
+            error:
+              "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp, tải tệp WAV/MP3/M4A hợp lệ hoặc nhập transcript (không bị trừ lượt AI).",
+            quotaDeducted: false,
+          },
+          { status: 415, headers: { "Cache-Control": "private, no-store" } }
+        );
+      }
+    }
 
+    const resolvedTranscript = (azureAssessment?.transcript || transcriptHint || "").trim();
     const safePrompt = sanitizeUserDataForPrompt(promptText, 1500);
-    const safeTranscript = azureAssessment
-      ? sanitizeUserDataForPrompt(azureAssessment.transcript, 4000)
-      : transcriptHint
-      ? sanitizeUserDataForPrompt(transcriptHint, 4000)
-      : "Transcribe directly from attached learner audio.";
+    const safeTranscript = sanitizeUserDataForPrompt(resolvedTranscript, 4000);
 
-    const azureTelemetry = azureAssessment
-      ? `\n\nReal Azure AI Speech Pronunciation Assessment (GROUND TRUTH):\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`
-      : "";
+    // Build structured Azure Speech pronunciationAssessment payload for DeepSeek
+    const flaggedFromAzure = azureAssessment
+      ? azureAssessment.words
+          .filter((w) => w.accuracyScore < 75 || (w.errorType && w.errorType !== "none"))
+          .sort((a, b) => a.accuracyScore - b.accuracyScore)
+          .slice(0, 12)
+          .map((w) => ({
+            word: w.word,
+            accuracyScore: w.accuracyScore,
+            ipa: w.ipa ?? null,
+            errorType: w.errorType ?? "none",
+          }))
+      : providedMetrics?.flaggedWords ?? [];
+
+    const effectivePronunciationMetrics = azureAssessment
+      ? {
+          source: "azure_speech",
+          accuracyScore: azureAssessment.accuracyScore,
+          fluencyScore: azureAssessment.fluencyScore,
+          completenessScore: azureAssessment.completenessScore,
+          prosodyScore: azureAssessment.prosodyScore,
+          calibratedPronunciationBand: azureAssessment.pronunciationBand,
+          flaggedMispronouncedWords: flaggedFromAzure,
+        }
+      : providedMetrics
+      ? {
+          source: "azure_speech",
+          accuracyScore: providedMetrics.accuracyScore,
+          fluencyScore: providedMetrics.fluencyScore,
+          completenessScore: providedMetrics.completenessScore,
+          prosodyScore: providedMetrics.prosodyScore,
+          calibratedPronunciationBand:
+            providedMetrics.pronunciationBand ??
+            azureScoreToIeltsBand(
+              providedMetrics.prosodyScore !== null
+                ? providedMetrics.accuracyScore * 0.45 +
+                    providedMetrics.fluencyScore * 0.25 +
+                    providedMetrics.prosodyScore * 0.3
+                : providedMetrics.accuracyScore * 0.65 + providedMetrics.fluencyScore * 0.35
+            ),
+          flaggedMispronouncedWords: flaggedFromAzure,
+        }
+      : null;
+
+    const azureTelemetryBlock = effectivePronunciationMetrics
+      ? `Azure Speech pronunciationAssessment (GROUND TRUTH — base Pronunciation score & feedback strictly on these metrics; do NOT invent mispronounced words outside flaggedMispronouncedWords):\n${JSON.stringify(effectivePronunciationMetrics, null, 2)}`
+      : `Azure Speech pronunciationAssessment: null (text-only submission without audio recording — do NOT invent pronunciation errors or add type="pronunciation" items in key_mistakes; clearly note in criteria.pronunciation.comment_vi that this is a text-based reference estimate).`;
 
     const aiRes = await generateStructuredAi({
       feature: "speaking:evaluate",
       skill: "speaking",
       userId: user?.id ?? clientKey,
       reservationId: reservation.reservationId,
-      systemPrompt: `You are an IELTS Speaking Examiner evaluating a Vietnamese learner (${part}).
-If audio is attached, transcribe it accurately first${azureAssessment ? " (use the verified Azure transcript provided)" : ""}, then evaluate Fluency & Coherence (FC), Lexical Resource (LR), Grammatical Range & Accuracy (GRA), and Pronunciation${azureAssessment ? " (ground your Vietnamese Pronunciation feedback directly in the real Azure Speech Accuracy/Fluency/Prosody metrics and weak words provided)" : ' (clearly noting Pronunciation is an AI reference estimate — "điểm tham khảo")'}.
-Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken answer.`,
-      userPrompt: `Part: ${part}\nDuration: ${durationSec}s\nQuestion:\n${safePrompt}\n\nLearner Transcript / Audio:\n${safeTranscript}${azureTelemetry}`,
-      schema: speakingEvalSchema,
-      jsonSchemaHint: `{
-  "transcript": "string",
-  "overallBand": number,
-  "isReferenceScore": true,
-  "criteria": {
-    "fluencyCoherence": { "band": number, "feedbackVi": "string" },
-    "lexicalResource": { "band": number, "feedbackVi": "string" },
-    "grammaticalRange": { "band": number, "feedbackVi": "string" },
-    "pronunciation": { "band": number, "feedbackVi": "string", "referenceNoteVi": "Điểm tham khảo ước lượng từ AI" }
-  },
-  "strengthsVi": ["string"],
-  "improvementsVi": ["string"],
-  "improvedAnswer": "string"
-}`,
-      inlineMedia:
-        audioBase64 && audioMimeType
-          ? { mimeType: audioMimeType, base64Data: audioBase64 }
-          : undefined,
-      mockFallback: () => buildMockSpeakingEvaluation(part, promptText, transcriptHint),
+      systemPrompt: SPEAKING_EVALUATE_SYSTEM_PROMPT,
+      skipJsonSchemaHint: true,
+      userPrompt: `Speaking Part: ${formatPartLabel(part)}\nDuration: ${durationSec}s\nQuestion Prompt:\n${safePrompt}\n\nStudent Transcript:\n${safeTranscript}\n\n${azureTelemetryBlock}`,
+      schema: speakingEvaluateAiSchema,
+      jsonSchemaHint: "",
+      temperature: 0.4,
+      maxOutputTokens: 2800,
+      mockFallback: () =>
+        buildMockSpeakingAiOutput(
+          part,
+          resolvedTranscript,
+          effectivePronunciationMetrics?.calibratedPronunciationBand
+        ),
     });
 
-    const finalEvaluation: SpeakingEvaluation = azureAssessment
-      ? (() => {
-          const fcBand = aiRes.data.criteria.fluencyCoherence.band;
-          const lrBand = aiRes.data.criteria.lexicalResource.band;
-          const graBand = aiRes.data.criteria.grammaticalRange.band;
-          const pronBand = azureAssessment.pronunciationBand;
-          const overallBand = calculateCriterionBand(fcBand, lrBand, graBand, pronBand).band;
-          return {
-            ...aiRes.data,
-            transcript: azureAssessment.transcript || aiRes.data.transcript,
-            overallBand,
-            criteria: {
-              ...aiRes.data.criteria,
-              pronunciation: {
-                ...aiRes.data.criteria.pronunciation,
-                band: pronBand,
-                referenceNoteVi: `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`,
-              },
-            },
+    const ai = aiRes.data;
+    const fcBand = ai.criteria.fluency_coherence.band;
+    const lrBand = ai.criteria.lexical_resource.band;
+    const graBand = ai.criteria.grammatical_range_accuracy.band;
+    const pronBand =
+      effectivePronunciationMetrics?.calibratedPronunciationBand ?? ai.criteria.pronunciation.band;
+    const overallBand = calculateCriterionBand(fcBand, lrBand, graBand, pronBand).band;
+
+    const referenceNoteVi = effectivePronunciationMetrics
+      ? `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${effectivePronunciationMetrics.accuracyScore}% · Fluency ${effectivePronunciationMetrics.fluencyScore}% · Completeness ${effectivePronunciationMetrics.completenessScore}%${effectivePronunciationMetrics.prosodyScore !== null ? ` · Prosody ${effectivePronunciationMetrics.prosodyScore}%` : ""}).`
+      : "Điểm Phát âm là điểm tham khảo ước lượng từ văn bản (chưa có tệp ghi âm để đo Azure Speech).";
+
+    const mappedMistakes = ai.key_mistakes.map((m) => ({
+      original: m.original,
+      improved: m.improved,
+      type: m.type,
+      explanationVi: m.explanation_vi,
+    }));
+
+    const mappedHighlightPhrases = ai.upgraded_answer.highlight_phrases.map((p) => ({
+      phrase: p.phrase,
+      meaningVi: p.meaning_vi,
+    }));
+
+    const finalEvaluation: SpeakingEvaluation = {
+      transcript: resolvedTranscript,
+      overallBand,
+      isReferenceScore: true,
+      criteria: {
+        fluencyCoherence: {
+          band: fcBand,
+          feedbackVi: ai.criteria.fluency_coherence.comment_vi,
+        },
+        lexicalResource: {
+          band: lrBand,
+          feedbackVi: ai.criteria.lexical_resource.comment_vi,
+        },
+        grammaticalRange: {
+          band: graBand,
+          feedbackVi: ai.criteria.grammatical_range_accuracy.comment_vi,
+        },
+        pronunciation: {
+          band: pronBand,
+          feedbackVi: ai.criteria.pronunciation.comment_vi,
+          referenceNoteVi,
+        },
+      },
+      strengthsVi: [ai.criteria.fluency_coherence.comment_vi],
+      improvementsVi:
+        mappedMistakes.length > 0
+          ? mappedMistakes.map((m) => `${m.original} → ${m.improved}: ${m.explanationVi}`)
+          : [ai.next_step_tip_vi],
+      improvedAnswer: ai.upgraded_answer.full_text,
+      keyMistakes: mappedMistakes,
+      upgradedAnswer: {
+        targetBand: ai.upgraded_answer.target_band,
+        fullText: ai.upgraded_answer.full_text,
+        highlightPhrases: mappedHighlightPhrases,
+      },
+      nextStepTipVi: ai.next_step_tip_vi,
+      ...(azureAssessment
+        ? {
             pronunciationDetails: {
-              engine: "azure",
+              engine: "azure" as const,
               accuracyScore: azureAssessment.accuracyScore,
               fluencyScore: azureAssessment.fluencyScore,
+              completenessScore: azureAssessment.completenessScore,
               prosodyScore: azureAssessment.prosodyScore,
               words: azureAssessment.words,
             },
-          };
-        })()
-      : aiRes.data;
+          }
+        : {}),
+    };
 
     // Persist real AI evaluations ONLY — never store mock transcripts/scores in database
     const submission = aiRes.mocked
@@ -261,8 +404,11 @@ Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken a
           user_id: user?.id ?? "guest",
           part,
           prompt_text: promptText,
-          duration_sec: durationSec,
+          audio_duration_sec: durationSec,
+          transcript: resolvedTranscript,
+          overall_band: overallBand,
           evaluation: finalEvaluation,
+          is_public: false,
           created_at: new Date().toISOString(),
         }
       : await saveSpeakingSubmission({
@@ -276,6 +422,17 @@ Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken a
     return NextResponse.json({
       ok: true,
       submission,
+      structuredResult: {
+        ...ai,
+        overall_band: overallBand,
+        criteria: {
+          ...ai.criteria,
+          pronunciation: {
+            ...ai.criteria.pronunciation,
+            band: pronBand,
+          },
+        },
+      },
       usage: await checkUsageLimit(user, "speaking_eval", clientKey),
       mocked: aiRes.mocked,
     });

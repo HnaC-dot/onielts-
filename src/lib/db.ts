@@ -5,6 +5,11 @@ import {
   createSupabaseServerClient,
   isSupabaseConfigured,
 } from "./supabase/server";
+import {
+  writingTask2GuideSchema,
+  type CachedWritingTask2GuideRecord,
+  type WritingTask2Guide,
+} from "./writing-task2-guide";
 import { readStore, updateStore } from "./store";
 import { invalidateServerCache, withServerTtlCache } from "./server-ttl-cache";
 import {
@@ -2426,7 +2431,7 @@ export function inferQuotaBucketFromFeature(feature: string): string {
     return "speaking_eval";
   }
   if (feature.startsWith("tool:") || feature === "speaking:cbt_revise") return "general_tool";
-  if (feature.endsWith(":generate")) return "generator";
+  if (feature.endsWith(":generate") || feature === "writing:task2_guide") return "generator";
   if (feature === "conversation:reply") return "conversation";
   if (feature === "mentor:chat") return "mentor";
   if (feature === "pronunciation:check") return "pronunciation";
@@ -4360,4 +4365,152 @@ export async function createContactMessage(input: {
     status: data.status as ContactMessageItem["status"],
     created_at: String(data.created_at),
   };
+}
+
+// =============================================================================
+// Writing Task 2 Band 8.5+ Strategy Guide Cache (by test slug / prompt ID)
+// =============================================================================
+
+const WT2_GUIDE_SETTINGS_PREFIX = "wt2_guide:";
+
+function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = (error.code || "").toUpperCase();
+  const msg = (error.message || "").toLowerCase();
+  return (
+    code === "PGRST205" ||
+    code === "42P01" ||
+    msg.includes("does not exist") ||
+    msg.includes("could not find the table")
+  );
+}
+
+export async function getCachedWritingTask2Guide(
+  slug: string
+): Promise<CachedWritingTask2GuideRecord | null> {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return null;
+
+  if (!isSupabaseConfigured()) {
+    const store = readStore();
+    const record = store.writing_task2_guides?.[cleanSlug];
+    if (!record) return null;
+    const parsed = writingTask2GuideSchema.safeParse(record.guide);
+    if (!parsed.success) return null;
+    return { ...record, guide: parsed.data };
+  }
+
+  const sb = createSupabaseAdminClient();
+  if (!sb) return null;
+
+  const { data, error } = await sb
+    .from("writing_task2_guides")
+    .select("slug, prompt_text, guide_json, model, created_at, updated_at")
+    .eq("slug", cleanSlug)
+    .maybeSingle();
+
+  if (!error) {
+    if (!data) return null;
+    const parsed = writingTask2GuideSchema.safeParse(data.guide_json);
+    if (!parsed.success) return null;
+    return {
+      slug: String(data.slug),
+      prompt_text: String(data.prompt_text),
+      guide: parsed.data,
+      model: String(data.model || "deepseek-chat"),
+      created_at: String(data.created_at),
+      updated_at: String(data.updated_at),
+    };
+  }
+
+  if (!isMissingTableError(error)) {
+    return null;
+  }
+
+  // Zero-downtime fallback to existing site_settings table before migration 0016 is applied
+  const { data: settingRow, error: settingErr } = await sb
+    .from("site_settings")
+    .select("value, updated_at")
+    .eq("key", `${WT2_GUIDE_SETTINGS_PREFIX}${cleanSlug}`)
+    .maybeSingle();
+  if (settingErr || !settingRow?.value || typeof settingRow.value !== "object") {
+    return null;
+  }
+  const val = settingRow.value as Record<string, unknown>;
+  const parsed = writingTask2GuideSchema.safeParse(val.guide);
+  if (!parsed.success) return null;
+  const nowIso = String(settingRow.updated_at || new Date().toISOString());
+  return {
+    slug: cleanSlug,
+    prompt_text: typeof val.prompt_text === "string" ? val.prompt_text : "",
+    guide: parsed.data,
+    model: typeof val.model === "string" ? val.model : "deepseek-chat",
+    created_at: typeof val.created_at === "string" ? val.created_at : nowIso,
+    updated_at: nowIso,
+  };
+}
+
+export async function saveCachedWritingTask2Guide(input: {
+  slug: string;
+  promptText: string;
+  guide: WritingTask2Guide;
+  model: string;
+}): Promise<CachedWritingTask2GuideRecord> {
+  const cleanSlug = input.slug.trim().toLowerCase();
+  const now = new Date().toISOString();
+  const record: CachedWritingTask2GuideRecord = {
+    slug: cleanSlug,
+    prompt_text: input.promptText,
+    guide: input.guide,
+    model: input.model,
+    created_at: now,
+    updated_at: now,
+  };
+
+  if (!isSupabaseConfigured()) {
+    return updateStore((store) => {
+      if (!store.writing_task2_guides) {
+        store.writing_task2_guides = {};
+      }
+      store.writing_task2_guides[cleanSlug] = record;
+      return record;
+    });
+  }
+
+  const sb = createSupabaseAdminClient();
+  if (!sb) return record;
+
+  const { error } = await sb.from("writing_task2_guides").upsert(
+    {
+      slug: cleanSlug,
+      prompt_text: input.promptText,
+      guide_json: input.guide,
+      model: input.model,
+      updated_at: now,
+    },
+    { onConflict: "slug" }
+  );
+
+  if (!error) return record;
+
+  if (isMissingTableError(error)) {
+    await sb
+      .from("site_settings")
+      .upsert(
+        {
+          key: `${WT2_GUIDE_SETTINGS_PREFIX}${cleanSlug}`,
+          value: {
+            prompt_text: input.promptText,
+            guide: input.guide,
+            model: input.model,
+            created_at: now,
+          },
+          updated_at: now,
+        },
+        { onConflict: "key" }
+      )
+      .then(() => undefined, () => undefined);
+  }
+
+  return record;
 }

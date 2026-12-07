@@ -32,7 +32,7 @@ export function validateProductionEnv(
       "NEXT_PUBLIC_SUPABASE_URL",
       "NEXT_PUBLIC_SUPABASE_ANON_KEY",
       "SUPABASE_SERVICE_ROLE_KEY",
-      "GEMINI_API_KEY",
+      "DEEPSEEK_API_KEY",
       "PAYOS_CLIENT_ID",
       "PAYOS_API_KEY",
       "PAYOS_CHECKSUM_KEY",
@@ -72,7 +72,7 @@ export function validateProductionEnv(
       warnings.push("SENTRY_DSN is unset — errors will only be logged to stdout JSON.");
     }
     if (!get("AI_DAILY_BUDGET_USD")) {
-      warnings.push("AI_DAILY_BUDGET_USD is unset — daily Gemini spend circuit breaker is disabled.");
+      warnings.push("AI_DAILY_BUDGET_USD is unset — daily AI spend circuit breaker is disabled.");
     }
   }
 

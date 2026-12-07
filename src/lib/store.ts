@@ -75,6 +75,7 @@ import {
 } from "./content-production-shared";
 import { FULL_SEED_TESTS } from "./seed-tests";
 import type { StoredTestSessionDraft } from "./exam-session";
+import type { CachedWritingTask2GuideRecord } from "./writing-task2-guide";
 
 export interface LocalStoreData {
   version: number;
@@ -91,6 +92,7 @@ export interface LocalStoreData {
   test_session_drafts?: StoredTestSessionDraft[];
   daily_exam_attempts: DailyExamAttempt[];
   writing_submissions: WritingSubmission[];
+  writing_task2_guides?: Record<string, CachedWritingTask2GuideRecord>;
   speaking_submissions: SpeakingSubmission[];
   flashcard_sets: FlashcardSet[];
   flashcards: FlashcardItem[];

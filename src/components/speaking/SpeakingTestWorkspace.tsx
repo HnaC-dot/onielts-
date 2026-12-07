@@ -238,6 +238,7 @@ export function SpeakingTestWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [listeningQuestion, setListeningQuestion] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [recorderActivity, setRecorderActivity] = useState({
@@ -602,6 +603,7 @@ export function SpeakingTestWorkspace({
         const response = await fetch("/api/speaking/pilot-feedback", { method: "POST", body: form });
         const data = await response.json();
         if (response.status === 402 || data.limitReached) {
+          setPaywallReason('quota');
           setPaywallOpen(true);
         }
         if (!response.ok) {
@@ -636,6 +638,7 @@ export function SpeakingTestWorkspace({
       });
     } catch (err) {
       if (err instanceof SpeakingAiServiceError && err.limitReached) {
+        setPaywallReason('quota');
         setPaywallOpen(true);
       }
       setSubmitError(
@@ -679,6 +682,7 @@ export function SpeakingTestWorkspace({
     } catch (err) {
       setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: null }));
       if (err instanceof SpeakingAiServiceError && err.limitReached) {
+        setPaywallReason('premium_feature');
         setPaywallOpen(true);
       }
       setSubmitError(
@@ -1082,7 +1086,16 @@ export function SpeakingTestWorkspace({
       <PaywallModal
         open={paywallOpen}
         onClose={() => setPaywallOpen(false)}
-        title="Bạn đã dùng hết lượt chấm Speaking AI miễn phí tháng này"
+        title={
+          paywallReason === 'premium_feature'
+            ? 'Tính năng nâng cấp bài nói chỉ dành cho Premium'
+            : 'Bạn đã dùng hết lượt chấm Speaking AI miễn phí tháng này'
+        }
+        description={
+          paywallReason === 'premium_feature'
+            ? 'Nâng cấp gói Premium để mở khóa tính năng sửa diễn đạt tự nhiên và nâng cấp bài nói lên Band 8.0+.'
+            : undefined
+        }
         used={2}
         limit={2}
         period="monthly"

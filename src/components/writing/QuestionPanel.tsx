@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   BookOpenCheck,
+  Loader2,
   Lock,
   RotateCcw,
   Sparkles,
@@ -11,22 +12,59 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { WritingTask2GuideView } from '@/components/writing/WritingTask2GuideView';
 import type { WritingSample, WritingTask } from '@/lib/writing.types';
+import type { WritingTask2Guide } from '@/lib/writing-task2-guide';
 
 export interface QuestionPanelProps {
   task: WritingTask;
+  testSlug?: string;
   isSubmitted: boolean;
   unlockedSamples: WritingSample[];
 }
 
 export function QuestionPanel({
   task,
+  testSlug,
   isSubmitted,
   unlockedSamples,
 }: QuestionPanelProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [activeSampleIdx, setActiveSampleIdx] = useState(0);
+  const [task2Guide, setTask2Guide] = useState<WritingTask2Guide | null>(null);
+  const [task2Cached, setTask2Cached] = useState(false);
+  const [task2Loading, setTask2Loading] = useState(false);
+  const [task2Error, setTask2Error] = useState('');
+
+  const handleLoadTask2Guide = async () => {
+    if (!testSlug || task.partNumber !== 2) return;
+    setTask2Loading(true);
+    setTask2Error('');
+    try {
+      const res = await fetch('/api/writing/task2-guide', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ testSlug }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.guide) {
+        setTask2Error(
+          typeof data.error === 'string'
+            ? data.error
+            : 'Không thể tạo hướng dẫn & bài mẫu Task 2 lúc này.'
+        );
+        return;
+      }
+      setTask2Guide(data.guide as WritingTask2Guide);
+      setTask2Cached(Boolean(data.cached));
+    } catch {
+      setTask2Error('Lỗi kết nối máy chủ. Vui lòng thử lại.');
+    } finally {
+      setTask2Loading(false);
+    }
+  };
 
   // Close Lightbox on ESC
   useEffect(() => {
@@ -220,6 +258,52 @@ export function QuestionPanel({
             </div>
           </div>
         ) : null}
+
+        {/* Structured Band 8.0–8.5 Task 2 Breakdown & Model Essay (DB-cached by testSlug) */}
+        {isSubmitted && task.partNumber === 2 && testSlug && (
+          <div className="mt-5 space-y-3 border-t border-slate-200 pt-5 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Chiến lược viết &amp; Bài mẫu Band 8.0–8.5 (Task 2)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Phân tích dạng đề, Mở bài Thesis, 2 Thân bài khác phương pháp và Kết bài 2 bước.
+                </p>
+              </div>
+              {!task2Guide && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleLoadTask2Guide()}
+                  disabled={task2Loading}
+                >
+                  {task2Loading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  {task2Loading ? 'Đang phân tích...' : 'Xem phân tích & bài mẫu AI'}
+                </Button>
+              )}
+            </div>
+
+            {task2Error && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                {task2Error}
+              </p>
+            )}
+
+            {task2Guide && (
+              <WritingTask2GuideView
+                guide={task2Guide}
+                cached={task2Cached}
+                cacheSlug={testSlug}
+                compact
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {/* Lightbox Modal for Chart Zoom */}

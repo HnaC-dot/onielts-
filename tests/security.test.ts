@@ -25,7 +25,10 @@ describe("Engineering Security & Isolation Guardrails", () => {
       if (/^["']use client["'];?/m.test(content)) {
         if (
           content.includes("SUPABASE_SERVICE_ROLE_KEY") ||
+          content.includes("DEEPSEEK_API_KEY") ||
+          content.includes("AZURE_SPEECH_KEY") ||
           content.includes("GEMINI_API_KEY") ||
+          content.includes("GROQ_API_KEY") ||
           content.includes("PAYOS_CHECKSUM_KEY") ||
           content.includes("PAYOS_API_KEY") ||
           content.includes("UPSTASH_REDIS_REST_TOKEN") ||
@@ -39,15 +42,26 @@ describe("Engineering Security & Isolation Guardrails", () => {
     expect(violations).toEqual([]);
   });
 
-  it("centralizes @google/genai strictly inside src/lib/ai.ts", () => {
-    const geminiImporters: string[] = [];
+  it("centralizes DeepSeek API strictly inside src/lib/ai.ts and removes Gemini/Groq runtime dependencies", () => {
+    const deepSeekCallers: string[] = [];
+    const removedProviders: string[] = [];
     for (const file of srcFiles) {
       const content = fs.readFileSync(file, "utf-8");
-      if (content.includes("@google/genai")) {
-        geminiImporters.push(path.relative(process.cwd(), file));
+      const rel = path.relative(process.cwd(), file);
+      if (content.includes("api.deepseek.com")) {
+        deepSeekCallers.push(rel);
+      }
+      if (
+        content.includes("@google/genai") ||
+        content.includes("api.groq.com") ||
+        content.includes("GROQ_API_KEY") ||
+        content.includes("GEMINI_API_KEY")
+      ) {
+        removedProviders.push(rel);
       }
     }
-    expect(geminiImporters).toEqual(["src/lib/ai.ts"]);
+    expect(deepSeekCallers).toEqual(["src/lib/ai.ts"]);
+    expect(removedProviders).toEqual([]);
   });
 
   it("includes prompt-injection delimiter neutralization in src/lib/ai.ts", () => {

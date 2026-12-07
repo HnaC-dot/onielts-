@@ -73,6 +73,7 @@ export function WritingTestWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [grading, setGrading] = useState<GradingResult | null>(null);
   const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
 
@@ -351,6 +352,7 @@ export function WritingTestWorkspace({
       }
     } catch (err) {
       if (err instanceof WritingAiServiceError && err.limitReached) {
+        setPaywallReason('quota');
         setPaywallOpen(true);
       }
       setSubmitError(
@@ -420,6 +422,7 @@ export function WritingTestWorkspace({
     } catch (err) {
       setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: null }));
       if (err instanceof WritingAiServiceError && err.limitReached) {
+        setPaywallReason('premium_feature');
         setPaywallOpen(true);
       }
       setSubmitError(
@@ -501,6 +504,7 @@ export function WritingTestWorkspace({
             <QuestionPanel
               key={currentTask.partNumber}
               task={currentTask}
+              testSlug={test.slug}
               isSubmitted={Boolean(grading)}
               unlockedSamples={unlockedSamples}
             />
@@ -783,7 +787,16 @@ export function WritingTestWorkspace({
       <PaywallModal
         open={paywallOpen}
         onClose={() => setPaywallOpen(false)}
-        title="Bạn đã dùng hết lượt chấm Writing AI miễn phí tháng này"
+        title={
+          paywallReason === 'premium_feature'
+            ? 'Tính năng nâng cấp bài Writing chỉ dành cho Premium'
+            : 'Bạn đã dùng hết lượt chấm Writing AI miễn phí tháng này'
+        }
+        description={
+          paywallReason === 'premium_feature'
+            ? 'Nâng cấp gói Premium để mở khóa tính năng sửa lỗi chuẩn, diễn đạt tự nhiên và nâng cấp bài viết lên Band 8.0+.'
+            : undefined
+        }
         used={2}
         limit={2}
         period="monthly"

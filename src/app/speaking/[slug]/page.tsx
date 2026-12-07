@@ -141,7 +141,7 @@ export default async function SpeakingTestPage({
       key={`${test.slug}-${initialPracticePart ?? "full"}`}
       test={test}
       initialPracticePart={initialPracticePart}
-      pilotFeedbackEnabled={slug === SPEAKING_PILOT_SLUG && Boolean(process.env.GROQ_API_KEY)}
+      pilotFeedbackEnabled={false}
       relatedTests={related}
     />
   );

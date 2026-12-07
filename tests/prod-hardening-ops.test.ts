@@ -37,7 +37,7 @@ describe("Production Hardening & Ops Readiness (Ported onto latest main)", () =>
       NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
       SUPABASE_SERVICE_ROLE_KEY: "service",
-      GEMINI_API_KEY: "gem",
+      DEEPSEEK_API_KEY: "sk-test",
       PAYOS_CLIENT_ID: "cid",
       PAYOS_API_KEY: "key",
       PAYOS_CHECKSUM_KEY: "chk",

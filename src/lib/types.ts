@@ -492,6 +492,18 @@ export interface WritingSubmission {
   created_at: string;
 }
 
+export interface SpeakingKeyMistake {
+  original: string;
+  improved: string;
+  type: "grammar" | "vocabulary" | "pronunciation" | "coherence";
+  explanationVi: string;
+}
+
+export interface SpeakingHighlightPhrase {
+  phrase: string;
+  meaningVi: string;
+}
+
 export interface SpeakingEvaluation {
   transcript: string;
   overallBand: number;
@@ -505,10 +517,18 @@ export interface SpeakingEvaluation {
   strengthsVi: string[];
   improvementsVi: string[];
   improvedAnswer: string;
+  keyMistakes?: SpeakingKeyMistake[];
+  upgradedAnswer?: {
+    targetBand: string;
+    fullText: string;
+    highlightPhrases: SpeakingHighlightPhrase[];
+  };
+  nextStepTipVi?: string;
   pronunciationDetails?: {
     engine: "azure";
     accuracyScore: number;
     fluencyScore: number;
+    completenessScore?: number;
     prosodyScore?: number | null;
     words: {
       word: string;

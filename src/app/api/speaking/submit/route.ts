@@ -6,7 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
   generateStructuredAi,
-  getActiveGeminiModel,
+  getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
@@ -15,7 +15,10 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { calculateCriterionBand } from "@/lib/band-calculator";
-import { assessPronunciationWithAzure } from "@/lib/azure-speech";
+import {
+  assessPronunciationWithAzure,
+  isAzureSpeechConfigured,
+} from "@/lib/azure-speech";
 import { releaseAiQuotaRecord, saveSpeakingSubmission } from "@/lib/db";
 import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
 import { countWords } from "@/lib/writing-diff";
@@ -29,7 +32,7 @@ export const maxDuration = 60;
 // Keep raw multipart payload well within Vercel Serverless 4.5MB limit
 const MAX_SPEAKING_AUDIO_BYTES = 3_500_000;
 
-const MIME_TO_GEMINI: Record<string, string> = {
+const MIME_TO_AUDIO: Record<string, string> = {
   "audio/webm": "audio/webm",
   "video/webm": "audio/webm",
   "audio/mp4": "audio/mp4",
@@ -45,7 +48,7 @@ const MIME_TO_GEMINI: Record<string, string> = {
   "audio/flac": "audio/flac",
 };
 
-const EXT_TO_GEMINI: Record<string, string> = {
+const EXT_TO_AUDIO: Record<string, string> = {
   webm: "audio/webm",
   m4a: "audio/mp4",
   mp4: "audio/mp4",
@@ -93,14 +96,14 @@ function roundHalfBand(raw: number): number {
   return Math.round(Math.min(9, Math.max(0, raw)) * 2) / 2;
 }
 
-function resolveGeminiAudioMime(file: File): string | null {
+function resolveAudioMime(file: File): string | null {
   const mimeBase = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
-  if (mimeBase && MIME_TO_GEMINI[mimeBase]) {
-    return MIME_TO_GEMINI[mimeBase];
+  if (mimeBase && MIME_TO_AUDIO[mimeBase]) {
+    return MIME_TO_AUDIO[mimeBase];
   }
   const ext = file.name?.split(".").pop()?.trim().toLowerCase() ?? "";
-  if (ext && EXT_TO_GEMINI[ext]) {
-    return EXT_TO_GEMINI[ext];
+  if (ext && EXT_TO_AUDIO[ext]) {
+    return EXT_TO_AUDIO[ext];
   }
   return null;
 }
@@ -195,8 +198,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const geminiMime = resolveGeminiAudioMime(audioFile);
-  if (!geminiMime) {
+  const audioMime = resolveAudioMime(audioFile);
+  if (!audioMime) {
     return NextResponse.json(
       { error: "Định dạng âm thanh chưa được hỗ trợ. Vui lòng dùng WebM, M4A, MP4, MP3 hoặc WAV." },
       { status: 415 }
@@ -225,7 +228,7 @@ export async function POST(req: Request) {
     feature: "speaking_eval",
     rawFeatureName: "speaking:cbt_submit",
     skill: "speaking",
-    model: getActiveGeminiModel(),
+    model: getActiveAiModel(),
     fallbackActorId: clientKey,
   });
   if (!reservation.allowed) {
@@ -233,19 +236,50 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (!isAzureSpeechConfigured()) {
+      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+      return NextResponse.json(
+        {
+          error:
+            "Dịch vụ nhận diện phát âm Azure AI Speech chưa được cấu hình. Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ.",
+          quotaDeducted: false,
+        },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+
+    if (audioMime !== "audio/wav") {
+      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+      return NextResponse.json(
+        {
+          error:
+            "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp hoặc tải tệp WAV/MP3/M4A hợp lệ (không bị trừ lượt AI).",
+          quotaDeducted: false,
+        },
+        { status: 415, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+
     const audioBuffer = Buffer.from(await audioFile.arrayBuffer());
-    const audioBase64 = audioBuffer.toString("base64");
     const partCode: "part_1" | "part_2" | "part_3" =
       question.partNumber === 1 ? "part_1" : question.partNumber === 2 ? "part_2" : "part_3";
     const promptText = question.promptParagraphs.join("\n");
 
-    // Run real acoustic Pronunciation Assessment via Azure AI Speech when WAV PCM is provided
-    const azureAssessment =
-      geminiMime === "audio/wav" ? await assessPronunciationWithAzure(audioBuffer) : null;
+    // Transcribe and run real acoustic Pronunciation Assessment via Azure AI Speech
+    const azureAssessment = await assessPronunciationWithAzure(audioBuffer);
+    if (!azureAssessment || countWords(azureAssessment.transcript) < 3) {
+      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+      return NextResponse.json(
+        {
+          error:
+            "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn rồi thu lại nhé (không bị trừ lượt AI).",
+          quotaDeducted: false,
+        },
+        { status: 422, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
 
-    const azureTelemetry = azureAssessment
-      ? `\n\nReal Azure AI Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`
-      : "";
+    const azureTelemetry = `\n\nReal Azure AI Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`;
 
     const aiRes = await generateStructuredAi({
       feature: "speaking:cbt_submit",
@@ -253,28 +287,24 @@ export async function POST(req: Request) {
       userId: user.id,
       reservationId: reservation.reservationId,
       maxOutputTokens: 3072,
-      inlineMedia: {
-        mimeType: geminiMime,
-        base64Data: audioBase64,
-      },
-      systemPrompt: `You are a certified IELTS Speaking Examiner evaluating a Vietnamese learner's authentic recorded audio answer (${partCode}).
-Listen carefully to the attached audio and follow these strict rules:
-1. Transcribe verbatim what the learner actually spoke in actualTranscript${azureAssessment ? " (prefer the verified Azure transcript provided unless obviously garbled)" : ""}. If the audio is silent, noise-only, or contains fewer than 3 intelligible English words, set hasClearSpeech to false and leave actualTranscript empty — NEVER fabricate a transcript.
+      systemPrompt: `You are a certified IELTS Speaking Examiner evaluating a Vietnamese learner's recorded answer (${partCode}) using the verified Azure AI Speech transcript and real acoustic pronunciation metrics provided.
+Follow these strict rules:
+1. Copy the verified Azure transcript into actualTranscript verbatim and set hasClearSpeech to true.
 2. Write polishedTranscript: a cleaner, grammatically accurate, natural spoken version retaining the learner's own ideas and facts.
-3. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation${azureAssessment ? " (base your Vietnamese pronunciation comment directly on the real Azure Speech Accuracy/Fluency/Prosody metrics and weakest words provided)" : ' (note clearly in Vietnamese comment that Pronunciation is an AI reference estimate — "điểm tham khảo")'}, taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy. Ground every Vietnamese comment in concrete evidence from the learner's actual speech.
-4. Estimate pronunciation accuracyPercent (0-100) and return up to 10 flaggedWords actually spoken by the learner that had noticeable pronunciation, stress, or final-consonant issues (include exact word from actualTranscript, IPA, accuracyScore 0-79, errorType, and concise Vietnamese mouth/pronunciation tip).`,
+3. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation (align score with the Calibrated Pronunciation Band from Azure and base your Vietnamese comment directly on the real Azure Accuracy/Fluency/Prosody metrics and weakest words provided), taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy. Ground every Vietnamese comment (at least 15 characters) in concrete evidence from the learner's actual speech.
+4. Set accuracyPercent to the Azure Accuracy score (${azureAssessment.accuracyScore}), evaluate vocabularyComplexity and vocabularyRepetition, and return flaggedWords highlighting the learner's weakest words with concise Vietnamese mouth/pronunciation tips.`,
       userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1500)}${azureTelemetry}`,
       schema: speakingSubmitAiSchema,
       jsonSchemaHint: `{
   "hasClearSpeech": true,
-  "actualTranscript": "string (verbatim English transcript from audio)",
+  "actualTranscript": "string (exact verified Azure English transcript)",
   "polishedTranscript": "string (natural polished version keeping learner's ideas)",
   "accuracyPercent": number,
   "vocabularyComplexity": "B1 - Intermediate" | "B2 - Upper Intermediate" | "C1 - Advanced" | "C2 - Proficient",
   "vocabularyRepetition": "Low" | "Moderate" | "High",
   "flaggedWords": [{ "word": "string", "ipa": "/.../", "accuracyScore": number, "errorType": "mispronunciation" | "omission" | "insertion", "feedback": "Vietnamese tip" }],
   "criteria": {
-    "pronunciation": { "score": number, "comment": "Vietnamese (nêu rõ điểm tham khảo AI)" },
+    "pronunciation": { "score": number, "comment": "Vietnamese (dựa trên chỉ số Azure Accuracy/Fluency/Prosody và từ cần sửa)" },
     "taskResponse": { "score": number, "comment": "Vietnamese" },
     "fluencyCoherence": { "score": number, "comment": "Vietnamese" },
     "lexicalResource": { "score": number, "comment": "Vietnamese" },
@@ -283,18 +313,17 @@ Listen carefully to the attached audio and follow these strict rules:
 }`,
       mockFallback: () => ({
         hasClearSpeech: true,
-        actualTranscript:
-          "I think this topic is quite interesting for me because it relates to my daily routine and helps me relax after work.",
+        actualTranscript: azureAssessment.transcript,
         polishedTranscript:
           "I find this topic genuinely interesting because it connects closely to my daily routine and helps me unwind after a busy day.",
-        accuracyPercent: 78,
+        accuracyPercent: azureAssessment.accuracyScore,
         vocabularyComplexity: "B2 - Upper Intermediate",
         vocabularyRepetition: "Moderate" as const,
         flaggedWords: [],
         criteria: {
           pronunciation: {
-            score: 6.5,
-            comment: "Điểm tham khảo ước lượng từ AI: phát âm tương đối rõ ràng, chú ý âm cuối và trọng âm câu.",
+            score: azureAssessment.pronunciationBand,
+            comment: "Phát âm tương đối rõ ràng, chú ý âm cuối và trọng âm câu theo các từ được đánh dấu.",
           },
           taskResponse: {
             score: 6.5,
@@ -316,47 +345,29 @@ Listen carefully to the attached audio and follow these strict rules:
       }),
     });
 
-    const actualTranscript = (
-      azureAssessment?.transcript || aiRes.data.actualTranscript
-    ).trim();
+    const actualTranscript = azureAssessment.transcript.trim();
     const wordCount = countWords(actualTranscript);
-    if ((!aiRes.data.hasClearSpeech && !azureAssessment) || wordCount < 3) {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
-      return NextResponse.json(
-        {
-          error:
-            "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn rồi thu lại nhé (không bị trừ lượt AI).",
-          quotaDeducted: false,
-        },
-        { status: 422, headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
 
-    const pronScore = azureAssessment
-      ? azureAssessment.pronunciationBand
-      : roundHalfBand(aiRes.data.criteria.pronunciation.score);
+    const pronScore = azureAssessment.pronunciationBand;
     const trScore = roundHalfBand(aiRes.data.criteria.taskResponse.score);
     const fcScore = roundHalfBand(aiRes.data.criteria.fluencyCoherence.score);
     const lrScore = roundHalfBand(aiRes.data.criteria.lexicalResource.score);
     const graScore = roundHalfBand(aiRes.data.criteria.grammaticalRangeAccuracy.score);
     // Official IELTS Speaking Band averages FC, LR, GRA, Pronunciation
     const overallBand = calculateCriterionBand(fcScore, lrScore, graScore, pronScore).band;
-    const accuracyPercent = azureAssessment
-      ? azureAssessment.accuracyScore
-      : Math.min(100, Math.max(0, Math.round(aiRes.data.accuracyPercent)));
+    const accuracyPercent = azureAssessment.accuracyScore;
     const polishedTranscript = aiRes.data.polishedTranscript.trim() || actualTranscript;
 
-    const actualTranscriptWords = azureAssessment
-      ? azureAssessment.words
-      : buildTranscriptWordTokens(
-          actualTranscript,
-          accuracyPercent,
-          aiRes.data.flaggedWords
-        );
+    const actualTranscriptWords =
+      azureAssessment.words.length > 0
+        ? azureAssessment.words
+        : buildTranscriptWordTokens(
+            actualTranscript,
+            accuracyPercent,
+            aiRes.data.flaggedWords
+          );
 
-    const azureMetricsNote = azureAssessment
-      ? `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`
-      : "Điểm Phát âm là điểm tham khảo ước lượng từ AI, không thay thế giám khảo IELTS chính thức.";
+    const azureMetricsNote = `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`;
 
     const result: SpeakingQuestionGradingResult = {
       questionNumber: question.questionNumber,
@@ -365,9 +376,9 @@ Listen carefully to the attached audio and follow these strict rules:
       wordCount,
       pronunciation: {
         accuracyPercent,
-        fluencyScore: azureAssessment?.fluencyScore,
-        prosodyScore: azureAssessment?.prosodyScore,
-        engine: azureAssessment ? "azure" : "gemini",
+        fluencyScore: azureAssessment.fluencyScore,
+        prosodyScore: azureAssessment.prosodyScore,
+        engine: "azure",
         polishedTranscript,
         actualTranscriptWords,
         maleAudioUrl: null,

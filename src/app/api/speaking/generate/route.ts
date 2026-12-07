@@ -6,7 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
   generateStructuredAi,
-  getActiveGeminiModel,
+  getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
@@ -15,6 +15,7 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
+import { SPEAKING_GENERATE_SYSTEM_PROMPT } from "../../../../../prompts/speakingGenerateSystemPrompt";
 
 export const maxDuration = 60;
 
@@ -23,18 +24,179 @@ const reqSchema = z.object({
   topic: z.string().trim().min(2).max(500),
 });
 
-const outputSchema = z.object({
-  partTitle: z.string(),
-  cueCardBullets: z.array(z.string()).optional(),
-  items: z.array(
-    z.object({
-      question: z.string(),
-      band8Answer: z.string(),
-      vocabTips: z.array(z.string()),
-      strategyVi: z.string(),
-    })
-  ),
+const spokenPhraseSchema = z.object({
+  phrase: z.string().trim().min(1).max(160),
+  usage_note_vi: z.string().trim().min(2).max(320),
 });
+
+const speakingGenItemSchema = z.object({
+  question: z.string().trim().min(5),
+  strategy_vi: z.string().trim().min(5),
+  idea_bullets_vi: z.array(z.string().trim().min(2)).min(2).max(5),
+  sample_answer_en: z.string().trim().min(20),
+  spoken_phrases: z.array(spokenPhraseSchema).min(2).max(8),
+  avoid_trap_vi: z.string().trim().min(5),
+});
+
+const outputSchema = z.object({
+  partTitle: z.string().trim().min(3),
+  cueCardBullets: z.array(z.string().trim().min(2)).max(6).optional(),
+  items: z.array(speakingGenItemSchema).min(1).max(4),
+});
+
+type SpeakingGenOutput = z.infer<typeof outputSchema>;
+
+function buildMockSpeakingGen(
+  part: "part_1" | "part_2" | "part_3",
+  topic: string
+): SpeakingGenOutput {
+  if (part === "part_2") {
+    return {
+      partTitle: `Speaking Part 2 Cue Card — ${topic}`,
+      cueCardBullets: [
+        "When and where this experience took place",
+        "Who was involved with you",
+        "What made it memorable or challenging",
+        "And explain how you felt about it afterwards",
+      ],
+      items: [
+        {
+          question: `Describe a memorable experience related to ${topic}.`,
+          strategy_vi:
+            "Kể theo mạch thời gian tự nhiên: Bối cảnh mở đầu → Thử thách cụ thể → Cảm nhận/bài học cuối cùng để giữ đủ 2 phút không bị bí ý.",
+          idea_bullets_vi: [
+            `Bối cảnh: bắt đầu tìm hiểu ${topic} cách đây khoảng một năm khi muốn thay đổi thói quen cũ.`,
+            "Diễn biến chính: làm cùng 2 người bạn thân, gặp vài trục trặc nhỏ nhưng xử lý linh hoạt ngay tại chỗ.",
+            "Cảm xúc sau cùng: tự tin hơn hẳn và gắn kết hơn với mọi người xung quanh.",
+          ],
+          sample_answer_en: `I'd like to share a really rewarding experience I had with ${topic} about a year ago. At that time, I was juggling a fairly intense schedule and wanted to step outside my comfort zone. Together with two close friends, I jumped into a weekend project that pushed us to communicate clearly and handle a few unexpected hiccups on the spot. Looking back, what stood out most wasn't just the final result, but the genuine camaraderie we built along the way. It left me feeling far more self-assured and eager to take on similar challenges.`,
+          spoken_phrases: [
+            {
+              phrase: "step outside my comfort zone",
+              usage_note_vi: "bước ra khỏi vùng an toàn — rất tự nhiên khi nói về trải nghiệm mới",
+            },
+            {
+              phrase: "handle unexpected hiccups on the spot",
+              usage_note_vi: "xử lý những trục trặc nhỏ bất ngờ ngay tại chỗ",
+            },
+            {
+              phrase: "genuine camaraderie",
+              usage_note_vi: "tình đồng đội gắn kết chân thật khi làm việc chung",
+            },
+          ],
+          avoid_trap_vi:
+            "Tránh trả lời từng gạch đầu dòng Cue Card một cách rời rạc như đọc danh sách; hãy nối các ý thành một câu chuyện liền mạch.",
+        },
+      ],
+    };
+  }
+
+  if (part === "part_3") {
+    return {
+      partTitle: `Speaking Part 3 Discussion — ${topic}`,
+      items: [
+        {
+          question: `How have attitudes toward ${topic} changed across generations in Vietnam?`,
+          strategy_vi:
+            "So sánh trực tiếp hai thế hệ bằng cấu trúc đối lập 'whereas' và giải thích nguyên nhân thay đổi.",
+          idea_bullets_vi: [
+            "Thế hệ trước ưu tiên tính thực tế và ổn định lâu dài.",
+            "Người trẻ ngày nay coi trọng trải nghiệm cá nhân và sự linh hoạt nhờ công nghệ.",
+            "Sự thay đổi này phản ánh mức sống tăng và tiếp xúc toàn cầu rộng hơn.",
+          ],
+          sample_answer_en: `There's been a pretty noticeable generational shift. Older generations usually prioritized stability and practical necessity, whereas younger Vietnamese adults tend to care much more about personal fulfillment and convenience when it comes to ${topic}. A big reason for that is higher living standards and constant exposure to global lifestyles online.`,
+          spoken_phrases: [
+            {
+              phrase: "a pretty noticeable generational shift",
+              usage_note_vi: "sự dịch chuyển rõ rệt giữa các thế hệ (văn nói tự nhiên ở Part 3)",
+            },
+            {
+              phrase: "when it comes to ...",
+              usage_note_vi: "khi nói đến khía cạnh ... — nối ý cực mượt mà không cứng",
+            },
+          ],
+          avoid_trap_vi:
+            "Đừng biến Part 3 thành câu chuyện cá nhân ('I think I like...'); hãy giữ góc nhìn khái quát về xã hội và nhóm người.",
+        },
+        {
+          question: `Should local authorities play a larger role in supporting ${topic}?`,
+          strategy_vi:
+            "Trả lời cân bằng ('To a certain extent, yes') rồi phân định vai trò giữa chính quyền và cá nhân.",
+          idea_bullets_vi: [
+            "Đồng ý ở mức độ nhất định: cần hạ tầng và chính sách công bằng.",
+            "Giúp khu vực nông thôn hoặc người thu nhập thấp tiếp cận được lợi ích.",
+            "Tuy nhiên cá nhân và doanh nghiệp vẫn cần chủ động tham gia để duy trì bền vững.",
+          ],
+          sample_answer_en: `To a certain extent, yes. While individual initiative definitely matters, targeted local investment makes sure that smaller towns aren't left behind compared to major cities. That said, authorities shouldn't micromanage everything—setting clear standards and letting communities take the lead usually works best.`,
+          spoken_phrases: [
+            {
+              phrase: "aren't left behind",
+              usage_note_vi: "không bị bỏ lại phía sau — tự nhiên hơn nhiều so với 'disadvantaged'",
+            },
+            {
+              phrase: "That said, ...",
+              usage_note_vi: "Tuy nhiên / Nói đi cũng phải nói lại — chuyển ý đối lập rất chuẩn bản xứ",
+            },
+          ],
+          avoid_trap_vi:
+            "Tránh giải pháp sáo rỗng kiểu 'governments should raise awareness'; hãy nêu hành động cụ thể như đầu tư hạ tầng hoặc đặt chuẩn chung.",
+        },
+      ],
+    };
+  }
+
+  return {
+    partTitle: `Speaking Part 1 Q&A — ${topic}`,
+    items: [
+      {
+        question: `Do you spend much time on ${topic} these days?`,
+        strategy_vi:
+          "Trả lời thẳng mức độ rồi mở rộng ngay bằng thời điểm thực tế và cảm giác mang lại (2–3 câu gọn gàng).",
+        idea_bullets_vi: [
+          "Khẳng định tần suất rõ ràng (khá thường xuyên vào cuối ngày/cuối tuần).",
+          "Nêu khoảng thời gian cụ thể (~30 phút sau giờ làm/học).",
+          "Giải thích lợi ích tinh thần: giúp đầu óc thư giãn, đỡ nhàm chán.",
+        ],
+        sample_answer_en: `Quite a bit, actually! Whenever my weekday schedule eases up, I try to carve out at least thirty minutes for ${topic}. It's a simple way to clear my head and break up my daily routine.`,
+        spoken_phrases: [
+          {
+            phrase: "carve out at least thirty minutes",
+            usage_note_vi: "tranh thủ dành riêng ra ít nhất 30 phút giữa lịch trình bận rộn",
+          },
+          {
+            phrase: "break up my daily routine",
+            usage_note_vi: "phá vỡ sự đơn điệu của nhịp sống hàng ngày",
+          },
+        ],
+        avoid_trap_vi:
+          "Tránh trả lời quá ngắn 1 câu ('Yes, I do') hoặc nói lan man dài như Part 2; Part 1 chỉ cần 2–3 câu tự nhiên.",
+      },
+      {
+        question: `Was ${topic} popular in your hometown when you were growing up?`,
+        strategy_vi:
+          "Dùng thì quá khứ đơn tự nhiên kể lại thời đi học rồi so sánh nhẹ với hiện tại.",
+        idea_bullets_vi: [
+          "Khẳng định khá phổ biến hồi cấp 2/cấp 3.",
+          "Mô tả cách mọi người tham gia ngày xưa (đơn giản, trực tiếp hơn).",
+          "So sánh nhanh với cách làm hiện nay có thêm yếu tố công nghệ.",
+        ],
+        sample_answer_en: `Definitely. Back in high school, almost everyone in my neighborhood was into it, though back then people enjoyed it in a much simpler, offline way compared to today.`,
+        spoken_phrases: [
+          {
+            phrase: "Back in high school",
+            usage_note_vi: "Hồi cấp ba — cụm mở đầu thì quá khứ cực kỳ tự nhiên trong văn nói",
+          },
+          {
+            phrase: "was into it",
+            usage_note_vi: "rất thích / mê cái đó — tự nhiên hơn 'very interested in'",
+          },
+        ],
+        avoid_trap_vi:
+          "Chú ý chia đúng thì quá khứ đơn ('was', 'enjoyed') khi câu hỏi hỏi về quá khứ ('when you were growing up').",
+      },
+    ],
+  };
+}
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) {
@@ -67,7 +229,7 @@ export async function POST(req: Request) {
     feature: "generator",
     rawFeatureName: "speaking:generate",
     skill: "speaking",
-    model: getActiveGeminiModel(),
+    model: getActiveAiModel(),
     fallbackActorId: clientKey,
   });
   if (!reservation.allowed) {
@@ -83,73 +245,15 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
-      systemPrompt:
-        "You are an IELTS Speaking Band 9 coach. Generate natural, original spoken questions and Band 8.5 sample answers for the requested Speaking Part and topic, with key collocations and concise Vietnamese strategy notes.",
+      systemPrompt: SPEAKING_GENERATE_SYSTEM_PROMPT,
+      skipJsonSchemaHint: true,
       userPrompt: `Speaking Part: ${part}\nTopic:\n${safeTopic}`,
       schema: outputSchema,
-      jsonSchemaHint: `{
-  "partTitle": "string",
-  "cueCardBullets": ["optional 4 bullets for part_2"],
-  "items": [{ "question": "string", "band8Answer": "string", "vocabTips": ["string"], "strategyVi": "string" }]
-}`,
+      jsonSchemaHint: "",
+      temperature: 0.45,
+      maxOutputTokens: 2800,
       cacheTtlMs: 30 * 60 * 1000,
-      mockFallback: () => {
-        if (part === "part_2") {
-          return {
-            partTitle: `Speaking Part 2 Cue Card — ${topic}`,
-            cueCardBullets: [
-              "When and where this experience took place",
-              "Who was involved with you",
-              "What made it memorable or challenging",
-              "And explain how you felt about it afterwards",
-            ],
-            items: [
-              {
-                question: `Describe a memorable experience related to ${topic}.`,
-                band8Answer: `I'd like to share a truly rewarding experience I had regarding ${topic} about a year ago. At that time, I was juggling a fairly intense study schedule and wanted to step outside my comfort zone. Together with two close classmates, I joined a weekend community project that pushed us to communicate clearly and solve unexpected logistical hiccups on the spot. Looking back, what stood out most wasn't just the final outcome, but the genuine camaraderie we built along the way. It left me feeling far more self-assured and eager to embrace similar challenges in the future.`,
-                vocabTips: ["step outside my comfort zone", "logistical hiccups", "genuine camaraderie", "self-assured"],
-                strategyVi: "Kể theo mạch thời gian Quá khứ (bối cảnh) → Cao trào (sự kiện) → Suy ngẫm (bài học) để giữ mạch 2 phút tự nhiên.",
-              },
-            ],
-          };
-        }
-        if (part === "part_3") {
-          return {
-            partTitle: `Speaking Part 3 Discussion — ${topic}`,
-            items: [
-              {
-                question: `How have attitudes toward ${topic} changed across generations in Vietnam?`,
-                band8Answer: `There has been a striking generational shift. Older generations typically prioritized stability and practical necessity, whereas younger Vietnamese adults increasingly value personal fulfillment, digital convenience, and sustainability when engaging with ${topic}.`,
-                vocabTips: ["striking generational shift", "practical necessity", "personal fulfillment"],
-                strategyVi: "So sánh 2 thế hệ bằng cấu trúc đối lập 'whereas' để nâng điểm Coherence & Grammar.",
-              },
-              {
-                question: `Should local authorities play a larger role in supporting ${topic}?`,
-                band8Answer: `To a certain extent, yes. While individual initiative matters enormously, targeted municipal investment in infrastructure and public awareness campaigns ensures that benefits reach rural communities rather than remaining concentrated in major cities.`,
-                vocabTips: ["to a certain extent", "targeted municipal investment", "public awareness campaigns"],
-                strategyVi: "Mở đầu bằng cách trả lời cân bằng ('To a certain extent') thay vì 'Yes/No' đơn thuần.",
-              },
-            ],
-          };
-        }
-        return {
-          partTitle: `Speaking Part 1 Q&A — ${topic}`,
-          items: [
-            {
-              question: `Do you spend much time on ${topic} these days?`,
-              band8Answer: `Quite a bit, actually! Whenever my weekday schedule eases up, I try to carve out at least thirty minutes for ${topic} because it keeps my mind refreshed and breaks up my routine.`,
-              vocabTips: ["carve out time", "keeps my mind refreshed", "breaks up my routine"],
-              strategyVi: "Áp dụng công thức A–R–E (Trả lời → Lý do → Chi tiết) trong 2–3 câu gọn tự nhiên.",
-            },
-            {
-              question: `Was ${topic} popular in your hometown when you were growing up?`,
-              band8Answer: `Definitely. Back in high school, almost everyone in my neighborhood was into it, although back then people enjoyed it in a much simpler, offline way compared to today.`,
-              vocabTips: ["back in high school", "was into it", "compared to today"],
-              strategyVi: "Kết hợp khéo léo thì quá khứ đơn ('was') và đối chiếu hiện tại để thể hiện độ linh hoạt ngữ pháp.",
-            },
-          ],
-        };
-      },
+      mockFallback: () => buildMockSpeakingGen(part, topic),
     });
 
     return NextResponse.json({

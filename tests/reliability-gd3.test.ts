@@ -99,7 +99,9 @@ describe("GD3 Production Reliability, Security Headers, JSON-LD XSS & Health Pro
       expect(typeof body.timestamp).toBe("string");
       expect(body.checks).toHaveProperty("database");
       expect(body.checks).toHaveProperty("upstashRateLimit");
-      expect(body.checks).toHaveProperty("geminiConfigured");
+      expect(body.checks).toHaveProperty("aiConfigured");
+      expect(body.checks).toHaveProperty("deepseekConfigured");
+      expect(body.checks).toHaveProperty("azureSpeechConfigured");
       expect(body.checks).toHaveProperty("payosConfigured");
       expect(body.checks).toHaveProperty("turnstileConfigured");
 

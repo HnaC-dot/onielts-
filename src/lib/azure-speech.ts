@@ -357,15 +357,17 @@ export function azureScoreToIeltsBand(pronScore: number): number {
 async function callAzurePronunciationChunk(
   wavChunk: Buffer,
   sampleRate: number,
-  cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>
+  cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>,
+  referenceText = ""
 ): Promise<AzureNBestRaw | null> {
+  const cleanReference = referenceText.trim();
   const paConfig = {
-    ReferenceText: "",
+    ReferenceText: cleanReference,
     GradingSystem: "HundredMark",
     Granularity: "Phoneme",
     Dimension: "Comprehensive",
     PhonemeAlphabet: "IPA",
-    EnableMiscue: false,
+    EnableMiscue: Boolean(cleanReference),
     EnableProsodyAssessment: true,
   };
   const paHeader = Buffer.from(JSON.stringify(paConfig)).toString("base64");
@@ -409,7 +411,8 @@ async function callAzurePronunciationChunk(
  * Returns `null` if Azure is unconfigured, the buffer is not valid PCM WAV, or no speech is detected.
  */
 export async function assessPronunciationWithAzure(
-  audioBuffer: Buffer
+  audioBuffer: Buffer,
+  referenceText?: string
 ): Promise<AzurePronunciationAssessment | null> {
   const cfg = getAzureSpeechConfig();
   if (!cfg) return null;
@@ -417,9 +420,12 @@ export async function assessPronunciationWithAzure(
   const parsed = parsePcmWav(audioBuffer);
   if (!parsed) return null;
 
+  const cleanReference = referenceText?.trim() || "";
   const wavChunks = splitWavIntoSilenceChunks(parsed);
   const chunkResults = await Promise.all(
-    wavChunks.map((chunk) => callAzurePronunciationChunk(chunk, parsed.sampleRate, cfg))
+    wavChunks.map((chunk) =>
+      callAzurePronunciationChunk(chunk, parsed.sampleRate, cfg, cleanReference)
+    )
   );
 
   const validResults = chunkResults.filter((r): r is AzureNBestRaw => Boolean(r));
@@ -476,7 +482,8 @@ export async function assessPronunciationWithAzure(
   }
 
   const transcript = transcripts.join(" ").replace(/\s+/g, " ").trim();
-  if (!transcript || words.length < 2) return null;
+  const minWords = cleanReference ? 1 : 2;
+  if (!transcript || words.length < minWords) return null;
 
   const accuracyScore = Math.round(accSum / totalWeight);
   const fluencyScore = Math.round(fluSum / totalWeight);

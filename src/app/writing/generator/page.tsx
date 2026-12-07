@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PaywallModal } from "@/components/paywall-modal";
+import { WritingTask2GuideView } from "@/components/writing/WritingTask2GuideView";
+import type { WritingTask2Guide } from "@/lib/writing-task2-guide";
 
 interface GeneratedSample {
   title: string;
@@ -29,6 +31,9 @@ export default function WritingGeneratorPage() {
   );
   const [stance, setStance] = useState("balanced");
   const [sample, setSample] = useState<GeneratedSample | null>(null);
+  const [task2Guide, setTask2Guide] = useState<WritingTask2Guide | null>(null);
+  const [task2Cached, setTask2Cached] = useState(false);
+  const [task2CacheSlug, setTask2CacheSlug] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
@@ -41,6 +46,31 @@ export default function WritingGeneratorPage() {
     setError("");
     setLoginRequired(false);
     try {
+      if (taskType === "task_2") {
+        const res = await fetch("/api/writing/task2-guide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: topic }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 402 || data.limitReached) {
+          setPaywallOpen(true);
+          return;
+        }
+        if (!res.ok) {
+          if (res.status === 401 || data.loginRequired) {
+            setLoginRequired(true);
+          }
+          setError(data.error || "Không thể tạo bài hướng dẫn & bài mẫu Task 2.");
+          return;
+        }
+        setSample(null);
+        setTask2Guide(data.guide);
+        setTask2Cached(Boolean(data.cached));
+        setTask2CacheSlug(typeof data.cacheSlug === "string" ? data.cacheSlug : undefined);
+        return;
+      }
+
       const res = await fetch("/api/writing/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -58,6 +88,7 @@ export default function WritingGeneratorPage() {
         setError(data.error || "Không thể tạo bài mẫu.");
         return;
       }
+      setTask2Guide(null);
       setSample(data.sample);
     } catch {
       setError("Lỗi kết nối máy chủ.");
@@ -163,6 +194,14 @@ export default function WritingGeneratorPage() {
           </Button>
         </form>
       </Card>
+
+      {task2Guide && (
+        <WritingTask2GuideView
+          guide={task2Guide}
+          cached={task2Cached}
+          cacheSlug={task2CacheSlug}
+        />
+      )}
 
       {sample && (
         <div className="space-y-5">

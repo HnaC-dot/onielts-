@@ -6,7 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
   generateStructuredAi,
-  getActiveGeminiModel,
+  getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
@@ -211,7 +211,7 @@ export async function POST(req: Request) {
     feature: "writing_eval",
     rawFeatureName: "writing:evaluate",
     skill: "writing",
-    model: getActiveGeminiModel(),
+    model: getActiveAiModel(),
     fallbackActorId: clientKey,
   });
   if (!reservation.allowed) {
@@ -219,8 +219,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { taskType, promptText, essayText, chartImageBase64, chartImageMime, chartImageName } =
-      parsedData;
+    const { taskType, promptText, essayText, chartImageName } = parsedData;
     const wordCount = essayText.trim().split(/\s+/).filter(Boolean).length;
 
     const safePrompt = sanitizeUserDataForPrompt(promptText, 2000);
@@ -256,10 +255,6 @@ Identify specific exact substrings from the essay as inlineErrors with correctio
   "band8Rewrite": "string",
   "summaryVi": "string"
 }`,
-      inlineMedia:
-        chartImageBase64 && chartImageMime
-          ? { mimeType: chartImageMime, base64Data: chartImageBase64 }
-          : undefined,
       mockFallback: () => buildMockWritingEvaluation(taskType, essayText),
     });
 

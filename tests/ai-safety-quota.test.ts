@@ -5,21 +5,14 @@ import { z } from "zod";
 
 vi.mock("server-only", () => ({}));
 
-const mockGenerateContent = vi.fn();
-
-vi.mock("@google/genai", () => ({
-  GoogleGenAI: class MockGoogleGenAI {
-    models = {
-      generateContent: mockGenerateContent,
-    };
-  },
-}));
+const mockFetch = vi.fn();
 
 import {
   AiServiceUnavailableError,
   clearAiMemoryCacheForTests,
   estimateAiCostUsd,
   generateStructuredAi,
+  getActiveAiModel,
   isAiMockAllowed,
 } from "@/lib/ai";
 import {
@@ -60,23 +53,24 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
   const createdActorPrefixes: string[] = [];
   const origEnv = {
     NODE_ENV: process.env.NODE_ENV,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-    GEMINI_MODEL: process.env.GEMINI_MODEL,
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+    DEEPSEEK_MODEL: process.env.DEEPSEEK_MODEL,
     ALLOW_AI_MOCK: process.env.ALLOW_AI_MOCK,
     AI_PREMIUM_DAILY_LIMIT: process.env.AI_PREMIUM_DAILY_LIMIT,
   };
 
   afterEach(() => {
-    mockGenerateContent.mockReset();
+    mockFetch.mockReset();
+    vi.unstubAllGlobals();
     clearAiMemoryCacheForTests();
     vi.restoreAllMocks();
 
     const env = process.env as Record<string, string | undefined>;
     env.NODE_ENV = origEnv.NODE_ENV;
-    if (origEnv.GEMINI_API_KEY === undefined) delete env.GEMINI_API_KEY;
-    else env.GEMINI_API_KEY = origEnv.GEMINI_API_KEY;
-    if (origEnv.GEMINI_MODEL === undefined) delete env.GEMINI_MODEL;
-    else env.GEMINI_MODEL = origEnv.GEMINI_MODEL;
+    if (origEnv.DEEPSEEK_API_KEY === undefined) delete env.DEEPSEEK_API_KEY;
+    else env.DEEPSEEK_API_KEY = origEnv.DEEPSEEK_API_KEY;
+    if (origEnv.DEEPSEEK_MODEL === undefined) delete env.DEEPSEEK_MODEL;
+    else env.DEEPSEEK_MODEL = origEnv.DEEPSEEK_MODEL;
     if (origEnv.ALLOW_AI_MOCK === undefined) delete env.ALLOW_AI_MOCK;
     else env.ALLOW_AI_MOCK = origEnv.ALLOW_AI_MOCK;
     if (origEnv.AI_PREMIUM_DAILY_LIMIT === undefined) delete env.AI_PREMIUM_DAILY_LIMIT;
@@ -96,15 +90,47 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     }
   });
 
-  it("prices different Gemini models accurately instead of hardcoding a single model rate", () => {
-    const flashCost = estimateAiCostUsd("gemini-2.5-flash", 1_000_000, 1_000_000);
-    const proCost = estimateAiCostUsd("gemini-2.5-pro", 1_000_000, 1_000_000);
-    const flash20Cost = estimateAiCostUsd("gemini-2.0-flash", 1_000_000, 1_000_000);
+  it("prices different DeepSeek models accurately instead of hardcoding a single model rate", () => {
+    const chatCost = estimateAiCostUsd("deepseek-chat", 1_000_000, 1_000_000);
+    const reasonerCost = estimateAiCostUsd("deepseek-reasoner", 1_000_000, 1_000_000);
 
-    expect(flashCost).toBeCloseTo(0.75, 5);
-    expect(proCost).toBeCloseTo(11.25, 5);
-    expect(flash20Cost).toBeCloseTo(0.5, 5);
-    expect(proCost).toBeGreaterThan(flashCost);
+    expect(chatCost).toBeCloseTo(0.7, 5);
+    expect(reasonerCost).toBeCloseTo(2.74, 5);
+    expect(reasonerCost).toBeGreaterThan(chatCost);
+  });
+
+  it("enforces deepseek-chat without thinking/reasoning mode even if DEEPSEEK_MODEL env is overridden", async () => {
+    process.env.DEEPSEEK_API_KEY = "sk-test-deepseek-key";
+    process.env.DEEPSEEK_MODEL = "deepseek-reasoner";
+    expect(getActiveAiModel()).toBe("deepseek-chat");
+
+    mockFetch.mockResolvedValueOnce(
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ answer: "fast" }) } }],
+        usage: { prompt_tokens: 40, completion_tokens: 10, total_tokens: 50 },
+      })
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const uid = `gd1-model-${Date.now()}`;
+    createdActorPrefixes.push(uid);
+
+    await generateStructuredAi({
+      feature: "tool:paraphraser",
+      skill: "general_tool",
+      userId: uid,
+      systemPrompt: "Test",
+      userPrompt: "Hello",
+      schema: sampleSchema,
+      jsonSchemaHint: `{ "answer": "string" }`,
+      mockFallback: () => ({ answer: "mock" }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledOnce();
+    const sentBody = JSON.parse(String(mockFetch.mock.calls[0][1].body)) as Record<string, unknown>;
+    expect(sentBody.model).toBe("deepseek-chat");
+    expect(sentBody).not.toHaveProperty("thinking");
+    expect(sentBody).not.toHaveProperty("reasoning_effort");
   });
 
   it("strictly disables AI mock mode in production even if ALLOW_AI_MOCK=true", () => {
@@ -120,8 +146,8 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     expect(isAiMockAllowed()).toBe(true);
   });
 
-  it("throws AiServiceUnavailableError (503) and releases reserved quota when GEMINI_API_KEY is missing", async () => {
-    delete process.env.GEMINI_API_KEY;
+  it("throws AiServiceUnavailableError (503) and releases reserved quota when DEEPSEEK_API_KEY is missing", async () => {
+    delete process.env.DEEPSEEK_API_KEY;
     delete process.env.ALLOW_AI_MOCK;
 
     const uid = `gd1-nokey-${Date.now()}`;
@@ -133,7 +159,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
       feature: "writing_eval",
       rawFeatureName: "writing:evaluate",
       skill: "writing",
-      model: "gemini-2.5-flash",
+      model: "deepseek-chat",
       fallbackActorId: `u:${uid}`,
     });
     expect(reservation.allowed).toBe(true);
@@ -159,9 +185,10 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     expect(after.remaining).toBe(FREE_LIMITS.writing_eval.limit);
   });
 
-  it("throws AiServiceUnavailableError (503), never returns mock data, and refunds quota when Gemini fails", async () => {
-    process.env.GEMINI_API_KEY = "test_real_looking_gemini_key";
-    mockGenerateContent.mockRejectedValue(new Error("429 Resource Exhausted"));
+  it("throws AiServiceUnavailableError (503), never returns mock data, and refunds quota when DeepSeek fails", async () => {
+    process.env.DEEPSEEK_API_KEY = "sk-test-deepseek-key";
+    mockFetch.mockResolvedValue(new Response("Rate limit exceeded", { status: 429 }));
+    vi.stubGlobal("fetch", mockFetch);
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const uid = `gd1-fail-${Date.now()}`;
@@ -173,7 +200,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
       feature: "speaking_eval",
       rawFeatureName: "speaking:evaluate",
       skill: "speaking",
-      model: "gemini-2.5-flash",
+      model: "deepseek-chat",
       fallbackActorId: `u:${uid}`,
     });
     expect(reservation.allowed).toBe(true);
@@ -198,21 +225,27 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     expect(caught).toBeInstanceOf(AiServiceUnavailableError);
     expect((caught as AiServiceUnavailableError).code).toBe("AI_PROVIDER_ERROR");
     expect((caught as AiServiceUnavailableError).status).toBe(503);
-    expect(mockGenerateContent).toHaveBeenCalledTimes(2); // 1 attempt + 1 retry
+    expect(mockFetch).toHaveBeenCalledTimes(2); // 1 attempt + 1 retry
     expect(errSpy).toHaveBeenCalled();
 
     // Quota refunded cleanly
     const after = await checkUsageLimit(freeUser, "speaking_eval", `u:${uid}`);
     expect(after.used).toBe(0);
-    expect(after.remaining).toBe(2);
+    expect(after.remaining).toBe(FREE_LIMITS.speaking_eval.limit);
+    expect(after.period).toBe("monthly");
+    expect(FREE_LIMITS.speaking_eval).toEqual({ limit: 2, period: "monthly" });
+    expect(FREE_LIMITS.writing_eval).toEqual({ limit: 2, period: "monthly" });
   });
 
   it("does NOT deduct user quota on cache hits", async () => {
-    process.env.GEMINI_API_KEY = "test_real_looking_gemini_key";
-    mockGenerateContent.mockResolvedValue({
-      text: JSON.stringify({ answer: "cached result" }),
-      usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50 },
-    });
+    process.env.DEEPSEEK_API_KEY = "sk-test-deepseek-key";
+    mockFetch.mockResolvedValue(
+      Response.json({
+        choices: [{ message: { content: JSON.stringify({ answer: "cached result" }) } }],
+        usage: { prompt_tokens: 100, completion_tokens: 50, total_tokens: 150 },
+      })
+    );
+    vi.stubGlobal("fetch", mockFetch);
 
     const uid = `gd1-cache-${Date.now()}`;
     createdActorPrefixes.push(uid);
@@ -223,7 +256,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
       feature: "general_tool",
       rawFeatureName: "tool:paraphraser",
       skill: "general_tool",
-      model: "gemini-2.5-flash",
+      model: "deepseek-chat",
       fallbackActorId: `u:${uid}`,
     });
     const res1 = await generateStructuredAi({
@@ -245,7 +278,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
       feature: "general_tool",
       rawFeatureName: "tool:paraphraser",
       skill: "general_tool",
-      model: "gemini-2.5-flash",
+      model: "deepseek-chat",
       fallbackActorId: `u:${uid}`,
     });
     const res2 = await generateStructuredAi({
@@ -261,7 +294,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
       mockFallback: () => ({ answer: "mock" }),
     });
     expect(res2.cached).toBe(true);
-    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
 
     // Only the first uncached call counts toward quota
     const after = await checkUsageLimit(freeUser, "general_tool", `u:${uid}`);
@@ -269,7 +302,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     expect(after.remaining).toBe(FREE_LIMITS.general_tool.limit - 1);
   });
 
-  it("blocks parallel TOCTOU quota bypass: 10 concurrent Free requests allow exactly 2", async () => {
+  it("blocks parallel TOCTOU quota bypass: 10 concurrent Free requests allow exactly 2/month", async () => {
     const uid = `gd1-race-${Date.now()}`;
     createdActorPrefixes.push(uid);
     const freeUser = makeSessionUser({ id: uid, isPremium: false });
@@ -281,7 +314,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
           feature: "writing_eval",
           rawFeatureName: "writing:evaluate",
           skill: "writing",
-          model: "gemini-2.5-flash",
+          model: "deepseek-chat",
           fallbackActorId: `u:${uid}`,
         })
       )
@@ -299,6 +332,7 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     const afterRelease = await checkUsageLimit(freeUser, "writing_eval", `u:${uid}`);
     expect(afterRelease.used).toBe(1);
     expect(afterRelease.remaining).toBe(1);
+    expect(afterRelease.period).toBe("monthly");
   });
 
   it("enforces Premium daily cap of 20 calls/day (HTTP 429, not 402 paywall) while keeping Admin exempt", async () => {
@@ -388,5 +422,18 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     );
     expect(writingEvalSrc).toContain("aiRes.mocked");
     expect(speakingEvalSrc).toContain("aiRes.mocked");
+
+    // Writing & Speaking essay/speech revision upgrades require paid Premium (or Admin)
+    for (const rel of [
+      "src/app/api/writing/revise/route.ts",
+      "src/app/api/speaking/revise/route.ts",
+    ]) {
+      const src = fs.readFileSync(path.resolve(process.cwd(), rel), "utf-8");
+      expect(src, `${rel} must require Premium or Admin`).toContain(
+        'if (!user.isPremium && user.role !== "admin")'
+      );
+      expect(src, `${rel} must return 402 paywall status`).toContain("status: 402");
+      expect(src, `${rel} must flag premiumRequired`).toContain("premiumRequired: true");
+    }
   });
 });

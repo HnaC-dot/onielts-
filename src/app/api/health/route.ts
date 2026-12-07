@@ -56,7 +56,11 @@ export async function GET() {
       checks: {
         database: databaseStatus,
         upstashRateLimit: isUpstashRateLimitConfigured(),
-        geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        aiConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
+        deepseekConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
+        azureSpeechConfigured: Boolean(
+          process.env.AZURE_SPEECH_KEY?.trim() && process.env.AZURE_SPEECH_REGION?.trim()
+        ),
         payosConfigured: getPaymentProvider("payos").isConfigured(),
         turnstileConfigured: isTurnstileFullyConfigured(),
       },
