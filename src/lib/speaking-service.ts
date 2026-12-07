@@ -1,3 +1,4 @@
+import { convertAudioBlobToWav } from './audio-wav';
 import type {
   SpeakingQuestionGradingResult,
   SpeakingTest,
@@ -6,6 +7,12 @@ import type {
 } from './speaking.types';
 
 const MAX_SPEAKING_UPLOAD_BYTES = 3_500_000;
+const MAX_TTS_CACHE_ITEMS = 40;
+
+const ttsAudioCache = new Map<string, string>();
+let activeAudioEl: HTMLAudioElement | null = null;
+let activeTtsAbort: AbortController | null = null;
+let activePlaybackToken = 0;
 
 export class SpeakingAiServiceError extends Error {
   status: number;
@@ -54,7 +61,8 @@ function inferAudioFilename(blob: Blob | File): string {
 }
 
 /**
- * Submits a recorded/uploaded Speaking answer to `POST /api/speaking/submit` for real AI transcription & grading.
+ * Submits a recorded/uploaded Speaking answer to `POST /api/speaking/submit` for real
+ * Azure Speech Pronunciation Assessment + Gemini IELTS evaluation.
  */
 export async function submitSpeakingAnswer(
   payload: {
@@ -71,7 +79,15 @@ export async function submitSpeakingAnswer(
     });
   }
 
-  if (payload.audioBlob.size > MAX_SPEAKING_UPLOAD_BYTES) {
+  // Convert recorded/uploaded audio to mono 16-bit PCM WAV so Azure Speech can assess phonemes directly
+  const wavBlob = await convertAudioBlobToWav(
+    payload.audioBlob,
+    MAX_SPEAKING_UPLOAD_BYTES - 64_000
+  );
+  const uploadBlob = wavBlob ?? payload.audioBlob;
+  const uploadName = wavBlob ? 'recording.wav' : inferAudioFilename(payload.audioBlob);
+
+  if (uploadBlob.size > MAX_SPEAKING_UPLOAD_BYTES) {
     throw new SpeakingAiServiceError(
       'Bản ghi vượt quá 3,5 MB. Bạn có thể ghi ngắn hơn hoặc tải bản M4A/MP3 nhỏ hơn.',
       { status: 413 }
@@ -79,7 +95,7 @@ export async function submitSpeakingAnswer(
   }
 
   const form = new FormData();
-  form.set('audio', payload.audioBlob, inferAudioFilename(payload.audioBlob));
+  form.set('audio', uploadBlob, uploadName);
   form.set('testSlug', payload.testSlug);
   form.set('questionNumber', String(payload.questionNumber));
   form.set('speakingTimeSeconds', String(Math.max(1, Math.round(payload.speakingTimeSeconds || 1))));
@@ -157,16 +173,14 @@ export async function requestEnhancedSpeech(
   return requestSpeechRevision(questionNumber, 'enhanced', originalText, questionPrompt);
 }
 
-/**
- * Browser SpeechSynthesis helper that selects an English Male or Female voice when available.
- */
-export function speakTextWithVoice(
+function speakWithBrowserFallback(
   text: string,
   voiceGender: 'male' | 'female',
+  token: number,
   onEnd?: () => void
 ): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    onEnd?.();
+    if (token === activePlaybackToken) onEnd?.();
     return;
   }
 
@@ -174,26 +188,133 @@ export function speakTextWithVoice(
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'en-GB';
   utterance.rate = 0.98;
-  utterance.pitch = voiceGender === 'male' ? 0.88 : 1.12;
+  utterance.pitch = voiceGender === 'male' ? 0.88 : 1.06;
 
   const voices = window.speechSynthesis.getVoices();
   const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
 
   if (englishVoices.length > 0) {
-    const maleRegex = /daniel|alex|arthur|oliver|george|james|david|mark|male/i;
-    const femaleRegex = /samantha|serena|martha|karen|kate|victoria|moira|susan|zira|female/i;
-    const preferred = englishVoices.find((v) =>
-      voiceGender === 'male' ? maleRegex.test(v.name) : femaleRegex.test(v.name)
-    );
+    const femaleRegex = /sonia|libby|samantha|serena|martha|karen|kate|victoria|moira|susan|zira|female/i;
+    const preferred = englishVoices.find((v) => femaleRegex.test(v.name));
     utterance.voice = preferred ?? englishVoices[0];
   }
 
-  utterance.onend = () => onEnd?.();
-  utterance.onerror = () => onEnd?.();
+  const finish = () => {
+    if (token === activePlaybackToken) onEnd?.();
+  };
+  utterance.onend = finish;
+  utterance.onerror = finish;
   window.speechSynthesis.speak(utterance);
 }
 
+function cacheTtsUrl(key: string, url: string) {
+  if (ttsAudioCache.size >= MAX_TTS_CACHE_ITEMS) {
+    const oldestKey = ttsAudioCache.keys().next().value;
+    if (oldestKey) {
+      const oldestUrl = ttsAudioCache.get(oldestKey);
+      if (oldestUrl) URL.revokeObjectURL(oldestUrl);
+      ttsAudioCache.delete(oldestKey);
+    }
+  }
+  ttsAudioCache.set(key, url);
+}
+
+function playCachedAudioUrl(url: string, token: number, onEnd?: () => void) {
+  const audio = new Audio(url);
+  activeAudioEl = audio;
+  const finish = () => {
+    if (activeAudioEl === audio) {
+      activeAudioEl = null;
+    }
+    if (token === activePlaybackToken) {
+      onEnd?.();
+    }
+  };
+  audio.onended = finish;
+  audio.onerror = finish;
+  void audio.play().catch(finish);
+}
+
+/**
+ * Plays English text using Azure AI Speech Neural Female voice (`POST /api/speaking/tts`)
+ * with in-memory blob caching and automatic fallback to browser SpeechSynthesis.
+ */
+export function speakTextWithVoice(
+  text: string,
+  voiceGender: 'male' | 'female' = 'female',
+  onEnd?: () => void
+): void {
+  if (typeof window === 'undefined') {
+    onEnd?.();
+    return;
+  }
+
+  const cleaned = text.trim();
+  if (!cleaned) {
+    onEnd?.();
+    return;
+  }
+
+  stopBrowserSpeech();
+  const token = ++activePlaybackToken;
+  const cacheKey = cleaned.slice(0, 2500);
+
+  const cached = ttsAudioCache.get(cacheKey);
+  if (cached) {
+    playCachedAudioUrl(cached, token, onEnd);
+    return;
+  }
+
+  const controller = new AbortController();
+  activeTtsAbort = controller;
+
+  void (async () => {
+    try {
+      const res = await fetch('/api/speaking/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cacheKey }),
+        signal: controller.signal,
+      });
+
+      if (token !== activePlaybackToken) return;
+      if (!res.ok) {
+        speakWithBrowserFallback(cleaned, voiceGender, token, onEnd);
+        return;
+      }
+
+      const blob = await res.blob();
+      if (token !== activePlaybackToken) return;
+      if (blob.size === 0) {
+        speakWithBrowserFallback(cleaned, voiceGender, token, onEnd);
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      cacheTtsUrl(cacheKey, url);
+      playCachedAudioUrl(url, token, onEnd);
+    } catch {
+      if (token !== activePlaybackToken || controller.signal.aborted) return;
+      speakWithBrowserFallback(cleaned, voiceGender, token, onEnd);
+    } finally {
+      if (activeTtsAbort === controller) {
+        activeTtsAbort = null;
+      }
+    }
+  })();
+}
+
 export function stopBrowserSpeech(): void {
+  activePlaybackToken += 1;
+  if (activeTtsAbort) {
+    activeTtsAbort.abort();
+    activeTtsAbort = null;
+  }
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl.currentTime = 0;
+    activeAudioEl = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }

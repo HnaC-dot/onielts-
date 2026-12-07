@@ -15,6 +15,7 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { calculateCriterionBand } from "@/lib/band-calculator";
+import { assessPronunciationWithAzure } from "@/lib/azure-speech";
 import { releaseAiQuotaRecord, saveSpeakingSubmission } from "@/lib/db";
 import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
 import { countWords } from "@/lib/writing-diff";
@@ -238,6 +239,14 @@ export async function POST(req: Request) {
       question.partNumber === 1 ? "part_1" : question.partNumber === 2 ? "part_2" : "part_3";
     const promptText = question.promptParagraphs.join("\n");
 
+    // Run real acoustic Pronunciation Assessment via Azure AI Speech when WAV PCM is provided
+    const azureAssessment =
+      geminiMime === "audio/wav" ? await assessPronunciationWithAzure(audioBuffer) : null;
+
+    const azureTelemetry = azureAssessment
+      ? `\n\nReal Azure AI Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`
+      : "";
+
     const aiRes = await generateStructuredAi({
       feature: "speaking:cbt_submit",
       skill: "speaking",
@@ -250,11 +259,11 @@ export async function POST(req: Request) {
       },
       systemPrompt: `You are a certified IELTS Speaking Examiner evaluating a Vietnamese learner's authentic recorded audio answer (${partCode}).
 Listen carefully to the attached audio and follow these strict rules:
-1. Transcribe verbatim what the learner actually spoke in actualTranscript. If the audio is silent, noise-only, or contains fewer than 3 intelligible English words, set hasClearSpeech to false and leave actualTranscript empty — NEVER fabricate a transcript.
+1. Transcribe verbatim what the learner actually spoke in actualTranscript${azureAssessment ? " (prefer the verified Azure transcript provided unless obviously garbled)" : ""}. If the audio is silent, noise-only, or contains fewer than 3 intelligible English words, set hasClearSpeech to false and leave actualTranscript empty — NEVER fabricate a transcript.
 2. Write polishedTranscript: a cleaner, grammatically accurate, natural spoken version retaining the learner's own ideas and facts.
-3. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation (note clearly in Vietnamese comment that Pronunciation is an AI reference estimate — "điểm tham khảo"), taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy. Ground every Vietnamese comment in concrete evidence from the learner's actual speech.
+3. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation${azureAssessment ? " (base your Vietnamese pronunciation comment directly on the real Azure Speech Accuracy/Fluency/Prosody metrics and weakest words provided)" : ' (note clearly in Vietnamese comment that Pronunciation is an AI reference estimate — "điểm tham khảo")'}, taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy. Ground every Vietnamese comment in concrete evidence from the learner's actual speech.
 4. Estimate pronunciation accuracyPercent (0-100) and return up to 10 flaggedWords actually spoken by the learner that had noticeable pronunciation, stress, or final-consonant issues (include exact word from actualTranscript, IPA, accuracyScore 0-79, errorType, and concise Vietnamese mouth/pronunciation tip).`,
-      userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1500)}`,
+      userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1500)}${azureTelemetry}`,
       schema: speakingSubmitAiSchema,
       jsonSchemaHint: `{
   "hasClearSpeech": true,
@@ -307,9 +316,11 @@ Listen carefully to the attached audio and follow these strict rules:
       }),
     });
 
-    const actualTranscript = aiRes.data.actualTranscript.trim();
+    const actualTranscript = (
+      azureAssessment?.transcript || aiRes.data.actualTranscript
+    ).trim();
     const wordCount = countWords(actualTranscript);
-    if (!aiRes.data.hasClearSpeech || wordCount < 3) {
+    if ((!aiRes.data.hasClearSpeech && !azureAssessment) || wordCount < 3) {
       await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
       return NextResponse.json(
         {
@@ -321,15 +332,31 @@ Listen carefully to the attached audio and follow these strict rules:
       );
     }
 
-    const pronScore = roundHalfBand(aiRes.data.criteria.pronunciation.score);
+    const pronScore = azureAssessment
+      ? azureAssessment.pronunciationBand
+      : roundHalfBand(aiRes.data.criteria.pronunciation.score);
     const trScore = roundHalfBand(aiRes.data.criteria.taskResponse.score);
     const fcScore = roundHalfBand(aiRes.data.criteria.fluencyCoherence.score);
     const lrScore = roundHalfBand(aiRes.data.criteria.lexicalResource.score);
     const graScore = roundHalfBand(aiRes.data.criteria.grammaticalRangeAccuracy.score);
     // Official IELTS Speaking Band averages FC, LR, GRA, Pronunciation
     const overallBand = calculateCriterionBand(fcScore, lrScore, graScore, pronScore).band;
-    const accuracyPercent = Math.min(100, Math.max(0, Math.round(aiRes.data.accuracyPercent)));
+    const accuracyPercent = azureAssessment
+      ? azureAssessment.accuracyScore
+      : Math.min(100, Math.max(0, Math.round(aiRes.data.accuracyPercent)));
     const polishedTranscript = aiRes.data.polishedTranscript.trim() || actualTranscript;
+
+    const actualTranscriptWords = azureAssessment
+      ? azureAssessment.words
+      : buildTranscriptWordTokens(
+          actualTranscript,
+          accuracyPercent,
+          aiRes.data.flaggedWords
+        );
+
+    const azureMetricsNote = azureAssessment
+      ? `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`
+      : "Điểm Phát âm là điểm tham khảo ước lượng từ AI, không thay thế giám khảo IELTS chính thức.";
 
     const result: SpeakingQuestionGradingResult = {
       questionNumber: question.questionNumber,
@@ -338,12 +365,11 @@ Listen carefully to the attached audio and follow these strict rules:
       wordCount,
       pronunciation: {
         accuracyPercent,
+        fluencyScore: azureAssessment?.fluencyScore,
+        prosodyScore: azureAssessment?.prosodyScore,
+        engine: azureAssessment ? "azure" : "gemini",
         polishedTranscript,
-        actualTranscriptWords: buildTranscriptWordTokens(
-          actualTranscript,
-          accuracyPercent,
-          aiRes.data.flaggedWords
-        ),
+        actualTranscriptWords,
         maleAudioUrl: null,
         femaleAudioUrl: null,
       },
@@ -402,13 +428,23 @@ Listen carefully to the attached audio and follow these strict rules:
             pronunciation: {
               band: pronScore,
               feedbackVi: result.criteria.pronunciation.comment,
-              referenceNoteVi:
-                "Điểm Phát âm là điểm tham khảo ước lượng từ AI, không thay thế giám khảo IELTS chính thức.",
+              referenceNoteVi: azureMetricsNote,
             },
           },
           strengthsVi: [result.criteria.taskResponse.comment],
           improvementsVi: [result.criteria.lexicalResource.comment],
           improvedAnswer: polishedTranscript,
+          ...(azureAssessment
+            ? {
+                pronunciationDetails: {
+                  engine: "azure" as const,
+                  accuracyScore: azureAssessment.accuracyScore,
+                  fluencyScore: azureAssessment.fluencyScore,
+                  prosodyScore: azureAssessment.prosodyScore,
+                  words: azureAssessment.words,
+                },
+              }
+            : {}),
         },
       }).catch(() => {});
     }

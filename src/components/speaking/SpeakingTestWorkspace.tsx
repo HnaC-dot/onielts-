@@ -64,19 +64,19 @@ function SamplesPanel({
   samples: SpeakingSampleAnswer[];
 }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
-  const [playingVoice, setPlayingVoice] = useState<'male' | 'female' | null>(null);
+  const [playingVoice, setPlayingVoice] = useState<'female' | null>(null);
 
   const activeSample = samples[selectedIdx] ?? samples[0] ?? null;
   if (!activeSample) return null;
 
-  const handlePlaySample = (voice: 'male' | 'female') => {
-    if (playingVoice === voice) {
+  const handlePlaySample = () => {
+    if (playingVoice === 'female') {
       stopBrowserSpeech();
       setPlayingVoice(null);
       return;
     }
-    setPlayingVoice(voice);
-    speakTextWithVoice(activeSample.text, voice, () => {
+    setPlayingVoice('female');
+    speakTextWithVoice(activeSample.text, 'female', () => {
       setPlayingVoice(null);
     });
   };
@@ -137,28 +137,15 @@ function SamplesPanel({
             <Button
               type="button"
               size="sm"
-              variant={playingVoice === 'male' ? 'default' : 'outline'}
-              onClick={() => handlePlaySample('male')}
-            >
-              {playingVoice === 'male' ? (
-                <Square className="h-3 w-3 fill-current" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
-              )}
-              Male
-            </Button>
-            <Button
-              type="button"
-              size="sm"
               variant={playingVoice === 'female' ? 'default' : 'outline'}
-              onClick={() => handlePlaySample('female')}
+              onClick={handlePlaySample}
             >
               {playingVoice === 'female' ? (
                 <Square className="h-3 w-3 fill-current" />
               ) : (
                 <Volume2 className="h-3.5 w-3.5" />
               )}
-              Female
+              {playingVoice === 'female' ? 'Dừng' : 'Nghe giọng nữ'}
             </Button>
           </div>
         </div>

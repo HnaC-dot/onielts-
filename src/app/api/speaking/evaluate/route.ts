@@ -14,6 +14,7 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { calculateCriterionBand } from "@/lib/band-calculator";
+import { assessPronunciationWithAzure } from "@/lib/azure-speech";
 import { releaseAiQuotaRecord, saveSpeakingSubmission } from "@/lib/db";
 import type { SpeakingEvaluation } from "@/lib/types";
 
@@ -176,10 +177,21 @@ export async function POST(req: Request) {
     const { part, promptText, durationSec, audioBase64, audioMimeType, transcriptHint } =
       parsedData;
 
+    const azureAssessment =
+      audioBase64 && audioMimeType === "audio/wav"
+        ? await assessPronunciationWithAzure(Buffer.from(audioBase64, "base64"))
+        : null;
+
     const safePrompt = sanitizeUserDataForPrompt(promptText, 1500);
-    const safeTranscript = transcriptHint
+    const safeTranscript = azureAssessment
+      ? sanitizeUserDataForPrompt(azureAssessment.transcript, 4000)
+      : transcriptHint
       ? sanitizeUserDataForPrompt(transcriptHint, 4000)
       : "Transcribe directly from attached learner audio.";
+
+    const azureTelemetry = azureAssessment
+      ? `\n\nReal Azure AI Speech Pronunciation Assessment (GROUND TRUTH):\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`
+      : "";
 
     const aiRes = await generateStructuredAi({
       feature: "speaking:evaluate",
@@ -187,9 +199,9 @@ export async function POST(req: Request) {
       userId: user?.id ?? clientKey,
       reservationId: reservation.reservationId,
       systemPrompt: `You are an IELTS Speaking Examiner evaluating a Vietnamese learner (${part}).
-If audio is attached, transcribe it accurately first, then evaluate Fluency & Coherence (FC), Lexical Resource (LR), Grammatical Range & Accuracy (GRA), and Pronunciation (clearly noting Pronunciation is an AI reference estimate — "điểm tham khảo").
+If audio is attached, transcribe it accurately first${azureAssessment ? " (use the verified Azure transcript provided)" : ""}, then evaluate Fluency & Coherence (FC), Lexical Resource (LR), Grammatical Range & Accuracy (GRA), and Pronunciation${azureAssessment ? " (ground your Vietnamese Pronunciation feedback directly in the real Azure Speech Accuracy/Fluency/Prosody metrics and weak words provided)" : ' (clearly noting Pronunciation is an AI reference estimate — "điểm tham khảo")'}.
 Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken answer.`,
-      userPrompt: `Part: ${part}\nDuration: ${durationSec}s\nQuestion:\n${safePrompt}\n\nLearner Transcript / Audio:\n${safeTranscript}`,
+      userPrompt: `Part: ${part}\nDuration: ${durationSec}s\nQuestion:\n${safePrompt}\n\nLearner Transcript / Audio:\n${safeTranscript}${azureTelemetry}`,
       schema: speakingEvalSchema,
       jsonSchemaHint: `{
   "transcript": "string",
@@ -212,6 +224,36 @@ Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken a
       mockFallback: () => buildMockSpeakingEvaluation(part, promptText, transcriptHint),
     });
 
+    const finalEvaluation: SpeakingEvaluation = azureAssessment
+      ? (() => {
+          const fcBand = aiRes.data.criteria.fluencyCoherence.band;
+          const lrBand = aiRes.data.criteria.lexicalResource.band;
+          const graBand = aiRes.data.criteria.grammaticalRange.band;
+          const pronBand = azureAssessment.pronunciationBand;
+          const overallBand = calculateCriterionBand(fcBand, lrBand, graBand, pronBand).band;
+          return {
+            ...aiRes.data,
+            transcript: azureAssessment.transcript || aiRes.data.transcript,
+            overallBand,
+            criteria: {
+              ...aiRes.data.criteria,
+              pronunciation: {
+                ...aiRes.data.criteria.pronunciation,
+                band: pronBand,
+                referenceNoteVi: `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`,
+              },
+            },
+            pronunciationDetails: {
+              engine: "azure",
+              accuracyScore: azureAssessment.accuracyScore,
+              fluencyScore: azureAssessment.fluencyScore,
+              prosodyScore: azureAssessment.prosodyScore,
+              words: azureAssessment.words,
+            },
+          };
+        })()
+      : aiRes.data;
+
     // Persist real AI evaluations ONLY — never store mock transcripts/scores in database
     const submission = aiRes.mocked
       ? {
@@ -220,7 +262,7 @@ Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken a
           part,
           prompt_text: promptText,
           duration_sec: durationSec,
-          evaluation: aiRes.data,
+          evaluation: finalEvaluation,
           created_at: new Date().toISOString(),
         }
       : await saveSpeakingSubmission({
@@ -228,7 +270,7 @@ Provide actionable Vietnamese feedback and a natural Band 8.0+ improved spoken a
           part,
           promptText,
           durationSec,
-          evaluation: aiRes.data,
+          evaluation: finalEvaluation,
         });
 
     return NextResponse.json({

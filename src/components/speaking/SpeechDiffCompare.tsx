@@ -41,8 +41,8 @@ export function SpeechDiffCompare({
   onClose,
 }: SpeechDiffCompareProps) {
   const [highlightDiff, setHighlightDiff] = useState(true);
-  const [playingVoice, setPlayingVoice] = useState<'male' | 'female' | null>(null);
-  const [downloadingVoice, setDownloadingVoice] = useState<'male' | 'female' | null>(
+  const [playingVoice, setPlayingVoice] = useState<'female' | null>(null);
+  const [downloadingVoice, setDownloadingVoice] = useState<'female' | null>(
     null
   );
 
@@ -51,29 +51,26 @@ export function SpeechDiffCompare({
     return computeSideBySideDiff(comparison.originalText, comparison.revisedText);
   }, [comparison]);
 
-  const handlePlay = (voice: 'male' | 'female') => {
+  const handlePlay = () => {
     if (!comparison) return;
-    if (playingVoice === voice) {
+    if (playingVoice === 'female') {
       stopBrowserSpeech();
       setPlayingVoice(null);
       return;
     }
-    setPlayingVoice(voice);
-    speakTextWithVoice(comparison.revisedText, voice, () => {
+    setPlayingVoice('female');
+    speakTextWithVoice(comparison.revisedText, 'female', () => {
       setPlayingVoice(null);
     });
   };
 
-  const handleDownload = (voice: 'male' | 'female') => {
-    if (!comparison) return;
-    const presetUrl =
-      voice === 'male' ? comparison.maleAudioUrl : comparison.femaleAudioUrl;
-    if (!presetUrl) return;
-    setDownloadingVoice(voice);
+  const handleDownload = () => {
+    if (!comparison?.femaleAudioUrl) return;
+    setDownloadingVoice('female');
     try {
       const a = document.createElement('a');
-      a.href = presetUrl;
-      a.download = `speaking-q${comparison.questionNumber}-${comparison.mode}-${voice}.mp3`;
+      a.href = comparison.femaleAudioUrl;
+      a.download = `speaking-q${comparison.questionNumber}-${comparison.mode}-female.mp3`;
       a.click();
     } finally {
       setDownloadingVoice(null);
@@ -261,64 +258,35 @@ export function SpeechDiffCompare({
                   : comparison.revisedText}
               </div>
 
-              {/* 4 Audio Buttons: Play Male, Play Female, Download Male, Download Female */}
+              {/* Neural Female Audio Playback */}
               <div className="flex flex-wrap gap-1.5 border-t border-emerald-200/60 pt-3 dark:border-emerald-900/50">
                 <Button
                   type="button"
                   size="sm"
-                  variant={playingVoice === 'male' ? 'default' : 'outline'}
-                  onClick={() => handlePlay('male')}
-                >
-                  {playingVoice === 'male' ? (
-                    <Square className="h-3 w-3 fill-current" />
-                  ) : (
-                    <Volume2 className="h-3.5 w-3.5" />
-                  )}
-                  Play Male
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
                   variant={playingVoice === 'female' ? 'default' : 'outline'}
-                  onClick={() => handlePlay('female')}
+                  onClick={handlePlay}
                 >
                   {playingVoice === 'female' ? (
                     <Square className="h-3 w-3 fill-current" />
                   ) : (
                     <Volume2 className="h-3.5 w-3.5" />
                   )}
-                  Play Female
+                  {playingVoice === 'female' ? 'Dừng' : 'Nghe giọng nữ'}
                 </Button>
-                {comparison.maleAudioUrl && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={downloadingVoice === 'male'}
-                    onClick={() => handleDownload('male')}
-                  >
-                    {downloadingVoice === 'male' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Download className="h-3.5 w-3.5" />
-                    )}
-                    Download Male
-                  </Button>
-                )}
                 {comparison.femaleAudioUrl && (
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     disabled={downloadingVoice === 'female'}
-                    onClick={() => handleDownload('female')}
+                    onClick={handleDownload}
                   >
                     {downloadingVoice === 'female' ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
-                    Download Female
+                    Tải audio
                   </Button>
                 )}
               </div>

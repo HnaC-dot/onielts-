@@ -22,8 +22,9 @@ import {
   MAX_AUDIO_DURATION_SEC,
   normalizeAudioMimeForGemini,
   pickSupportedAudioMimeType,
-  speakEnglish,
 } from "@/lib/audio-recorder";
+import { convertAudioBlobToWav } from "@/lib/audio-wav";
+import { speakTextWithVoice, stopBrowserSpeech } from "@/lib/speaking-service";
 import { formatDuration } from "@/lib/utils";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
@@ -63,6 +64,8 @@ export function SpeakingCheckerClient({
   const [active, setActive] = useState<SpeakingSubmission | null>(initialSubmissions[0] ?? null);
   const [loading, setLoading] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [playingAudio, setPlayingAudio] = useState<"prompt" | "improved" | null>(null);
+  const [selectedWordIdx, setSelectedWordIdx] = useState<number | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -72,8 +75,21 @@ export function SpeakingCheckerClient({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (audioUrl) URL.revokeObjectURL(audioUrl);
+      stopBrowserSpeech();
     };
   }, [audioUrl]);
+
+  const handleToggleTts = (kind: "prompt" | "improved", text: string) => {
+    if (playingAudio === kind) {
+      stopBrowserSpeech();
+      setPlayingAudio(null);
+      return;
+    }
+    setPlayingAudio(kind);
+    speakTextWithVoice(text, "female", () => {
+      setPlayingAudio(null);
+    });
+  };
 
   const stopRecording = () => {
     if (timerRef.current) {
@@ -158,10 +174,15 @@ export function SpeakingCheckerClient({
   const submitEvaluation = async (overrideTranscript?: string) => {
     setLoading(true);
     setRecordError("");
+    setSelectedWordIdx(null);
     try {
       let audioBase64: string | undefined;
+      let resolvedMime: string | undefined;
       if (audioBlob && !overrideTranscript) {
-        audioBase64 = await blobToBase64(audioBlob);
+        const wavBlob = await convertAudioBlobToWav(audioBlob, 3_400_000);
+        const targetBlob = wavBlob ?? audioBlob;
+        resolvedMime = wavBlob ? "audio/wav" : audioMime;
+        audioBase64 = await blobToBase64(targetBlob);
       }
 
       const res = await fetch("/api/speaking/evaluate", {
@@ -172,7 +193,7 @@ export function SpeakingCheckerClient({
           promptText,
           durationSec: Math.max(10, Math.min(MAX_AUDIO_DURATION_SEC, elapsedSec || 35)),
           audioBase64,
-          audioMimeType: audioBase64 ? audioMime : undefined,
+          audioMimeType: audioBase64 ? resolvedMime : undefined,
           transcriptHint: overrideTranscript ?? (transcriptHint.trim() || undefined),
         }),
       });
@@ -258,12 +279,22 @@ export function SpeakingCheckerClient({
 
           <Button
             type="button"
-            variant="ghost"
+            variant={playingAudio === "prompt" ? "default" : "ghost"}
             size="sm"
-            onClick={() => speakEnglish(promptText)}
+            onClick={() => handleToggleTts("prompt", promptText)}
           >
-            <Volume2 className="h-4 w-4 text-emerald-600" />
-            {isEn ? "Listen to examiner question" : "Nghe giám khảo đọc đề"}
+            {playingAudio === "prompt" ? (
+              <Square className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Volume2 className="h-4 w-4 text-emerald-600" />
+            )}
+            {playingAudio === "prompt"
+              ? isEn
+                ? "Stop"
+                : "Dừng đọc"
+              : isEn
+              ? "Listen to examiner question"
+              : "Nghe giám khảo đọc đề"}
           </Button>
         </div>
 
@@ -393,8 +424,14 @@ export function SpeakingCheckerClient({
                     <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                       {isEn ? "AI Speaking Evaluation" : "Kết quả chấm điểm Speaking AI"}
                     </h2>
-                    <Badge variant="amber">
-                      {isEn ? "Pronunciation: reference score" : "Phát âm: điểm tham khảo"}
+                    <Badge variant={active.evaluation.pronunciationDetails ? "default" : "amber"}>
+                      {active.evaluation.pronunciationDetails
+                        ? isEn
+                          ? `Azure Speech · Accuracy ${active.evaluation.pronunciationDetails.accuracyScore}%`
+                          : `Phát âm thật (Azure) · ${active.evaluation.pronunciationDetails.accuracyScore}%`
+                        : isEn
+                        ? "Pronunciation: reference score"
+                        : "Phát âm: điểm tham khảo"}
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
@@ -450,6 +487,94 @@ export function SpeakingCheckerClient({
                 “{active.evaluation.transcript}”
                 </p>
               </AnnotationSurface>
+              {active.evaluation.pronunciationDetails &&
+                active.evaluation.pronunciationDetails.words.length > 0 && (() => {
+                  const details = active.evaluation.pronunciationDetails;
+                  const activeToken =
+                    selectedWordIdx !== null ? details.words[selectedWordIdx] ?? null : null;
+                  return (
+                    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                          {isEn
+                            ? "Word-by-Word Pronunciation (Azure Speech)"
+                            : "Chấm phát âm từng từ (Azure Speech)"}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                          <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
+                            Accuracy {details.accuracyScore}%
+                          </span>
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+                            Fluency {details.fluencyScore}%
+                          </span>
+                          {typeof details.prosodyScore === "number" && (
+                            <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200">
+                              Prosody {details.prosodyScore}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {details.words.map((token, idx) => {
+                          const cls =
+                            token.accuracyScore >= 80
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+                              : token.accuracyScore >= 60
+                              ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
+                              : "border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/50 dark:text-red-200";
+                          return (
+                            <button
+                              key={`${token.word}-${idx}`}
+                              type="button"
+                              onClick={() =>
+                                setSelectedWordIdx(selectedWordIdx === idx ? null : idx)
+                              }
+                              className={`rounded-lg border px-2 py-0.5 text-xs font-medium cursor-pointer transition ${cls} ${
+                                selectedWordIdx === idx
+                                  ? "ring-2 ring-slate-900 dark:ring-white"
+                                  : ""
+                              }`}
+                            >
+                              {token.word}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {activeToken && (
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5 dark:border-slate-700 dark:bg-slate-900">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <strong className="text-sm text-slate-900 dark:text-white">
+                                {activeToken.word}
+                              </strong>
+                              {activeToken.ipa && (
+                                <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 border border-slate-200 dark:bg-slate-950 dark:text-emerald-400 dark:border-slate-700">
+                                  {activeToken.ipa}
+                                </span>
+                              )}
+                              <Badge variant={activeToken.accuracyScore >= 80 ? "default" : "amber"}>
+                                {activeToken.accuracyScore}/100
+                              </Badge>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => speakTextWithVoice(activeToken.word, "female")}
+                              aria-label={`Nghe phát âm từ ${activeToken.word}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-950 dark:text-emerald-400 cursor-pointer"
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          {activeToken.feedback && (
+                            <p className="text-slate-700 dark:text-slate-300">
+                              {activeToken.feedback}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               <div className="space-y-2 text-xs">
                 <p className="font-bold text-emerald-700 dark:text-emerald-400">Điểm mạnh:</p>
                 {active.evaluation.strengthsVi.map((s, i) => (
@@ -474,12 +599,22 @@ export function SpeakingCheckerClient({
                 </h3>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant={playingAudio === "improved" ? "default" : "outline"}
                   size="sm"
-                  onClick={() => speakEnglish(active.evaluation.improvedAnswer)}
+                  onClick={() => handleToggleTts("improved", active.evaluation.improvedAnswer)}
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
-                  {isEn ? "Listen" : "Nghe mẫu"}
+                  {playingAudio === "improved" ? (
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
+                  )}
+                  {playingAudio === "improved"
+                    ? isEn
+                      ? "Stop"
+                      : "Dừng"
+                    : isEn
+                    ? "Listen (Female)"
+                    : "Nghe mẫu giọng nữ"}
                 </Button>
               </div>
               <AnnotationSurface contextId={`speaking:${active.id}:improved`} source="Speaking · Improved answer">
@@ -502,7 +637,10 @@ export function SpeakingCheckerClient({
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setActive(s)}
+                onClick={() => {
+                  setActive(s);
+                  setSelectedWordIdx(null);
+                }}
                 className="rounded-xl border border-slate-200 p-3 text-left text-xs hover:border-emerald-400 dark:border-slate-800 cursor-pointer"
               >
                 <div className="flex items-center justify-between">

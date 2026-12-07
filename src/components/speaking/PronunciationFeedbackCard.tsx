@@ -39,7 +39,7 @@ export function PronunciationFeedbackCard({
 }: PronunciationFeedbackCardProps) {
   const [showAccuracyHelp, setShowAccuracyHelp] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [playingVoice, setPlayingVoice] = useState<'male' | 'female' | null>(null);
+  const [playingVoice, setPlayingVoice] = useState<'female' | null>(null);
 
   const selectedToken: WordPronunciationToken | null =
     selectedIdx !== null
@@ -50,14 +50,14 @@ export function PronunciationFeedbackCard({
   const circumference = 2 * Math.PI * 30;
   const strokeOffset = circumference * (1 - accuracy / 100);
 
-  const handlePlayPolished = (gender: 'male' | 'female') => {
-    if (playingVoice === gender) {
+  const handlePlayPolished = () => {
+    if (playingVoice === 'female') {
       stopBrowserSpeech();
       setPlayingVoice(null);
       return;
     }
-    setPlayingVoice(gender);
-    speakTextWithVoice(pronunciation.polishedTranscript, gender, () => {
+    setPlayingVoice('female');
+    speakTextWithVoice(pronunciation.polishedTranscript, 'female', () => {
       setPlayingVoice(null);
     });
   };
@@ -117,8 +117,27 @@ export function PronunciationFeedbackCard({
               </button>
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Độ rõ âm vị, trọng âm và mức độ dễ hiểu với người bản xứ.
+              {pronunciation.engine === 'azure'
+                ? 'Chấm âm vị, độ trôi chảy và ngữ điệu thật bằng Azure AI Speech.'
+                : 'Độ rõ âm vị, trọng âm và mức độ dễ hiểu với người bản xứ.'}
             </p>
+            {pronunciation.engine === 'azure' && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span className="rounded-md bg-sky-50 px-2 py-0.5 text-sky-800 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800">
+                  Accuracy {accuracy}%
+                </span>
+                {typeof pronunciation.fluencyScore === 'number' && (
+                  <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800">
+                    Fluency {pronunciation.fluencyScore}%
+                  </span>
+                )}
+                {typeof pronunciation.prosodyScore === 'number' && (
+                  <span className="rounded-md bg-violet-50 px-2 py-0.5 text-violet-800 border border-violet-200 dark:bg-violet-950/60 dark:text-violet-200 dark:border-violet-800">
+                    Prosody {pronunciation.prosodyScore}%
+                  </span>
+                )}
+              </div>
+            )}
             <div className="mt-2 h-1.5 w-44 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
                 className={`h-full rounded-full ${
@@ -180,28 +199,15 @@ export function PronunciationFeedbackCard({
             <Button
               type="button"
               size="sm"
-              variant={playingVoice === 'male' ? 'default' : 'outline'}
-              onClick={() => handlePlayPolished('male')}
-            >
-              {playingVoice === 'male' ? (
-                <Square className="h-3 w-3 fill-current" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
-              )}
-              Male
-            </Button>
-            <Button
-              type="button"
-              size="sm"
               variant={playingVoice === 'female' ? 'default' : 'outline'}
-              onClick={() => handlePlayPolished('female')}
+              onClick={handlePlayPolished}
             >
               {playingVoice === 'female' ? (
                 <Square className="h-3 w-3 fill-current" />
               ) : (
                 <Volume2 className="h-3.5 w-3.5" />
               )}
-              Female
+              {playingVoice === 'female' ? 'Dừng' : 'Nghe giọng nữ'}
             </Button>
           </div>
         </div>

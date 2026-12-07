@@ -505,6 +505,19 @@ export interface SpeakingEvaluation {
   strengthsVi: string[];
   improvementsVi: string[];
   improvedAnswer: string;
+  pronunciationDetails?: {
+    engine: "azure";
+    accuracyScore: number;
+    fluencyScore: number;
+    prosodyScore?: number | null;
+    words: {
+      word: string;
+      accuracyScore: number;
+      ipa?: string;
+      errorType?: "none" | "mispronunciation" | "omission" | "insertion";
+      feedback?: string;
+    }[];
+  };
 }
 
 export interface SpeakingSubmission {

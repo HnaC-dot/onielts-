@@ -79,6 +79,9 @@ export interface SpeakingQuestionGradingResult {
   wordCount: number;
   pronunciation: {
     accuracyPercent: number; // 0..100
+    fluencyScore?: number; // 0..100 (Azure Speech)
+    prosodyScore?: number | null; // 0..100 (Azure Speech)
+    engine?: 'azure' | 'gemini';
     polishedTranscript: string;
     actualTranscriptWords: WordPronunciationToken[];
     maleAudioUrl?: string | null;
