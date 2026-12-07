@@ -153,7 +153,7 @@ describe("Exam Room Authentication & Leave-Exam Guard", () => {
         )
       ).toBeNull();
       expect(
-        resolveLeaveTargetUrl(makeAnchor({ href: "mailto:hotro@onielts.vn" }), currentUrl)
+        resolveLeaveTargetUrl(makeAnchor({ href: "mailto:support@onielts.vn" }), currentUrl)
       ).toBeNull();
     });
 

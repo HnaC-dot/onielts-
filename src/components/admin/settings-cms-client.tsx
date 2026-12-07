@@ -249,7 +249,7 @@ export function SettingsCmsClient({
               onChange={(e) =>
                 setSettings({ ...settings, supportEmail: e.target.value })
               }
-              placeholder="hotro@onielts.vn"
+              placeholder="support@onielts.vn"
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
             />
           </div>

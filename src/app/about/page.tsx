@@ -62,7 +62,7 @@ export default async function AboutPage() {
       "@type": "EducationalOrganization",
       name: "Ôn IELTS",
       url: baseUrl,
-      email: "hotro@onielts.vn",
+      email: "support@onielts.vn",
       logo: `${baseUrl}/apple-icon.png`,
     },
   };
@@ -175,8 +175,8 @@ export default async function AboutPage() {
           <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
             <li>
               Email:{" "}
-              <a href="mailto:hotro@onielts.vn" className="font-bold text-emerald-700 hover:underline dark:text-emerald-400">
-                hotro@onielts.vn
+              <a href="mailto:support@onielts.vn" className="font-bold text-emerald-700 hover:underline dark:text-emerald-400">
+                support@onielts.vn
               </a>
             </li>
             <li>

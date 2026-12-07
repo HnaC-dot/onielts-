@@ -117,7 +117,7 @@ describe("Overnight Go-Live Audit Regression Suite", () => {
     const dmca = DEFAULT_STATIC_PAGES.find((p) => p.slug === "legal/dmca");
     expect(dmca).toBeDefined();
     expect(dmca?.body_vi).toContain("DMCA");
-    expect(dmca?.body_vi).toContain("hotro@onielts.vn");
+    expect(dmca?.body_vi).toContain("support@onielts.vn");
     expect(countWords("Hello world — test / 2026")).toBe(4);
   });
 

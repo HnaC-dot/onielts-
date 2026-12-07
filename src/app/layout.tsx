@@ -121,11 +121,11 @@ export default async function RootLayout({
     name: appearance.branding.siteName || "Ôn IELTS",
     url: baseUrl,
     logo: orgLogoUrl,
-    email: appearance.footer.email || "hotro@onielts.vn",
+    email: appearance.footer.email || "support@onielts.vn",
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",
-      email: appearance.footer.email || "hotro@onielts.vn",
+      email: appearance.footer.email || "support@onielts.vn",
       availableLanguage: ["Vietnamese", "English"],
     },
     description:

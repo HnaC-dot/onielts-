@@ -68,10 +68,10 @@ export default function ContactPage() {
             {isEn ? "Support Email" : "Email hỗ trợ"}
           </p>
           <a
-            href="mailto:hotro@onielts.vn"
+            href="mailto:support@onielts.vn"
             className="block text-sm font-bold text-slate-900 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-400"
           >
-            hotro@onielts.vn
+            support@onielts.vn
           </a>
           <p className="text-[11px] text-slate-500">
             {isEn ? "Account, bug reports & study help" : "Tài khoản, lỗi đề thi & hỗ trợ học tập"}
