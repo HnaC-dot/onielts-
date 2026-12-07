@@ -40,7 +40,11 @@ export async function generateMetadata() {
     getSiteSeoSettings(),
     getPlatformCounts(),
   ]);
-  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS chuẩn máy tính (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${counts.ipaSoundCount} âm IPA cùng bài luyện nghe và video IELTS — luyện thi IELTS thông minh cùng AI cho người Việt.`;
+  const ipaClause =
+    counts.ipaSoundCount > 0
+      ? `${counts.ipaSoundCount} âm IPA, chấm Writing & Speaking AI`
+      : "chấm Writing & Speaking AI 4 tiêu chí";
+  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS chuẩn máy tính (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${ipaClause} cùng bài luyện nghe và video IELTS — nền tảng ôn thi IELTS thông minh cho người Việt.`;
 
   return buildPublicPageMetadata({
     title: seo.defaultMetaTitle,

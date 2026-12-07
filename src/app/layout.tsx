@@ -111,7 +111,7 @@ export default async function RootLayout({
   ].filter((u) => isValidSocialProfileUrl(u));
 
   const orgLogoUrl = toAbsoluteUrl(
-    seoSettings.organizationLogo || appearance.branding.logoLightUrl || "/apple-icon.png",
+    seoSettings.organizationLogo || appearance.branding.logoLightUrl || "/icon-512.png",
     baseUrl
   );
 
@@ -165,6 +165,10 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning className={beVietnamPro.variable}>
       <head>
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48" />
+        <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         {googleFontHref && (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
