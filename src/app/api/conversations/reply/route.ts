@@ -12,6 +12,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 
@@ -42,7 +43,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để luyện hội thoại cùng AI.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 25, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Bạn nhắn quá nhanh, chờ vài giây nhé." }, { status: 429 });
@@ -91,7 +95,7 @@ export async function POST(req: Request) {
     const aiRes = await generateStructuredAi({
       feature: "conversation:reply",
       skill: "speaking",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt: `You are a warm, encouraging IELTS Speaking partner role-playing an IELTS Speaking conversation topic.
 Respond naturally in 2-3 sentences and ask one engaging follow-up question.

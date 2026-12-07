@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -116,5 +118,28 @@ describe("Overnight Go-Live Audit Regression Suite", () => {
     expect(dmca?.body_vi).toContain("DMCA");
     expect(dmca?.body_vi).toContain("hotro@onielts.vn");
     expect(countWords("Hello world — test / 2026")).toBe(4);
+  });
+
+  it("enforces authenticated session on all 9 Gemini AI routes (zero anonymous AI spend)", () => {
+    const aiRoutes = [
+      "src/app/api/writing/evaluate/route.ts",
+      "src/app/api/speaking/evaluate/route.ts",
+      "src/app/api/writing/generate/route.ts",
+      "src/app/api/speaking/generate/route.ts",
+      "src/app/api/conversations/reply/route.ts",
+      "src/app/api/tools/[slug]/route.ts",
+      "src/app/api/mentor/chat/route.ts",
+      "src/app/api/pronunciation/check/route.ts",
+      "src/app/api/writing/exercise-check/route.ts",
+    ];
+
+    for (const rel of aiRoutes) {
+      const src = fs.readFileSync(path.resolve(process.cwd(), rel), "utf-8");
+      expect(src, `${rel} must fetch session user`).toContain("await getCurrentUser()");
+      expect(src, `${rel} must block anonymous requests`).toMatch(/if\s*\(\s*!user\s*\)/);
+      expect(src, `${rel} must return 401/auth required`).toMatch(
+        /buildAuthRequiredResponse\(|status:\s*401/
+      );
+    }
   });
 });

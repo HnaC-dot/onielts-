@@ -43,6 +43,7 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
   const [meta, setMeta] = useState<{ model?: string; cached?: boolean; mocked?: boolean }>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
   const [copied, setCopied] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
@@ -67,6 +68,7 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
     if (!input.trim()) return;
     setLoading(true);
     setError("");
+    setLoginRequired(false);
     try {
       const res = await fetch(`/api/tools/${tool.slug}`, {
         method: "POST",
@@ -75,6 +77,9 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequired(true);
+        }
         setError(data.error || "Không thể xử lý yêu cầu.");
         return;
       }
@@ -230,9 +235,17 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
             </div>
 
             {error && (
-              <p className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
-                {error}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
+                <span>{error}</span>
+                {loginRequired && (
+                  <Link
+                    href={`/auth?next=${encodeURIComponent(`/tools/${tool.slug}`)}`}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    {isEn ? "Sign in now" : "Đăng nhập ngay"}
+                  </Link>
+                )}
+              </div>
             )}
 
             <Button

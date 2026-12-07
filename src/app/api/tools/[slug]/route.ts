@@ -14,6 +14,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
@@ -43,7 +44,10 @@ export async function POST(
   }
 
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để sử dụng công cụ AI này.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -103,7 +107,7 @@ export async function POST(
     const aiRes = await generateStructuredAi({
       feature: `tool:${tool.slug}`,
       skill: "general_tool",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt: tool.systemPrompt,
       userPrompt: `Selected options: ${optionsSummary || "default"}\n\nLearner text:\n${safeInput}`,

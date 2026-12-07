@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
@@ -44,7 +45,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để trò chuyện với Mentor AI.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Vui lòng đợi vài giây trước khi nhắn tiếp." }, { status: 429 });
@@ -84,7 +88,7 @@ export async function POST(req: Request) {
     const aiRes = await generateStructuredAi({
       feature: "mentor:chat",
       skill: "study_plan",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt: `You are "Mentor Ôn IELTS", a warm, structured Vietnamese IELTS study advisor on onielts.vn.
 Always reply in clear, motivating Vietnamese. Build concrete study plans tailored to the learner's current band, target band, timeline, and weak skills, linking directly to Ôn IELTS features (/tests, /writing, /speaking, /pronunciation, /dictation, /flashcards, /daily-exam, /courses).`,

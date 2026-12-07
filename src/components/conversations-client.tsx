@@ -2,6 +2,7 @@
 
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
   Loader2,
@@ -61,6 +62,7 @@ export function ConversationsClient({
   const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
 
   const activeTopic = topics.find((t) => t.slug === selectedSlug) ?? topics[0];
@@ -85,6 +87,7 @@ export function ConversationsClient({
     setMessages(nextHistory);
     setInput("");
     setErrorMsg("");
+    setLoginRequired(false);
     setLoading(true);
 
     try {
@@ -104,6 +107,9 @@ export function ConversationsClient({
         return;
       }
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequired(true);
+        }
         setErrorMsg(
           data.error ||
             (isEn ? "AI partner is temporarily unavailable." : "Không thể phản hồi hội thoại AI lúc này.")
@@ -287,9 +293,17 @@ export function ConversationsClient({
           )}
 
           {errorMsg && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-              {errorMsg}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              <span>{errorMsg}</span>
+              {loginRequired && (
+                <Link
+                  href="/auth?next=%2Fconversations"
+                  className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  {isEn ? "Sign in now" : "Đăng nhập ngay"}
+                </Link>
+              )}
+            </div>
           )}
         </div>
 

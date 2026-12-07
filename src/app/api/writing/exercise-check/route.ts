@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
@@ -35,7 +36,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để chấm câu nâng cấp với AI.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 25, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Quá nhiều lượt thử, đợi vài giây nhé." }, { status: 429 });
@@ -70,7 +74,7 @@ export async function POST(req: Request) {
     const aiRes = await generateStructuredAi({
       feature: "writing:exercise_check",
       skill: "writing",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt:
         "You are an IELTS Writing tutor giving brief, motivating Vietnamese feedback on a learner's sentence rewrite compared against the original weak sentence and a Band 8 model.",

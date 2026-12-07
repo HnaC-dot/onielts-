@@ -119,13 +119,12 @@ Các hạng mục dưới đây **không được tự ý sửa** do đụng t�
   3. Nhập 2 giá trị này vào trang **`/admin/seo`** (hoặc cấu hình biến môi trường trên **Vercel → Settings → Environment Variables**: `NEXT_PUBLIC_GA_ID` và `NEXT_PUBLIC_GSC_VERIFICATION`, sau đó Redeploy).
   4. Gửi sitemap `https://onielts.vn/sitemap.xml` trong Google Search Console và kiểm tra mục *Pages* sau 24–48h.
 
-### 3.3. [P0 — Chi phí AI] 7 API AI công khai chưa bắt buộc đăng nhập & giới hạn upload 4.5MB của Vercel
-- **Thực trạng:** 7 endpoint (`/api/tools/[slug]`, `/api/pronunciation/check`, `/api/mentor/chat`, `/api/conversations/reply`, `/api/writing/exercise-check`, `/api/writing/generate`, `/api/speaking/generate`) hiện cho phép khách vãng lai gọi theo hạn mức IP (~48 lượt AI/IP/ngày) mà không cần đăng nhập hay Turnstile. Ngoài ra, `/api/speaking/evaluate` và `/api/writing/evaluate` nhận base64 tới 7–14MB nhưng Vercel Serverless giới hạn body tối đa **4.5 MB** (file > ~3.3 MB sẽ lỗi 413).
-- **Lý do chưa tự sửa:** Thay đổi quyền truy cập khách ảnh hưởng trực tiếp trải nghiệm dùng thử miễn phí; chuyển upload sang Supabase Storage Presigned URL cần đổi cả luồng client + server.
-- **Hướng dẫn sáng mai:**
-  1. Trên Vercel, **bắt buộc cấu hình** `AI_DAILY_BUDGET_USD=15` (hoặc mức bạn muốn), `AI_DAILY_COST_ALERT_USD=5`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, và khuyến nghị bật **Cloudflare Turnstile** (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`).
-  2. Nếu muốn chặn bot triệt để trước khi mở rộng quảng bá, hãy báo để tôi khóa yêu cầu đăng nhập (hoặc giảm quota khách về 2–3 lượt/ngày) cho nhóm API công cụ AI trên.
-  3. Nén ảnh/audio client xuống dưới `3 MB` (hoặc chuyển sang upload trực tiếp lên bucket Supabase Storage `speaking-audio` / `writing-charts`).
+### 3.3. [P0 — Chi phí AI] ĐÃ KHÓA ĐĂNG NHẬP 7 API AI; còn giới hạn upload 4.5MB của Vercel
+- **Cập nhật sáng 07/12:** Đã khóa **bắt buộc đăng nhập (`401`)** kèm nút **"Đăng nhập ngay"** trên toàn bộ 7 API AI công khai (`/api/tools/[slug]`, `/api/pronunciation/check`, `/api/mentor/chat`, `/api/conversations/reply`, `/api/writing/exercise-check`, `/api/writing/generate`, `/api/speaking/generate`) — không còn lộ chi phí Gemini cho khách ẩn danh.
+- **Tồn đọng còn lại:** `/api/speaking/evaluate` và `/api/writing/evaluate` nhận base64 tới 7–14MB nhưng Vercel Serverless giới hạn body tối đa **4.5 MB** (file > ~3.3 MB sẽ lỗi 413).
+- **Hướng dẫn cấu hình Vercel:**
+  1. Trên Vercel, **bắt buộc cấu hình** `AI_DAILY_BUDGET_USD=15` (hoặc mức bạn muốn), `AI_DAILY_COST_ALERT_USD=5` (Upstash Redis đã xác nhận bật sẵn trên production), và khuyến nghị bật **Cloudflare Turnstile** (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`).
+  2. Giai đoạn sau nên nén ảnh/audio client xuống dưới `3 MB` (hoặc chuyển sang upload trực tiếp lên bucket Supabase Storage `speaking-audio` / `writing-charts`).
 
 ### 3.4. [P1 — Database Supabase RLS] Siết quyền bảng cho vai trò `editor` & chặn xóa trực tiếp `daily_exam_attempts`
 - **Thực trạng:** Ở tầng Next.js API và Server Component đã khóa chặt (đã sửa đêm nay), nhưng ở tầng PostgreSQL RLS (`0005`, `0006`, `0007`), một tài khoản vai trò `editor` nếu dùng trực tiếp Supabase REST API vẫn có quyền xóa đề/blog/subscriber hoặc ghi đè `seo_redirects`, và người dùng thường vẫn có policy `daily_attempts_delete_own` cho phép xóa lượt Daily Exam qua PostgREST trực tiếp.

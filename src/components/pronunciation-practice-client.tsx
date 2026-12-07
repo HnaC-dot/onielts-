@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
 import { CheckCircle2, Loader2, Mic, Sparkles, Square, Volume2 } from "lucide-react";
 import type { PronunciationSound } from "@/lib/types";
@@ -32,6 +33,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PronResult | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
@@ -66,6 +68,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
   const evaluatePronunciation = async () => {
     setLoading(true);
     setErrorMsg("");
+    setLoginRequired(false);
     try {
       let audioBase64: string | undefined;
       let audioMimeType: string | undefined;
@@ -85,6 +88,9 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequired(true);
+        }
         setErrorMsg(
           data.error ||
             (isEn ? "Pronunciation AI is temporarily unavailable." : "Không thể chấm phát âm AI lúc này.")
@@ -185,9 +191,17 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
         {audioUrl && <audio controls src={audioUrl} className="w-full" />}
 
         {errorMsg && (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-            {errorMsg}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <span>{errorMsg}</span>
+            {loginRequired && (
+              <Link
+                href={`/auth?next=${encodeURIComponent(`/pronunciation/${sound.slug}`)}`}
+                className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                {isEn ? "Sign in now" : "Đăng nhập ngay"}
+              </Link>
+            )}
+          </div>
         )}
 
         {result && (

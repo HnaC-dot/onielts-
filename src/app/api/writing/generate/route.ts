@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
@@ -42,7 +43,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để tạo bài mẫu Writing Band 9.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Vui lòng chờ một lát rồi thử lại." }, { status: 429 });
@@ -82,7 +86,7 @@ export async function POST(req: Request) {
     const aiRes = await generateStructuredAi({
       feature: "writing:generate",
       skill: "writing",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt:
         "You are a Band 9.0 IELTS Writing author. Write a 100% original Band 9 model response for the requested task type and topic, plus a concise Vietnamese outline, 5 C1/C2 vocabulary phrases with Vietnamese meanings, and an examiner note in Vietnamese.",

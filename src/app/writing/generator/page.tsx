@@ -31,6 +31,7 @@ export default function WritingGeneratorPage() {
   const [sample, setSample] = useState<GeneratedSample | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
   const [copied, setCopied] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
 
@@ -38,6 +39,7 @@ export default function WritingGeneratorPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setLoginRequired(false);
     try {
       const res = await fetch("/api/writing/generate", {
         method: "POST",
@@ -50,6 +52,9 @@ export default function WritingGeneratorPage() {
         return;
       }
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequired(true);
+        }
         setError(data.error || "Không thể tạo bài mẫu.");
         return;
       }
@@ -138,7 +143,19 @@ export default function WritingGeneratorPage() {
             />
           </div>
 
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              <span>{error}</span>
+              {loginRequired && (
+                <Link
+                  href="/auth?next=%2Fwriting%2Fgenerator"
+                  className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  {isEn ? "Sign in now" : "Đăng nhập ngay"}
+                </Link>
+              )}
+            </div>
+          )}
 
           <Button type="submit" size="lg" id="generate-band9-btn" disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

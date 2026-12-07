@@ -34,6 +34,7 @@ export function WritingExercisesClient({
   const [modelsShown, setModelsShown] = useState<Record<string, boolean>>({});
   const [feedbacks, setFeedbacks] = useState<Record<string, CheckFeedback>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loginRequiredIds, setLoginRequiredIds] = useState<Record<string, boolean>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const active = exercises.find((e) => e.slug === activeSlug) ?? exercises[0];
@@ -44,6 +45,7 @@ export function WritingExercisesClient({
     if (!userRewrite) return;
     setLoadingId(sentenceId);
     setErrors((prev) => ({ ...prev, [sentenceId]: "" }));
+    setLoginRequiredIds((prev) => ({ ...prev, [sentenceId]: false }));
     try {
       const res = await fetch("/api/writing/exercise-check", {
         method: "POST",
@@ -52,6 +54,9 @@ export function WritingExercisesClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequiredIds((prev) => ({ ...prev, [sentenceId]: true }));
+        }
         setErrors((prev) => ({
           ...prev,
           [sentenceId]:
@@ -196,9 +201,17 @@ export function WritingExercisesClient({
               )}
 
               {errors[s.id] && (
-                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                  {errors[s.id]}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                  <span>{errors[s.id]}</span>
+                  {loginRequiredIds[s.id] && (
+                    <Link
+                      href="/auth?next=%2Fwriting%2Fexercises"
+                      className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      {isEn ? "Sign in now" : "Đăng nhập ngay"}
+                    </Link>
+                  )}
+                </div>
               )}
 
               {fb && (

@@ -31,12 +31,14 @@ export default function SpeakingGeneratorPage() {
   const [result, setResult] = useState<SpeakingGenResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setLoginRequired(false);
     try {
       const res = await fetch("/api/speaking/generate", {
         method: "POST",
@@ -49,6 +51,9 @@ export default function SpeakingGeneratorPage() {
         return;
       }
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequired(true);
+        }
         setError(
           data.error ||
             (isEn ? "Speaking sample generator is temporarily unavailable." : "Không thể tạo bộ câu hỏi mẫu lúc này.")
@@ -124,9 +129,17 @@ export default function SpeakingGeneratorPage() {
       </Card>
 
       {error && (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-          {error}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          <span>{error}</span>
+          {loginRequired && (
+            <Link
+              href="/auth?next=%2Fspeaking%2Fgenerator"
+              className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              {isEn ? "Sign in now" : "Đăng nhập ngay"}
+            </Link>
+          )}
+        </div>
       )}
 
       {result && (

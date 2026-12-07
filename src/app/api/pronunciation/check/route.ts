@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
@@ -46,7 +47,10 @@ export async function POST(req: Request) {
     );
   }
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để chấm phát âm AI.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Quá nhiều lượt thử, đợi vài giây nhé." }, { status: 429 });
@@ -81,7 +85,7 @@ export async function POST(req: Request) {
     const aiRes = await generateStructuredAi({
       feature: "pronunciation:check",
       skill: "speaking",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt:
         "You are an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band, and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",

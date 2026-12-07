@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai";
 import {
   buildAiErrorResponse,
+  buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { releaseAiQuotaRecord } from "@/lib/db";
@@ -40,7 +41,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
   const user = await getCurrentUser();
-  const clientKey = getRequestClientKey(req, user?.id);
+  if (!user) {
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để tạo câu trả lời mẫu Speaking AI.");
+  }
+  const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Thao tác quá nhanh, vui lòng chờ vài giây." }, { status: 429 });
@@ -77,7 +81,7 @@ export async function POST(req: Request) {
     const aiRes = await generateStructuredAi({
       feature: "speaking:generate",
       skill: "speaking",
-      userId: user?.id ?? clientKey,
+      userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt:
         "You are an IELTS Speaking Band 9 coach. Generate natural, original spoken questions and Band 8.5 sample answers for the requested Speaking Part and topic, with key collocations and concise Vietnamese strategy notes.",

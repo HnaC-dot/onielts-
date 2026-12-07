@@ -37,6 +37,7 @@ export default function MentorPage() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
 
   const sendMessage = async (textOverride?: string) => {
     const content = (textOverride ?? input).trim();
@@ -46,6 +47,7 @@ export default function MentorPage() {
     setMessages(next);
     setInput("");
     setErrorMsg("");
+    setLoginRequired(false);
     setLoading(true);
     try {
       const res = await fetch("/api/mentor/chat", {
@@ -58,6 +60,9 @@ export default function MentorPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 401 || data.loginRequired) {
+          setLoginRequired(true);
+        }
         setErrorMsg(data.error || "Mentor AI hiện đang tạm gián đoạn. Vui lòng thử lại sau.");
         return;
       }
@@ -178,9 +183,17 @@ export default function MentorPage() {
           )}
 
           {errorMsg && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-              {errorMsg}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              <span>{errorMsg}</span>
+              {loginRequired && (
+                <Link
+                  href="/auth?next=%2Fmentor"
+                  className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  Đăng nhập ngay
+                </Link>
+              )}
+            </div>
           )}
         </div>
 
