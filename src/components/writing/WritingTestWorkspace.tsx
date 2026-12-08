@@ -28,6 +28,7 @@ import { EssayEditor } from './EssayEditor';
 import { BandScorePanel } from './BandScorePanel';
 import { BottomNavBar } from './BottomNavBar';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
+import { FocusDistractionToast, useFocusLock } from '@/components/exam/focus-lock';
 import type { RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedWritingState {
@@ -64,6 +65,8 @@ export function WritingTestWorkspace({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [isFocusLocked, setIsFocusLocked] = useState(false);
+  const [lockHintSignal, setLockHintSignal] = useState(0);
 
   // Modals & submission state
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -191,8 +194,12 @@ export function WritingTestWorkspace({
   }, [persistDraftNow]);
 
   const hasWrittenDraft = answers[1].trim().length > 0 || answers[2].trim().length > 0;
+  const focusLock = useFocusLock({
+    isLocked: isFocusLocked,
+    onBeforeUnloadFlush: persistDraftNow,
+  });
   const leaveGuard = useExamLeaveGuard({
-    enabled: !grading && !restoreDialogOpen && (hasWrittenDraft || isSubmitting),
+    enabled: isFocusLocked || (!grading && !restoreDialogOpen && (hasWrittenDraft || isSubmitting)),
     onBeforeLeave: persistDraftNow,
   });
 
@@ -225,19 +232,35 @@ export function WritingTestWorkspace({
     };
   }, [grading, isPaused, restoreDialogOpen, limitSeconds]);
 
-  // Focus Mode: Ctrl/Cmd + Shift + F shortcut + body scroll lock
+  // Focus Mode: Ctrl/Cmd + Shift + F shortcut + body scroll lock (decoupled from Fullscreen API for iPad Safari)
   const toggleFocusMode = useCallback(() => {
-    setFocusMode((prev) => {
-      const next = !prev;
-      if (typeof document !== 'undefined') {
-        if (next && !document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-        } else if (!next && document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
-        }
+    if (isFocusLocked) {
+      setLockHintSignal((n) => n + 1);
+      return;
+    }
+    const next = !focusMode;
+    setFocusMode(next);
+    if (typeof document !== 'undefined') {
+      if (next && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (!next && document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
       }
-      return next;
-    });
+    }
+  }, [focusMode, isFocusLocked]);
+
+  const handleActivateFocusLock = useCallback(() => {
+    setIsFocusLocked(true);
+    if (!focusMode) {
+      setFocusMode(true);
+      if (typeof document !== 'undefined' && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+    }
+  }, [focusMode]);
+
+  const handleReleaseFocusLock = useCallback(() => {
+    setIsFocusLocked(false);
   }, []);
 
   useEffect(() => {
@@ -249,7 +272,13 @@ export function WritingTestWorkspace({
       ) {
         e.preventDefault();
         toggleFocusMode();
-      } else if (e.key === 'Escape' && focusMode && !timeUpModalOpen && !shortWarningOpen) {
+      } else if (
+        e.key === 'Escape' &&
+        focusMode &&
+        !isFocusLocked &&
+        !timeUpModalOpen &&
+        !shortWarningOpen
+      ) {
         setFocusMode(false);
         if (document.fullscreenElement) {
           document.exitFullscreen?.().catch(() => {});
@@ -258,23 +287,15 @@ export function WritingTestWorkspace({
     };
     window.addEventListener('keydown', handleGlobalKey);
     return () => window.removeEventListener('keydown', handleGlobalKey);
-  }, [toggleFocusMode, focusMode, timeUpModalOpen, shortWarningOpen]);
+  }, [toggleFocusMode, focusMode, isFocusLocked, timeUpModalOpen, shortWarningOpen]);
 
   useEffect(() => {
     if (!focusMode) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        setFocusMode(false);
-      }
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-
     return () => {
       document.body.style.overflow = prevOverflow;
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, [focusMode]);
 
@@ -306,6 +327,7 @@ export function WritingTestWorkspace({
         existingImageDesc
       );
 
+      setIsFocusLocked(false);
       setGrading(result);
       setIsPaused(true);
       setMobilePaneTab('right');
@@ -444,10 +466,19 @@ export function WritingTestWorkspace({
           isSubmitted={Boolean(grading)}
           overallBand={grading ? grading.overallBand : null}
           focusMode={focusMode}
+          isFocusLocked={isFocusLocked}
+          lockHintSignal={lockHintSignal}
           backHref="/writing"
           onTogglePause={() => setIsPaused((p) => !p)}
           onToggleFocusMode={toggleFocusMode}
+          onLockFocus={handleActivateFocusLock}
+          onUnlockFocus={handleReleaseFocusLock}
           onExportPdf={handleExportPdf}
+        />
+
+        <FocusDistractionToast
+          message={focusLock.distractionToast}
+          onDismiss={focusLock.dismissDistractionToast}
         />
 
         <PartAnnouncementBar

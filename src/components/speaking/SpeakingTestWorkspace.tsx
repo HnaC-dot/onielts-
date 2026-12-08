@@ -42,6 +42,7 @@ import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
 import { SpeechDiffCompare } from './SpeechDiffCompare';
 import { SpeakingBottomPalette } from './SpeakingBottomPalette';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
+import { FocusDistractionToast, useFocusLock } from '@/components/exam/focus-lock';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedSpeakingState {
@@ -229,6 +230,8 @@ export function SpeakingTestWorkspace({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
+  const [isFocusLocked, setIsFocusLocked] = useState(false);
+  const [lockHintSignal, setLockHintSignal] = useState(0);
   const [part2Notes, setPart2Notes] = useState('');
 
   // Grading & revision state
@@ -401,19 +404,40 @@ export function SpeakingTestWorkspace({
     };
   }, []);
 
-  // Focus Mode toggle + Ctrl/Cmd + Shift + F shortcut
+  const focusLock = useFocusLock({
+    isLocked: isFocusLocked,
+    onBeforeUnloadFlush: persistSpeakingDraftNow,
+  });
+
+  // Focus Mode toggle + Ctrl/Cmd + Shift + F shortcut (decoupled from Fullscreen API for iPad Safari)
   const toggleFocusMode = useCallback(() => {
-    setFocusMode((prev) => {
-      const next = !prev;
-      if (typeof document !== 'undefined') {
-        if (next && !document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-        } else if (!next && document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
-        }
+    if (isFocusLocked) {
+      setLockHintSignal((n) => n + 1);
+      return;
+    }
+    const next = !focusMode;
+    setFocusMode(next);
+    if (typeof document !== 'undefined') {
+      if (next && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (!next && document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
       }
-      return next;
-    });
+    }
+  }, [focusMode, isFocusLocked]);
+
+  const handleActivateFocusLock = useCallback(() => {
+    setIsFocusLocked(true);
+    if (!focusMode) {
+      setFocusMode(true);
+      if (typeof document !== 'undefined' && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+    }
+  }, [focusMode]);
+
+  const handleReleaseFocusLock = useCallback(() => {
+    setIsFocusLocked(false);
   }, []);
 
   useEffect(() => {
@@ -421,7 +445,7 @@ export function SpeakingTestWorkspace({
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         toggleFocusMode();
-      } else if (e.key === 'Escape' && focusMode) {
+      } else if (e.key === 'Escape' && focusMode && !isFocusLocked) {
         setFocusMode(false);
         if (document.fullscreenElement) {
           document.exitFullscreen?.().catch(() => {});
@@ -430,19 +454,14 @@ export function SpeakingTestWorkspace({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [focusMode, toggleFocusMode]);
+  }, [focusMode, isFocusLocked, toggleFocusMode]);
 
   useEffect(() => {
     if (!focusMode) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onFsChange = () => {
-      if (!document.fullscreenElement) setFocusMode(false);
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
     return () => {
       document.body.style.overflow = prevOverflow;
-      document.removeEventListener('fullscreenchange', onFsChange);
     };
   }, [focusMode]);
 
@@ -492,12 +511,20 @@ export function SpeakingTestWorkspace({
   }, [initialQuestionNumber, stopQuestionAudio, storageKey]);
 
   const shouldGuardLeave =
-    !restoreDialogOpen &&
-    (recorderActivity.isRecording ||
-      recorderActivity.hasPendingAudio ||
-      isSubmitting ||
-      part2Notes.trim().length > 0 ||
-      (visibleGradedCount > 0 && visibleGradedCount < visibleQuestions.length));
+    isFocusLocked ||
+    (!restoreDialogOpen &&
+      (recorderActivity.isRecording ||
+        recorderActivity.hasPendingAudio ||
+        isSubmitting ||
+        part2Notes.trim().length > 0 ||
+        (visibleGradedCount > 0 && visibleGradedCount < visibleQuestions.length)));
+
+  useEffect(() => {
+    if (isFocusLocked && visibleQuestions.length > 0 && visibleGradedCount >= visibleQuestions.length) {
+      const id = window.requestAnimationFrame(() => setIsFocusLocked(false));
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, [isFocusLocked, visibleGradedCount, visibleQuestions.length]);
 
   const leaveGuard = useExamLeaveGuard({
     enabled: shouldGuardLeave,
@@ -880,10 +907,19 @@ export function SpeakingTestWorkspace({
           gradedCount={visibleGradedCount}
           totalQuestions={visibleQuestions.length}
           focusMode={focusMode}
+          isFocusLocked={isFocusLocked}
+          lockHintSignal={lockHintSignal}
           backHref="/speaking"
           onTogglePause={() => setIsPaused((p) => !p)}
           onToggleFocusMode={toggleFocusMode}
+          onLockFocus={handleActivateFocusLock}
+          onUnlockFocus={handleReleaseFocusLock}
           onExportPdf={() => window.print()}
+        />
+
+        <FocusDistractionToast
+          message={focusLock.distractionToast}
+          onDismiss={focusLock.dismissDistractionToast}
         />
 
         {/* Practice Mode Bar: Full Test vs Phần 1 (Part 1) / Phần 2 (Part 2) / Phần 3 (Part 3) */}

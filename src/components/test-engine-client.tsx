@@ -86,6 +86,11 @@ import {
   PenModeToolbar,
   usePenModeController,
 } from "./exam/pen-drawing-surface";
+import {
+  FocusDistractionToast,
+  FocusLockButton,
+  useFocusLock,
+} from "./exam/focus-lock";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
 import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
 import { Card } from "./ui/card";
@@ -313,6 +318,8 @@ function ExamSession({
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const [mobilePane, setMobilePane] = useState<"passage" | "questions">("passage");
   const [focusMode, setFocusMode] = useState(false);
+  const [isFocusLocked, setIsFocusLocked] = useState(false);
+  const [lockHintSignal, setLockHintSignal] = useState(0);
   const [penMode, setPenMode] = useState(false);
 
   // Auto-save & submission state
@@ -546,47 +553,58 @@ function ExamSession({
     };
   }, [isDraggingSplit]);
 
-  // Focus Mode: body scroll lock + Escape & native fullscreen sync
+  // Focus Mode: body scroll lock + Escape (decoupled from Fullscreen API so iPad Safari
+  // virtual keyboard / edge taps never auto-exit Focus Mode, and locked mode blocks Escape)
   useEffect(() => {
     if (!focusMode) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !notesOpen) {
+      if (e.key === "Escape" && !notesOpen && !isFocusLocked) {
         setFocusMode(false);
-      }
-    };
-
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        // Keep Focus mode controllable even if native fullscreen was exited
-        setFocusMode(false);
+        if (typeof document !== "undefined" && document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
 
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
-  }, [focusMode, notesOpen]);
+  }, [focusMode, notesOpen, isFocusLocked]);
 
   const toggleFocusMode = () => {
-    setFocusMode((prev) => {
-      const next = !prev;
-      if (typeof document !== "undefined") {
-        if (next && !document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-        } else if (!next && document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
-        }
+    if (isFocusLocked) {
+      setLockHintSignal((n) => n + 1);
+      return;
+    }
+    const next = !focusMode;
+    setFocusMode(next);
+    if (typeof document !== "undefined") {
+      if (next && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else if (!next && document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
       }
-      return next;
-    });
+    }
+  };
+
+  const handleActivateFocusLock = () => {
+    setIsFocusLocked(true);
+    if (!focusMode) {
+      setFocusMode(true);
+      if (typeof document !== "undefined" && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+    }
+  };
+
+  const handleReleaseFocusLock = () => {
+    setIsFocusLocked(false);
   };
 
   // Wall-clock synchronized timer tick (prevents drift on backgrounded tabs/mobile sleep)
@@ -907,11 +925,17 @@ function ExamSession({
       notesText.trim().length > 0 ||
       annotations.length > 0);
   const shouldGuardLeave =
-    !isPreview &&
-    !graded &&
-    draftReady &&
-    dialog !== "restore" &&
-    (hasUnsavedWork || isDaily || submitting || (isListening && practiceMode === "full" && listeningStarted));
+    isFocusLocked ||
+    (!isPreview &&
+      !graded &&
+      draftReady &&
+      dialog !== "restore" &&
+      (hasUnsavedWork || isDaily || submitting || (isListening && practiceMode === "full" && listeningStarted)));
+  const focusLock = useFocusLock({
+    isLocked: isFocusLocked,
+    isEn,
+    onBeforeUnloadFlush: persistCurrentLocalDraft,
+  });
   const leaveGuard = useExamLeaveGuard({
     enabled: shouldGuardLeave,
     onBeforeLeave: () => {
@@ -1051,7 +1075,7 @@ function ExamSession({
   };
 
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
-    if (isDaily || submitting || nextMode === practiceMode) return;
+    if (isDaily || submitting || isFocusLocked || nextMode === practiceMode) return;
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
@@ -1154,6 +1178,8 @@ function ExamSession({
     setEvidenceHighlight(null);
     setActiveEvidenceQuestion(null);
     setShowEvidenceHighlights(true);
+    setIsFocusLocked(false);
+    focusLock.resetDistractionCount();
     setDialog(null);
 
     if (deleting) {
@@ -1410,6 +1436,7 @@ function ExamSession({
       if (onPreviewSubmit) {
         const res = await onPreviewSubmit(scopedAnswers);
         if (res) {
+          setIsFocusLocked(false);
           setGraded(res);
           setMobilePane("questions");
         } else {
@@ -1426,6 +1453,7 @@ function ExamSession({
         if (res) {
           saveAttemptSnapshot();
           clearDraft();
+          setIsFocusLocked(false);
           setGraded(res);
           trackSubmitTest({
             testSlug: test.slug,
@@ -1486,6 +1514,7 @@ function ExamSession({
       startNextAttempt(false);
       setRestoredInfo(null);
       setSaveStatus("idle");
+      setIsFocusLocked(false);
       setGraded(data.graded);
       setMobilePane("questions");
       trackSubmitTest({
@@ -1837,9 +1866,15 @@ function ExamSession({
             size="sm"
             variant={focusMode ? "default" : "outline"}
             aria-pressed={focusMode}
+            aria-disabled={isFocusLocked}
             onClick={toggleFocusMode}
+            className={isFocusLocked ? "opacity-65" : undefined}
             title={
-              focusMode
+              isFocusLocked
+                ? isEn
+                  ? "Focus Mode is locked — hold the lock button for 1.5s to unlock"
+                  : "Đang khóa tập trung — Nhấn giữ nút ổ khóa 1,5 giây để mở"
+                : focusMode
                 ? isEn
                   ? "Exit Focus Mode (Esc)"
                   : "Thoát chế độ Tập trung (Esc)"
@@ -1863,6 +1898,17 @@ function ExamSession({
                 : "Tập trung"}
             </span>
           </Button>
+
+          {/* Focus Lock button (🔒 hold 1.5s to unlock) */}
+          {!graded && (
+            <FocusLockButton
+              isLocked={isFocusLocked}
+              onLock={handleActivateFocusLock}
+              onUnlock={handleReleaseFocusLock}
+              isEn={isEn}
+              hintSignal={lockHintSignal}
+            />
+          )}
 
           {!graded ? (
             <Button
@@ -2008,8 +2054,20 @@ function ExamSession({
               {hasListeningDictation && (
                 <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
                   data-exam-leave-allow="true"
-                  onClick={() => { persistCurrentLocalDraft(); stopAllAudio(); }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                  aria-disabled={isFocusLocked}
+                  tabIndex={isFocusLocked ? -1 : undefined}
+                  onClick={(e) => {
+                    if (isFocusLocked) {
+                      e.preventDefault();
+                      setLockHintSignal((n) => n + 1);
+                      return;
+                    }
+                    persistCurrentLocalDraft();
+                    stopAllAudio();
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${
+                    isFocusLocked ? "pointer-events-none opacity-45" : ""
+                  }`}>
                   <Headphones className="h-3.5 w-3.5" />
                   {isEn ? "Dictation" : "Nghe chép"}
                 </Link>
@@ -2047,6 +2105,7 @@ function ExamSession({
                   type="button"
                   size="sm"
                   variant="ghost"
+                  disabled={isFocusLocked}
                   onClick={handleResetSession}
                   className="text-slate-500 hover:text-red-600"
                 >
@@ -2244,6 +2303,13 @@ function ExamSession({
                     : "Đề rút gọn (< 40 câu): chỉ hiển thị tỷ lệ % chính xác, không quy đổi Band IELTS chính thức."}
                 </p>
               ) : null}
+              {(focusLock.distractionCount > 0 || focusLock.usedFocusLock) && (
+                <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
+                  {isEn
+                    ? `Times left exam room: ${focusLock.distractionCount}`
+                    : `Số lần rời phòng thi: ${focusLock.distractionCount}`}
+                </p>
+              )}
               <p className="mt-1 text-xs text-slate-500">
                 {isEn
                   ? "Review bilingual explanations (VI + EN) for every question below."
@@ -2956,6 +3022,13 @@ function ExamSession({
           })}
         </div>
       </Card>
+
+      {/* Focus Lock distraction reminder toast */}
+      <FocusDistractionToast
+        message={focusLock.distractionToast}
+        onDismiss={focusLock.dismissDistractionToast}
+        isEn={isEn}
+      />
 
       {/* My Notes & Highlights Drawer (GĐ4) */}
       <AnnotationsDrawer

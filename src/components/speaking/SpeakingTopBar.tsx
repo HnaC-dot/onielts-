@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FocusLockButton } from '@/components/exam/focus-lock';
 import type { SpeakingSource } from '@/lib/speaking.types';
 
 export interface SpeakingTopBarProps {
@@ -25,9 +26,13 @@ export interface SpeakingTopBarProps {
   gradedCount: number;
   totalQuestions: number;
   focusMode: boolean;
+  isFocusLocked?: boolean;
+  lockHintSignal?: number;
   backHref?: string;
   onTogglePause: () => void;
   onToggleFocusMode: () => void;
+  onLockFocus?: () => void;
+  onUnlockFocus?: () => void;
   onExportPdf: () => void;
 }
 
@@ -48,9 +53,13 @@ export function SpeakingTopBar({
   gradedCount,
   totalQuestions,
   focusMode,
+  isFocusLocked = false,
+  lockHintSignal = 0,
   backHref = '/tests',
   onTogglePause,
   onToggleFocusMode,
+  onLockFocus,
+  onUnlockFocus,
   onExportPdf,
 }: SpeakingTopBarProps) {
   return (
@@ -60,8 +69,15 @@ export function SpeakingTopBar({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <Link
             href={backHref}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            title="Quay lại danh sách đề"
+            aria-disabled={isFocusLocked}
+            tabIndex={isFocusLocked ? -1 : undefined}
+            onClick={(e) => {
+              if (isFocusLocked) e.preventDefault();
+            }}
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
+              isFocusLocked ? 'pointer-events-none opacity-45' : ''
+            }`}
+            title={isFocusLocked ? 'Đang khóa tập trung' : 'Quay lại danh sách đề'}
           >
             <ArrowLeft className="h-4 w-4" />
             <span className="hidden sm:inline">Danh sách đề</span>
@@ -123,15 +139,21 @@ export function SpeakingTopBar({
           )}
         </div>
 
-        {/* Right: Focus Mode + Export PDF */}
+        {/* Right: Focus Mode + Focus Lock + Export PDF */}
         <div className="flex items-center gap-1.5">
           <Button
             type="button"
             size="sm"
             variant={focusMode ? 'default' : 'outline'}
             aria-pressed={focusMode}
+            aria-disabled={isFocusLocked}
             onClick={onToggleFocusMode}
-            title="Chế độ Focus Mode (Ctrl/Cmd + Shift + F)"
+            className={isFocusLocked ? 'opacity-65' : undefined}
+            title={
+              isFocusLocked
+                ? 'Đang khóa tập trung — Nhấn giữ nút ổ khóa 1,5 giây để mở'
+                : 'Chế độ Focus Mode (Ctrl/Cmd + Shift + F)'
+            }
           >
             {focusMode ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -142,6 +164,15 @@ export function SpeakingTopBar({
               {focusMode ? 'Thoát Focus' : 'Focus Mode'}
             </span>
           </Button>
+
+          {onLockFocus && onUnlockFocus && (
+            <FocusLockButton
+              isLocked={isFocusLocked}
+              onLock={onLockFocus}
+              onUnlock={onUnlockFocus}
+              hintSignal={lockHintSignal}
+            />
+          )}
 
           <Button
             type="button"
