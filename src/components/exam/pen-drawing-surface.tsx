@@ -546,6 +546,10 @@ export function PenDrawingSurface({
   );
   const [showStylusToast, setShowStylusToast] = useState(false);
 
+  const hasController = Boolean(controller);
+  const registerSurface = controller?.registerSurface;
+  const notifySurfaceMutation = controller?.notifySurfaceMutation;
+
   const tool = controller ? controller.tool : localTool;
   const penColor = controller ? controller.penColor : localPenColor;
   const highlighterColor = controller ? controller.highlighterColor : localHighlighterColor;
@@ -571,12 +575,12 @@ export function PenDrawingSurface({
   }, [undoStack]);
 
   useEffect(() => {
-    if (controller) return;
+    if (hasController) return;
     sharedPenPrefs.tool = localTool;
     sharedPenPrefs.penColor = localPenColor;
     sharedPenPrefs.highlighterColor = localHighlighterColor;
     sharedPenPrefs.palmRejection = localPalmRejection;
-  }, [controller, localTool, localPenColor, localHighlighterColor, localPalmRejection]);
+  }, [hasController, localTool, localPenColor, localHighlighterColor, localPalmRejection]);
 
   // Clear any lingering browser text selection & dismiss stylus toast when Pen Mode turns ON
   useEffect(() => {
@@ -603,10 +607,10 @@ export function PenDrawingSurface({
       setActiveStroke(null);
       activeStrokeRef.current = null;
       loadedKeyRef.current = storageKey;
-      controller?.notifySurfaceMutation(resolvedSurfaceId, false);
+      notifySurfaceMutation?.(resolvedSurfaceId, false);
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [storageKey, persist, controller, resolvedSurfaceId]);
+  }, [storageKey, persist, notifySurfaceMutation, resolvedSurfaceId]);
 
   // Sync strokes back to localStorage after initial load completes
   useEffect(() => {
@@ -725,18 +729,18 @@ export function PenDrawingSurface({
 
   // Register this surface with the shared controller if provided
   useEffect(() => {
-    if (!controller) return;
-    return controller.registerSurface(resolvedSurfaceId, {
+    if (!registerSurface) return;
+    return registerSurface(resolvedSurfaceId, {
       undo: handleUndo,
       clear: handleClear,
       getStrokeCount: () => strokesRef.current.length,
       getUndoCount: () => undoStackRef.current.length,
     });
-  }, [controller, resolvedSurfaceId, handleUndo, handleClear]);
+  }, [registerSurface, resolvedSurfaceId, handleUndo, handleClear]);
 
   // Standalone keyboard Ctrl/Cmd+Z undo (when not managed by a shared controller)
   useEffect(() => {
-    if (controller || !enabled || undoStack.length === 0) return;
+    if (hasController || !enabled || undoStack.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       if (e.key.toLowerCase() !== "z") return;
@@ -756,7 +760,7 @@ export function PenDrawingSurface({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [controller, enabled, undoStack.length, handleUndo]);
+  }, [hasController, enabled, undoStack.length, handleUndo]);
 
   const isPointerAllowed = useCallback(
     (e: React.PointerEvent<Element>): boolean => {
@@ -986,7 +990,7 @@ export function PenDrawingSurface({
           const nextStack = pushUndoSnapshot(undoStackRef.current, snapshot);
           undoStackRef.current = nextStack;
           setUndoStack(nextStack);
-          controller?.notifySurfaceMutation(resolvedSurfaceId, true);
+          notifySurfaceMutation?.(resolvedSurfaceId, true);
         }
         eraserLastPxRef.current = null;
         eraserDidMutateRef.current = false;
@@ -1006,10 +1010,10 @@ export function PenDrawingSurface({
         strokesRef.current = nextStrokes;
         setUndoStack(nextStack);
         setStrokes(nextStrokes);
-        controller?.notifySurfaceMutation(resolvedSurfaceId, true);
+        notifySurfaceMutation?.(resolvedSurfaceId, true);
       }
     },
-    [tool, controller, resolvedSurfaceId]
+    [tool, notifySurfaceMutation, resolvedSurfaceId]
   );
 
   // Suppress synthetic click immediately after dragging across an answer button to underline it

@@ -233,6 +233,11 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
 
       // Absolute overlay inside both Passage & Questions panes with shared controller & toolbar
       expect(surfaceSrc).toContain("absolute inset-0 z-20");
+      // Regression guard: storage reload & registration effects must depend on stable callbacks, never the whole controller object
+      expect(surfaceSrc).not.toContain("[storageKey, persist, controller, resolvedSurfaceId]");
+      expect(surfaceSrc).not.toContain("[controller, resolvedSurfaceId, handleUndo, handleClear]");
+      expect(surfaceSrc).toContain("[storageKey, persist, notifySurfaceMutation, resolvedSurfaceId]");
+      expect(surfaceSrc).toContain("[registerSurface, resolvedSurfaceId, handleUndo, handleClear]");
       expect(engineSrc).toContain("usePenModeController");
       expect(engineSrc).toContain("PenModeToolbar");
       expect(engineSrc).toContain('surfaceId="passage"');
