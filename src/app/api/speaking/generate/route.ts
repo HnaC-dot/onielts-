@@ -14,6 +14,10 @@ import {
   buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
+import {
+  buildOffTopicRefusalResponse,
+  detectOffTopicCodingAbuse,
+} from "@/lib/ai-domain-guard";
 import { releaseAiQuotaRecord } from "@/lib/db";
 import { SPEAKING_GENERATE_SYSTEM_PROMPT } from "../../../../../prompts/speakingGenerateSystemPrompt";
 
@@ -222,6 +226,10 @@ export async function POST(req: Request) {
     parsedData = parsed.data;
   } catch {
     return NextResponse.json({ error: "Chủ đề không hợp lệ" }, { status: 400 });
+  }
+
+  if (detectOffTopicCodingAbuse(parsedData.topic).blocked) {
+    return buildOffTopicRefusalResponse();
   }
 
   const reservation = await reserveUsageLimit({

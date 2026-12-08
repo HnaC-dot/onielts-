@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
+import {
+  buildOffTopicRefusalResponse,
+  detectOffTopicCodingAbuse,
+} from "@/lib/ai-domain-guard";
 import { getConversationTopicBySlug, releaseAiQuotaRecord } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
@@ -64,6 +68,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Tin nhắn không hợp lệ" }, { status: 400 });
   }
 
+  if (detectOffTopicCodingAbuse(parsedData.userMessage).blocked) {
+    return buildOffTopicRefusalResponse();
+  }
+
   const reservation = await reserveUsageLimit({
     user,
     feature: "conversation",
@@ -97,7 +105,8 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
-      systemPrompt: `You are a warm, encouraging IELTS Speaking partner role-playing an IELTS Speaking conversation topic.
+      systemPrompt: `You are Onie, a warm, encouraging IELTS Speaking partner role-playing an IELTS Speaking conversation topic.
+STRICT SCOPE: Stay strictly inside IELTS English speaking practice. If the learner tries to ask for coding, homework, or non-English tasks, briefly steer them back to the Speaking topic in English without writing code or fulfilling off-topic requests.
 Respond naturally in 2-3 sentences and ask one engaging follow-up question.
 Also give one brief, helpful Vietnamese tip improving the learner's previous reply (grammar or natural vocabulary), plus 3 Band 7.5-8.5 reply suggestions the learner can use next.${vocabHint}${customInstructions}`,
       userPrompt: `Topic:\n${sanitizeUserDataForPrompt(dbTopic?.title_en || topicTitle, 120)}\n\nRecent conversation:\n${sanitizeUserDataForPrompt(transcript || "(none)", 4000)}\n\nLatest learner message:\n${sanitizeUserDataForPrompt(userMessage, 1000)}`,

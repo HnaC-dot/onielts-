@@ -16,6 +16,10 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import {
+  buildOffTopicRefusalResponse,
+  detectOffTopicCodingAbuse,
+} from "@/lib/ai-domain-guard";
+import {
   getCachedWritingTask2Guide,
   releaseAiQuotaRecord,
   saveCachedWritingTask2Guide,
@@ -208,6 +212,9 @@ export async function POST(req: Request) {
     promptText = task2.promptParagraphs.join("\n").trim();
   } else {
     promptText = parsedData.prompt!.trim();
+    if (detectOffTopicCodingAbuse(promptText).blocked) {
+      return buildOffTopicRefusalResponse();
+    }
     cacheSlug = buildCustomPromptSlug(promptText, parsedData.promptId);
   }
 

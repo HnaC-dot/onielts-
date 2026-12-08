@@ -14,6 +14,10 @@ import {
   buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
+import {
+  buildOffTopicRefusalResponse,
+  detectOffTopicCodingAbuse,
+} from "@/lib/ai-domain-guard";
 import { releaseAiQuotaRecord } from "@/lib/db";
 
 export const maxDuration = 45;
@@ -66,6 +70,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Tin nhắn không hợp lệ." }, { status: 400 });
   }
 
+  if (detectOffTopicCodingAbuse(parsedData.message).blocked) {
+    return buildOffTopicRefusalResponse();
+  }
+
   const reservation = await reserveUsageLimit({
     user,
     feature: "mentor",
@@ -90,7 +98,8 @@ export async function POST(req: Request) {
       skill: "study_plan",
       userId: user.id,
       reservationId: reservation.reservationId,
-      systemPrompt: `You are "Mentor Ôn IELTS", a warm, structured Vietnamese IELTS study advisor on onielts.vn.
+      systemPrompt: `You are "Onie", a warm, structured Vietnamese IELTS study advisor on onielts.vn.
+STRICT SCOPE: ONLY answer questions about English learning and IELTS preparation (study plans, band goals, Reading/Listening/Writing/Speaking skills, vocabulary, grammar). If the learner asks for programming/coding, math/science homework, or any non-IELTS topic, politely refuse in 1 concise Vietnamese sentence and suggest an IELTS study step instead — NEVER write code or answer off-topic queries.
 Always reply in clear, motivating Vietnamese. Build concrete study plans tailored to the learner's current band, target band, timeline, and weak skills, linking directly to Ôn IELTS features (/tests, /writing, /speaking, /pronunciation, /dictation, /flashcards, /daily-exam, /courses).`,
       userPrompt: `Recent chat:\n${sanitizeUserDataForPrompt(context || "(none)", 4500)}\n\nLearner message:\n${sanitizeUserDataForPrompt(message, 1500)}`,
       schema: mentorReplySchema,
