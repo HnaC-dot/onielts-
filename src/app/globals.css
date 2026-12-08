@@ -189,3 +189,23 @@ body {
   -webkit-touch-callout: none;
   touch-action: none;
 }
+
+/* Focus Mode viewport scroll & overscroll lock (prevents rubber-band gestures from pulling down Safari chrome on iPad) */
+html.exam-focus-active,
+html.exam-focus-active body {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  height: 100dvh;
+}
+
+.exam-focus-shell {
+  height: 100dvh;
+  overscroll-behavior: none;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.exam-focus-pane {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}

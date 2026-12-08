@@ -14,7 +14,10 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FocusLockButton } from '@/components/exam/focus-lock';
+import {
+  FocusLockButton,
+  FocusReenterFullscreenButton,
+} from '@/components/exam/focus-lock';
 import type { WritingModule, WritingSource } from '@/lib/writing.types';
 
 export interface TopBarProps {
@@ -29,11 +32,14 @@ export interface TopBarProps {
   focusMode: boolean;
   isFocusLocked?: boolean;
   lockHintSignal?: number;
+  showReenterFullscreen?: boolean;
+  needsFullscreenTopLeftInset?: boolean;
   backHref?: string;
   onTogglePause: () => void;
   onToggleFocusMode: () => void;
   onLockFocus?: () => void;
   onUnlockFocus?: () => void;
+  onReenterFullscreen?: () => void;
   onExportPdf: () => void;
 }
 
@@ -61,18 +67,25 @@ export function TopBar({
   focusMode,
   isFocusLocked = false,
   lockHintSignal = 0,
+  showReenterFullscreen = false,
+  needsFullscreenTopLeftInset = false,
   backHref = '/tests',
   onTogglePause,
   onToggleFocusMode,
   onLockFocus,
   onUnlockFocus,
+  onReenterFullscreen,
   onExportPdf,
 }: TopBarProps) {
   const limitSeconds = durationMinutes * 60;
   const isOverTime = elapsedSeconds >= limitSeconds;
 
   return (
-    <header className="print:hidden shrink-0 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md sm:px-5 dark:border-slate-800 dark:bg-slate-900/95">
+    <header
+      className={`print:hidden shrink-0 border-b border-slate-200 bg-white/95 py-2.5 pr-3 backdrop-blur-md sm:pr-5 dark:border-slate-800 dark:bg-slate-900/95 ${
+        needsFullscreenTopLeftInset ? 'pl-14' : 'pl-3 sm:pl-5'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         {/* Left: Back button + Test title */}
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -201,6 +214,13 @@ export function TopBar({
               onLock={onLockFocus}
               onUnlock={onUnlockFocus}
               hintSignal={lockHintSignal}
+            />
+          )}
+
+          {onReenterFullscreen && (
+            <FocusReenterFullscreenButton
+              visible={showReenterFullscreen}
+              onReenter={onReenterFullscreen}
             />
           )}
 

@@ -71,4 +71,37 @@ describe("Focus Mode iPad UX Fix & Focus Lock (🔒 Hold-to-Unlock + Distraction
     expect(engineSrc).toContain("setIsFocusLocked(false)");
     expect(engineSrc).toContain("Số lần rời phòng thi:");
   });
+
+  it("applies iPad scroll/overscroll lock, 1-tap fullscreen recovery, top-left safe inset, and iOS PWA metadata", () => {
+    const lockSrc = fs.readFileSync(
+      path.join(root, "src/components/exam/focus-lock.tsx"),
+      "utf8"
+    );
+    const cssSrc = fs.readFileSync(path.join(root, "src/app/globals.css"), "utf8");
+    const layoutSrc = fs.readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
+    const engineSrc = fs.readFileSync(
+      path.join(root, "src/components/test-engine-client.tsx"),
+      "utf8"
+    );
+
+    // PA1: viewport scroll + overscroll containment
+    expect(cssSrc).toContain("html.exam-focus-active");
+    expect(cssSrc).toContain("overscroll-behavior: none !important");
+    expect(cssSrc).toContain(".exam-focus-pane");
+    expect(cssSrc).toContain("overscroll-behavior-y: contain");
+
+    // PA2: read-only fullscreen recovery + iPad (X) top-left safe inset
+    expect(lockSrc).toContain("FocusReenterFullscreenButton");
+    expect(lockSrc).toContain("webkitRequestFullscreen");
+    expect(lockSrc).toContain("needsFullscreenTopLeftInset");
+    expect(engineSrc).toContain("FocusReenterFullscreenButton");
+    expect(engineSrc).toContain("needsFullscreenTopLeftInset");
+
+    // PA3: iPadOS PWA standalone metadata & dismissible tip
+    expect(layoutSrc).toContain('viewportFit: "cover"');
+    expect(layoutSrc).toContain("appleWebApp:");
+    expect(layoutSrc).toContain('rel="apple-touch-icon"');
+    expect(lockSrc).toContain("FocusIPadPwaTipBanner");
+    expect(engineSrc).toContain("FocusIPadPwaTipBanner");
+  });
 });

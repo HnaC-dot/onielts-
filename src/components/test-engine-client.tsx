@@ -88,7 +88,11 @@ import {
 } from "./exam/pen-drawing-surface";
 import {
   FocusDistractionToast,
+  FocusIPadPwaTipBanner,
   FocusLockButton,
+  FocusReenterFullscreenButton,
+  exitExamFullscreen,
+  requestExamFullscreen,
   useFocusLock,
 } from "./exam/focus-lock";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
@@ -585,10 +589,14 @@ function ExamSession({
     const next = !focusMode;
     setFocusMode(next);
     if (typeof document !== "undefined") {
-      if (next && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else if (!next && document.fullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
+      if (next) {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          requestExamFullscreen();
+        }
+      } else {
+        exitExamFullscreen();
       }
     }
   };
@@ -597,10 +605,8 @@ function ExamSession({
     setIsFocusLocked(true);
     if (!focusMode) {
       setFocusMode(true);
-      if (typeof document !== "undefined" && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      }
     }
+    requestExamFullscreen();
   };
 
   const handleReleaseFocusLock = () => {
@@ -933,6 +939,7 @@ function ExamSession({
       (hasUnsavedWork || isDaily || submitting || (isListening && practiceMode === "full" && listeningStarted)));
   const focusLock = useFocusLock({
     isLocked: isFocusLocked,
+    focusMode,
     isEn,
     onBeforeUnloadFlush: persistCurrentLocalDraft,
   });
@@ -1617,7 +1624,7 @@ function ExamSession({
     }}
       className={
         focusMode
-          ? `fixed inset-0 z-50 flex flex-col gap-3 bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950 ${isListening ? "overflow-y-auto" : "overflow-hidden"}`
+          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-3 bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950 ${isListening ? "overflow-y-auto exam-focus-pane" : "overflow-hidden"}`
           : "mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6"
       }
     >
@@ -1686,7 +1693,11 @@ function ExamSession({
           focusMode ? "shrink-0" : isPreview ? "sticky top-2 z-30" : "sticky top-16 z-30"
         } space-y-2`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 px-4 py-2.5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 py-2.5 pr-4 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 ${
+            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-4"
+          }`}
+        >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge>{test.skill.toUpperCase()}</Badge>
@@ -1910,6 +1921,13 @@ function ExamSession({
             />
           )}
 
+          {/* 1-tap recovery back into native fullscreen if iPadOS Safari exited it */}
+          <FocusReenterFullscreenButton
+            visible={focusLock.showReenterFullscreen}
+            onReenter={focusLock.reenterFullscreen}
+            isEn={isEn}
+          />
+
           {!graded ? (
             <Button
               type="button"
@@ -1944,6 +1962,13 @@ function ExamSession({
           )}
         </div>
         </div>
+
+        <FocusIPadPwaTipBanner
+          visible={focusLock.showIPadPwaTip}
+          onDismiss={focusLock.dismissIPadPwaTip}
+          onReenterFullscreen={focusLock.reenterFullscreen}
+          isEn={isEn}
+        />
 
         {penMode && currentSection && (
           <div className="flex justify-end">
@@ -2461,7 +2486,7 @@ function ExamSession({
             className={`${
               isListening ? "block" : mobilePane === "passage" ? "block" : "hidden lg:block"
             } p-5 sm:p-6 space-y-5 ${isListening ? "" : "lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto"} ${
-              focusMode && !isListening ? "flex-1 min-h-0 overflow-y-auto" : ""
+              focusMode && !isListening ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
             }`}
           >
             <div>
@@ -2865,7 +2890,7 @@ function ExamSession({
             className={isListening ? "w-full min-w-0 space-y-5 [&_[id^=question-card-]]:scroll-mt-40" : `${
               mobilePane === "questions" ? "block" : "hidden lg:block"
             } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-5 lg:pr-1 ${
-              focusMode ? "flex-1 min-h-0 overflow-y-auto" : ""
+              focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
             }`}
           >
             <PenDrawingSurface

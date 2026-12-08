@@ -160,7 +160,7 @@ export function ResizableSplitPane({
           aria-label={leftLabel}
           className={`${
             mobileTab === 'left' ? 'flex' : 'hidden lg:flex'
-          } min-h-0 flex-1 flex-col overflow-y-auto bg-white p-4 sm:p-6 lg:flex-none lg:basis-[var(--writing-split)] lg:border-r lg:border-slate-200 dark:bg-slate-900 dark:lg:border-slate-800`}
+          } min-h-0 flex-1 flex-col overflow-y-auto exam-focus-pane bg-white p-4 sm:p-6 lg:flex-none lg:basis-[var(--writing-split)] lg:border-r lg:border-slate-200 dark:bg-slate-900 dark:lg:border-slate-800`}
         >
           {leftPane}
         </section>
@@ -225,7 +225,7 @@ export function ResizableSplitPane({
           aria-label={rightLabel}
           className={`${
             mobileTab === 'right' ? 'flex' : 'hidden lg:flex'
-          } min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50/70 p-4 sm:p-6 dark:bg-slate-950`}
+          } min-h-0 flex-1 flex-col overflow-y-auto exam-focus-pane bg-slate-50/70 p-4 sm:p-6 dark:bg-slate-950`}
         >
           {rightPane}
         </section>

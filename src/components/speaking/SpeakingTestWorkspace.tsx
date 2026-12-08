@@ -42,7 +42,13 @@ import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
 import { SpeechDiffCompare } from './SpeechDiffCompare';
 import { SpeakingBottomPalette } from './SpeakingBottomPalette';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
-import { FocusDistractionToast, useFocusLock } from '@/components/exam/focus-lock';
+import {
+  FocusDistractionToast,
+  FocusIPadPwaTipBanner,
+  exitExamFullscreen,
+  requestExamFullscreen,
+  useFocusLock,
+} from '@/components/exam/focus-lock';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedSpeakingState {
@@ -406,6 +412,7 @@ export function SpeakingTestWorkspace({
 
   const focusLock = useFocusLock({
     isLocked: isFocusLocked,
+    focusMode,
     onBeforeUnloadFlush: persistSpeakingDraftNow,
   });
 
@@ -418,10 +425,10 @@ export function SpeakingTestWorkspace({
     const next = !focusMode;
     setFocusMode(next);
     if (typeof document !== 'undefined') {
-      if (next && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else if (!next && document.fullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
+      if (next) {
+        requestExamFullscreen();
+      } else {
+        exitExamFullscreen();
       }
     }
   }, [focusMode, isFocusLocked]);
@@ -430,10 +437,8 @@ export function SpeakingTestWorkspace({
     setIsFocusLocked(true);
     if (!focusMode) {
       setFocusMode(true);
-      if (typeof document !== 'undefined' && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      }
     }
+    requestExamFullscreen();
   }, [focusMode]);
 
   const handleReleaseFocusLock = useCallback(() => {
@@ -894,7 +899,7 @@ export function SpeakingTestWorkspace({
       <div
         className={
           focusMode
-            ? 'print:hidden fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
             : 'print:hidden flex h-[calc(100dvh-4rem)] lg:min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
@@ -909,13 +914,26 @@ export function SpeakingTestWorkspace({
           focusMode={focusMode}
           isFocusLocked={isFocusLocked}
           lockHintSignal={lockHintSignal}
+          showReenterFullscreen={focusLock.showReenterFullscreen}
+          needsFullscreenTopLeftInset={focusLock.needsFullscreenTopLeftInset}
           backHref="/speaking"
           onTogglePause={() => setIsPaused((p) => !p)}
           onToggleFocusMode={toggleFocusMode}
           onLockFocus={handleActivateFocusLock}
           onUnlockFocus={handleReleaseFocusLock}
+          onReenterFullscreen={focusLock.reenterFullscreen}
           onExportPdf={() => window.print()}
         />
+
+        {focusLock.showIPadPwaTip && (
+          <div className="shrink-0 px-3 pt-2 sm:px-5">
+            <FocusIPadPwaTipBanner
+              visible={focusLock.showIPadPwaTip}
+              onDismiss={focusLock.dismissIPadPwaTip}
+              onReenterFullscreen={focusLock.reenterFullscreen}
+            />
+          </div>
+        )}
 
         <FocusDistractionToast
           message={focusLock.distractionToast}
@@ -992,7 +1010,7 @@ export function SpeakingTestWorkspace({
         )}
 
         {/* Workspace Body: always centered 1-column layout */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 py-6 sm:px-6">
           <div className="mx-auto max-w-3xl">{questionAndGradingContent}</div>
         </div>
 

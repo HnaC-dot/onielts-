@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
@@ -39,6 +39,16 @@ function toAbsoluteUrl(raw: string | undefined, baseUrl: string): string | undef
   return `${baseUrl}${trimmed.startsWith("/") ? "" : "/"}${trimmed}`;
 }
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
+  ],
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getAppBaseUrl();
   const [seo, appearance] = await Promise.all([
@@ -67,7 +77,14 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: seo.defaultMetaDescription,
     keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords : undefined,
-    icons: faviconUrl ? { icon: faviconUrl, shortcut: faviconUrl } : undefined,
+    icons: faviconUrl
+      ? { icon: faviconUrl, shortcut: faviconUrl, apple: "/icon-192.png" }
+      : { apple: "/icon-192.png" },
+    appleWebApp: {
+      capable: true,
+      title: siteName,
+      statusBarStyle: "default",
+    },
     verification: gscToken ? { google: gscToken } : undefined,
     robots: {
       index: true,
@@ -168,6 +185,7 @@ export default async function RootLayout({
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48" />
         <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+        <link rel="apple-touch-icon" href="/icon-192.png" sizes="192x192" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         {googleFontHref && (
           <>

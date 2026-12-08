@@ -28,7 +28,13 @@ import { EssayEditor } from './EssayEditor';
 import { BandScorePanel } from './BandScorePanel';
 import { BottomNavBar } from './BottomNavBar';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
-import { FocusDistractionToast, useFocusLock } from '@/components/exam/focus-lock';
+import {
+  FocusDistractionToast,
+  FocusIPadPwaTipBanner,
+  exitExamFullscreen,
+  requestExamFullscreen,
+  useFocusLock,
+} from '@/components/exam/focus-lock';
 import type { RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedWritingState {
@@ -196,6 +202,7 @@ export function WritingTestWorkspace({
   const hasWrittenDraft = answers[1].trim().length > 0 || answers[2].trim().length > 0;
   const focusLock = useFocusLock({
     isLocked: isFocusLocked,
+    focusMode,
     onBeforeUnloadFlush: persistDraftNow,
   });
   const leaveGuard = useExamLeaveGuard({
@@ -241,10 +248,10 @@ export function WritingTestWorkspace({
     const next = !focusMode;
     setFocusMode(next);
     if (typeof document !== 'undefined') {
-      if (next && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      } else if (!next && document.fullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
+      if (next) {
+        requestExamFullscreen();
+      } else {
+        exitExamFullscreen();
       }
     }
   }, [focusMode, isFocusLocked]);
@@ -253,10 +260,8 @@ export function WritingTestWorkspace({
     setIsFocusLocked(true);
     if (!focusMode) {
       setFocusMode(true);
-      if (typeof document !== 'undefined' && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      }
     }
+    requestExamFullscreen();
   }, [focusMode]);
 
   const handleReleaseFocusLock = useCallback(() => {
@@ -452,7 +457,7 @@ export function WritingTestWorkspace({
       <div
         className={
           focusMode
-            ? 'print:hidden fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
             : 'print:hidden flex h-[calc(100dvh-4rem)] lg:min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
@@ -468,13 +473,26 @@ export function WritingTestWorkspace({
           focusMode={focusMode}
           isFocusLocked={isFocusLocked}
           lockHintSignal={lockHintSignal}
+          showReenterFullscreen={focusLock.showReenterFullscreen}
+          needsFullscreenTopLeftInset={focusLock.needsFullscreenTopLeftInset}
           backHref="/writing"
           onTogglePause={() => setIsPaused((p) => !p)}
           onToggleFocusMode={toggleFocusMode}
           onLockFocus={handleActivateFocusLock}
           onUnlockFocus={handleReleaseFocusLock}
+          onReenterFullscreen={focusLock.reenterFullscreen}
           onExportPdf={handleExportPdf}
         />
+
+        {focusLock.showIPadPwaTip && (
+          <div className="shrink-0 px-3 pt-2 sm:px-5">
+            <FocusIPadPwaTipBanner
+              visible={focusLock.showIPadPwaTip}
+              onDismiss={focusLock.dismissIPadPwaTip}
+              onReenterFullscreen={focusLock.reenterFullscreen}
+            />
+          </div>
+        )}
 
         <FocusDistractionToast
           message={focusLock.distractionToast}

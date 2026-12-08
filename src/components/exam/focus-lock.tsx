@@ -1,13 +1,97 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Lock, LockOpen, X } from "lucide-react";
+import { AlertTriangle, Lock, LockOpen, Maximize2, Share, X } from "lucide-react";
 
 export const HOLD_TO_UNLOCK_MS = 1500;
+const IPAD_PWA_TIP_DISMISSED_KEY = "onielts_ipad_pwa_tip_dismissed_v1";
+
+type WebkitFullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+  webkitFullscreenEnabled?: boolean;
+};
+
+type WebkitFullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+type SafariNavigator = Navigator & {
+  standalone?: boolean;
+};
+
+export function getActiveFullscreenElement(): Element | null {
+  if (typeof document === "undefined") return null;
+  const doc = document as WebkitFullscreenDocument;
+  return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
+export function canRequestExamFullscreen(): boolean {
+  if (typeof document === "undefined") return false;
+  const el = document.documentElement as WebkitFullscreenElement;
+  return (
+    typeof el.requestFullscreen === "function" ||
+    typeof el.webkitRequestFullscreen === "function"
+  );
+}
+
+export function requestExamFullscreen(): void {
+  if (typeof document === "undefined") return;
+  if (getActiveFullscreenElement()) return;
+  const el = document.documentElement as WebkitFullscreenElement;
+  try {
+    if (typeof el.requestFullscreen === "function") {
+      void Promise.resolve(el.requestFullscreen()).catch(() => {});
+    } else if (typeof el.webkitRequestFullscreen === "function") {
+      void Promise.resolve(el.webkitRequestFullscreen()).catch(() => {});
+    }
+  } catch {
+    // Ignore browser rejections when fullscreen is unavailable
+  }
+}
+
+export function exitExamFullscreen(): void {
+  if (typeof document === "undefined") return;
+  if (!getActiveFullscreenElement()) return;
+  const doc = document as WebkitFullscreenDocument;
+  try {
+    if (typeof doc.exitFullscreen === "function") {
+      void Promise.resolve(doc.exitFullscreen()).catch(() => {});
+    } else if (typeof doc.webkitExitFullscreen === "function") {
+      void Promise.resolve(doc.webkitExitFullscreen()).catch(() => {});
+    }
+  } catch {
+    // Ignore browser rejections
+  }
+}
+
+export function detectIsStandalonePwa(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = window.navigator as SafariNavigator;
+  if (nav.standalone === true) return true;
+  try {
+    return window.matchMedia("(display-mode: standalone)").matches;
+  } catch {
+    return false;
+  }
+}
+
+export function detectIsIPadSafari(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent || "";
+  const isIPad =
+    /iPad/i.test(ua) ||
+    (/Macintosh/i.test(ua) && (window.navigator.maxTouchPoints ?? 0) > 1);
+  if (!isIPad) return false;
+  const isOtherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+  return !isOtherIosBrowser && !detectIsStandalonePwa();
+}
 
 export interface UseFocusLockOptions {
   /** Whether Focus Lock is currently active */
   isLocked: boolean;
+  /** Whether Focus Mode layout is active (enables viewport scroll lock & read-only fullscreen tracking) */
+  focusMode?: boolean;
   /** Locale flag for bilingual VI / EN messages */
   isEn?: boolean;
   /** Optional callback triggered before page reload/close while locked */
@@ -25,6 +109,18 @@ export interface UseFocusLockResult {
   dismissDistractionToast: () => void;
   /** True if Focus Lock was used at least once during this session */
   usedFocusLock: boolean;
+  /** Read-only browser native fullscreen flag (never exits Focus Mode or Focus Lock) */
+  isNativeFullscreen: boolean;
+  /** True when Focus Mode is active, browser supports Fullscreen API, and native fullscreen was exited */
+  showReenterFullscreen: boolean;
+  /** 1-tap handler to re-enter native fullscreen without unlocking */
+  reenterFullscreen: () => void;
+  /** True when iPadOS Safari's top-left native fullscreen (X) button is visible and top bar needs extra left padding */
+  needsFullscreenTopLeftInset: boolean;
+  /** True when locked on non-standalone iPad Safari after native fullscreen exited */
+  showIPadPwaTip: boolean;
+  /** Dismiss the iPad Add-to-Home-Screen tip for this session */
+  dismissIPadPwaTip: () => void;
 }
 
 export function formatDistractionToastMessage(count: number, isEn: boolean): string {
@@ -42,12 +138,18 @@ export function formatDistractionToastMessage(count: number, isEn: boolean): str
  */
 export function useFocusLock({
   isLocked,
+  focusMode = false,
   isEn = false,
   onBeforeUnloadFlush,
 }: UseFocusLockOptions): UseFocusLockResult {
   const [distractionCount, setDistractionCount] = useState(0);
   const [usedFocusLock, setUsedFocusLock] = useState(false);
   const [distractionToast, setDistractionToast] = useState<string | null>(null);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [canUseFullscreen, setCanUseFullscreen] = useState(false);
+  const [isStandalonePwa, setIsStandalonePwa] = useState(false);
+  const [isIPadSafari, setIsIPadSafari] = useState(false);
+  const [pwaTipDismissed, setPwaTipDismissed] = useState(false);
 
   const countRef = useRef(0);
   const wasHiddenWhileLockedRef = useRef(false);
@@ -57,6 +159,63 @@ export function useFocusLock({
   useEffect(() => {
     flushRef.current = onBeforeUnloadFlush;
   }, [onBeforeUnloadFlush]);
+
+  // Detect browser capabilities & read-only native fullscreen state (NEVER exits Focus Mode / Focus Lock)
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+    const syncCapabilities = () => {
+      setCanUseFullscreen(canRequestExamFullscreen());
+      setIsStandalonePwa(detectIsStandalonePwa());
+      setIsIPadSafari(detectIsIPadSafari());
+      setIsNativeFullscreen(Boolean(getActiveFullscreenElement()));
+      try {
+        if (window.sessionStorage.getItem(IPAD_PWA_TIP_DISMISSED_KEY) === "1") {
+          setPwaTipDismissed(true);
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(syncCapabilities);
+    const handleFsChange = () => {
+      setIsNativeFullscreen(Boolean(getActiveFullscreenElement()));
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    document.addEventListener("webkitfullscreenchange", handleFsChange as EventListener);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("fullscreenchange", handleFsChange);
+      document.removeEventListener("webkitfullscreenchange", handleFsChange as EventListener);
+    };
+  }, []);
+
+  // Lock background html/body scroll & overscroll while Focus Mode is active (prevents iPad rubber-band pulling down Safari bar)
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (focusMode) {
+      root.classList.add("exam-focus-active");
+    } else {
+      root.classList.remove("exam-focus-active");
+    }
+    return () => {
+      root.classList.remove("exam-focus-active");
+    };
+  }, [focusMode]);
+
+  const reenterFullscreen = useCallback(() => {
+    requestExamFullscreen();
+  }, []);
+
+  const dismissIPadPwaTip = useCallback(() => {
+    setPwaTipDismissed(true);
+    try {
+      window.sessionStorage.setItem(IPAD_PWA_TIP_DISMISSED_KEY, "1");
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
 
   useEffect(() => {
     if (!isLocked) return;
@@ -151,12 +310,33 @@ export function useFocusLock({
     };
   }, []);
 
+  const showReenterFullscreen = Boolean(
+    focusMode && canUseFullscreen && !isNativeFullscreen && !isStandalonePwa
+  );
+  const needsFullscreenTopLeftInset = Boolean(
+    focusMode && isNativeFullscreen && isIPadSafari
+  );
+  const showIPadPwaTip = Boolean(
+    focusMode &&
+      isLocked &&
+      isIPadSafari &&
+      !isStandalonePwa &&
+      !isNativeFullscreen &&
+      !pwaTipDismissed
+  );
+
   return {
     distractionCount,
     resetDistractionCount,
     distractionToast,
     dismissDistractionToast,
     usedFocusLock,
+    isNativeFullscreen,
+    showReenterFullscreen,
+    reenterFullscreen,
+    needsFullscreenTopLeftInset,
+    showIPadPwaTip,
+    dismissIPadPwaTip,
   };
 }
 
@@ -460,6 +640,96 @@ export function FocusDistractionToast({
       >
         <X className="h-3.5 w-3.5" />
       </button>
+    </div>
+  );
+}
+
+/**
+ * 1-tap button shown while Focus Mode is active if the browser (e.g. iPadOS Safari)
+ * exited native fullscreen due to a tab swipe or top-edge gesture.
+ */
+export function FocusReenterFullscreenButton({
+  visible,
+  onReenter,
+  isEn = false,
+}: {
+  visible: boolean;
+  onReenter: () => void;
+  isEn?: boolean;
+}) {
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      data-focus-reenter-fullscreen="true"
+      onClick={onReenter}
+      title={
+        isEn
+          ? "Re-enter full screen to hide browser toolbar"
+          : "Vào lại toàn màn hình để ẩn thanh tìm kiếm trình duyệt"
+      }
+      aria-label={
+        isEn ? "Re-enter full screen" : "Vào lại toàn màn hình"
+      }
+      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 shadow-xs transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70 cursor-pointer"
+    >
+      <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="hidden sm:inline whitespace-nowrap">
+        {isEn ? "Full screen" : "Toàn màn hình"}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Compact dismissible tip for iPad Safari users when native fullscreen exits while locked,
+ * guiding them to "Add to Home Screen" (PWA standalone mode) for zero Safari chrome.
+ */
+export function FocusIPadPwaTipBanner({
+  visible,
+  onDismiss,
+  onReenterFullscreen,
+  isEn = false,
+}: {
+  visible: boolean;
+  onDismiss: () => void;
+  onReenterFullscreen?: () => void;
+  isEn?: boolean;
+}) {
+  if (!visible) return null;
+  return (
+    <div
+      role="note"
+      data-ipad-pwa-tip="true"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/95 px-3 py-1.5 text-[11px] font-medium text-sky-900 shadow-xs dark:border-sky-800 dark:bg-sky-950/80 dark:text-sky-100"
+    >
+      <span className="inline-flex items-center gap-1.5">
+        <Share className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+        <span>
+          {isEn
+            ? 'iPad tip: Tap Share → "Add to Home Screen" to permanently hide the Safari search & tab bar during exams.'
+            : 'Mẹo iPad: Bấm Chia sẻ → "Thêm vào MH chính" để ẩn vĩnh viễn thanh tìm kiếm & thanh tab Safari khi thi.'}
+        </span>
+      </span>
+      <div className="flex items-center gap-1.5">
+        {onReenterFullscreen && (
+          <button
+            type="button"
+            onClick={onReenterFullscreen}
+            className="rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700 cursor-pointer"
+          >
+            {isEn ? "Full screen" : "Vào lại toàn màn hình"}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={isEn ? "Dismiss iPad tip" : "Đóng mẹo iPad"}
+          className="rounded-lg p-1 text-sky-700 transition hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900/70 cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </div>
   );
 }
