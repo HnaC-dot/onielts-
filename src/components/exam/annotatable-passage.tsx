@@ -845,6 +845,7 @@ export function AnnotatablePassage({
                   return (
                     <Tag
                       data-paragraph-index={para.index}
+                      data-pen-anchor={`para:${para.index}`}
                       className={blockClass}
                     >
                       {segments.map((seg, idx) => {
@@ -886,6 +887,7 @@ export function AnnotatablePassage({
                 return (
                   <Tag
                     data-paragraph-index={para.index}
+                    data-pen-anchor={`para:${para.index}`}
                     className={blockClass}
                   >
                     {points.slice(0, -1).map((sliceStart, idx) => {

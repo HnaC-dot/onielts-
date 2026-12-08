@@ -11,9 +11,11 @@ import {
   loadPenStrokes,
   normalizePoint,
   PEN_COLORS,
+  resolveStrokeBox,
   savePenStrokes,
   shouldAppendPoint,
   strokeIntersectsEraser,
+  type AnchorBox,
   type PenStroke,
 } from "@/lib/pen-strokes";
 
@@ -188,6 +190,73 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
       expect(loadPenStrokes(keyP1, memoryStorage)).toEqual([]);
     });
 
+    it("keeps anchored strokes locked to their paragraph/question block when submit shifts layout", () => {
+      const stroke: PenStroke = {
+        id: "anchored-1",
+        tool: "highlighter",
+        color: "yellow",
+        size: DEFAULT_HIGHLIGHTER_SIZE,
+        anchorId: "q:q2:body",
+        anchorW: 480,
+        anchorH: 120,
+        points: [
+          { x: 0.1, y: 0.5 },
+          { x: 0.6, y: 0.5 },
+        ],
+      };
+
+      // Before submit: Q2 sits at top=150 inside a 1000px questions column
+      const beforeBoxes: Record<string, AnchorBox> = {
+        "q:q2:body": { left: 16, top: 150, width: 480, height: 120 },
+      };
+      const beforeBox = resolveStrokeBox(stroke, { width: 512, height: 1000 }, beforeBoxes);
+      expect(beforeBox).toEqual({ left: 16, top: 150, width: 480, height: 120 });
+
+      // After submit: Q1 explanation pushes Q2 down by +140px (top=290) and total column grows to 2400px,
+      // and even if an inline badge wraps Q2's bottom line (+24px height) at the same width,
+      // the stroke moves exact +140px with Q2 and does NOT stretch vertically!
+      const afterBoxes: Record<string, AnchorBox> = {
+        "q:q2:body": { left: 16, top: 290, width: 480, height: 144 },
+      };
+      const afterBox = resolveStrokeBox(stroke, { width: 512, height: 2400 }, afterBoxes);
+      expect(afterBox).toEqual({ left: 16, top: 290, width: 480, height: 120 });
+
+      const afterPath = buildHighlighterPath(
+        stroke.points,
+        afterBox.width,
+        afterBox.height,
+        afterBox.left,
+        afterBox.top
+      );
+      // 16 + 0.1*480 = 64, 290 + 0.5*120 = 350 (exact +140px shift from 150 + 60 = 210)
+      expect(afterPath).toBe("M 64 350 L 304 350");
+
+      // Eraser hit-testing works accurately with anchor offsets
+      expect(
+        strokeIntersectsEraser(
+          stroke,
+          { x: 180, y: 340 },
+          { x: 180, y: 360 },
+          afterBox.width,
+          afterBox.height,
+          12,
+          afterBox.left,
+          afterBox.top
+        )
+      ).toBe(true);
+
+      // When container width changes (split-pane resize), height scales proportionally
+      const resizedBoxes: Record<string, AnchorBox> = {
+        "q:q2:body": { left: 16, top: 290, width: 360, height: 160 },
+      };
+      expect(resolveStrokeBox(stroke, { width: 400, height: 2600 }, resizedBoxes)).toEqual({
+        left: 16,
+        top: 290,
+        width: 360,
+        height: 160,
+      });
+    });
+
     it("provides 3 pen colors and 3 highlighter colors", () => {
       expect(PEN_COLORS.map((c) => c.id)).toEqual(["red", "blue", "black"]);
       expect(HIGHLIGHTER_COLORS.map((c) => c.id)).toEqual(["yellow", "green", "pink"]);
@@ -208,6 +277,20 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
         path.join(root, "src/app/globals.css"),
         "utf8"
       );
+
+      const passageSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/annotatable-passage.tsx"),
+        "utf8"
+      );
+      const rendererSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/question-group-renderer.tsx"),
+        "utf8"
+      );
+
+      // Anchor markers exist on Passage paragraphs and Question bodies (separate from post-submit review)
+      expect(passageSrc).toContain('data-pen-anchor={`para:${para.index}`}');
+      expect(rendererSrc).toContain('data-pen-anchor={`q:${q.id}:body`}');
+      expect(rendererSrc).toContain('data-pen-anchor={`grp:${group.id}:notes-${sIdx}-h`}');
 
       // iPadOS Safari user-select & callout suppression (while keeping form inputs typeable)
       expect(cssSrc).toContain(".pen-mode-surface");

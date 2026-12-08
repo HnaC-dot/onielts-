@@ -13,6 +13,13 @@ export interface NormalizedPenPoint {
   p?: number;
 }
 
+export interface AnchorBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface PenStroke {
   id: string;
   tool: "pen" | "highlighter";
@@ -20,6 +27,12 @@ export interface PenStroke {
   /** Base stroke width in CSS pixels */
   size: number;
   points: NormalizedPenPoint[];
+  /** Optional DOM anchor ID (`data-pen-anchor`) so strokes follow their paragraph/question on submit */
+  anchorId?: string;
+  /** Anchor width in CSS pixels at draw time */
+  anchorW?: number;
+  /** Anchor height in CSS pixels at draw time */
+  anchorH?: number;
 }
 
 export interface PenColorOption<T extends StrokeColorId> {
@@ -141,6 +154,13 @@ function isValidStroke(raw: unknown): raw is PenStroke {
   if (s.tool === "highlighter" && !VALID_HIGHLIGHTER_COLORS.has(s.color)) return false;
   if (typeof s.size !== "number" || !Number.isFinite(s.size) || s.size <= 0) return false;
   if (!Array.isArray(s.points) || s.points.length === 0) return false;
+  if (s.anchorId !== undefined && typeof s.anchorId !== "string") return false;
+  if (s.anchorW !== undefined && (typeof s.anchorW !== "number" || !Number.isFinite(s.anchorW) || s.anchorW <= 0)) {
+    return false;
+  }
+  if (s.anchorH !== undefined && (typeof s.anchorH !== "number" || !Number.isFinite(s.anchorH) || s.anchorH <= 0)) {
+    return false;
+  }
   return s.points.every(
     (pt) =>
       pt &&
@@ -201,16 +221,54 @@ export function normalizePoint(
   clientX: number,
   clientY: number,
   rect: Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">,
-  pressure?: number
+  pressure?: number,
+  clampToUnit = true
 ): NormalizedPenPoint | null {
   if (rect.width <= 0 || rect.height <= 0) return null;
-  const x = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-  const y = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+  const rawX = (clientX - rect.left) / rect.width;
+  const rawY = (clientY - rect.top) / rect.height;
+  const x = clampToUnit
+    ? Math.min(1, Math.max(0, rawX))
+    : Math.min(5, Math.max(-5, rawX));
+  const y = clampToUnit
+    ? Math.min(1, Math.max(0, rawY))
+    : Math.min(5, Math.max(-5, rawY));
   const pt: NormalizedPenPoint = { x: round4(x), y: round4(y) };
   if (typeof pressure === "number" && Number.isFinite(pressure) && pressure > 0) {
     pt.p = round2(Math.min(1, Math.max(0.05, pressure)));
   }
   return pt;
+}
+
+/**
+ * Resolves the pixel-space bounding box used to project a stroke onto the SVG canvas.
+ * - If the stroke is anchored to a `[data-pen-anchor]` block that exists, projects relative to that block.
+ * - When the anchor's width has not changed (e.g. after submitting when inline feedback badges wrap at the bottom),
+ *   preserves the original anchor height so existing underlines on earlier lines stay 0px drifted.
+ * - Falls back to the full surface box for legacy unanchored strokes.
+ */
+export function resolveStrokeBox(
+  stroke: Pick<PenStroke, "anchorId" | "anchorW" | "anchorH">,
+  surfaceSize: { width: number; height: number },
+  anchorBoxes: Record<string, AnchorBox>
+): AnchorBox {
+  if (stroke.anchorId) {
+    const box = anchorBoxes[stroke.anchorId];
+    if (box && box.width > 0 && box.height > 0) {
+      const sameWidth =
+        typeof stroke.anchorW === "number" &&
+        typeof stroke.anchorH === "number" &&
+        stroke.anchorH > 0 &&
+        Math.abs(box.width - stroke.anchorW) <= 4;
+      return {
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: sameWidth ? stroke.anchorH! : box.height,
+      };
+    }
+  }
+  return { left: 0, top: 0, width: surfaceSize.width, height: surfaceSize.height };
 }
 
 export function shouldAppendPoint(
@@ -235,33 +293,35 @@ function fmt(n: number): string {
 export function buildHighlighterPath(
   points: NormalizedPenPoint[],
   width: number,
-  height: number
+  height: number,
+  offsetX = 0,
+  offsetY = 0
 ): string {
   if (points.length === 0 || width <= 0 || height <= 0) return "";
-  const firstX = points[0].x * width;
-  const firstY = points[0].y * height;
+  const firstX = offsetX + points[0].x * width;
+  const firstY = offsetY + points[0].y * height;
   if (points.length === 1) {
     // Tiny zero-length line with stroke-linecap="round" paints a crisp round dab
     return `M ${fmt(firstX)} ${fmt(firstY)} L ${fmt(firstX + 0.1)} ${fmt(firstY)}`;
   }
   if (points.length === 2) {
-    const x1 = points[1].x * width;
-    const y1 = points[1].y * height;
+    const x1 = offsetX + points[1].x * width;
+    const y1 = offsetY + points[1].y * height;
     return `M ${fmt(firstX)} ${fmt(firstY)} L ${fmt(x1)} ${fmt(y1)}`;
   }
 
   let d = `M ${fmt(firstX)} ${fmt(firstY)}`;
   for (let i = 1; i < points.length - 1; i++) {
-    const cx = points[i].x * width;
-    const cy = points[i].y * height;
-    const nx = points[i + 1].x * width;
-    const ny = points[i + 1].y * height;
+    const cx = offsetX + points[i].x * width;
+    const cy = offsetY + points[i].y * height;
+    const nx = offsetX + points[i + 1].x * width;
+    const ny = offsetY + points[i + 1].y * height;
     const mx = (cx + nx) / 2;
     const my = (cy + ny) / 2;
     d += ` Q ${fmt(cx)} ${fmt(cy)} ${fmt(mx)} ${fmt(my)}`;
   }
   const last = points[points.length - 1];
-  d += ` L ${fmt(last.x * width)} ${fmt(last.y * height)}`;
+  d += ` L ${fmt(offsetX + last.x * width)} ${fmt(offsetY + last.y * height)}`;
   return d;
 }
 
@@ -273,13 +333,15 @@ export function buildPenRibbonPath(
   points: NormalizedPenPoint[],
   width: number,
   height: number,
-  baseSize = DEFAULT_PEN_SIZE
+  baseSize = DEFAULT_PEN_SIZE,
+  offsetX = 0,
+  offsetY = 0
 ): string {
   if (points.length === 0 || width <= 0 || height <= 0) return "";
 
   const pxPoints = points.map((pt) => ({
-    x: pt.x * width,
-    y: pt.y * height,
+    x: offsetX + pt.x * width,
+    y: offsetY + pt.y * height,
     p: pt.p ?? 0.5,
   }));
 
@@ -448,15 +510,17 @@ export function strokeIntersectsEraser(
   eraserEndPx: { x: number; y: number },
   width: number,
   height: number,
-  eraserRadiusPx = 12
+  eraserRadiusPx = 12,
+  offsetX = 0,
+  offsetY = 0
 ): boolean {
   if (stroke.points.length === 0 || width <= 0 || height <= 0) return false;
   const hitRadius = eraserRadiusPx + stroke.size / 2;
   const hitRadiusSq = hitRadius * hitRadius;
 
   if (stroke.points.length === 1) {
-    const px = stroke.points[0].x * width;
-    const py = stroke.points[0].y * height;
+    const px = offsetX + stroke.points[0].x * width;
+    const py = offsetY + stroke.points[0].y * height;
     return (
       pointToSegmentDistSq(
         px,
@@ -470,10 +534,10 @@ export function strokeIntersectsEraser(
   }
 
   for (let i = 1; i < stroke.points.length; i++) {
-    const ax = stroke.points[i - 1].x * width;
-    const ay = stroke.points[i - 1].y * height;
-    const bx = stroke.points[i].x * width;
-    const by = stroke.points[i].y * height;
+    const ax = offsetX + stroke.points[i - 1].x * width;
+    const ay = offsetY + stroke.points[i - 1].y * height;
+    const bx = offsetX + stroke.points[i].x * width;
+    const by = offsetY + stroke.points[i].y * height;
     if (
       segmentToSegmentDistSq(
         ax,

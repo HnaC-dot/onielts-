@@ -692,7 +692,10 @@ export function QuestionGroupRenderer({
   const renderBankTray = (layout: "chips" | "stacked") => {
     if (bankItems.length === 0) return null;
     return (
-      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950/70">
+      <div
+        data-pen-anchor={`grp:${group.id}:bank`}
+        className="mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950/70"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs italic text-slate-600 dark:text-slate-400">
             {isEn
@@ -838,6 +841,7 @@ export function QuestionGroupRenderer({
                     : "border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900/60"
                 }`}
               >
+                <div data-pen-anchor={`q:${q.id}:body`}>
                 <div className="flex items-start justify-between gap-3">
                   <legend className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
                     <span className="mt-0.5 inline-flex shrink-0">
@@ -902,6 +906,7 @@ export function QuestionGroupRenderer({
                     );
                   })}
                 </div>
+                </div>
 
                 {renderCompactInlineReview(q)}
               </fieldset>
@@ -957,6 +962,7 @@ export function QuestionGroupRenderer({
             <span key={q.id} id={`question-card-${q.id}`} className="sr-only" />
           ))}
 
+          <div data-pen-anchor={`grp:${group.id}:body`} className="space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-2">
               <div className="flex shrink-0 items-center gap-1 pt-0.5">
@@ -1079,6 +1085,7 @@ export function QuestionGroupRenderer({
               });
             })()}
           </div>
+          </div>
 
           {!isLocked && atLimit && (
             <p
@@ -1124,7 +1131,10 @@ export function QuestionGroupRenderer({
           )}
 
           {hasDescriptiveFeatures && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-slate-950/70">
+            <div
+              data-pen-anchor={`grp:${group.id}:list`}
+              className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-slate-950/70"
+            >
               <p data-annotatable className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                 {group.sharedContent?.listTitle ||
                   group.title ||
@@ -1172,6 +1182,7 @@ export function QuestionGroupRenderer({
                     <tr
                       key={q.id}
                       id={`question-card-${q.id}`}
+                      data-pen-anchor={`q:${q.id}:row`}
                       className={
                         detail
                           ? detail.isCorrect
@@ -1248,7 +1259,10 @@ export function QuestionGroupRenderer({
       return (
         <div className="space-y-4">
           {bankItems.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+            <div
+              data-pen-anchor={`grp:${group.id}:bank`}
+              className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-2.5 dark:border-slate-800 dark:bg-slate-950/70"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p data-annotatable className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400">
                   {group.title || (isEn ? "List of Headings" : "Danh sách tiêu đề (List of Headings)")}
@@ -1350,6 +1364,7 @@ export function QuestionGroupRenderer({
                       : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60"
                   }`}
                 >
+                  <div data-pen-anchor={`q:${q.id}:body`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
                       {renderQuestionNumberBadge(q)}
@@ -1409,6 +1424,7 @@ export function QuestionGroupRenderer({
                       })}
                     </select>
                   </div>
+                  </div>
                   {renderCompactInlineReview(q)}
                 </div>
               );
@@ -1428,6 +1444,7 @@ export function QuestionGroupRenderer({
               return (
                 <div
                   key={q.id}
+                  data-pen-anchor={`q:${q.id}:stem`}
                   className="flex items-start justify-between gap-2 rounded-xl border border-slate-200/80 bg-white p-3.5 text-sm leading-7 text-slate-800 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-100"
                 >
                   <div className="flex items-start gap-2">
@@ -1458,12 +1475,12 @@ export function QuestionGroupRenderer({
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
             {summaryTitle && (
-              <h4 data-annotatable className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable data-pen-anchor={`grp:${group.id}:summary-title`} className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(summaryTitle)}
               </h4>
             )}
             {summaryText.split(/\n\n+/).map((para, pIdx) => (
-              <p key={pIdx}>{renderTemplateText(para, "bank")}</p>
+              <p key={pIdx} data-pen-anchor={`grp:${group.id}:summary-p-${pIdx}`}>{renderTemplateText(para, "bank")}</p>
             ))}
           </div>
 
@@ -1530,7 +1547,7 @@ export function QuestionGroupRenderer({
         <div>
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60">
             <table className="w-full border-collapse text-left text-xs sm:text-sm">
-              <thead>
+              <thead data-pen-anchor={`grp:${group.id}:thead`}>
                 {title && (
                   <tr className="border-b border-slate-200 bg-emerald-50/70 dark:border-slate-800 dark:bg-emerald-950/30">
                     <th
@@ -1557,7 +1574,7 @@ export function QuestionGroupRenderer({
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {rows.map((row, rIdx) => (
-                  <tr key={rIdx}>
+                  <tr key={rIdx} data-pen-anchor={`grp:${group.id}:row-${rIdx}`}>
                     {row.map((cell, cIdx) => {
                       const lines = cell.split(/\n+/).map((l) => l.trim()).filter(Boolean);
                       return (
@@ -1596,14 +1613,17 @@ export function QuestionGroupRenderer({
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-2 dark:border-slate-800 dark:bg-slate-900/60">
             {title && (
-              <h4 data-annotatable className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable data-pen-anchor={`grp:${group.id}:flow-title`} className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(title)}
               </h4>
             )}
             <div className="space-y-2">
               {steps.map((step, sIdx) => (
                 <React.Fragment key={sIdx}>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm leading-7 text-slate-800 dark:border-slate-700/80 dark:bg-slate-950/60 dark:text-slate-100">
+                  <div
+                    data-pen-anchor={`grp:${group.id}:step-${sIdx}`}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm leading-7 text-slate-800 dark:border-slate-700/80 dark:bg-slate-950/60 dark:text-slate-100"
+                  >
                     {renderTemplateText(step, completionMode)}
                   </div>
                   {sIdx < steps.length - 1 && (
@@ -1627,20 +1647,25 @@ export function QuestionGroupRenderer({
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900/60">
             {title && (
-              <h4 data-annotatable className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable data-pen-anchor={`grp:${group.id}:notes-title`} className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(title)}
               </h4>
             )}
             {sections.map((sec, sIdx) => (
               <div key={sIdx} className="space-y-2">
                 {sec.heading && (
-                  <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                  <p
+                    data-pen-anchor={`grp:${group.id}:notes-${sIdx}-h`}
+                    className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400"
+                  >
                     {renderTemplateText(sec.heading, completionMode)}
                   </p>
                 )}
                 <ul className="list-disc space-y-2.5 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
                   {sec.bullets.map((bullet, bIdx) => (
-                    <li key={bIdx}>{renderTemplateText(bullet, completionMode)}</li>
+                    <li key={bIdx} data-pen-anchor={`grp:${group.id}:notes-${sIdx}-${bIdx}`}>
+                      {renderTemplateText(bullet, completionMode)}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -1659,12 +1684,12 @@ export function QuestionGroupRenderer({
         <div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
             {summaryTitle && (
-              <h4 data-annotatable className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4 data-annotatable data-pen-anchor={`grp:${group.id}:summary-title`} className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(summaryTitle)}
               </h4>
             )}
             {display.text.split(/\n\n+/).map((para, pIdx) => (
-              <p key={pIdx}>{renderTemplateText(para, completionMode)}</p>
+              <p key={pIdx} data-pen-anchor={`grp:${group.id}:summary-p-${pIdx}`}>{renderTemplateText(para, completionMode)}</p>
             ))}
           </div>
           {bankItems.length > 0 && renderBankTray("chips")}
@@ -1679,7 +1704,11 @@ export function QuestionGroupRenderer({
         <div>
           <ul className="list-disc space-y-2 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
             {sentences.map((sentence, index) => (
-              <li key={index}>{renderTemplateText(sentence, completionMode)}</li>
+              <li key={index}>
+                <span data-pen-anchor={`grp:${group.id}:sent-${index}`}>
+                  {renderTemplateText(sentence, completionMode)}
+                </span>
+              </li>
             ))}
           </ul>
           {bankItems.length > 0 && renderBankTray("chips")}
@@ -1696,6 +1725,7 @@ export function QuestionGroupRenderer({
             {lines.map((line, lIdx) => (
               <div
                 key={lIdx}
+                data-pen-anchor={`grp:${group.id}:plain-${lIdx}`}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100"
               >
                 {renderTemplateText(line, completionMode)}
@@ -1729,6 +1759,7 @@ export function QuestionGroupRenderer({
                   : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60"
               }`}
             >
+              <div data-pen-anchor={`q:${q.id}:body`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
                   <span className="mt-0.5 inline-flex shrink-0">
@@ -1781,6 +1812,7 @@ export function QuestionGroupRenderer({
                   {warning.message}
                 </p>
               )}
+              </div>
 
               {renderCompactInlineReview(q)}
             </div>
@@ -1870,7 +1902,10 @@ export function QuestionGroupRenderer({
   return (
     <Card className="p-5 sm:p-6 space-y-4">
       {/* Shared Group Header */}
-      <div className="space-y-1.5 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+      <div
+        data-pen-anchor={`grp:${group.id}:header`}
+        className="space-y-1.5 border-b border-slate-100 pb-3.5 dark:border-slate-800"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
             {rangeLabel}

@@ -22,10 +22,12 @@ import {
   MAX_PEN_UNDO_HISTORY,
   normalizePoint,
   PEN_COLORS,
+  resolveStrokeBox,
   resolveStrokeColorClass,
   savePenStrokes,
   shouldAppendPoint,
   strokeIntersectsEraser,
+  type AnchorBox,
   type HighlighterColorId,
   type PenColorId,
   type PenStroke,
@@ -105,6 +107,101 @@ function pushUndoSnapshot(history: PenStroke[][], snapshot: PenStroke[]): PenStr
   return next.length > MAX_PEN_UNDO_HISTORY
     ? next.slice(next.length - MAX_PEN_UNDO_HISTORY)
     : next;
+}
+
+function measureAnchorBoxes(root: HTMLElement): {
+  width: number;
+  height: number;
+  anchors: Record<string, AnchorBox>;
+} {
+  const rootRect = root.getBoundingClientRect();
+  const anchors: Record<string, AnchorBox> = {};
+  const nodes = root.querySelectorAll<HTMLElement>("[data-pen-anchor]");
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    const id = el.dataset.penAnchor;
+    if (!id) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    anchors[id] = {
+      left: Math.round((rect.left - rootRect.left) * 10) / 10,
+      top: Math.round((rect.top - rootRect.top) * 10) / 10,
+      width: Math.round(rect.width * 10) / 10,
+      height: Math.round(rect.height * 10) / 10,
+    };
+  }
+  return {
+    width: Math.round(rootRect.width),
+    height: Math.round(rootRect.height),
+    anchors,
+  };
+}
+
+function sameAnchorBoxes(
+  a: Record<string, AnchorBox>,
+  b: Record<string, AnchorBox>
+): boolean {
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (const key of aKeys) {
+    const ba = a[key];
+    const bb = b[key];
+    if (!bb) return false;
+    if (
+      Math.abs(ba.left - bb.left) >= 0.5 ||
+      Math.abs(ba.top - bb.top) >= 0.5 ||
+      Math.abs(ba.width - bb.width) >= 0.5 ||
+      Math.abs(ba.height - bb.height) >= 0.5
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function findAnchorAtPoint(
+  root: HTMLElement,
+  clientX: number,
+  clientY: number
+): { id: string; rect: DOMRect } | null {
+  const nodes = root.querySelectorAll<HTMLElement>("[data-pen-anchor]");
+  let bestHit: { id: string; rect: DOMRect; area: number } | null = null;
+  let nearest: { id: string; rect: DOMRect; distSq: number } | null = null;
+
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    const id = el.dataset.penAnchor;
+    if (!id) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+
+    if (
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    ) {
+      const area = rect.width * rect.height;
+      // Prefer the smallest (most specific) anchor containing the pointer
+      if (!bestHit || area < bestHit.area) {
+        bestHit = { id, rect, area };
+      }
+      continue;
+    }
+
+    const clampedX = Math.min(rect.right, Math.max(rect.left, clientX));
+    const clampedY = Math.min(rect.bottom, Math.max(rect.top, clientY));
+    const dx = clientX - clampedX;
+    const dy = clientY - clampedY;
+    const distSq = dx * dx + dy * dy;
+    if (!nearest || distSq < nearest.distSq) {
+      nearest = { id, rect, distSq };
+    }
+  }
+
+  if (bestHit) return { id: bestHit.id, rect: bestHit.rect };
+  return nearest ? { id: nearest.id, rect: nearest.rect } : null;
 }
 
 /**
@@ -525,10 +622,17 @@ export function PenDrawingSurface({
   const contentRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<SVGSVGElement | null>(null);
 
-  const [size, setSize] = useState<{ width: number; height: number }>({
+  const [layout, setLayout] = useState<{
+    width: number;
+    height: number;
+    anchors: Record<string, AnchorBox>;
+  }>({
     width: 0,
     height: 0,
+    anchors: {},
   });
+  const size = { width: layout.width, height: layout.height };
+  const anchorBoxes = layout.anchors;
 
   const [strokes, setStrokes] = useState<PenStroke[]>([]);
   const [undoStack, setUndoStack] = useState<PenStroke[][]>([]);
@@ -558,6 +662,8 @@ export function PenDrawingSurface({
   const loadedKeyRef = useRef<string | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const activeStrokeRef = useRef<PenStroke | null>(null);
+  const activeAnchorRectRef = useRef<DOMRect | null>(null);
+  const anchorBoxesRef = useRef<Record<string, AnchorBox>>(anchorBoxes);
   const strokesRef = useRef<PenStroke[]>(strokes);
   const undoStackRef = useRef<PenStroke[][]>(undoStack);
   const eraserLastPxRef = useRef<{ x: number; y: number } | null>(null);
@@ -565,6 +671,10 @@ export function PenDrawingSurface({
   const eraserPreSnapshotRef = useRef<PenStroke[] | null>(null);
   const pendingInteractiveRef = useRef<PendingInteractiveGesture | null>(null);
   const suppressNextClickRef = useRef(false);
+
+  useEffect(() => {
+    anchorBoxesRef.current = anchorBoxes;
+  }, [anchorBoxes]);
 
   useEffect(() => {
     strokesRef.current = strokes;
@@ -618,31 +728,69 @@ export function PenDrawingSurface({
     savePenStrokes(storageKey, strokes);
   }, [persist, storageKey, strokes]);
 
-  // Measure real content height & width so normalized coordinates stay aligned on resize / font change
+  // Measure real content height, width & per-block anchor boxes so strokes stay locked to their
+  // exact paragraph / question block when submitting (explanations & evidence bars appear), resizing, or zooming.
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
 
-    const measure = () => {
-      const rect = el.getBoundingClientRect();
-      const nextW = Math.round(rect.width);
-      const nextH = Math.round(rect.height);
-      setSize((prev) =>
-        prev.width === nextW && prev.height === nextH
+    let rafId: number | null = null;
+    const measureNow = () => {
+      rafId = null;
+      const measured = measureAnchorBoxes(el);
+      anchorBoxesRef.current = measured.anchors;
+      setLayout((prev) =>
+        prev.width === measured.width &&
+        prev.height === measured.height &&
+        sameAnchorBoxes(prev.anchors, measured.anchors)
           ? prev
-          : { width: nextW, height: nextH }
+          : measured
       );
     };
 
-    measure();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
+    const scheduleMeasure = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(measureNow);
+    };
+
+    measureNow();
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(scheduleMeasure);
+      resizeObserver.observe(el);
+    } else {
+      window.addEventListener("resize", scheduleMeasure);
     }
 
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    let mutationObserver: MutationObserver | null = null;
+    if (typeof MutationObserver !== "undefined") {
+      mutationObserver = new MutationObserver((mutations) => {
+        const hasExternalChange = mutations.some((m) => {
+          const target = m.target instanceof Element ? m.target : m.target.parentElement;
+          return !target?.closest('[data-pen-layer="true"]');
+        });
+        if (hasExternalChange) {
+          scheduleMeasure();
+        }
+      });
+      mutationObserver.observe(el, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "style", "open"],
+      });
+    }
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      } else {
+        window.removeEventListener("resize", scheduleMeasure);
+      }
+      mutationObserver?.disconnect();
+    };
   }, []);
 
   const hasMeasuredSize = size.width > 0 && size.height > 0;
@@ -780,9 +928,21 @@ export function PenDrawingSurface({
     ) => {
       const current = strokesRef.current;
       if (current.length === 0) return;
-      const remaining = current.filter(
-        (stroke) => !strokeIntersectsEraser(stroke, startPx, endPx, width, height, 12)
-      );
+      const surfaceSize = { width, height };
+      const boxes = anchorBoxesRef.current;
+      const remaining = current.filter((stroke) => {
+        const box = resolveStrokeBox(stroke, surfaceSize, boxes);
+        return !strokeIntersectsEraser(
+          stroke,
+          startPx,
+          endPx,
+          box.width,
+          box.height,
+          12,
+          box.left,
+          box.top
+        );
+      });
       if (remaining.length !== current.length) {
         if (!eraserDidMutateRef.current) {
           eraserDidMutateRef.current = true;
@@ -803,8 +963,9 @@ export function PenDrawingSurface({
       clientY: number,
       pressure: number | undefined
     ) => {
-      const rect = contentRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      const contentEl = contentRef.current;
+      const rect = contentEl?.getBoundingClientRect();
+      if (!contentEl || !rect || rect.width <= 0 || rect.height <= 0) return;
 
       activePointerIdRef.current = pointerId;
       try {
@@ -814,6 +975,7 @@ export function PenDrawingSurface({
       }
 
       if (tool === "eraser") {
+        activeAnchorRectRef.current = null;
         const px = { x: clientX - rect.left, y: clientY - rect.top };
         eraserLastPxRef.current = px;
         eraserDidMutateRef.current = false;
@@ -823,7 +985,23 @@ export function PenDrawingSurface({
         return;
       }
 
-      const point = normalizePoint(clientX, clientY, rect, pressure);
+      const anchor = findAnchorAtPoint(contentEl, clientX, clientY);
+      const targetRect = anchor ? anchor.rect : rect;
+      activeAnchorRectRef.current = anchor ? anchor.rect : null;
+
+      if (anchor && !anchorBoxesRef.current[anchor.id]) {
+        const measured = measureAnchorBoxes(contentEl);
+        anchorBoxesRef.current = measured.anchors;
+        setLayout(measured);
+      }
+
+      const point = normalizePoint(
+        clientX,
+        clientY,
+        targetRect,
+        pressure,
+        !anchor
+      );
       if (!point) return;
 
       const nextStroke: PenStroke = {
@@ -832,6 +1010,13 @@ export function PenDrawingSurface({
         color: tool === "highlighter" ? highlighterColor : penColor,
         size: tool === "highlighter" ? DEFAULT_HIGHLIGHTER_SIZE : DEFAULT_PEN_SIZE,
         points: [point],
+        ...(anchor
+          ? {
+              anchorId: anchor.id,
+              anchorW: Math.round(anchor.rect.width * 10) / 10,
+              anchorH: Math.round(anchor.rect.height * 10) / 10,
+            }
+          : {}),
       };
       activeStrokeRef.current = nextStroke;
       setActiveStroke(nextStroke);
@@ -936,15 +1121,23 @@ export function PenDrawingSurface({
       const current = activeStrokeRef.current;
       if (!current) return;
 
+      const targetRect = activeAnchorRectRef.current ?? rect;
+      const isAnchored = Boolean(activeAnchorRectRef.current);
       const nextPoints = [...current.points];
       let added = false;
 
       for (const sample of samples) {
         const pressure = sample.pointerType === "pen" ? sample.pressure : undefined;
-        const pt = normalizePoint(sample.clientX, sample.clientY, rect, pressure);
+        const pt = normalizePoint(
+          sample.clientX,
+          sample.clientY,
+          targetRect,
+          pressure,
+          !isAnchored
+        );
         if (!pt) continue;
         const last = nextPoints[nextPoints.length - 1];
-        if (!last || shouldAppendPoint(last, pt, rect.width, rect.height, 1.5)) {
+        if (!last || shouldAppendPoint(last, pt, targetRect.width, targetRect.height, 1.5)) {
           nextPoints.push(pt);
           added = true;
         }
@@ -1001,6 +1194,7 @@ export function PenDrawingSurface({
 
       const finished = activeStrokeRef.current;
       activeStrokeRef.current = null;
+      activeAnchorRectRef.current = null;
       setActiveStroke(null);
 
       if (finished && finished.points.length > 0) {
@@ -1055,34 +1249,42 @@ export function PenDrawingSurface({
   // Split saved + active strokes into highlighter layer & pen layer for accurate multiply blending
   const highlighterPaths = useMemo(() => {
     if (size.width <= 0 || size.height <= 0) return [];
+    const surfaceSize = { width: size.width, height: size.height };
     const list =
       activeStroke && activeStroke.tool === "highlighter"
         ? [...strokes, activeStroke]
         : strokes;
     return list
       .filter((s) => s.tool === "highlighter")
-      .map((s) => ({
-        id: s.id,
-        d: buildHighlighterPath(s.points, size.width, size.height),
-        size: s.size,
-        colorClass: resolveStrokeColorClass("highlighter", s.color),
-      }));
-  }, [strokes, activeStroke, size.width, size.height]);
+      .map((s) => {
+        const box = resolveStrokeBox(s, surfaceSize, anchorBoxes);
+        return {
+          id: s.id,
+          d: buildHighlighterPath(s.points, box.width, box.height, box.left, box.top),
+          size: s.size,
+          colorClass: resolveStrokeColorClass("highlighter", s.color),
+        };
+      });
+  }, [strokes, activeStroke, size.width, size.height, anchorBoxes]);
 
   const penPaths = useMemo(() => {
     if (size.width <= 0 || size.height <= 0) return [];
+    const surfaceSize = { width: size.width, height: size.height };
     const list =
       activeStroke && activeStroke.tool === "pen"
         ? [...strokes, activeStroke]
         : strokes;
     return list
       .filter((s) => s.tool === "pen")
-      .map((s) => ({
-        id: s.id,
-        d: buildPenRibbonPath(s.points, size.width, size.height, s.size),
-        colorClass: resolveStrokeColorClass("pen", s.color),
-      }));
-  }, [strokes, activeStroke, size.width, size.height]);
+      .map((s) => {
+        const box = resolveStrokeBox(s, surfaceSize, anchorBoxes);
+        return {
+          id: s.id,
+          d: buildPenRibbonPath(s.points, box.width, box.height, s.size, box.left, box.top),
+          colorClass: resolveStrokeColorClass("pen", s.color),
+        };
+      });
+  }, [strokes, activeStroke, size.width, size.height, anchorBoxes]);
 
   const hasAnyStrokes = strokes.length > 0 || activeStroke !== null;
   const cursorClass =
@@ -1183,6 +1385,7 @@ export function PenDrawingSurface({
         {(enabled || highlighterPaths.length > 0) && hasMeasuredSize && (
           <svg
             aria-hidden="true"
+            data-pen-layer="true"
             viewBox={`0 0 ${size.width} ${size.height}`}
             width={size.width}
             height={size.height}
@@ -1207,6 +1410,7 @@ export function PenDrawingSurface({
           <svg
             ref={overlayRef}
             aria-hidden={!enabled || allowInteractiveControls}
+            data-pen-layer="true"
             data-pen-overlay="true"
             data-no-flashcard-popup="true"
             viewBox={`0 0 ${size.width} ${size.height}`}
