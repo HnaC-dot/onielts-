@@ -190,111 +190,17 @@ export function useFocusLock({
     };
   }, []);
 
-  // Lock background html/body scroll & intercept iPadOS Safari touchmove overscroll while Focus Mode is active.
-  // WebKit ignores CSS `overscroll-behavior: none` on non-scrollable regions and at scrollTop === 0,
-  // which otherwise pulls down Safari's search/tab bar or exits native fullscreen when swiping/scrolling.
+  // Lock outer page scrollbar while Focus Mode overlay is active (without blocking touch scrolling)
   useEffect(() => {
-    if (typeof window === "undefined" || typeof document === "undefined") return;
+    if (typeof document === "undefined") return;
     const root = document.documentElement;
-    if (!focusMode) {
+    if (focusMode) {
+      root.classList.add("exam-focus-active");
+    } else {
       root.classList.remove("exam-focus-active");
-      return;
     }
-
-    root.classList.add("exam-focus-active");
-
-    // Freeze background body viewport (gold-standard iOS/iPadOS scroll lock)
-    const prevScrollY = window.scrollY;
-    const bodyStyle = document.body.style;
-    const prevPosition = bodyStyle.position;
-    const prevTop = bodyStyle.top;
-    const prevLeft = bodyStyle.left;
-    const prevRight = bodyStyle.right;
-    const prevWidth = bodyStyle.width;
-    bodyStyle.position = "fixed";
-    bodyStyle.top = `-${prevScrollY}px`;
-    bodyStyle.left = "0";
-    bodyStyle.right = "0";
-    bodyStyle.width = "100%";
-
-    let lastTouchX = 0;
-    let lastTouchY = 0;
-
-    const handleTouchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) return;
-      lastTouchX = event.touches[0].clientX;
-      lastTouchY = event.touches[0].clientY;
-    };
-
-    const handleTouchMove = (event: TouchEvent) => {
-      if (!event.cancelable || event.touches.length !== 1) return;
-      const touch = event.touches[0] as Touch & { touchType?: string };
-      // Let Apple Pencil / stylus events pass straight through to Pen Mode
-      if (touch.touchType === "stylus") return;
-
-      const deltaX = touch.clientX - lastTouchX;
-      const deltaY = touch.clientY - lastTouchY;
-      lastTouchX = touch.clientX;
-      lastTouchY = touch.clientY;
-
-      if (deltaX === 0 && deltaY === 0) return;
-
-      const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('input[type="range"], [data-allow-touch-drag="true"]')) {
-        return;
-      }
-
-      const isVertical = Math.abs(deltaY) >= Math.abs(deltaX);
-      let node: Element | null = target;
-      while (node && node !== document.body && node !== document.documentElement) {
-        const style = window.getComputedStyle(node);
-        if (isVertical) {
-          const overflowY = style.overflowY;
-          const scrollableY =
-            (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") &&
-            node.scrollHeight > node.clientHeight + 1;
-          if (scrollableY) {
-            // deltaY > 0: finger dragging down (scrolling toward top)
-            if (deltaY > 0 && node.scrollTop > 0) return;
-            // deltaY < 0: finger dragging up (scrolling toward bottom)
-            if (deltaY < 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1) {
-              return;
-            }
-          }
-        } else {
-          const overflowX = style.overflowX;
-          const scrollableX =
-            (overflowX === "auto" || overflowX === "scroll" || overflowX === "overlay") &&
-            node.scrollWidth > node.clientWidth + 1;
-          if (scrollableX) {
-            if (deltaX > 0 && node.scrollLeft > 0) return;
-            if (deltaX < 0 && node.scrollLeft + node.clientWidth < node.scrollWidth - 1) {
-              return;
-            }
-          }
-        }
-        node = node.parentElement;
-      }
-
-      // No scrollable ancestor can consume this swipe direction — block Safari rubber-band / top-bar pull-down
-      event.preventDefault();
-    };
-
-    document.addEventListener("touchstart", handleTouchStart, { passive: true });
-    document.addEventListener("touchmove", handleTouchMove, { passive: false });
-
     return () => {
-      document.removeEventListener("touchstart", handleTouchStart);
-      document.removeEventListener("touchmove", handleTouchMove);
       root.classList.remove("exam-focus-active");
-      bodyStyle.position = prevPosition;
-      bodyStyle.top = prevTop;
-      bodyStyle.left = prevLeft;
-      bodyStyle.right = prevRight;
-      bodyStyle.width = prevWidth;
-      if (prevScrollY > 0) {
-        window.scrollTo(0, prevScrollY);
-      }
     };
   }, [focusMode]);
 

@@ -11,8 +11,10 @@ import { useLocale } from "next-intl";
 import {
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   CloudCheck,
   Eye,
@@ -343,6 +345,7 @@ function ExamSession({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [graded, setGraded] = useState<GradedTestResult | null>(null);
+  const [resultSummaryCollapsed, setResultSummaryCollapsed] = useState(false);
   const [showScript, setShowScript] = useState(false);
   const [listeningStarted, setListeningStarted] = useState(false);
 
@@ -1181,6 +1184,7 @@ function ExamSession({
     setQuestionId("");
     if (practiceMode === "full") setActiveSectionIdx(0);
     setShowScript(false);
+    setResultSummaryCollapsed(false);
     setNotesOpen(false);
     setEvidenceHighlight(null);
     setActiveEvidenceQuestion(null);
@@ -1614,6 +1618,9 @@ function ExamSession({
   const reviewAudio = graded?.listeningSections?.find(section => section.id === currentSection?.id);
   const listeningSection = currentSection && { ...currentSection, transcript: undefined, audioScript: undefined };
   const isListeningReview = isListening && Boolean(graded);
+  // Allow the Focus Mode container to scroll cleanly when showing an expanded result summary
+  const allowFocusOuterScroll =
+    focusMode && (isListening || (Boolean(graded) && !resultSummaryCollapsed));
 
   return (
     <div
@@ -1624,7 +1631,9 @@ function ExamSession({
     }}
       className={
         focusMode
-          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-3 bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950 ${isListening ? "overflow-y-auto exam-focus-pane" : "overflow-hidden"}`
+          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-3 bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950 ${
+              allowFocusOuterScroll ? "overflow-y-auto exam-focus-pane" : "overflow-hidden"
+            }`
           : "mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6"
       }
     >
@@ -2251,18 +2260,114 @@ function ExamSession({
       {/* GRADED RESULT SUMMARY + MISTAKE ANALYTICS */}
       {graded && isListening && (
         <div className="shrink-0 space-y-3">
-          <ListeningReviewSummary graded={graded} isEn={isEn} />
-          <RelatedTestsCard
-            tests={relatedTests}
-            hubHref="/tests/listening"
-            hubLabel={isEn ? "All Listening Tests" : "Xem tất cả đề Listening"}
-            isEn={isEn}
-            compact
-          />
+          {focusMode && resultSummaryCollapsed ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
+                  {graded.isFullIeltsTest && graded.bandScore !== null
+                    ? `Band ${graded.bandScore.toFixed(1)}`
+                    : `${graded.accuracyPercent}%`}
+                </span>
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {isEn
+                    ? `Score: ${graded.rawScore}/${graded.maxScore} (${graded.accuracyPercent}%)`
+                    : `Đúng ${graded.rawScore}/${graded.maxScore} câu (${graded.accuracyPercent}%)`}
+                </span>
+                {(focusLock.distractionCount > 0 || focusLock.usedFocusLock) && (
+                  <span className="rounded-lg border border-slate-200 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
+                    {isEn
+                      ? `Left room: ${focusLock.distractionCount}`
+                      : `Rời phòng thi: ${focusLock.distractionCount}`}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setResultSummaryCollapsed(false)}
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+              >
+                {isEn ? "Expand score summary" : "Xem bảng điểm"}
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <>
+              {focusMode && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setResultSummaryCollapsed(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                  >
+                    {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              <ListeningReviewSummary graded={graded} isEn={isEn} />
+            </>
+          )}
+          {!focusMode && (
+            <RelatedTestsCard
+              tests={relatedTests}
+              hubHref="/tests/listening"
+              hubLabel={isEn ? "All Listening Tests" : "Xem tất cả đề Listening"}
+              isEn={isEn}
+              compact
+            />
+          )}
         </div>
       )}
       {graded && !isListening && (
         <div className="shrink-0 space-y-4">
+        {focusMode && resultSummaryCollapsed ? (
+          <div
+            id="test-result-summary"
+            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40"
+          >
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
+                {subsetSummary
+                  ? `${isEn ? "Practice" : "Luyện tập"} ${subsetSummary.accuracyPercent}%`
+                  : graded.isFullIeltsTest && graded.bandScore !== null
+                  ? `Band ${graded.bandScore.toFixed(1)}`
+                  : `${graded.accuracyPercent}%`}
+              </span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                {subsetSummary
+                  ? isEn
+                    ? `Score: ${subsetSummary.rawScore}/${subsetSummary.maxScore} (${subsetSummary.accuracyPercent}%)`
+                    : `Đúng ${subsetSummary.rawScore}/${subsetSummary.maxScore} câu (${subsetSummary.accuracyPercent}%)`
+                  : isEn
+                  ? `Score: ${graded.rawScore}/${graded.maxScore} (${graded.accuracyPercent}%)`
+                  : `Đúng ${graded.rawScore}/${graded.maxScore} câu (${graded.accuracyPercent}%)`}
+              </span>
+              {(focusLock.distractionCount > 0 || focusLock.usedFocusLock) && (
+                <span className="rounded-lg border border-slate-200 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
+                  {isEn
+                    ? `Times left exam room: ${focusLock.distractionCount}`
+                    : `Số lần rời phòng thi: ${focusLock.distractionCount}`}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/progress"
+                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                {isEn ? "Progress →" : "Xem Tiến độ →"}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setResultSummaryCollapsed(false)}
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+              >
+                {isEn ? "Expand score & breakdown" : "Xem bảng điểm"}
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
         <div
           id="test-result-summary"
           className="grid gap-5 lg:grid-cols-12"
@@ -2356,16 +2461,38 @@ function ExamSession({
                     {isEn ? "Try Full 40-Q Test" : "Thi đủ đề 40 câu"}
                   </button>
                 )}
+                {focusMode && (
+                  <button
+                    type="button"
+                    onClick={() => setResultSummaryCollapsed(true)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                  >
+                    {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </Card>
 
           <Card className="p-6 lg:col-span-7 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isEn
-                ? "Mistake Analysis by Question Type"
-                : "Phân tích độ chính xác theo từng dạng câu hỏi"}
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {isEn
+                  ? "Mistake Analysis by Question Type"
+                  : "Phân tích độ chính xác theo từng dạng câu hỏi"}
+              </h3>
+              {focusMode && (
+                <button
+                  type="button"
+                  onClick={() => setResultSummaryCollapsed(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                >
+                  {isEn ? "Collapse" : "Thu gọn bảng điểm"}
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {Object.entries(
                 subsetSummary
@@ -2407,13 +2534,16 @@ function ExamSession({
             </div>
           </Card>
         </div>
-        <RelatedTestsCard
-          tests={relatedTests}
-          hubHref="/tests/reading"
-          hubLabel={isEn ? "All Reading Tests" : "Xem tất cả đề Reading"}
-          isEn={isEn}
-          compact
-        />
+        )}
+        {!focusMode && (
+          <RelatedTestsCard
+            tests={relatedTests}
+            hubHref="/tests/reading"
+            hubLabel={isEn ? "All Reading Tests" : "Xem tất cả đề Reading"}
+            isEn={isEn}
+            compact
+          />
+        )}
         </div>
       )}
 
@@ -2466,7 +2596,9 @@ function ExamSession({
           className={isListeningReview ? "grid w-full items-start gap-4 lg:grid-cols-2"
             : isListening ? "w-full space-y-4" : `flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-0 ${
             focusMode
-              ? "flex-1 min-h-0"
+              ? allowFocusOuterScroll
+                ? "shrink-0 lg:h-[74dvh] lg:min-h-[520px]"
+                : "flex-1 min-h-0"
               : "lg:h-[calc(100vh-14rem)] lg:min-h-[540px] lg:max-h-[820px]"
           }`}
         >
