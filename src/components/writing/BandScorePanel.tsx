@@ -196,6 +196,7 @@ export function BandScorePanel({
     },
   ];
 
+  const hasEssay = essayWordCount >= 10;
   const isBand8Plus = taskResult.overallBand >= 8.0;
 
   const revisionActions: {
@@ -270,7 +271,7 @@ export function BandScorePanel({
             )}
           </div>
 
-          {!isBand8Plus && (
+          {hasEssay && !isBand8Plus && (
             <button
               type="button"
               disabled={loadingRevisionMode === 'polished'}
@@ -495,7 +496,8 @@ export function BandScorePanel({
         </div>
       </div>
 
-      {/* 5. Essay Revision & Upgrade Tools */}
+      {/* 5. Essay Revision & Upgrade Tools (hidden when essay is empty/unattempted) */}
+      {hasEssay && (
       <div ref={revisionSectionRef} className="space-y-3">
         <div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -573,6 +575,7 @@ export function BandScorePanel({
           />
         )}
       </div>
+      )}
 
       <RelatedTestsCard
         tests={relatedTests}

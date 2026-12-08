@@ -247,12 +247,17 @@ export async function POST(req: Request) {
       skill: "writing",
       userId: user?.id ?? clientKey,
       reservationId: reservation.reservationId,
+      temperature: 0.25,
+      maxOutputTokens: 1800,
       systemPrompt: `You are a certified senior IELTS Writing Examiner teaching Vietnamese learners.
 Grade the learner's ${taskLabel} strictly against the 4 official IELTS Writing criteria (Task Achievement/Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy).
-Identify specific exact substrings from the essay as inlineErrors with corrections and clear Vietnamese explanations.
+BE CONCISE AND SHARP to respond fast:
+- For each criterion: keep feedbackVi to 1–2 concise Vietnamese sentences (<=35 words) and feedbackEn to 1 crisp English sentence (<=20 words).
+- inlineErrors: up to 5 most impactful exact substrings from the essay with short 1-sentence Vietnamese explanations.
+- summaryVi: 1–2 crisp Vietnamese sentences.
 IMPORTANT BAND 8.0+ RULE:
-- If overallBand >= 8.0, do NOT rewrite the full essay — set band8Rewrite to an empty string "" and focus vocabUpgrades on 4-6 high-level C1/C2 lexical & collocation refinements to polish the essay toward Band 8.5–9.0.
-- If overallBand < 8.0, suggest 3-5 vocabulary upgrades and provide a full Band 8.5+ rewrite in band8Rewrite.`,
+- If overallBand >= 8.0, do NOT rewrite the full essay — set band8Rewrite to an empty string "" and focus vocabUpgrades on 4-5 high-level C1/C2 lexical & collocation refinements to polish the essay toward Band 8.5–9.0.
+- If overallBand < 8.0, suggest 3-4 vocabulary upgrades and provide a crisp Band 8.5+ rewrite in band8Rewrite.`,
       userPrompt: `Task Type: ${taskLabel}\nPrompt:\n${safePrompt}\n\nLearner Essay (${wordCount} words):\n${safeEssay}`,
       schema: writingEvaluationSchema,
       jsonSchemaHint: `{

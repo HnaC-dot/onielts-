@@ -6,7 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
   generateStructuredAi,
-  getActiveGeminiModel,
+  getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
@@ -44,9 +44,9 @@ const submitRequestSchema = z.object({
 
 const criterionAiSchema = z.object({
   score: z.number().min(0).max(9),
-  comment: z.string().min(10),
-  strengths: z.array(z.string()).max(4).optional().default([]),
-  improvements: z.array(z.string()).max(4).optional().default([]),
+  comment: z.string().min(8),
+  strengths: z.array(z.string()).max(3).optional().default([]),
+  improvements: z.array(z.string()).max(3).optional().default([]),
 });
 
 const taskAiSchema = z.object({
@@ -59,11 +59,6 @@ const taskAiSchema = z.object({
     lexicalResource: criterionAiSchema,
     grammaticalRangeAccuracy: criterionAiSchema,
   }),
-});
-
-const combinedAiResponseSchema = z.object({
-  part1: taskAiSchema.nullable().optional(),
-  part2: taskAiSchema.nullable().optional(),
 });
 
 function roundHalfBand(raw: number): number {
@@ -245,7 +240,7 @@ export async function POST(req: Request) {
     feature: "writing_eval",
     rawFeatureName: "writing:cbt_submit",
     skill: "writing",
-    model: getActiveGeminiModel(),
+    model: getActiveAiModel(),
     fallbackActorId: clientKey,
   });
   if (!reservation.allowed) {
@@ -258,72 +253,91 @@ export async function POST(req: Request) {
     const resolvedTask1ImageDesc =
       task1Meta.imageDescription?.trim() || parsedData.task1ImageDescription?.trim() || null;
 
-    const promptSections: string[] = [
-      `IELTS Module: ${test.module === "general" ? "General Training" : "Academic"}`,
-    ];
+    const moduleLabel = test.module === "general" ? "General Training" : "Academic";
+    const taskJsonSchemaHint = `{
+  "vocabularyComplexity": "B1 - Intermediate" | "B2 - Upper Intermediate" | "C1 - Advanced" | "C2 - Proficient",
+  "grammarMistakes": number,
+  "vocabularyRepetition": "Low" | "Moderate" | "High",
+  "criteria": {
+    "taskResponse": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=35 words)", "strengths": ["1-2 short Vietnamese bullets"], "improvements": ["1-2 short Vietnamese bullets"] },
+    "coherenceCohesion": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=35 words)", "strengths": ["1-2 short Vietnamese bullets"], "improvements": ["1-2 short Vietnamese bullets"] },
+    "lexicalResource": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=35 words)", "strengths": ["1-2 short Vietnamese bullets"], "improvements": ["1-2 short Vietnamese bullets"] },
+    "grammaticalRangeAccuracy": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=35 words)", "strengths": ["1-2 short Vietnamese bullets"], "improvements": ["1-2 short Vietnamese bullets"] }
+  }
+}`;
 
-    if (hasPart1) {
-      promptSections.push(
-        `=== PART 1 (Minimum ${task1Meta.minWords} words, learner wrote ${part1Words} words) ===\n` +
-          `Task 1 Prompt:\n${sanitizeUserDataForPrompt(task1Meta.promptParagraphs.join("\n"), 2000)}\n` +
-          (resolvedTask1ImageDesc
-            ? `Task 1 Visual Data Reference:\n${sanitizeUserDataForPrompt(resolvedTask1ImageDesc, 2500)}\n`
-            : "") +
-          `Learner Task 1 Essay:\n${sanitizeUserDataForPrompt(part1Essay, 8000)}`
-      );
-    } else {
-      promptSections.push("=== PART 1 ===\nNot attempted by learner. Set part1 to null.");
-    }
+    const gradeSingleTask = (
+      partNumber: 1 | 2,
+      essay: string,
+      words: number,
+      meta: WritingTask,
+      imageDesc: string | null,
+      reservationId: string | null
+    ) => {
+      const criterion1Label = partNumber === 1 ? "Task Achievement (returned in taskResponse)" : "Task Response";
+      const userPrompt =
+        `IELTS ${moduleLabel} Writing Task ${partNumber} (Min ${meta.minWords} words, learner wrote ${words} words)\n` +
+        `Prompt:\n${sanitizeUserDataForPrompt(meta.promptParagraphs.join("\n"), 1800)}\n` +
+        (imageDesc ? `Visual Data Reference:\n${sanitizeUserDataForPrompt(imageDesc, 2000)}\n` : "") +
+        `Learner Essay:\n${sanitizeUserDataForPrompt(essay, 8000)}`;
 
-    if (hasPart2) {
-      promptSections.push(
-        `=== PART 2 (Minimum ${task2Meta.minWords} words, learner wrote ${part2Words} words) ===\n` +
-          `Task 2 Prompt:\n${sanitizeUserDataForPrompt(task2Meta.promptParagraphs.join("\n"), 2000)}\n` +
-          `Learner Task 2 Essay:\n${sanitizeUserDataForPrompt(part2Essay, 8000)}`
-      );
-    } else {
-      promptSections.push("=== PART 2 ===\nNot attempted by learner. Set part2 to null.");
-    }
-
-    const aiRes = await generateStructuredAi({
-      feature: "writing:cbt_submit",
-      skill: "writing",
-      userId: user.id,
-      reservationId: reservation.reservationId,
-      maxOutputTokens: 4096,
-      systemPrompt: `You are a certified IELTS Writing Examiner grading a Vietnamese learner's authentic IELTS Writing test submission (${test.module}).
-Evaluate ONLY the attempted task(s) strictly against official IELTS Writing band descriptors:
-- Part 1: Task Achievement (returned in taskResponse), Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy.
-- Part 2: Task Response, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy.
+      return generateStructuredAi({
+        feature: "writing:cbt_submit",
+        skill: "writing",
+        userId: user.id,
+        reservationId,
+        temperature: 0.25,
+        maxOutputTokens: 1100,
+        systemPrompt: `You are a certified IELTS Writing Examiner grading a Vietnamese learner's Task ${partNumber} essay (${moduleLabel}).
+Grade strictly against official IELTS descriptors: ${criterion1Label}, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy.
 Rules:
-1. Score strictly and honestly in 0.5 increments (0.0 to 9.0). Penalize under-length essays, off-topic answers, or copied prompts.
-2. Write every comment, strength, and improvement in clear, specific Vietnamese referencing concrete phrases or errors from the learner's ACTUAL essay. Never give generic boilerplate.
-3. For unattempted parts marked "Not attempted", return null.
-4. Set vocabularyComplexity to a CEFR label like "B1 - Intermediate", "B2 - Upper Intermediate", "C1 - Advanced", or "C2 - Proficient".`,
-      userPrompt: promptSections.join("\n\n"),
-      schema: combinedAiResponseSchema,
-      jsonSchemaHint: `{
-  "part1": ${hasPart1 ? `{ "vocabularyComplexity": "B2 - Upper Intermediate", "grammarMistakes": number, "vocabularyRepetition": "Low" | "Moderate" | "High", "criteria": { "taskResponse": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] }, "coherenceCohesion": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] }, "lexicalResource": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] }, "grammaticalRangeAccuracy": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] } } }` : "null"},
-  "part2": ${hasPart2 ? `{ "vocabularyComplexity": "B2 - Upper Intermediate", "grammarMistakes": number, "vocabularyRepetition": "Low" | "Moderate" | "High", "criteria": { "taskResponse": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] }, "coherenceCohesion": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] }, "lexicalResource": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] }, "grammaticalRangeAccuracy": { "score": number, "comment": "Vietnamese", "strengths": ["Vietnamese"], "improvements": ["Vietnamese"] } } }` : "null"}
-}`,
-      mockFallback: () => ({
-        part1: hasPart1 ? buildMockTaskAi(1, part1Essay) : null,
-        part2: hasPart2 ? buildMockTaskAi(2, part2Essay) : null,
-      }),
-    });
+1. Score strictly in 0.5 increments (0.0 to 9.0). Penalize under-length essays, off-topic answers, or copied prompts.
+2. BE CONCISE AND SHARP in Vietnamese to respond fast:
+   - Each criterion \`comment\`: strictly 1–2 concise Vietnamese sentences (max ~35 words), citing 1–2 concrete phrases/errors from the essay.
+   - \`strengths\`: 1–2 short bullets (max 15 words each). Never repeat \`comment\`.
+   - \`improvements\`: 1–2 actionable bullets (max 18 words each). Never repeat \`comment\`.
+3. If Band >= 8.0, keep \`improvements\` focused strictly on subtle C1–C2 lexical precision or collocation polish.`,
+        userPrompt,
+        schema: taskAiSchema,
+        jsonSchemaHint: taskJsonSchemaHint,
+        mockFallback: () => buildMockTaskAi(partNumber, essay),
+      });
+    };
 
-    if ((hasPart1 && !aiRes.data.part1) || (hasPart2 && !aiRes.data.part2)) {
-      throw new Error("AI response missed an attempted Writing task");
-    }
+    // Grade Part 1 & Part 2 in PARALLEL when both are submitted (cuts 2-part wait time in half)
+    const [part1AiRes, part2AiRes] = await Promise.all([
+      hasPart1
+        ? gradeSingleTask(
+            1,
+            part1Essay,
+            part1Words,
+            task1Meta,
+            resolvedTask1ImageDesc,
+            reservation.reservationId
+          )
+        : Promise.resolve(null),
+      hasPart2
+        ? gradeSingleTask(
+            2,
+            part2Essay,
+            part2Words,
+            task2Meta,
+            null,
+            hasPart1 ? null : reservation.reservationId
+          )
+        : Promise.resolve(null),
+    ]);
+
+    const mocked = Boolean(part1AiRes?.mocked || part2AiRes?.mocked);
 
     const part1Result =
-      hasPart1 && aiRes.data.part1
-        ? normalizeTaskGrading(1, aiRes.data.part1, task1Meta, resolvedTask1ImageDesc)
+      hasPart1 && part1AiRes
+        ? normalizeTaskGrading(1, part1AiRes.data, task1Meta, resolvedTask1ImageDesc)
         : buildEmptyTaskResult(1, task1Meta, resolvedTask1ImageDesc);
 
     const part2Result =
-      hasPart2 && aiRes.data.part2
-        ? normalizeTaskGrading(2, aiRes.data.part2, task2Meta, null)
+      hasPart2 && part2AiRes
+        ? normalizeTaskGrading(2, part2AiRes.data, task2Meta, null)
         : buildEmptyTaskResult(2, task2Meta, null);
 
     // Official IELTS Writing weighting (Task 2 counts 2x Task 1 when both are attempted)
@@ -344,9 +358,9 @@ Rules:
       },
     };
 
-    // Persist real AI evaluations to learner's writing history (non-blocking on storage blips)
-    if (!aiRes.mocked) {
-      const saveTasks: Promise<unknown>[] = [];
+    // Persist real AI evaluations and refresh usage in parallel
+    const saveTasks: Promise<unknown>[] = [];
+    if (!mocked) {
       if (hasPart1) {
         saveTasks.push(
           saveWritingSubmission({
@@ -428,15 +442,19 @@ Rules:
           }).catch(() => {})
         );
       }
-      await Promise.all(saveTasks);
     }
+
+    const [usage] = await Promise.all([
+      checkUsageLimit(user, "writing_eval", clientKey),
+      ...saveTasks,
+    ]);
 
     return NextResponse.json(
       {
         ok: true,
         grading,
-        usage: await checkUsageLimit(user, "writing_eval", clientKey),
-        mocked: aiRes.mocked,
+        usage,
+        mocked,
       },
       { headers: { "Cache-Control": "private, no-store" } }
     );

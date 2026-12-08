@@ -292,30 +292,7 @@ export function WritingTestWorkspace({
     setIsSubmitting(true);
 
     try {
-      const hasTask1Essay = countWords(answers[1]) >= 10;
-      const needsImageDesc = Boolean(
-        hasTask1Essay &&
-          test.tasks[0]?.imageUrl &&
-          !test.tasks[0]?.imageDescription?.trim()
-      );
-      const fetchedImageDesc = needsImageDesc
-        ? await fetch('/api/writing/describe-image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ testSlug: test.slug }),
-          })
-            .then(async (res) => {
-              if (!res.ok) return null;
-              const data = (await res.json().catch(() => null)) as {
-                description?: string | null;
-              } | null;
-              return typeof data?.description === 'string' && data.description.trim()
-                ? data.description.trim()
-                : null;
-            })
-            .catch(() => null)
-        : null;
-
+      const existingImageDesc = test.tasks[0]?.imageDescription?.trim() || null;
       const result = await submitWritingTest(
         {
           testSlug: test.slug,
@@ -326,15 +303,8 @@ export function WritingTestWorkspace({
           ],
         },
         test,
-        fetchedImageDesc
+        existingImageDesc
       );
-
-      if (fetchedImageDesc && !result.tasks[1].imageDescription) {
-        result.tasks[1] = {
-          ...result.tasks[1],
-          imageDescription: fetchedImageDesc,
-        };
-      }
 
       setGrading(result);
       setIsPaused(true);
