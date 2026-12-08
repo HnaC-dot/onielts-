@@ -1,0 +1,239 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  buildHighlighterPath,
+  buildPenRibbonPath,
+  buildPenStorageKey,
+  DEFAULT_HIGHLIGHTER_SIZE,
+  DEFAULT_PEN_SIZE,
+  HIGHLIGHTER_COLORS,
+  loadPenStrokes,
+  normalizePoint,
+  PEN_COLORS,
+  savePenStrokes,
+  shouldAppendPoint,
+  strokeIntersectsEraser,
+  type PenStroke,
+} from "@/lib/pen-strokes";
+
+describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Contracts", () => {
+  const root = process.cwd();
+
+  describe("1. Normalized coordinates & smooth SVG path generation", () => {
+    it("normalizes and clamps pointer coordinates relative to passage container dimensions", () => {
+      const rect = { left: 100, top: 200, width: 500, height: 1000 };
+      expect(normalizePoint(350, 700, rect, 0.72)).toEqual({
+        x: 0.5,
+        y: 0.5,
+        p: 0.72,
+      });
+      // Clamps out-of-bounds coordinates safely inside [0..1]
+      expect(normalizePoint(50, 1400, rect, 0)).toEqual({
+        x: 0,
+        y: 1,
+      });
+      expect(normalizePoint(300, 400, { left: 0, top: 0, width: 0, height: 500 })).toBeNull();
+    });
+
+    it("filters micro-jitter points using pixel-space distance threshold", () => {
+      const p0 = { x: 0.5, y: 0.5 };
+      const tiny = { x: 0.5005, y: 0.5002 }; // 0.5px on 1000px container
+      const moved = { x: 0.505, y: 0.505 }; // ~7px on 1000px container
+      expect(shouldAppendPoint(p0, tiny, 1000, 1000, 1.5)).toBe(false);
+      expect(shouldAppendPoint(p0, moved, 1000, 1000, 1.5)).toBe(true);
+    });
+
+    it("builds pressure-aware closed SVG ribbon paths for pen taps and curves", () => {
+      const singleDot = buildPenRibbonPath([{ x: 0.25, y: 0.4, p: 0.6 }], 600, 1200, DEFAULT_PEN_SIZE);
+      expect(singleDot).toContain("M ");
+      expect(singleDot).toContain("A ");
+      expect(singleDot.endsWith("Z")).toBe(true);
+
+      const curve = buildPenRibbonPath(
+        [
+          { x: 0.1, y: 0.2, p: 0.2 },
+          { x: 0.2, y: 0.22, p: 0.5 },
+          { x: 0.35, y: 0.25, p: 0.9 },
+          { x: 0.5, y: 0.21, p: 0.4 },
+        ],
+        600,
+        1200,
+        DEFAULT_PEN_SIZE
+      );
+      expect(curve).toContain("Q ");
+      expect(curve).toContain("A ");
+      expect(curve.endsWith("Z")).toBe(true);
+    });
+
+    it("builds smooth quadratic Bézier SVG paths for highlighter strokes", () => {
+      const dab = buildHighlighterPath([{ x: 0.2, y: 0.3 }], 500, 800);
+      expect(dab).toMatch(/^M 100 240 L 100\.1 240$/);
+
+      const smooth = buildHighlighterPath(
+        [
+          { x: 0.1, y: 0.2 },
+          { x: 0.3, y: 0.2 },
+          { x: 0.5, y: 0.21 },
+        ],
+        500,
+        800
+      );
+      expect(smooth).toContain("M ");
+      expect(smooth).toContain("Q ");
+      expect(smooth).toContain("L ");
+    });
+  });
+
+  describe("2. Eraser hit-testing", () => {
+    const horizontalStroke: PenStroke = {
+      id: "pen-1",
+      tool: "pen",
+      color: "red",
+      size: DEFAULT_PEN_SIZE,
+      points: [
+        { x: 0.1, y: 0.5 },
+        { x: 0.5, y: 0.5 },
+      ],
+    };
+
+    it("detects crossing eraser drags and ignores distant drags", () => {
+      // Stroke spans (50, 500) -> (250, 500) on 500x1000 surface
+      expect(
+        strokeIntersectsEraser(
+          horizontalStroke,
+          { x: 150, y: 480 },
+          { x: 150, y: 520 },
+          500,
+          1000
+        )
+      ).toBe(true);
+
+      // Far above the stroke -> miss
+      expect(
+        strokeIntersectsEraser(
+          horizontalStroke,
+          { x: 150, y: 300 },
+          { x: 200, y: 310 },
+          500,
+          1000
+        )
+      ).toBe(false);
+    });
+
+    it("accounts for wider highlighter stroke thickness when erasing", () => {
+      const highlightStroke: PenStroke = {
+        id: "hl-1",
+        tool: "highlighter",
+        color: "yellow",
+        size: DEFAULT_HIGHLIGHTER_SIZE,
+        points: [
+          { x: 0.2, y: 0.2 },
+          { x: 0.6, y: 0.2 },
+        ],
+      };
+      // 18px above stroke center: hits because eraserRadius(12) + size/2(9) = 21px
+      expect(
+        strokeIntersectsEraser(
+          highlightStroke,
+          { x: 200, y: 182 },
+          { x: 210, y: 182 },
+          500,
+          1000
+        )
+      ).toBe(true);
+    });
+  });
+
+  describe("3. Per-testId & per-passageIndex localStorage persistence", () => {
+    it("isolates storage keys per testId and passageIndex and handles corrupt data gracefully", () => {
+      const backing = new Map<string, string>();
+      const memoryStorage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = {
+        getItem: (k) => backing.get(k) ?? null,
+        setItem: (k, v) => {
+          backing.set(k, v);
+        },
+        removeItem: (k) => {
+          backing.delete(k);
+        },
+      };
+
+      const keyP0 = buildPenStorageKey("cambridge-20-t1", 0);
+      const keyP1 = buildPenStorageKey("cambridge-20-t1", 1);
+      expect(keyP0).not.toBe(keyP1);
+
+      const sample: PenStroke[] = [
+        {
+          id: "s1",
+          tool: "pen",
+          color: "blue",
+          size: DEFAULT_PEN_SIZE,
+          points: [
+            { x: 0.1, y: 0.2, p: 0.5 },
+            { x: 0.4, y: 0.2, p: 0.7 },
+          ],
+        },
+      ];
+
+      expect(savePenStrokes(keyP0, sample, memoryStorage)).toBe(true);
+      expect(loadPenStrokes(keyP0, memoryStorage)).toEqual(sample);
+      expect(loadPenStrokes(keyP1, memoryStorage)).toEqual([]);
+
+      // Clearing empties key cleanly
+      expect(savePenStrokes(keyP0, [], memoryStorage)).toBe(true);
+      expect(backing.has(keyP0)).toBe(false);
+
+      // Corrupted JSON never throws
+      backing.set(keyP1, "{bad-json");
+      expect(loadPenStrokes(keyP1, memoryStorage)).toEqual([]);
+    });
+
+    it("provides 3 pen colors and 3 highlighter colors", () => {
+      expect(PEN_COLORS.map((c) => c.id)).toEqual(["red", "blue", "black"]);
+      expect(HIGHLIGHTER_COLORS.map((c) => c.id)).toEqual(["yellow", "green", "pink"]);
+    });
+  });
+
+  describe("4. iPadOS Safari, Dark/Light mode & TestEngineClient integration contracts", () => {
+    it("implements iPadOS Safari stylus handling, palm rejection, multiply blending, and passage-only scope", () => {
+      const surfaceSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/pen-drawing-surface.tsx"),
+        "utf8"
+      );
+      const engineSrc = fs.readFileSync(
+        path.join(root, "src/components/test-engine-client.tsx"),
+        "utf8"
+      );
+      const cssSrc = fs.readFileSync(
+        path.join(root, "src/app/globals.css"),
+        "utf8"
+      );
+
+      // iPadOS Safari user-select & callout suppression
+      expect(cssSrc).toContain(".pen-mode-surface");
+      expect(cssSrc).toContain("-webkit-user-select: none");
+      expect(cssSrc).toContain("-webkit-touch-callout: none");
+
+      // Non-passive touchstart / touchmove with touchType === 'stylus' & pan-y touch-action
+      expect(surfaceSrc).toContain('touchAction: palmRejection ? "pan-y" : "none"');
+      expect(surfaceSrc).toContain('touchType === "stylus"');
+      expect(surfaceSrc).toContain('addEventListener("touchstart", handleTouch, { passive: false })');
+      expect(surfaceSrc).toContain('addEventListener("touchmove", handleTouch, { passive: false })');
+
+      // Highlighter multiply blend in light mode & ~0.35 opacity in dark mode
+      expect(surfaceSrc).toContain("mix-blend-multiply");
+      expect(surfaceSrc).toContain("dark:opacity-35");
+
+      // Smart stylus toast & Palm Rejection toggle
+      expect(surfaceSrc).toContain('e.pointerType !== "pen"');
+      expect(surfaceSrc).toContain("Phát hiện bút cảm ứng");
+      expect(surfaceSrc).toContain("Chỉ nhận bút");
+
+      // Absolute overlay inside passage container (not fixed) & wired in TestEngineClient
+      expect(surfaceSrc).toContain("absolute inset-0 z-20");
+      expect(engineSrc).toContain("PenDrawingSurface");
+      expect(engineSrc).toContain("Chế độ bút");
+      expect(engineSrc).toContain("const [penMode, setPenMode] = useState(false)");
+    });
+  });
+});

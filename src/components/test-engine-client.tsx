@@ -26,6 +26,7 @@ import {
   Minimize2,
   MoveHorizontal,
   Pause,
+  PenTool,
   Play,
   RotateCcw,
   StickyNote,
@@ -80,6 +81,7 @@ import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
 import { AnnotatablePassage } from "./exam/annotatable-passage";
+import { PenDrawingSurface } from "./exam/pen-drawing-surface";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
 import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
 import { Card } from "./ui/card";
@@ -307,6 +309,7 @@ function ExamSession({
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const [mobilePane, setMobilePane] = useState<"passage" | "questions">("passage");
   const [focusMode, setFocusMode] = useState(false);
+  const [penMode, setPenMode] = useState(false);
 
   // Auto-save & submission state
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "local" | "synced">("idle");
@@ -1759,6 +1762,35 @@ function ExamSession({
             </Button>
           )}
 
+          {/* Pen / Apple Pencil Mode toggle (Passage-only drawing layer) */}
+          {!isListening && currentSection?.passage && (
+            <Button
+              type="button"
+              size="sm"
+              variant={penMode ? "default" : "outline"}
+              aria-pressed={penMode}
+              onClick={() => {
+                const next = !penMode;
+                setPenMode(next);
+                if (next) setMobilePane("passage");
+              }}
+              title={
+                penMode
+                  ? isEn
+                    ? "Turn off Pen Mode (return to text selection)"
+                    : "Tắt Chế độ bút (quay lại bôi đen văn bản)"
+                  : isEn
+                  ? "Enable Pen / Apple Pencil Mode on reading passage"
+                  : "Bật Chế độ bút để gạch chân, khoanh từ trực tiếp trên bài đọc"
+              }
+            >
+              <PenTool className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {isEn ? "Pen Mode" : "Chế độ bút"}
+              </span>
+            </Button>
+          )}
+
           {/* My Notes & Highlights drawer trigger */}
           <Button
             type="button"
@@ -2628,34 +2660,46 @@ function ExamSession({
 
             {/* READING PASSAGE WITH OFFSET-BASED HIGHLIGHT, NOTE, COPY & FLASHCARD TOOLBAR */}
             {currentSection.passage && (
-              <AnnotatablePassage
-                source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title}`}
-                sectionId={currentSection.id}
-                paragraphs={renderedParagraphs}
-                annotations={annotations}
-                textSizeClass={textSizeCls}
+              <PenDrawingSurface
+                enabled={penMode}
+                onEnableChange={(next) => {
+                  if (next) setMobilePane("passage");
+                  setPenMode(next);
+                }}
+                testId={test.id || test.slug}
+                passageIndex={effectiveSectionIdx}
                 isEn={isEn}
-                flashedAnnotationId={flashedAnnotationId}
-                highlightedEvidenceParagraphIndex={
-                  evidenceHighlight?.sectionId === currentSection.id
-                    ? evidenceHighlight.paragraphIndex
-                    : null
-                }
-                evidenceBadgeText={
-                  evidenceHighlight?.sectionId === currentSection.id
-                    ? evidenceHighlight.label
-                    : null
-                }
-                evidenceSpans={sectionEvidenceSpans}
-                activeEvidenceQuestion={activeEvidenceQuestion}
-                showEvidenceHighlights={showEvidenceHighlights}
-                onToggleEvidenceHighlights={setShowEvidenceHighlights}
-                onClickEvidenceBadge={handleClickEvidenceBadge}
-                onAddAnnotations={handleAddAnnotations}
-                onUpdateAnnotation={handleUpdateAnnotation}
-                onDeleteAnnotation={handleDeleteAnnotation}
-                allowTranslate={allowSelectionTranslate}
-              />
+                persist={!isPreview}
+              >
+                <AnnotatablePassage
+                  source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title}`}
+                  sectionId={currentSection.id}
+                  paragraphs={renderedParagraphs}
+                  annotations={annotations}
+                  textSizeClass={textSizeCls}
+                  isEn={isEn}
+                  flashedAnnotationId={flashedAnnotationId}
+                  highlightedEvidenceParagraphIndex={
+                    evidenceHighlight?.sectionId === currentSection.id
+                      ? evidenceHighlight.paragraphIndex
+                      : null
+                  }
+                  evidenceBadgeText={
+                    evidenceHighlight?.sectionId === currentSection.id
+                      ? evidenceHighlight.label
+                      : null
+                  }
+                  evidenceSpans={sectionEvidenceSpans}
+                  activeEvidenceQuestion={activeEvidenceQuestion}
+                  showEvidenceHighlights={showEvidenceHighlights}
+                  onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                  onClickEvidenceBadge={handleClickEvidenceBadge}
+                  onAddAnnotations={handleAddAnnotations}
+                  onUpdateAnnotation={handleUpdateAnnotation}
+                  onDeleteAnnotation={handleDeleteAnnotation}
+                  allowTranslate={allowSelectionTranslate}
+                />
+              </PenDrawingSurface>
             )}
           </Card>}
 
