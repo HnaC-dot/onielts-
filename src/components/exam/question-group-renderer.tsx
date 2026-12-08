@@ -21,7 +21,10 @@ import type {
   TestQuestion,
 } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
-import { condenseReviewExplanation } from "@/lib/exam-evidence";
+import {
+  condenseReviewExplanation,
+  parseStructuredExplanation,
+} from "@/lib/exam-evidence";
 import { cleanMatchingPrompt, cleanReadingBankText, instructionWithoutReuseNote } from "@/lib/reading-display";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
@@ -343,11 +346,60 @@ export function QuestionGroupRenderer({
     const explanation = rawExplanation
       ? condenseReviewExplanation(rawExplanation, hasInlineMatch)
       : "";
-    return explanation ? (
-      <p className="text-slate-700 dark:text-slate-300" data-annotatable>
-        <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong> {explanation}
-      </p>
+    if (!explanation) return null;
+
+    const structured = parseStructuredExplanation(explanation);
+    const locateButton = onLocateEvidence ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onLocateEvidence(detail);
+        }}
+        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-emerald-900/70 cursor-pointer"
+      >
+        {isEn ? "Locate in passage" : "Xem trong bài đọc"}
+      </button>
     ) : null;
+
+    if (structured.quote) {
+      return (
+        <div className="space-y-1.5" data-annotatable>
+          <div className="rounded-md border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-1.5 text-slate-800 dark:border-emerald-900/80 dark:bg-emerald-950/40 dark:text-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <strong className="text-emerald-800 dark:text-emerald-300">
+                {isEn
+                  ? structured.paragraphLabel
+                    ? `Evidence (${structured.paragraphLabel}):`
+                    : "Evidence in passage:"
+                  : structured.paragraphLabel
+                  ? `Dẫn chứng (${structured.paragraphLabel}):`
+                  : "Dẫn chứng trong bài:"}
+              </strong>
+              {locateButton}
+            </div>
+            <p className="mt-0.5 italic text-slate-700 dark:text-slate-200">
+              “{structured.quote}”
+            </p>
+          </div>
+          {structured.reasoning && (
+            <p className="text-slate-700 dark:text-slate-300">
+              <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong>{" "}
+              {structured.reasoning}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-1.5" data-annotatable>
+        <p className="text-slate-700 dark:text-slate-300">
+          <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong> {explanation}
+        </p>
+        {locateButton && <div>{locateButton}</div>}
+      </div>
+    );
   };
 
   const renderExplainPill = (detail: QuestionGradeDetail, inlineMode = false) => {

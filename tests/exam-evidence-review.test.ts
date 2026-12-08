@@ -5,6 +5,7 @@ import { AnnotatablePassage } from "@/components/exam/annotatable-passage";
 import { QuestionGroupRenderer } from "@/components/exam/question-group-renderer";
 import {
   condenseReviewExplanation,
+  parseStructuredExplanation,
   resolvePassageEvidenceSpans,
   stripPassageInlineMarkdown,
 } from "@/lib/exam-evidence";
@@ -74,12 +75,31 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     );
   });
 
-  it("condenses redundant pasted passage quotes and word-limit boilerplate without emptying short explanations", () => {
+  it("preserves passage evidence quotes in review explanations so anaphoric sentences never dangle", () => {
     const verboseVi =
       "Ở đoạn văn 2, bài viết nêu “He became an avid reader, a theatergoer, and a lover of music”. Câu “educated himself through books, theatrical performances and …” cần chi tiết music. Giới hạn của đề là “ONE WORD ONLY”.";
-    expect(condenseReviewExplanation(verboseVi, true)).toBe(
-      "Câu “educated himself through books, theatrical performances and …” cần chi tiết music."
+    const cleanedVi = condenseReviewExplanation(verboseVi, true);
+    expect(cleanedVi).toBe(
+      "Ở đoạn văn 2, bài viết nêu “He became an avid reader, a theatergoer, and a lover of music”. Câu “educated himself through books, theatrical performances and …” cần chi tiết music."
     );
+    expect(cleanedVi).not.toContain("Giới hạn của đề");
+
+    // TFNG FALSE / NOT GIVEN must keep the exact quote so "Chi tiết trên / Chi tiết này" is always grounded
+    const falseVi =
+      "Ở đoạn văn 8, bài viết nêu “He refused to enter into any agreements with other companies”. Chi tiết trên trái với nhận định “In the 1890s Carnegie negotiated with his competitors.”, nên chọn FALSE.";
+    expect(condenseReviewExplanation(falseVi, true)).toBe(falseVi);
+    const parsedFalse = parseStructuredExplanation(condenseReviewExplanation(falseVi, true));
+    expect(parsedFalse.paragraphLabel).toBe("Đoạn văn 8");
+    expect(parsedFalse.quote).toBe("He refused to enter into any agreements with other companies");
+    expect(parsedFalse.reasoning).toContain("Chi tiết trên trái với nhận định");
+
+    // Empty prompt placeholder normalization
+    const emptyPlaceholderVi =
+      "Ở đoạn B, bài viết nêu “The gel-forming substance called agar which can be extracted from this species”. Câu “…” cần chi tiết agar. Giới hạn của đề là “NO MORE THAN THREE WORDS”.";
+    expect(condenseReviewExplanation(emptyPlaceholderVi, true)).toBe(
+      "Ở đoạn B, bài viết nêu “The gel-forming substance called agar which can be extracted from this species”. Đáp án cần điền là “agar”."
+    );
+
     expect(condenseReviewExplanation("Thông tin nằm ở đầu đoạn B.", false)).toBe(
       "Thông tin nằm ở đầu đoạn B."
     );
@@ -268,8 +288,10 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     // Bottom drawer is completely removed
     expect(markup).not.toContain("Answer Key &amp; Explanations");
     expect(markup).not.toContain("Đáp án &amp; Giải thích chi tiết");
-    // Condensed explanation removes redundant pasted passage quote for q1
+    // Review explanation keeps BOTH the verbatim passage evidence quote AND reasoning
     expect(markup).toContain("The answer is father.");
-    expect(markup).not.toContain("Andrew Carnegie also worked in the cotton factory");
+    expect(markup).toContain("Andrew Carnegie also worked in the cotton factory");
+    expect(markup).toContain("Evidence (Paragraph 2):");
+    expect(markup).toContain("Locate in passage");
   });
 });

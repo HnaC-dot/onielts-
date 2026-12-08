@@ -772,14 +772,28 @@ export function resolvePassageEvidenceSpans(
   return spans;
 }
 
+const STRUCTURED_LEAD_QUOTE_VI_RE =
+  /^(?:Ở\s+(đoạn(?:\s+văn)?\s+[A-Z0-9]+),\s*)?(?:bài\s+(?:viết|đọc)|(đoạn(?:\s+văn)?\s+[A-Z0-9]+))\s+(?:nêu|cho\s+biết|đề\s+cập|nói)\s*(?:“([^”]{8,})”|"([^"]{8,})")\.?\s*([\s\S]*)$/i;
+
+const STRUCTURED_LEAD_QUOTE_EN_RE =
+  /^(?:In\s+(paragraph\s+[A-Z0-9]+),\s*)?(?:the\s+passage|the\s+text|(paragraph\s+[A-Z0-9]+))\s+(?:says|states|notes|mentions)\s*(?:“([^”]{8,})”|"([^"]{8,})")\.?\s*([\s\S]*)$/i;
+
+export interface StructuredReviewExplanation {
+  paragraphLabel?: string;
+  quote?: string;
+  reasoning: string;
+}
+
 /**
- * Condenses verbose review explanations when the exact evidence sentence is already
- * highlighted inline in the passage: strips redundant pasted passage quotes and
- * repeated word-limit boilerplate while preserving all reasoning and paraphrases.
+ * Cleans review explanations while ALWAYS preserving the full passage evidence quote
+ * and paragraph reference (so follow-up sentences like "Chi tiết trên trái với..."
+ * or "Chi tiết này chưa đủ..." never lose their antecedent).
+ * Only strips redundant word-limit boilerplate and normalizes empty "…" placeholders.
  */
 export function condenseReviewExplanation(
   rawExplanation: string,
-  hasMatchedInlineQuote: boolean
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _hasMatchedInlineQuote = false
 ): string {
   const trimmed = rawExplanation.trim();
   if (!trimmed) return "";
@@ -791,20 +805,55 @@ export function condenseReviewExplanation(
     .replace(/\s*(?:Giới hạn của đề là|The limit is)\s*[“"][^”"]+[”"]\.?\s*$/i, "")
     .trim();
 
-  if (hasMatchedInlineQuote) {
-    // Strip leading "In paragraph X, the passage says “...”. " or "Ở đoạn văn X, bài viết nêu “...”. "
-    const withoutLeadQuote = next
-      .replace(
-        /^(?:(?:In\s+paragraph\s+[A-Z0-9]+,\s*)?(?:the\s+passage|the\s+text|paragraph\s+[A-Z0-9]+)\s+(?:says|states|notes|mentions)|(?:Ở\s+đoạn(?:\s+văn)?\s+[A-Z0-9]+,\s*)?(?:bài\s+(?:viết|đọc)|đoạn(?:\s+văn)?\s+[A-Z0-9]+)\s+(?:nêu|cho\s+biết|đề\s+cập|nói))\s*[“"][^”"]{15,}[”"]\.?\s*/i,
-        ""
-      )
-      .replace(/\s*[—–-]\s*[“"][^”"]{15,}[”"]\.?\s*$/, "")
-      .trim();
-
-    if (withoutLeadQuote.length >= 16) {
-      next = withoutLeadQuote;
-    }
-  }
+  // Fix awkward empty prompt placeholder in diagram/summary completion explanations
+  next = next
+    .replace(
+      /Câu\s*[“"]\s*(?:…|\.{3})\s*[”"]\s*cần\s+chi\s+tiết\s+([^.]+)\.?/gi,
+      "Đáp án cần điền là “$1”."
+    )
+    .replace(
+      /The\s+detail\s+needed\s+for\s*[“"]\s*(?:…|\.{3})\s*[”"]\s*is\s+([^.]+)\.?/gi,
+      "The required answer is “$1”."
+    )
+    .trim();
 
   return next || trimmed;
+}
+
+/**
+ * Splits structured explanations of the form:
+ *   "Ở đoạn văn 8, bài viết nêu “<quote>”. <reasoning>"
+ *   "In paragraph 8, the passage says “<quote>”. <reasoning>"
+ * into an explicit evidence quote + reasoning so the UI can display the evidence
+ * prominently above the explanation without deleting any context.
+ */
+export function parseStructuredExplanation(
+  explanation: string
+): StructuredReviewExplanation {
+  const trimmed = explanation.trim();
+  if (!trimmed) return { reasoning: "" };
+
+  const viMatch = trimmed.match(STRUCTURED_LEAD_QUOTE_VI_RE);
+  if (viMatch) {
+    const rawPara = (viMatch[1] || viMatch[2] || "").trim();
+    const paragraphLabel = rawPara
+      ? rawPara.charAt(0).toUpperCase() + rawPara.slice(1)
+      : undefined;
+    const quote = (viMatch[3] || viMatch[4] || "").trim();
+    const reasoning = (viMatch[5] || "").trim();
+    return { paragraphLabel, quote, reasoning };
+  }
+
+  const enMatch = trimmed.match(STRUCTURED_LEAD_QUOTE_EN_RE);
+  if (enMatch) {
+    const rawPara = (enMatch[1] || enMatch[2] || "").trim();
+    const paragraphLabel = rawPara
+      ? rawPara.charAt(0).toUpperCase() + rawPara.slice(1)
+      : undefined;
+    const quote = (enMatch[3] || enMatch[4] || "").trim();
+    const reasoning = (enMatch[5] || "").trim();
+    return { paragraphLabel, quote, reasoning };
+  }
+
+  return { reasoning: trimmed };
 }
