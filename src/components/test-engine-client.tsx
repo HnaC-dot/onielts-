@@ -81,7 +81,11 @@ import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
 import { AnnotatablePassage } from "./exam/annotatable-passage";
-import { PenDrawingSurface } from "./exam/pen-drawing-surface";
+import {
+  PenDrawingSurface,
+  PenModeToolbar,
+  usePenModeController,
+} from "./exam/pen-drawing-surface";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
 import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
 import { Card } from "./ui/card";
@@ -363,6 +367,10 @@ function ExamSession({
       : activeSectionIdx;
 
   const currentSection = test.sections[effectiveSectionIdx] ?? test.sections[0];
+  const penController = usePenModeController({
+    enabled: penMode,
+    sectionKey: `${currentSection?.id ?? effectiveSectionIdx}:${practiceMode}:${activeGroupEntry?.group.id ?? "all"}`,
+  });
 
   const currentSectionGroups = useMemo(() => {
     const found = sectionGroupsList[effectiveSectionIdx];
@@ -1762,26 +1770,22 @@ function ExamSession({
             </Button>
           )}
 
-          {/* Pen / Apple Pencil Mode toggle (Passage-only drawing layer) */}
-          {!isListening && currentSection?.passage && (
+          {/* Pen / Apple Pencil Mode toggle (works on both Passage & Questions) */}
+          {currentSection && (
             <Button
               type="button"
               size="sm"
               variant={penMode ? "default" : "outline"}
               aria-pressed={penMode}
-              onClick={() => {
-                const next = !penMode;
-                setPenMode(next);
-                if (next) setMobilePane("passage");
-              }}
+              onClick={() => setPenMode((prev) => !prev)}
               title={
                 penMode
                   ? isEn
                     ? "Turn off Pen Mode (return to text selection)"
                     : "Tắt Chế độ bút (quay lại bôi đen văn bản)"
                   : isEn
-                  ? "Enable Pen / Apple Pencil Mode on reading passage"
-                  : "Bật Chế độ bút để gạch chân, khoanh từ trực tiếp trên bài đọc"
+                  ? "Enable Pen / Apple Pencil Mode on passage and questions"
+                  : "Bật Chế độ bút để gạch chân, khoanh từ trực tiếp trên bài đọc và câu hỏi"
               }
             >
               <PenTool className="h-3.5 w-3.5" />
@@ -1894,6 +1898,31 @@ function ExamSession({
           )}
         </div>
         </div>
+
+        {penMode && currentSection && (
+          <div className="flex justify-end">
+            <PenModeToolbar
+              tool={penController.tool}
+              onToolChange={penController.setTool}
+              penColor={penController.penColor}
+              onPenColorChange={penController.setPenColor}
+              highlighterColor={penController.highlighterColor}
+              onHighlighterColorChange={penController.setHighlighterColor}
+              palmRejection={penController.palmRejection}
+              onTogglePalmRejection={() => penController.setPalmRejection((v) => !v)}
+              canUndo={penController.canUndo}
+              onUndo={penController.undo}
+              canClear={penController.canClear}
+              onClear={penController.clearAll}
+              isEn={isEn}
+              compactHint={
+                isEn
+                  ? "Draw on passage & questions · Tap answers normally"
+                  : "Vẽ được cả bài đọc & câu hỏi · Vẫn bấm chọn/gõ đáp án bình thường"
+              }
+            />
+          </div>
+        )}
 
         {isListening && listeningSection?.audioUrl && (
           <div ref={listeningAudioRef} className="shrink-0 space-y-1 rounded-xl bg-white/95 shadow-sm backdrop-blur-md dark:bg-slate-950/95">
@@ -2662,10 +2691,9 @@ function ExamSession({
             {currentSection.passage && (
               <PenDrawingSurface
                 enabled={penMode}
-                onEnableChange={(next) => {
-                  if (next) setMobilePane("passage");
-                  setPenMode(next);
-                }}
+                onEnableChange={setPenMode}
+                controller={penController}
+                surfaceId="passage"
                 testId={test.id || test.slug}
                 passageIndex={effectiveSectionIdx}
                 isEn={isEn}
@@ -2774,6 +2802,22 @@ function ExamSession({
               focusMode ? "flex-1 min-h-0 overflow-y-auto" : ""
             }`}
           >
+            <PenDrawingSurface
+              enabled={penMode}
+              onEnableChange={setPenMode}
+              controller={penController}
+              surfaceId="questions"
+              allowInteractiveControls
+              testId={test.id || test.slug}
+              passageIndex={
+                practiceMode === "group" && activeGroupEntry
+                  ? `${effectiveSectionIdx}-group-${activeGroupEntry.group.id}`
+                  : `${effectiveSectionIdx}-questions`
+              }
+              isEn={isEn}
+              persist={!isPreview}
+            >
+              <div className="space-y-5">
             {isListeningReview && <h2 className="text-base font-bold">{isEn ? "Answer review" : "Chữa bài"}</h2>}
             {visibleGroupEntries.map((entry) => (
               <AnnotationSurface key={entry.group.id} contextId={`${currentSection.id}::questions:${entry.group.id}`}
@@ -2819,6 +2863,8 @@ function ExamSession({
               />
               </AnnotationSurface>
             ))}
+              </div>
+            </PenDrawingSurface>
           </div>
         </div>
       )}

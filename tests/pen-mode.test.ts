@@ -209,29 +209,35 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
         "utf8"
       );
 
-      // iPadOS Safari user-select & callout suppression
+      // iPadOS Safari user-select & callout suppression (while keeping form inputs typeable)
       expect(cssSrc).toContain(".pen-mode-surface");
       expect(cssSrc).toContain("-webkit-user-select: none");
       expect(cssSrc).toContain("-webkit-touch-callout: none");
+      expect(cssSrc).toContain(":not(input):not(textarea)");
 
       // Non-passive touchstart / touchmove with touchType === 'stylus' & pan-y touch-action
       expect(surfaceSrc).toContain('touchAction: palmRejection ? "pan-y" : "none"');
-      expect(surfaceSrc).toContain('touchType === "stylus"');
-      expect(surfaceSrc).toContain('addEventListener("touchstart", handleTouch, { passive: false })');
-      expect(surfaceSrc).toContain('addEventListener("touchmove", handleTouch, { passive: false })');
+      expect(surfaceSrc).toContain('touch?.touchType === "stylus"');
+      expect(surfaceSrc).toContain('addEventListener("touchstart", handleTouchStart, { passive: false })');
+      expect(surfaceSrc).toContain('addEventListener("touchmove", handleTouchMove, { passive: false })');
 
       // Highlighter multiply blend in light mode & ~0.35 opacity in dark mode
       expect(surfaceSrc).toContain("mix-blend-multiply");
       expect(surfaceSrc).toContain("dark:opacity-35");
 
-      // Smart stylus toast & Palm Rejection toggle
+      // Smart stylus toast, Palm Rejection toggle, and interactive answer control passthrough
       expect(surfaceSrc).toContain('e.pointerType !== "pen"');
       expect(surfaceSrc).toContain("Phát hiện bút cảm ứng");
       expect(surfaceSrc).toContain("Chỉ nhận bút");
+      expect(surfaceSrc).toContain("allowInteractiveControls");
 
-      // Absolute overlay inside passage container (not fixed) & wired in TestEngineClient
+      // Absolute overlay inside both Passage & Questions panes with shared controller & toolbar
       expect(surfaceSrc).toContain("absolute inset-0 z-20");
-      expect(engineSrc).toContain("PenDrawingSurface");
+      expect(engineSrc).toContain("usePenModeController");
+      expect(engineSrc).toContain("PenModeToolbar");
+      expect(engineSrc).toContain('surfaceId="passage"');
+      expect(engineSrc).toContain('surfaceId="questions"');
+      expect(engineSrc).toContain("allowInteractiveControls");
       expect(engineSrc).toContain("Chế độ bút");
       expect(engineSrc).toContain("const [penMode, setPenMode] = useState(false)");
     });

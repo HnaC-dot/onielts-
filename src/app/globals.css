@@ -166,10 +166,17 @@ body {
 ::highlight(onielts-emerald) { background-color: #a7f3d0; color: #022c22; }
 ::highlight(onielts-rose) { background-color: #fecdd3; color: #4c0519; }
 
-/* Pen / Apple Pencil Mode surface: suppress Safari text selection & callout while drawing */
+/* Pen / Apple Pencil Mode surface: suppress Safari text selection & callout while drawing,
+   but keep form controls editable/selectable so learners can type answers without disabling Pen Mode */
 .pen-mode-surface,
-.pen-mode-surface * {
+.pen-mode-surface *:not(input):not(textarea):not(select):not([contenteditable="true"]) {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+.pen-mode-surface input,
+.pen-mode-surface textarea,
+.pen-mode-surface [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
 }

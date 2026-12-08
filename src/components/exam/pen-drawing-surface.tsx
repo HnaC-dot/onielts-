@@ -32,6 +32,36 @@ import {
   type PenTool as PenToolType,
 } from "@/lib/pen-strokes";
 
+const FORM_CONTROL_SELECTOR =
+  'input, textarea, select, option, [contenteditable="true"]';
+const INTERACTIVE_CLICK_SELECTOR =
+  'button, a, label, summary, [role="radio"], [role="checkbox"], [role="option"], [data-pen-ignore="true"]';
+const DRAG_THRESHOLD_PX = 5;
+
+export interface PenSurfaceHandle {
+  undo: () => boolean;
+  clear: () => boolean;
+  getStrokeCount: () => number;
+  getUndoCount: () => number;
+}
+
+export interface PenModeController {
+  tool: PenToolType;
+  setTool: (tool: PenToolType) => void;
+  penColor: PenColorId;
+  setPenColor: (color: PenColorId) => void;
+  highlighterColor: HighlighterColorId;
+  setHighlighterColor: (color: HighlighterColorId) => void;
+  palmRejection: boolean;
+  setPalmRejection: React.Dispatch<React.SetStateAction<boolean>>;
+  canUndo: boolean;
+  canClear: boolean;
+  undo: () => void;
+  clearAll: () => void;
+  registerSurface: (id: string, handle: PenSurfaceHandle) => () => void;
+  notifySurfaceMutation: (id: string, pushedUndo?: boolean) => void;
+}
+
 export interface PenDrawingSurfaceProps {
   /** Whether Pen / Apple Pencil Mode is currently active */
   enabled: boolean;
@@ -39,14 +69,20 @@ export interface PenDrawingSurfaceProps {
   onEnableChange?: (next: boolean) => void;
   /** Stable identifier of the current exam (e.g. test.id or test.slug) */
   testId: string;
-  /** Active passage or section index (strokes are persisted per testId + passageIndex) */
+  /** Active passage / questions pane key (strokes are persisted per testId + passageIndex) */
   passageIndex: number | string;
   /** Locale flag for bilingual VI / EN UI */
   isEn: boolean;
   /** Persist strokes to localStorage (disable for ephemeral admin preview) */
   persist?: boolean;
-  /** Show a gentle one-time toast when a stylus touches the passage while Pen Mode is off */
+  /** Show a gentle one-time toast when a stylus touches the surface while Pen Mode is off */
   detectStylusPrompt?: boolean;
+  /** Allow clicking/typing inside child form controls & answer buttons while dragging draws */
+  allowInteractiveControls?: boolean;
+  /** Optional shared controller so multiple panes (Passage + Questions) share one toolbar & undo stack */
+  controller?: PenModeController;
+  /** Unique ID within a shared controller (e.g. "passage" | "questions") */
+  surfaceId?: string;
   children: React.ReactNode;
 }
 
@@ -71,6 +107,405 @@ function pushUndoSnapshot(history: PenStroke[][], snapshot: PenStroke[]): PenStr
     : next;
 }
 
+/**
+ * Shared controller hook allowing multiple `<PenDrawingSurface>` panes (e.g. Reading Passage + Questions)
+ * to share a single tool/color/palm-rejection toolbar, chronological Undo (`Ctrl/Cmd+Z`), and Clear.
+ */
+export function usePenModeController({
+  enabled,
+  sectionKey,
+}: {
+  enabled: boolean;
+  sectionKey: string;
+}): PenModeController {
+  const [tool, setTool] = useState<PenToolType>(() => sharedPenPrefs.tool);
+  const [penColor, setPenColor] = useState<PenColorId>(() => sharedPenPrefs.penColor);
+  const [highlighterColor, setHighlighterColor] = useState<HighlighterColorId>(
+    () => sharedPenPrefs.highlighterColor
+  );
+  const [palmRejection, setPalmRejection] = useState<boolean>(
+    () => sharedPenPrefs.palmRejection
+  );
+  const [canUndo, setCanUndo] = useState(false);
+  const [canClear, setCanClear] = useState(false);
+
+  const surfacesRef = useRef<Map<string, PenSurfaceHandle>>(new Map());
+  // Each entry is a batch of surface IDs mutated in a single step (1 surface for draw/erase, multiple for Clear All)
+  const undoOrderRef = useRef<string[][]>([]);
+
+  useEffect(() => {
+    sharedPenPrefs.tool = tool;
+    sharedPenPrefs.penColor = penColor;
+    sharedPenPrefs.highlighterColor = highlighterColor;
+    sharedPenPrefs.palmRejection = palmRejection;
+  }, [tool, penColor, highlighterColor, palmRejection]);
+
+  const recomputeCapabilities = useCallback(() => {
+    let totalStrokes = 0;
+    let totalUndo = 0;
+    surfacesRef.current.forEach((handle) => {
+      totalStrokes += handle.getStrokeCount();
+      totalUndo += handle.getUndoCount();
+    });
+    setCanClear(totalStrokes > 0);
+    setCanUndo(undoOrderRef.current.length > 0 && totalUndo > 0);
+  }, []);
+
+  // Reset cross-pane undo order when switching exam sections
+  useEffect(() => {
+    undoOrderRef.current = [];
+    const frameId = window.requestAnimationFrame(recomputeCapabilities);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [sectionKey, recomputeCapabilities]);
+
+  const registerSurface = useCallback(
+    (id: string, handle: PenSurfaceHandle) => {
+      surfacesRef.current.set(id, handle);
+      recomputeCapabilities();
+      return () => {
+        surfacesRef.current.delete(id);
+        undoOrderRef.current = undoOrderRef.current
+          .map((batch) => batch.filter((entry) => entry !== id))
+          .filter((batch) => batch.length > 0);
+        recomputeCapabilities();
+      };
+    },
+    [recomputeCapabilities]
+  );
+
+  const notifySurfaceMutation = useCallback(
+    (id: string, pushedUndo = false) => {
+      if (pushedUndo) {
+        const next = [...undoOrderRef.current, [id]];
+        undoOrderRef.current =
+          next.length > MAX_PEN_UNDO_HISTORY
+            ? next.slice(next.length - MAX_PEN_UNDO_HISTORY)
+            : next;
+      }
+      recomputeCapabilities();
+    },
+    [recomputeCapabilities]
+  );
+
+  const undo = useCallback(() => {
+    while (undoOrderRef.current.length > 0) {
+      const batch = undoOrderRef.current.pop()!;
+      let undone = false;
+      for (const id of batch) {
+        const handle = surfacesRef.current.get(id);
+        if (handle?.undo()) {
+          undone = true;
+        }
+      }
+      if (undone) break;
+    }
+    recomputeCapabilities();
+  }, [recomputeCapabilities]);
+
+  const clearAll = useCallback(() => {
+    const clearedIds: string[] = [];
+    surfacesRef.current.forEach((handle, id) => {
+      if (handle.clear()) {
+        clearedIds.push(id);
+      }
+    });
+    if (clearedIds.length > 0) {
+      const next = [...undoOrderRef.current, clearedIds];
+      undoOrderRef.current =
+        next.length > MAX_PEN_UNDO_HISTORY
+          ? next.slice(next.length - MAX_PEN_UNDO_HISTORY)
+          : next;
+    }
+    recomputeCapabilities();
+  }, [recomputeCapabilities]);
+
+  // Unified Ctrl/Cmd+Z undo across both Passage & Questions while Pen Mode is ON
+  useEffect(() => {
+    if (!enabled || !canUndo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if (e.key.toLowerCase() !== "z") return;
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      undo();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [enabled, canUndo, undo]);
+
+  return useMemo(
+    () => ({
+      tool,
+      setTool,
+      penColor,
+      setPenColor,
+      highlighterColor,
+      setHighlighterColor,
+      palmRejection,
+      setPalmRejection,
+      canUndo,
+      canClear,
+      undo,
+      clearAll,
+      registerSurface,
+      notifySurfaceMutation,
+    }),
+    [
+      tool,
+      penColor,
+      highlighterColor,
+      palmRejection,
+      canUndo,
+      canClear,
+      undo,
+      clearAll,
+      registerSurface,
+      notifySurfaceMutation,
+    ]
+  );
+}
+
+export interface PenModeToolbarProps {
+  tool: PenToolType;
+  onToolChange: (tool: PenToolType) => void;
+  penColor: PenColorId;
+  onPenColorChange: (color: PenColorId) => void;
+  highlighterColor: HighlighterColorId;
+  onHighlighterColorChange: (color: HighlighterColorId) => void;
+  palmRejection: boolean;
+  onTogglePalmRejection: () => void;
+  canUndo: boolean;
+  onUndo: () => void;
+  canClear: boolean;
+  onClear: () => void;
+  isEn: boolean;
+  compactHint?: string;
+}
+
+export function PenModeToolbar({
+  tool,
+  onToolChange,
+  penColor,
+  onPenColorChange,
+  highlighterColor,
+  onHighlighterColorChange,
+  palmRejection,
+  onTogglePalmRejection,
+  canUndo,
+  onUndo,
+  canClear,
+  onClear,
+  isEn,
+  compactHint,
+}: PenModeToolbarProps) {
+  return (
+    <div
+      role="toolbar"
+      aria-label={isEn ? "Pen drawing tools" : "Thanh công cụ chế độ bút"}
+      data-no-flashcard-popup="true"
+      data-annotation-ui="true"
+      className="pointer-events-auto inline-flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-lg backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
+    >
+      {/* Pen tool */}
+      <button
+        type="button"
+        aria-pressed={tool === "pen"}
+        onClick={() => onToolChange("pen")}
+        title={isEn ? "Pen (underline & circle)" : "Bút bi (gạch chân, khoanh từ khóa)"}
+        className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition cursor-pointer ${
+          tool === "pen"
+            ? "bg-emerald-600 text-white shadow-xs"
+            : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        }`}
+      >
+        <PenTool className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">{isEn ? "Pen" : "Bút"}</span>
+      </button>
+
+      {/* Highlighter tool */}
+      <button
+        type="button"
+        aria-pressed={tool === "highlighter"}
+        onClick={() => onToolChange("highlighter")}
+        title={isEn ? "Highlighter" : "Bút Highlight"}
+        className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition cursor-pointer ${
+          tool === "highlighter"
+            ? "bg-emerald-600 text-white shadow-xs"
+            : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        }`}
+      >
+        <Highlighter className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Highlight</span>
+      </button>
+
+      {/* Eraser tool */}
+      <button
+        type="button"
+        aria-pressed={tool === "eraser"}
+        onClick={() => onToolChange("eraser")}
+        title={isEn ? "Eraser (drag across strokes)" : "Tẩy (kéo qua nét để xóa)"}
+        className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition cursor-pointer ${
+          tool === "eraser"
+            ? "bg-emerald-600 text-white shadow-xs"
+            : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+        }`}
+      >
+        <Eraser className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">{isEn ? "Eraser" : "Tẩy"}</span>
+      </button>
+
+      {/* Quick color picker for active ink tool */}
+      {tool !== "eraser" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-slate-700"
+          />
+          <div
+            role="radiogroup"
+            aria-label={isEn ? "Stroke color" : "Chọn màu nét"}
+            className="flex items-center gap-1 px-0.5"
+          >
+            {tool === "pen"
+              ? PEN_COLORS.map((clr) => {
+                  const selected = penColor === clr.id;
+                  return (
+                    <button
+                      key={clr.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={isEn ? clr.labelEn : clr.labelVi}
+                      title={isEn ? clr.labelEn : clr.labelVi}
+                      onClick={() => onPenColorChange(clr.id)}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full transition cursor-pointer ${
+                        selected
+                          ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900"
+                          : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <span
+                        className={`h-4 w-4 rounded-full border border-slate-300/80 dark:border-slate-600 ${clr.swatchClass}`}
+                      />
+                    </button>
+                  );
+                })
+              : HIGHLIGHTER_COLORS.map((clr) => {
+                  const selected = highlighterColor === clr.id;
+                  return (
+                    <button
+                      key={clr.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={isEn ? clr.labelEn : clr.labelVi}
+                      title={isEn ? clr.labelEn : clr.labelVi}
+                      onClick={() => onHighlighterColorChange(clr.id)}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full transition cursor-pointer ${
+                        selected
+                          ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900"
+                          : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <span
+                        className={`h-4 w-4 rounded-full border border-slate-300/80 dark:border-slate-600 ${clr.swatchClass}`}
+                      />
+                    </button>
+                  );
+                })}
+          </div>
+        </>
+      )}
+
+      <span
+        aria-hidden="true"
+        className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-slate-700"
+      />
+
+      {/* Undo */}
+      <button
+        type="button"
+        disabled={!canUndo}
+        onClick={onUndo}
+        title={isEn ? "Undo stroke (Ctrl/Cmd+Z)" : "Hoàn tác nét vẽ (Ctrl/Cmd+Z)"}
+        aria-label={isEn ? "Undo stroke" : "Hoàn tác nét vẽ"}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+      >
+        <Undo2 className="h-3.5 w-3.5" />
+      </button>
+
+      {/* Clear current section strokes */}
+      <button
+        type="button"
+        disabled={!canClear}
+        onClick={onClear}
+        title={
+          isEn
+            ? "Clear all strokes on this section"
+            : "Xóa hết nét của phần hiện tại"
+        }
+        aria-label={
+          isEn
+            ? "Clear all strokes on this section"
+            : "Xóa hết nét của phần hiện tại"
+        }
+        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+
+      <span
+        aria-hidden="true"
+        className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-slate-700"
+      />
+
+      {/* Palm Rejection ("Chỉ nhận bút") toggle */}
+      <button
+        type="button"
+        aria-pressed={palmRejection}
+        onClick={onTogglePalmRejection}
+        title={
+          isEn
+            ? "Palm rejection: ignore finger touches so you can scroll and tap answers with your hand while drawing with Apple Pencil (mouse still draws on desktop)"
+            : "Chỉ nhận bút (Chống tỳ tay): bỏ qua ngón tay để cuộn trang & chọn đáp án bằng tay, chỉ vẽ bằng Apple Pencil (chuột máy tính vẫn vẽ bình thường)"
+        }
+        className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition cursor-pointer ${
+          palmRejection
+            ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+        }`}
+      >
+        <Hand className="h-3.5 w-3.5 shrink-0" />
+        <span>{isEn ? "Stylus only" : "Chỉ nhận bút"}</span>
+      </button>
+
+      {compactHint && (
+        <span className="hidden lg:inline px-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          {compactHint}
+        </span>
+      )}
+    </div>
+  );
+}
+
+interface PendingInteractiveGesture {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  pressure?: number;
+  isPen: boolean;
+}
+
 export function PenDrawingSurface({
   enabled,
   onEnableChange,
@@ -79,9 +514,13 @@ export function PenDrawingSurface({
   isEn,
   persist = true,
   detectStylusPrompt = true,
+  allowInteractiveControls = false,
+  controller,
+  surfaceId,
   children,
 }: PenDrawingSurfaceProps) {
   const storageKey = buildPenStorageKey(testId, passageIndex);
+  const resolvedSurfaceId = surfaceId ?? storageKey;
 
   const contentRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<SVGSVGElement | null>(null);
@@ -96,34 +535,48 @@ export function PenDrawingSurface({
   const [activeStroke, setActiveStroke] = useState<PenStroke | null>(null);
   const [eraserCursor, setEraserCursor] = useState<{ x: number; y: number } | null>(null);
 
-  const [tool, setTool] = useState<PenToolType>(() => sharedPenPrefs.tool);
-  const [penColor, setPenColor] = useState<PenColorId>(() => sharedPenPrefs.penColor);
-  const [highlighterColor, setHighlighterColor] = useState<HighlighterColorId>(
+  // Local fallback tool state when PenDrawingSurface is used standalone (without a shared controller)
+  const [localTool, setLocalTool] = useState<PenToolType>(() => sharedPenPrefs.tool);
+  const [localPenColor, setLocalPenColor] = useState<PenColorId>(() => sharedPenPrefs.penColor);
+  const [localHighlighterColor, setLocalHighlighterColor] = useState<HighlighterColorId>(
     () => sharedPenPrefs.highlighterColor
   );
-  const [palmRejection, setPalmRejection] = useState<boolean>(
+  const [localPalmRejection, setLocalPalmRejection] = useState<boolean>(
     () => sharedPenPrefs.palmRejection
   );
   const [showStylusToast, setShowStylusToast] = useState(false);
+
+  const tool = controller ? controller.tool : localTool;
+  const penColor = controller ? controller.penColor : localPenColor;
+  const highlighterColor = controller ? controller.highlighterColor : localHighlighterColor;
+  const palmRejection = controller ? controller.palmRejection : localPalmRejection;
 
   const loadedKeyRef = useRef<string | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const activeStrokeRef = useRef<PenStroke | null>(null);
   const strokesRef = useRef<PenStroke[]>(strokes);
+  const undoStackRef = useRef<PenStroke[][]>(undoStack);
   const eraserLastPxRef = useRef<{ x: number; y: number } | null>(null);
   const eraserDidMutateRef = useRef(false);
   const eraserPreSnapshotRef = useRef<PenStroke[] | null>(null);
+  const pendingInteractiveRef = useRef<PendingInteractiveGesture | null>(null);
+  const suppressNextClickRef = useRef(false);
 
   useEffect(() => {
     strokesRef.current = strokes;
   }, [strokes]);
 
   useEffect(() => {
-    sharedPenPrefs.tool = tool;
-    sharedPenPrefs.penColor = penColor;
-    sharedPenPrefs.highlighterColor = highlighterColor;
-    sharedPenPrefs.palmRejection = palmRejection;
-  }, [tool, penColor, highlighterColor, palmRejection]);
+    undoStackRef.current = undoStack;
+  }, [undoStack]);
+
+  useEffect(() => {
+    if (controller) return;
+    sharedPenPrefs.tool = localTool;
+    sharedPenPrefs.penColor = localPenColor;
+    sharedPenPrefs.highlighterColor = localHighlighterColor;
+    sharedPenPrefs.palmRejection = localPalmRejection;
+  }, [controller, localTool, localPenColor, localHighlighterColor, localPalmRejection]);
 
   // Clear any lingering browser text selection & dismiss stylus toast when Pen Mode turns ON
   useEffect(() => {
@@ -143,14 +596,17 @@ export function PenDrawingSurface({
     loadedKeyRef.current = null;
     const loaded = persist ? loadPenStrokes(storageKey) : [];
     const frameId = window.requestAnimationFrame(() => {
+      strokesRef.current = loaded;
+      undoStackRef.current = [];
       setStrokes(loaded);
       setUndoStack([]);
       setActiveStroke(null);
       activeStrokeRef.current = null;
       loadedKeyRef.current = storageKey;
+      controller?.notifySurfaceMutation(resolvedSurfaceId, false);
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [storageKey, persist]);
+  }, [storageKey, persist, controller, resolvedSurfaceId]);
 
   // Sync strokes back to localStorage after initial load completes
   useEffect(() => {
@@ -158,7 +614,7 @@ export function PenDrawingSurface({
     savePenStrokes(storageKey, strokes);
   }, [persist, storageKey, strokes]);
 
-  // Measure real passage content height & width so normalized coordinates stay aligned on resize / font change
+  // Measure real content height & width so normalized coordinates stay aligned on resize / font change
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
@@ -189,51 +645,98 @@ export function PenDrawingSurface({
 
   // iPadOS Safari critical handler: prevent default on touchstart/touchmove ONLY for Apple Pencil
   // (touchType === 'stylus') or when Palm Rejection is explicitly toggled off, so fingers still scroll smoothly.
+  // In interactive surfaces (Questions pane), allow stylus taps on form controls/buttons to focus or click,
+  // while still blocking touchmove scroll/selection as soon as the stylus drags.
   useEffect(() => {
-    const overlay = overlayRef.current;
-    if (!overlay || !enabled || !hasMeasuredSize) return;
+    const targetEl = allowInteractiveControls ? contentRef.current : overlayRef.current;
+    if (!targetEl || !enabled) return;
+    if (!allowInteractiveControls && !hasMeasuredSize) return;
 
-    const handleTouch = (event: TouchEvent) => {
-      const touches = event.touches;
-      let isStylus = false;
-      for (let i = 0; i < touches.length; i++) {
-        const touch = touches[i] as Touch & { touchType?: string };
-        if (touch?.touchType === "stylus") {
-          isStylus = true;
-          break;
+    const isStylusTouch = (event: TouchEvent) => {
+      for (let i = 0; i < event.touches.length; i++) {
+        const touch = event.touches[i] as Touch & { touchType?: string };
+        if (touch?.touchType === "stylus") return true;
+      }
+      return false;
+    };
+
+    const handleTouchStart = (rawEvent: Event) => {
+      const event = rawEvent as TouchEvent;
+      const stylus = isStylusTouch(event);
+      const singleFingerDraw = !palmRejection && event.touches.length === 1;
+      if (!stylus && !singleFingerDraw) return;
+
+      if (allowInteractiveControls) {
+        const target = event.target instanceof Element ? event.target : null;
+        if (
+          target?.closest(FORM_CONTROL_SELECTOR) ||
+          target?.closest(INTERACTIVE_CLICK_SELECTOR)
+        ) {
+          return;
         }
       }
-      if (isStylus || (!palmRejection && touches.length === 1)) {
-        event.preventDefault();
+      event.preventDefault();
+    };
+
+    const handleTouchMove = (rawEvent: Event) => {
+      const event = rawEvent as TouchEvent;
+      const stylus = isStylusTouch(event);
+      const singleFingerDraw = !palmRejection && event.touches.length === 1;
+      if (!stylus && !singleFingerDraw) return;
+
+      if (allowInteractiveControls) {
+        const target = event.target instanceof Element ? event.target : null;
+        if (target?.closest(FORM_CONTROL_SELECTOR)) {
+          return;
+        }
       }
+      event.preventDefault();
     };
 
-    overlay.addEventListener("touchstart", handleTouch, { passive: false });
-    overlay.addEventListener("touchmove", handleTouch, { passive: false });
+    targetEl.addEventListener("touchstart", handleTouchStart, { passive: false });
+    targetEl.addEventListener("touchmove", handleTouchMove, { passive: false });
     return () => {
-      overlay.removeEventListener("touchstart", handleTouch);
-      overlay.removeEventListener("touchmove", handleTouch);
+      targetEl.removeEventListener("touchstart", handleTouchStart);
+      targetEl.removeEventListener("touchmove", handleTouchMove);
     };
-  }, [enabled, palmRejection, hasMeasuredSize]);
+  }, [enabled, palmRejection, hasMeasuredSize, allowInteractiveControls]);
 
-  const handleUndo = useCallback(() => {
-    setUndoStack((prev) => {
-      if (prev.length === 0) return prev;
-      const previous = prev[prev.length - 1];
-      setStrokes(previous);
-      return prev.slice(0, -1);
-    });
+  const handleUndo = useCallback((): boolean => {
+    const stack = undoStackRef.current;
+    if (stack.length === 0) return false;
+    const previous = stack[stack.length - 1];
+    const nextStack = stack.slice(0, -1);
+    undoStackRef.current = nextStack;
+    strokesRef.current = previous;
+    setUndoStack(nextStack);
+    setStrokes(previous);
+    return true;
   }, []);
 
-  const handleClear = useCallback(() => {
-    if (strokesRef.current.length === 0) return;
-    setUndoStack((prev) => pushUndoSnapshot(prev, strokesRef.current));
+  const handleClear = useCallback((): boolean => {
+    if (strokesRef.current.length === 0) return false;
+    const nextStack = pushUndoSnapshot(undoStackRef.current, strokesRef.current);
+    undoStackRef.current = nextStack;
+    strokesRef.current = [];
+    setUndoStack(nextStack);
     setStrokes([]);
+    return true;
   }, []);
 
-  // Keyboard Ctrl/Cmd+Z undo for pen strokes when Pen Mode is active
+  // Register this surface with the shared controller if provided
   useEffect(() => {
-    if (!enabled || undoStack.length === 0) return;
+    if (!controller) return;
+    return controller.registerSurface(resolvedSurfaceId, {
+      undo: handleUndo,
+      clear: handleClear,
+      getStrokeCount: () => strokesRef.current.length,
+      getUndoCount: () => undoStackRef.current.length,
+    });
+  }, [controller, resolvedSurfaceId, handleUndo, handleClear]);
+
+  // Standalone keyboard Ctrl/Cmd+Z undo (when not managed by a shared controller)
+  useEffect(() => {
+    if (controller || !enabled || undoStack.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
       if (e.key.toLowerCase() !== "z") return;
@@ -253,10 +756,10 @@ export function PenDrawingSurface({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [enabled, undoStack.length, handleUndo]);
+  }, [controller, enabled, undoStack.length, handleUndo]);
 
   const isPointerAllowed = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>): boolean => {
+    (e: React.PointerEvent<Element>): boolean => {
       if (e.pointerType === "mouse" && e.button !== 0) return false;
       if (e.pointerType === "touch" && palmRejection) return false;
       return true;
@@ -288,28 +791,26 @@ export function PenDrawingSurface({
     []
   );
 
-  const handleOverlayPointerDown = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      if (!enabled || !isPointerAllowed(e)) return;
-      if (activePointerIdRef.current !== null) return;
+  const beginStrokeAt = useCallback(
+    (
+      captureTarget: Element,
+      pointerId: number,
+      clientX: number,
+      clientY: number,
+      pressure: number | undefined
+    ) => {
+      const rect = contentRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
 
-      const overlay = overlayRef.current;
-      if (!overlay) return;
-      const rect = overlay.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      activePointerIdRef.current = e.pointerId;
+      activePointerIdRef.current = pointerId;
       try {
-        overlay.setPointerCapture(e.pointerId);
+        captureTarget.setPointerCapture(pointerId);
       } catch {
         // Ignore pointer capture errors on synthetic events
       }
 
       if (tool === "eraser") {
-        const px = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        const px = { x: clientX - rect.left, y: clientY - rect.top };
         eraserLastPxRef.current = px;
         eraserDidMutateRef.current = false;
         eraserPreSnapshotRef.current = null;
@@ -318,8 +819,7 @@ export function PenDrawingSurface({
         return;
       }
 
-      const pressure = e.pointerType === "pen" ? e.pressure : undefined;
-      const point = normalizePoint(e.clientX, e.clientY, rect, pressure);
+      const point = normalizePoint(clientX, clientY, rect, pressure);
       if (!point) return;
 
       const nextStroke: PenStroke = {
@@ -332,17 +832,77 @@ export function PenDrawingSurface({
       activeStrokeRef.current = nextStroke;
       setActiveStroke(nextStroke);
     },
-    [enabled, isPointerAllowed, tool, highlighterColor, penColor, eraseSegment]
+    [tool, highlighterColor, penColor, eraseSegment]
   );
 
-  const handleOverlayPointerMove = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      if (!enabled || activePointerIdRef.current !== e.pointerId) return;
+  const handleDrawPointerDown = useCallback(
+    (e: React.PointerEvent<Element>) => {
+      if (!enabled || !isPointerAllowed(e)) return;
+      if (activePointerIdRef.current !== null || pendingInteractiveRef.current !== null) return;
 
-      const overlay = overlayRef.current;
-      if (!overlay) return;
-      const rect = overlay.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      if (allowInteractiveControls) {
+        const target = e.target instanceof Element ? e.target : null;
+        // Never intercept text inputs, textareas, selects, or contenteditable fields
+        if (target?.closest(FORM_CONTROL_SELECTOR)) {
+          return;
+        }
+        // For answer buttons (TFNG, MCQ, Flag, Bank, etc.), wait for a 5px drag before taking over
+        // so normal clicks/taps always select answers cleanly!
+        if (target?.closest(INTERACTIVE_CLICK_SELECTOR)) {
+          pendingInteractiveRef.current = {
+            pointerId: e.pointerId,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            pressure: e.pointerType === "pen" ? e.pressure : undefined,
+            isPen: e.pointerType === "pen",
+          };
+          return;
+        }
+      }
+
+      e.preventDefault();
+      if (!allowInteractiveControls) {
+        e.stopPropagation();
+      }
+      beginStrokeAt(
+        e.currentTarget,
+        e.pointerId,
+        e.clientX,
+        e.clientY,
+        e.pointerType === "pen" ? e.pressure : undefined
+      );
+    },
+    [enabled, isPointerAllowed, allowInteractiveControls, beginStrokeAt]
+  );
+
+  const handleDrawPointerMove = useCallback(
+    (e: React.PointerEvent<Element>) => {
+      if (!enabled) return;
+
+      // Upgrade a pending interactive-button gesture into a real stroke once dragged >= 5px
+      const pending = pendingInteractiveRef.current;
+      if (pending && pending.pointerId === e.pointerId && activePointerIdRef.current === null) {
+        const dx = e.clientX - pending.startClientX;
+        const dy = e.clientY - pending.startClientY;
+        if (dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) {
+          return;
+        }
+        pendingInteractiveRef.current = null;
+        suppressNextClickRef.current = true;
+        e.preventDefault();
+        beginStrokeAt(
+          e.currentTarget,
+          e.pointerId,
+          pending.startClientX,
+          pending.startClientY,
+          pending.pressure
+        );
+      }
+
+      if (activePointerIdRef.current !== e.pointerId) return;
+
+      const rect = contentRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
 
       e.preventDefault();
 
@@ -392,42 +952,83 @@ export function PenDrawingSurface({
         setActiveStroke(updated);
       }
     },
-    [enabled, tool, eraseSegment]
+    [enabled, tool, beginStrokeAt, eraseSegment]
   );
 
-  const finishPointerGesture = useCallback((e: React.PointerEvent<SVGSVGElement>) => {
-    if (activePointerIdRef.current !== e.pointerId) return;
-    activePointerIdRef.current = null;
-
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
+  const finishPointerGesture = useCallback(
+    (e: React.PointerEvent<Element>) => {
+      if (pendingInteractiveRef.current?.pointerId === e.pointerId) {
+        pendingInteractiveRef.current = null;
+        return;
       }
-    } catch {
-      // Ignore release errors
-    }
 
-    if (tool === "eraser") {
-      if (eraserDidMutateRef.current && eraserPreSnapshotRef.current) {
-        const snapshot = eraserPreSnapshotRef.current;
-        setUndoStack((prev) => pushUndoSnapshot(prev, snapshot));
+      if (activePointerIdRef.current !== e.pointerId) return;
+      activePointerIdRef.current = null;
+
+      if (suppressNextClickRef.current) {
+        // Reset flag after the immediate post-pointerup click window in case pointer lifted outside the button
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 0);
       }
-      eraserLastPxRef.current = null;
-      eraserDidMutateRef.current = false;
-      eraserPreSnapshotRef.current = null;
-      setEraserCursor(null);
-      return;
-    }
 
-    const finished = activeStrokeRef.current;
-    activeStrokeRef.current = null;
-    setActiveStroke(null);
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore release errors
+      }
 
-    if (finished && finished.points.length > 0) {
-      setUndoStack((prev) => pushUndoSnapshot(prev, strokesRef.current));
-      setStrokes((prev) => [...prev, finished]);
-    }
-  }, [tool]);
+      if (tool === "eraser") {
+        if (eraserDidMutateRef.current && eraserPreSnapshotRef.current) {
+          const snapshot = eraserPreSnapshotRef.current;
+          const nextStack = pushUndoSnapshot(undoStackRef.current, snapshot);
+          undoStackRef.current = nextStack;
+          setUndoStack(nextStack);
+          controller?.notifySurfaceMutation(resolvedSurfaceId, true);
+        }
+        eraserLastPxRef.current = null;
+        eraserDidMutateRef.current = false;
+        eraserPreSnapshotRef.current = null;
+        setEraserCursor(null);
+        return;
+      }
+
+      const finished = activeStrokeRef.current;
+      activeStrokeRef.current = null;
+      setActiveStroke(null);
+
+      if (finished && finished.points.length > 0) {
+        const nextStack = pushUndoSnapshot(undoStackRef.current, strokesRef.current);
+        const nextStrokes = [...strokesRef.current, finished];
+        undoStackRef.current = nextStack;
+        strokesRef.current = nextStrokes;
+        setUndoStack(nextStack);
+        setStrokes(nextStrokes);
+        controller?.notifySurfaceMutation(resolvedSurfaceId, true);
+      }
+    },
+    [tool, controller, resolvedSurfaceId]
+  );
+
+  // Suppress synthetic click immediately after dragging across an answer button to underline it
+  const handleClickCapture = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressNextClickRef.current) return;
+    suppressNextClickRef.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  // Prevent HTML5 drag on bank buttons while dragging to draw in Pen Mode
+  const handleDragStartCapture = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      if (enabled && allowInteractiveControls) {
+        e.preventDefault();
+      }
+    },
+    [enabled, allowInteractiveControls]
+  );
 
   // Passive stylus detector when Pen Mode is OFF
   const handlePassivePointerDownCapture = useCallback(
@@ -479,15 +1080,16 @@ export function PenDrawingSurface({
       }));
   }, [strokes, activeStroke, size.width, size.height]);
 
-  const hasAnyStrokes =
-    strokes.length > 0 || activeStroke !== null;
+  const hasAnyStrokes = strokes.length > 0 || activeStroke !== null;
+  const cursorClass =
+    tool === "eraser" ? "cursor-cell" : "cursor-crosshair";
 
   return (
     <div
       className="relative"
       onPointerDownCapture={handlePassivePointerDownCapture}
     >
-      {/* Gentle one-time smart toast when Apple Pencil / Stylus touches passage while Pen Mode is OFF */}
+      {/* Gentle one-time smart toast when Apple Pencil / Stylus touches surface while Pen Mode is OFF */}
       {!enabled && showStylusToast && onEnableChange && (
         <div
           role="status"
@@ -525,205 +1127,56 @@ export function PenDrawingSurface({
         </div>
       )}
 
-      {/* Compact floating drawing toolbar (pinned inside passage corner while Pen Mode is ON) */}
-      {enabled && (
+      {/* Standalone floating drawing toolbar (rendered only when no shared controller is provided) */}
+      {enabled && !controller && (
         <div
           data-no-flashcard-popup="true"
           data-annotation-ui="true"
           className="pointer-events-none sticky top-0 z-30 mb-3 flex justify-end"
         >
-          <div
-            role="toolbar"
-            aria-label={isEn ? "Pen drawing tools" : "Thanh công cụ chế độ bút"}
-            className="pointer-events-auto inline-flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-lg backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
-          >
-            {/* Pen tool */}
-            <button
-              type="button"
-              aria-pressed={tool === "pen"}
-              onClick={() => setTool("pen")}
-              title={isEn ? "Pen (underline & circle)" : "Bút bi (gạch chân, khoanh từ khóa)"}
-              className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition cursor-pointer ${
-                tool === "pen"
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              }`}
-            >
-              <PenTool className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isEn ? "Pen" : "Bút"}</span>
-            </button>
-
-            {/* Highlighter tool */}
-            <button
-              type="button"
-              aria-pressed={tool === "highlighter"}
-              onClick={() => setTool("highlighter")}
-              title={isEn ? "Highlighter" : "Bút Highlight"}
-              className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition cursor-pointer ${
-                tool === "highlighter"
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              }`}
-            >
-              <Highlighter className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {isEn ? "Highlight" : "Highlight"}
-              </span>
-            </button>
-
-            {/* Eraser tool */}
-            <button
-              type="button"
-              aria-pressed={tool === "eraser"}
-              onClick={() => setTool("eraser")}
-              title={isEn ? "Eraser (drag across strokes)" : "Tẩy (kéo qua nét để xóa)"}
-              className={`inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition cursor-pointer ${
-                tool === "eraser"
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              }`}
-            >
-              <Eraser className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isEn ? "Eraser" : "Tẩy"}</span>
-            </button>
-
-            {/* Quick color picker for active ink tool */}
-            {tool !== "eraser" && (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-slate-700"
-                />
-                <div
-                  role="radiogroup"
-                  aria-label={isEn ? "Stroke color" : "Chọn màu nét"}
-                  className="flex items-center gap-1 px-0.5"
-                >
-                  {tool === "pen"
-                    ? PEN_COLORS.map((clr) => {
-                        const selected = penColor === clr.id;
-                        return (
-                          <button
-                            key={clr.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            aria-label={isEn ? clr.labelEn : clr.labelVi}
-                            title={isEn ? clr.labelEn : clr.labelVi}
-                            onClick={() => setPenColor(clr.id)}
-                            className={`flex h-7 w-7 items-center justify-center rounded-full transition cursor-pointer ${
-                              selected
-                                ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900"
-                                : "hover:bg-slate-100 dark:hover:bg-slate-800"
-                            }`}
-                          >
-                            <span
-                              className={`h-4 w-4 rounded-full border border-slate-300/80 dark:border-slate-600 ${clr.swatchClass}`}
-                            />
-                          </button>
-                        );
-                      })
-                    : HIGHLIGHTER_COLORS.map((clr) => {
-                        const selected = highlighterColor === clr.id;
-                        return (
-                          <button
-                            key={clr.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            aria-label={isEn ? clr.labelEn : clr.labelVi}
-                            title={isEn ? clr.labelEn : clr.labelVi}
-                            onClick={() => setHighlighterColor(clr.id)}
-                            className={`flex h-7 w-7 items-center justify-center rounded-full transition cursor-pointer ${
-                              selected
-                                ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-slate-900"
-                                : "hover:bg-slate-100 dark:hover:bg-slate-800"
-                            }`}
-                          >
-                            <span
-                              className={`h-4 w-4 rounded-full border border-slate-300/80 dark:border-slate-600 ${clr.swatchClass}`}
-                            />
-                          </button>
-                        );
-                      })}
-                </div>
-              </>
-            )}
-
-            <span
-              aria-hidden="true"
-              className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-slate-700"
-            />
-
-            {/* Undo */}
-            <button
-              type="button"
-              disabled={undoStack.length === 0}
-              onClick={handleUndo}
-              title={isEn ? "Undo stroke (Ctrl/Cmd+Z)" : "Hoàn tác nét vẽ (Ctrl/Cmd+Z)"}
-              aria-label={isEn ? "Undo stroke" : "Hoàn tác nét vẽ"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-            </button>
-
-            {/* Clear current passage strokes */}
-            <button
-              type="button"
-              disabled={strokes.length === 0}
-              onClick={handleClear}
-              title={
-                isEn
-                  ? "Clear all strokes on this passage"
-                  : "Xóa hết nét của bài đọc này"
-              }
-              aria-label={
-                isEn
-                  ? "Clear all strokes on this passage"
-                  : "Xóa hết nét của bài đọc này"
-              }
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950/50 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-
-            <span
-              aria-hidden="true"
-              className="mx-0.5 h-5 w-px bg-slate-200 dark:bg-slate-700"
-            />
-
-            {/* Palm Rejection ("Chỉ nhận bút") toggle */}
-            <button
-              type="button"
-              aria-pressed={palmRejection}
-              onClick={() => setPalmRejection((v) => !v)}
-              title={
-                isEn
-                  ? "Palm rejection: ignore finger touches so you can scroll with your hand while drawing with Apple Pencil (mouse still draws on desktop)"
-                  : "Chỉ nhận bút (Chống tỳ tay): bỏ qua ngón tay để cuộn trang tự nhiên, chỉ vẽ bằng Apple Pencil (chuột máy tính vẫn vẽ bình thường)"
-              }
-              className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-semibold transition cursor-pointer ${
-                palmRejection
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                  : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              }`}
-            >
-              <Hand className="h-3.5 w-3.5 shrink-0" />
-              <span>{isEn ? "Stylus only" : "Chỉ nhận bút"}</span>
-            </button>
-          </div>
+          <PenModeToolbar
+            tool={localTool}
+            onToolChange={setLocalTool}
+            penColor={localPenColor}
+            onPenColorChange={setLocalPenColor}
+            highlighterColor={localHighlighterColor}
+            onHighlighterColorChange={setLocalHighlighterColor}
+            palmRejection={localPalmRejection}
+            onTogglePalmRejection={() => setLocalPalmRejection((v) => !v)}
+            canUndo={undoStack.length > 0}
+            onUndo={handleUndo}
+            canClear={strokes.length > 0}
+            onClear={handleClear}
+            isEn={isEn}
+          />
         </div>
       )}
 
-      {/* Passage content + absolute SVG drawing layers (scrolls 1:1 with passage text) */}
+      {/* Content + absolute SVG drawing layers (scrolls 1:1 with passage / questions text) */}
       <div
         ref={contentRef}
-        className={enabled ? "relative pen-mode-surface" : "relative"}
+        data-pen-surface={resolvedSurfaceId}
+        style={
+          enabled && allowInteractiveControls
+            ? { touchAction: palmRejection ? "pan-y" : "none" }
+            : undefined
+        }
+        onPointerDown={enabled && allowInteractiveControls ? handleDrawPointerDown : undefined}
+        onPointerMove={enabled && allowInteractiveControls ? handleDrawPointerMove : undefined}
+        onPointerUp={enabled && allowInteractiveControls ? finishPointerGesture : undefined}
+        onPointerCancel={enabled && allowInteractiveControls ? finishPointerGesture : undefined}
+        onClickCapture={allowInteractiveControls ? handleClickCapture : undefined}
+        onDragStartCapture={allowInteractiveControls ? handleDragStartCapture : undefined}
+        className={
+          enabled
+            ? `relative pen-mode-surface ${allowInteractiveControls ? cursorClass : ""}`
+            : "relative"
+        }
       >
         {children}
 
         {/* Layer 1: Highlighter strokes (mix-blend-multiply in light mode, ~0.35 opacity in dark mode) */}
-        {(enabled || highlighterPaths.length > 0) && size.width > 0 && size.height > 0 && (
+        {(enabled || highlighterPaths.length > 0) && hasMeasuredSize && (
           <svg
             aria-hidden="true"
             viewBox={`0 0 ${size.width} ${size.height}`}
@@ -745,30 +1198,28 @@ export function PenDrawingSurface({
           </svg>
         )}
 
-        {/* Layer 2: Pen strokes + interactive Pointer Events surface */}
-        {(enabled || hasAnyStrokes) && size.width > 0 && size.height > 0 && (
+        {/* Layer 2: Pen strokes + interactive Pointer Events surface (for passage-only mode) */}
+        {(enabled || hasAnyStrokes) && hasMeasuredSize && (
           <svg
             ref={overlayRef}
-            aria-hidden={!enabled}
+            aria-hidden={!enabled || allowInteractiveControls}
             data-pen-overlay="true"
             data-no-flashcard-popup="true"
             viewBox={`0 0 ${size.width} ${size.height}`}
             width={size.width}
             height={size.height}
             style={
-              enabled
+              enabled && !allowInteractiveControls
                 ? { touchAction: palmRejection ? "pan-y" : "none" }
                 : undefined
             }
-            onPointerDown={enabled ? handleOverlayPointerDown : undefined}
-            onPointerMove={enabled ? handleOverlayPointerMove : undefined}
-            onPointerUp={enabled ? finishPointerGesture : undefined}
-            onPointerCancel={enabled ? finishPointerGesture : undefined}
+            onPointerDown={enabled && !allowInteractiveControls ? handleDrawPointerDown : undefined}
+            onPointerMove={enabled && !allowInteractiveControls ? handleDrawPointerMove : undefined}
+            onPointerUp={enabled && !allowInteractiveControls ? finishPointerGesture : undefined}
+            onPointerCancel={enabled && !allowInteractiveControls ? finishPointerGesture : undefined}
             className={`absolute inset-0 z-20 h-full w-full overflow-visible ${
-              enabled
-                ? tool === "eraser"
-                  ? "pointer-events-auto cursor-cell"
-                  : "pointer-events-auto cursor-crosshair"
+              enabled && !allowInteractiveControls
+                ? `pointer-events-auto ${cursorClass}`
                 : "pointer-events-none"
             }`}
           >
