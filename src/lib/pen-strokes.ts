@@ -20,15 +20,27 @@ export interface AnchorBox {
   height: number;
 }
 
+export interface CharAnchorPoint {
+  x: number;
+  y: number;
+}
+
 export interface PenStroke {
   id: string;
   tool: "pen" | "highlighter";
   color: StrokeColorId;
   /** Base stroke width in CSS pixels */
   size: number;
+  /**
+   * Coordinates for each point:
+   * - When `anchorCharOffset` is set: CSS pixel offsets `(dx, dy)` relative to that character's center.
+   * - Otherwise: relative `[0..1]` coordinates inside the block anchor (or full surface).
+   */
   points: NormalizedPenPoint[];
   /** Optional DOM anchor ID (`data-pen-anchor`) so strokes follow their paragraph/question on submit */
   anchorId?: string;
+  /** Optional plain-text character offset inside `anchorId` (tracks exact word even through inline reflow) */
+  anchorCharOffset?: number;
   /** Anchor width in CSS pixels at draw time */
   anchorW?: number;
   /** Anchor height in CSS pixels at draw time */
@@ -155,6 +167,14 @@ function isValidStroke(raw: unknown): raw is PenStroke {
   if (typeof s.size !== "number" || !Number.isFinite(s.size) || s.size <= 0) return false;
   if (!Array.isArray(s.points) || s.points.length === 0) return false;
   if (s.anchorId !== undefined && typeof s.anchorId !== "string") return false;
+  if (
+    s.anchorCharOffset !== undefined &&
+    (typeof s.anchorCharOffset !== "number" ||
+      !Number.isInteger(s.anchorCharOffset) ||
+      s.anchorCharOffset < 0)
+  ) {
+    return false;
+  }
   if (s.anchorW !== undefined && (typeof s.anchorW !== "number" || !Number.isFinite(s.anchorW) || s.anchorW <= 0)) {
     return false;
   }
@@ -240,18 +260,30 @@ export function normalizePoint(
   return pt;
 }
 
+export function buildCharAnchorKey(anchorId: string, charOffset: number): string {
+  return `${anchorId}#${charOffset}`;
+}
+
 /**
- * Resolves the pixel-space bounding box used to project a stroke onto the SVG canvas.
- * - If the stroke is anchored to a `[data-pen-anchor]` block that exists, projects relative to that block.
- * - When the anchor's width has not changed (e.g. after submitting when inline feedback badges wrap at the bottom),
- *   preserves the original anchor height so existing underlines on earlier lines stay 0px drifted.
- * - Falls back to the full surface box for legacy unanchored strokes.
+ * Resolves the pixel-space projection box for a stroke:
+ * 1. If the stroke is anchored to an exact text character (`anchorId` + `anchorCharOffset`) and that
+ *    character's current position is known, returns `{ left: x, top: y, width: 1, height: 1 }` so
+ *    `(dx, dy)` pixel offsets stay 100% locked to that exact word even through inline reflow!
+ * 2. Otherwise, if anchored to a `[data-pen-anchor]` block, projects relative to that block.
+ * 3. Falls back to the full surface box for legacy unanchored strokes.
  */
 export function resolveStrokeBox(
-  stroke: Pick<PenStroke, "anchorId" | "anchorW" | "anchorH">,
+  stroke: Pick<PenStroke, "anchorId" | "anchorCharOffset" | "anchorW" | "anchorH">,
   surfaceSize: { width: number; height: number },
-  anchorBoxes: Record<string, AnchorBox>
+  anchorBoxes: Record<string, AnchorBox>,
+  charAnchors?: Record<string, CharAnchorPoint>
 ): AnchorBox {
+  if (stroke.anchorId && typeof stroke.anchorCharOffset === "number") {
+    const pt = charAnchors?.[buildCharAnchorKey(stroke.anchorId, stroke.anchorCharOffset)];
+    if (pt) {
+      return { left: pt.x, top: pt.y, width: 1, height: 1 };
+    }
+  }
   if (stroke.anchorId) {
     const box = anchorBoxes[stroke.anchorId];
     if (box && box.width > 0 && box.height > 0) {

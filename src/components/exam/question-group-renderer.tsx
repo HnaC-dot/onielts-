@@ -437,6 +437,7 @@ export function QuestionGroupRenderer({
     return (
       <span
         id={`question-card-${q.id}`}
+        data-pen-ignore-text="true"
         className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
       >
         {renderQuestionNumberBadge(q)}
@@ -530,6 +531,7 @@ export function QuestionGroupRenderer({
     return (
       <span
         id={`question-card-${q.id}`}
+        data-pen-ignore-text="true"
         onDragOver={(e) => {
           if (isLocked) return;
           e.preventDefault();
@@ -1076,7 +1078,10 @@ export function QuestionGroupRenderer({
                       {renderFormattedText(cleanReadingBankText(parts.label))}
                     </span>
                     {isLocked && isExpectedKey && (
-                      <span className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <span
+                        data-pen-ignore-text="true"
+                        className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                      >
                         {isEn ? "Key" : "Đáp án"}
                       </span>
                     )}
@@ -1315,7 +1320,10 @@ export function QuestionGroupRenderer({
                         </span>
                       </span>
                       {isUsed && (
-                        <span className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold no-underline text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                        <span
+                          data-pen-ignore-text="true"
+                          className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold no-underline text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                        >
                           {isEn ? "Used" : "Đã dùng"}
                         </span>
                       )}

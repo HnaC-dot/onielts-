@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  buildCharAnchorKey,
   buildHighlighterPath,
   buildPenRibbonPath,
   buildPenStorageKey,
@@ -16,6 +17,7 @@ import {
   shouldAppendPoint,
   strokeIntersectsEraser,
   type AnchorBox,
+  type CharAnchorPoint,
   type PenStroke,
 } from "@/lib/pen-strokes";
 
@@ -257,6 +259,56 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
       });
     });
 
+    it("tracks exact character-anchored strokes through inline reflow (e.g. post-submit Answer/Evidence badges)", () => {
+      const stroke: PenStroke = {
+        id: "char-1",
+        tool: "pen",
+        color: "red",
+        size: DEFAULT_PEN_SIZE,
+        anchorId: "para:1",
+        anchorCharOffset: 120,
+        points: [
+          { x: -18, y: 0 },
+          { x: 18, y: 0 },
+        ],
+      };
+
+      const key = buildCharAnchorKey("para:1", 120);
+      const beforeChars: Record<string, CharAnchorPoint> = {
+        [key]: { x: 240, y: 180 },
+      };
+      // After submit, inline [1] badge pushes that word right by +95px and down onto next line (+28px)
+      const afterChars: Record<string, CharAnchorPoint> = {
+        [key]: { x: 335, y: 208 },
+      };
+
+      const beforeBox = resolveStrokeBox(stroke, { width: 600, height: 1200 }, {}, beforeChars);
+      const afterBox = resolveStrokeBox(stroke, { width: 600, height: 1350 }, {}, afterChars);
+      expect(beforeBox).toEqual({ left: 240, top: 180, width: 1, height: 1 });
+      expect(afterBox).toEqual({ left: 335, top: 208, width: 1, height: 1 });
+
+      const afterHighlightPath = buildHighlighterPath(
+        stroke.points,
+        afterBox.width,
+        afterBox.height,
+        afterBox.left,
+        afterBox.top
+      );
+      expect(afterHighlightPath).toBe("M 317 208 L 353 208");
+      expect(
+        strokeIntersectsEraser(
+          stroke,
+          { x: 335, y: 200 },
+          { x: 335, y: 216 },
+          afterBox.width,
+          afterBox.height,
+          12,
+          afterBox.left,
+          afterBox.top
+        )
+      ).toBe(true);
+    });
+
     it("provides 3 pen colors and 3 highlighter colors", () => {
       expect(PEN_COLORS.map((c) => c.id)).toEqual(["red", "blue", "black"]);
       expect(HIGHLIGHTER_COLORS.map((c) => c.id)).toEqual(["yellow", "green", "pink"]);
@@ -291,6 +343,9 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
       expect(passageSrc).toContain('data-pen-anchor={`para:${para.index}`}');
       expect(rendererSrc).toContain('data-pen-anchor={`q:${q.id}:body`}');
       expect(rendererSrc).toContain('data-pen-anchor={`grp:${group.id}:notes-${sIdx}-h`}');
+      expect(rendererSrc).toContain('data-pen-ignore-text="true"');
+      expect(surfaceSrc).toContain("caretRangeFromPoint");
+      expect(surfaceSrc).toContain("anchorCharOffset");
 
       // iPadOS Safari user-select & callout suppression (while keeping form inputs typeable)
       expect(cssSrc).toContain(".pen-mode-surface");
