@@ -84,11 +84,13 @@ describe("Focus Mode iPad UX Fix & Focus Lock (🔒 Hold-to-Unlock + Distraction
       "utf8"
     );
 
-    // PA1: viewport scroll + overscroll containment
+    // PA1: viewport scroll + overscroll containment + iPadOS non-passive touchmove boundary guard
     expect(cssSrc).toContain("html.exam-focus-active");
     expect(cssSrc).toContain("overscroll-behavior: none !important");
     expect(cssSrc).toContain(".exam-focus-pane");
     expect(cssSrc).toContain("overscroll-behavior-y: contain");
+    expect(lockSrc).toContain('addEventListener("touchmove", handleTouchMove, { passive: false })');
+    expect(lockSrc).toContain('bodyStyle.position = "fixed"');
 
     // PA2: read-only fullscreen recovery + iPad (X) top-left safe inset
     expect(lockSrc).toContain("FocusReenterFullscreenButton");
