@@ -64,7 +64,7 @@ export async function POST(req: Request) {
 
   if (!isAzureSpeechConfigured() || !isAiConfigured()) {
     return NextResponse.json(
-      { error: "Hệ thống chấm bài nói đang chờ cấu hình Azure Speech và DeepSeek." },
+      { error: "Hệ thống chấm bài nói Onie tạm thời chưa sẵn sàng." },
       { status: 503 }
     );
   }

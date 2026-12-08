@@ -9,6 +9,45 @@
 const HIGH_QUALITY_MAX_SEC = 100;
 const HIGH_SAMPLE_RATE = 16000;
 const LONG_SAMPLE_RATE = 8000;
+const SILENCE_AMPLITUDE_THRESHOLD = 0.008;
+const SILENCE_PAD_SECONDS = 0.2;
+const MIN_TRIMMED_SECONDS = 0.6;
+
+/**
+ * Safely trims dead leading & trailing silence from mono PCM samples while keeping
+ * 200ms natural padding on both ends so Azure Speech uploads and processes faster
+ * without clipping initial/final consonants.
+ */
+export function trimLeadingTrailingSilence(
+  samples: Float32Array,
+  sampleRate: number
+): Float32Array {
+  const minSamples = Math.round(sampleRate * MIN_TRIMMED_SECONDS);
+  if (samples.length <= minSamples) return samples;
+
+  const padSamples = Math.round(sampleRate * SILENCE_PAD_SECONDS);
+  let firstActive = -1;
+  for (let i = 0; i < samples.length; i++) {
+    if (Math.abs(samples[i]) >= SILENCE_AMPLITUDE_THRESHOLD) {
+      firstActive = i;
+      break;
+    }
+  }
+  if (firstActive === -1) return samples;
+
+  let lastActive = samples.length - 1;
+  for (let i = samples.length - 1; i >= firstActive; i--) {
+    if (Math.abs(samples[i]) >= SILENCE_AMPLITUDE_THRESHOLD) {
+      lastActive = i;
+      break;
+    }
+  }
+
+  const start = Math.max(0, firstActive - padSamples);
+  const end = Math.min(samples.length, lastActive + padSamples + 1);
+  if (end - start < minSamples) return samples;
+  return samples.subarray(start, end);
+}
 
 function encodeMonoPcm16Wav(samples: Float32Array, sampleRate: number): Blob {
   const numSamples = samples.length;
@@ -92,7 +131,10 @@ export async function convertAudioBlobToWav(
     source.start(0);
 
     const rendered = await offline.startRendering();
-    const channelData = rendered.getChannelData(0);
+    const channelData = trimLeadingTrailingSilence(
+      rendered.getChannelData(0),
+      targetRate
+    );
     const wavBlob = encodeMonoPcm16Wav(channelData, targetRate);
     return wavBlob.size <= maxBytes ? wavBlob : null;
   } catch {

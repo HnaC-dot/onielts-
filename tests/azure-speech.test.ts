@@ -8,6 +8,7 @@ import {
   splitWavIntoSilenceChunks,
   wrapPcmAsWav,
 } from "@/lib/azure-speech";
+import { trimLeadingTrailingSilence } from "@/lib/audio-wav";
 
 describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment", () => {
   it("normalizes Speaking prompts and markdown bullets cleanly for SSML TTS", () => {
@@ -59,6 +60,19 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
       totalChunkPcmBytes += p!.pcmData.length;
     }
     expect(totalChunkPcmBytes).toBe(pcm.length);
+  });
+
+  it("trims dead leading/trailing silence while preserving 200ms natural speech padding", () => {
+    const sr = 16000;
+    // 2s leading silence + 3s speech + 2s trailing silence = 7s total
+    const samples = new Float32Array(7 * sr);
+    for (let i = 2 * sr; i < 5 * sr; i++) {
+      samples[i] = 0.25 * Math.sin(i * 0.05);
+    }
+    const trimmed = trimLeadingTrailingSilence(samples, sr);
+    const trimmedSec = trimmed.length / sr;
+    expect(trimmedSec).toBeGreaterThanOrEqual(3.3);
+    expect(trimmedSec).toBeLessThanOrEqual(3.5);
   });
 
   it("enforces auth, CSRF, rate-limit, and zero hardcoded secrets across Azure Speaking routes", () => {

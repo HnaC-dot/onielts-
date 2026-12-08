@@ -118,7 +118,7 @@ export function PronunciationFeedbackCard({
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {pronunciation.engine === 'azure'
-                ? 'Chấm âm vị, độ trôi chảy và ngữ điệu thật bằng Azure AI Speech.'
+                ? 'Chấm âm vị, độ trôi chảy và ngữ điệu thật bằng Onie.'
                 : 'Độ rõ âm vị, trọng âm và mức độ dễ hiểu với người bản xứ.'}
             </p>
             {pronunciation.engine === 'azure' && (

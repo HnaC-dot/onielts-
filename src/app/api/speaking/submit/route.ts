@@ -22,10 +22,7 @@ import {
 import { releaseAiQuotaRecord, saveSpeakingSubmission } from "@/lib/db";
 import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
 import { countWords } from "@/lib/writing-diff";
-import type {
-  SpeakingQuestionGradingResult,
-  WordPronunciationToken,
-} from "@/lib/speaking.types";
+import type { SpeakingQuestionGradingResult } from "@/lib/speaking.types";
 
 export const maxDuration = 60;
 
@@ -61,28 +58,13 @@ const EXT_TO_AUDIO: Record<string, string> = {
 
 const speakingCriterionSchema = z.object({
   score: z.number().min(0).max(9),
-  comment: z.string().min(10),
-});
-
-const flaggedWordSchema = z.object({
-  word: z.string().min(1).max(60),
-  ipa: z.string().max(80).optional(),
-  accuracyScore: z.number().min(0).max(100),
-  errorType: z
-    .enum(["none", "mispronunciation", "omission", "insertion"])
-    .optional()
-    .default("mispronunciation"),
-  feedback: z.string().max(260),
+  comment: z.string().min(8),
 });
 
 const speakingSubmitAiSchema = z.object({
-  hasClearSpeech: z.boolean(),
-  actualTranscript: z.string().max(6000),
-  polishedTranscript: z.string().max(6000),
-  accuracyPercent: z.number().min(0).max(100),
+  polishedTranscript: z.string().max(5000),
   vocabularyComplexity: z.string().min(2).max(60),
   vocabularyRepetition: z.enum(["Low", "Moderate", "High"]),
-  flaggedWords: z.array(flaggedWordSchema).max(20).optional().default([]),
   criteria: z.object({
     pronunciation: speakingCriterionSchema,
     taskResponse: speakingCriterionSchema,
@@ -106,43 +88,6 @@ function resolveAudioMime(file: File): string | null {
     return EXT_TO_AUDIO[ext];
   }
   return null;
-}
-
-function buildTranscriptWordTokens(
-  actualTranscript: string,
-  accuracyPercent: number,
-  flaggedWords: z.infer<typeof flaggedWordSchema>[]
-): WordPronunciationToken[] {
-  const flaggedByWord = new Map<string, z.infer<typeof flaggedWordSchema>>();
-  for (const item of flaggedWords) {
-    const key = item.word.toLowerCase().replace(/[^a-z']/g, "");
-    if (key && !flaggedByWord.has(key)) {
-      flaggedByWord.set(key, item);
-    }
-  }
-
-  const baseScore = Math.min(96, Math.max(80, Math.round(accuracyPercent + 6)));
-  const words = actualTranscript.trim().split(/\s+/).filter(Boolean);
-
-  return words.map((rawWord) => {
-    const clean = rawWord.toLowerCase().replace(/[^a-z']/g, "");
-    const flagged = clean ? flaggedByWord.get(clean) : undefined;
-    if (flagged) {
-      return {
-        word: rawWord,
-        accuracyScore: Math.min(100, Math.max(0, Math.round(flagged.accuracyScore))),
-        ipa: flagged.ipa || undefined,
-        errorType: flagged.errorType ?? "mispronunciation",
-        feedback: flagged.feedback,
-      };
-    }
-    return {
-      word: rawWord,
-      accuracyScore: baseScore,
-      errorType: "none",
-      feedback: "Phát âm rõ ràng và dễ hiểu trong câu trả lời của bạn.",
-    };
-  });
 }
 
 export async function POST(req: Request) {
@@ -241,7 +186,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Dịch vụ nhận diện phát âm Azure AI Speech chưa được cấu hình. Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ.",
+            "Dịch vụ chấm phát âm Onie tạm thời chưa sẵn sàng. Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ.",
           quotaDeducted: false,
         },
         { status: 503, headers: { "Cache-Control": "private, no-store" } }
@@ -279,47 +224,39 @@ export async function POST(req: Request) {
       );
     }
 
-    const azureTelemetry = `\n\nReal Azure AI Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`;
+    const speechTelemetry = `\n\nReal Onie Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`;
 
     const aiRes = await generateStructuredAi({
       feature: "speaking:cbt_submit",
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
-      maxOutputTokens: 3072,
-      systemPrompt: `You are a certified IELTS Speaking Examiner evaluating a Vietnamese learner's recorded answer (${partCode}) using the verified Azure AI Speech transcript and real acoustic pronunciation metrics provided.
-Follow these strict rules:
-1. Copy the verified Azure transcript into actualTranscript verbatim and set hasClearSpeech to true.
-2. Write polishedTranscript: a cleaner, grammatically accurate, natural spoken version retaining the learner's own ideas and facts.
-3. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation (align score with the Calibrated Pronunciation Band from Azure and base your Vietnamese comment directly on the real Azure Accuracy/Fluency/Prosody metrics and weakest words provided), taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy. Ground every Vietnamese comment (at least 15 characters) in concrete evidence from the learner's actual speech.
-4. Set accuracyPercent to the Azure Accuracy score (${azureAssessment.accuracyScore}), evaluate vocabularyComplexity and vocabularyRepetition, and return flaggedWords highlighting the learner's weakest words with concise Vietnamese mouth/pronunciation tips.`,
-      userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1500)}${azureTelemetry}`,
+      temperature: 0.25,
+      maxOutputTokens: 900,
+      systemPrompt: `You are Onie, a certified IELTS Speaking Examiner evaluating a Vietnamese learner's recorded answer (${partCode}) using the verified Onie speech transcript and acoustic pronunciation metrics provided.
+Rules (BE CONCISE AND SHARP to respond fast):
+1. Write \`polishedTranscript\`: a cleaner, grammatically accurate, natural spoken version keeping the learner's exact ideas (same length, natural spoken English).
+2. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation (align with Onie Calibrated Band and reference the Onie Accuracy/Fluency/Prosody & weakest words), taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy.
+3. Keep EVERY Vietnamese \`comment\` strictly to 1–2 concise sentences (max ~30 words) grounded in concrete words/errors from the learner's speech. Do NOT pad or repeat ideas. NEVER mention third-party vendor names — refer to the scoring system only as "Onie".`,
+      userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1200)}${speechTelemetry}`,
       schema: speakingSubmitAiSchema,
       jsonSchemaHint: `{
-  "hasClearSpeech": true,
-  "actualTranscript": "string (exact verified Azure English transcript)",
-  "polishedTranscript": "string (natural polished version keeping learner's ideas)",
-  "accuracyPercent": number,
+  "polishedTranscript": "string (natural polished spoken version keeping learner's ideas)",
   "vocabularyComplexity": "B1 - Intermediate" | "B2 - Upper Intermediate" | "C1 - Advanced" | "C2 - Proficient",
   "vocabularyRepetition": "Low" | "Moderate" | "High",
-  "flaggedWords": [{ "word": "string", "ipa": "/.../", "accuracyScore": number, "errorType": "mispronunciation" | "omission" | "insertion", "feedback": "Vietnamese tip" }],
   "criteria": {
-    "pronunciation": { "score": number, "comment": "Vietnamese (dựa trên chỉ số Azure Accuracy/Fluency/Prosody và từ cần sửa)" },
-    "taskResponse": { "score": number, "comment": "Vietnamese" },
-    "fluencyCoherence": { "score": number, "comment": "Vietnamese" },
-    "lexicalResource": { "score": number, "comment": "Vietnamese" },
-    "grammaticalRangeAccuracy": { "score": number, "comment": "Vietnamese" }
+    "pronunciation": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words, ghi nhận xét theo chỉ số Onie, tuyệt đối không nêu tên hãng thứ ba)" },
+    "taskResponse": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" },
+    "fluencyCoherence": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" },
+    "lexicalResource": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" },
+    "grammaticalRangeAccuracy": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" }
   }
 }`,
       mockFallback: () => ({
-        hasClearSpeech: true,
-        actualTranscript: azureAssessment.transcript,
         polishedTranscript:
           "I find this topic genuinely interesting because it connects closely to my daily routine and helps me unwind after a busy day.",
-        accuracyPercent: azureAssessment.accuracyScore,
         vocabularyComplexity: "B2 - Upper Intermediate",
         vocabularyRepetition: "Moderate" as const,
-        flaggedWords: [],
         criteria: {
           pronunciation: {
             score: azureAssessment.pronunciationBand,
@@ -358,16 +295,9 @@ Follow these strict rules:
     const accuracyPercent = azureAssessment.accuracyScore;
     const polishedTranscript = aiRes.data.polishedTranscript.trim() || actualTranscript;
 
-    const actualTranscriptWords =
-      azureAssessment.words.length > 0
-        ? azureAssessment.words
-        : buildTranscriptWordTokens(
-            actualTranscript,
-            accuracyPercent,
-            aiRes.data.flaggedWords
-          );
+    const actualTranscriptWords = azureAssessment.words;
 
-    const azureMetricsNote = `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`;
+    const onieMetricsNote = `Chấm phát âm thật bằng Onie (Accuracy ${azureAssessment.accuracyScore}% · Fluency ${azureAssessment.fluencyScore}%${azureAssessment.prosodyScore !== null ? ` · Prosody ${azureAssessment.prosodyScore}%` : ""}).`;
 
     const result: SpeakingQuestionGradingResult = {
       questionNumber: question.questionNumber,
@@ -413,58 +343,58 @@ Follow these strict rules:
       samples: question.samples,
     };
 
-    if (!aiRes.mocked) {
-      await saveSpeakingSubmission({
-        userId: user.id,
-        part: partCode,
-        promptText: `${test.title} — Q${question.questionNumber}: ${promptText}`.slice(0, 1500),
-        durationSec: speakingTimeSeconds,
-        evaluation: {
-          transcript: actualTranscript,
-          overallBand,
-          isReferenceScore: true,
-          criteria: {
-            fluencyCoherence: {
-              band: fcScore,
-              feedbackVi: result.criteria.fluencyCoherence.comment,
-            },
-            lexicalResource: {
-              band: lrScore,
-              feedbackVi: result.criteria.lexicalResource.comment,
-            },
-            grammaticalRange: {
-              band: graScore,
-              feedbackVi: result.criteria.grammaticalRangeAccuracy.comment,
-            },
-            pronunciation: {
-              band: pronScore,
-              feedbackVi: result.criteria.pronunciation.comment,
-              referenceNoteVi: azureMetricsNote,
-            },
-          },
-          strengthsVi: [result.criteria.taskResponse.comment],
-          improvementsVi: [result.criteria.lexicalResource.comment],
-          improvedAnswer: polishedTranscript,
-          ...(azureAssessment
-            ? {
-                pronunciationDetails: {
-                  engine: "azure" as const,
-                  accuracyScore: azureAssessment.accuracyScore,
-                  fluencyScore: azureAssessment.fluencyScore,
-                  prosodyScore: azureAssessment.prosodyScore,
-                  words: azureAssessment.words,
+    const [usage] = await Promise.all([
+      checkUsageLimit(user, "speaking_eval", clientKey),
+      !aiRes.mocked
+        ? saveSpeakingSubmission({
+            userId: user.id,
+            part: partCode,
+            promptText: `${test.title} — Q${question.questionNumber}: ${promptText}`.slice(0, 1500),
+            durationSec: speakingTimeSeconds,
+            evaluation: {
+              transcript: actualTranscript,
+              overallBand,
+              isReferenceScore: true,
+              criteria: {
+                fluencyCoherence: {
+                  band: fcScore,
+                  feedbackVi: result.criteria.fluencyCoherence.comment,
                 },
-              }
-            : {}),
-        },
-      }).catch(() => {});
-    }
+                lexicalResource: {
+                  band: lrScore,
+                  feedbackVi: result.criteria.lexicalResource.comment,
+                },
+                grammaticalRange: {
+                  band: graScore,
+                  feedbackVi: result.criteria.grammaticalRangeAccuracy.comment,
+                },
+                pronunciation: {
+                  band: pronScore,
+                  feedbackVi: result.criteria.pronunciation.comment,
+                  referenceNoteVi: onieMetricsNote,
+                },
+              },
+              strengthsVi: [result.criteria.taskResponse.comment],
+              improvementsVi: [result.criteria.lexicalResource.comment],
+              improvedAnswer: polishedTranscript,
+              pronunciationDetails: {
+                engine: "azure" as const,
+                accuracyScore: azureAssessment.accuracyScore,
+                fluencyScore: azureAssessment.fluencyScore,
+                completenessScore: azureAssessment.completenessScore,
+                prosodyScore: azureAssessment.prosodyScore,
+                words: azureAssessment.words,
+              },
+            },
+          }).catch(() => {})
+        : Promise.resolve(),
+    ]);
 
     return NextResponse.json(
       {
         ok: true,
         result,
-        usage: await checkUsageLimit(user, "speaking_eval", clientKey),
+        usage,
         mocked: aiRes.mocked,
       },
       { headers: { "Cache-Control": "private, no-store" } }

@@ -108,7 +108,7 @@ afterEach(() => {
 
 describe("Speaking Evaluate API (/api/speaking/evaluate) + Azure Telemetry + DeepSeek", () => {
   it("stores Speaking Evaluate System Prompt in prompts/speakingEvaluateSystemPrompt.ts and validates strictly with Zod", () => {
-    expect(SPEAKING_EVALUATE_SYSTEM_PROMPT).toContain("Azure Speech");
+    expect(SPEAKING_EVALUATE_SYSTEM_PROMPT).toContain("Onie");
     expect(SPEAKING_EVALUATE_SYSTEM_PROMPT).toContain("NEVER invent pronunciation errors");
     expect(SPEAKING_EVALUATE_SYSTEM_PROMPT).toContain("key_mistakes");
     expect(SPEAKING_EVALUATE_SYSTEM_PROMPT).toContain("upgraded_answer");
@@ -331,7 +331,7 @@ describe("Speaking Evaluate API (/api/speaking/evaluate) + Azure Telemetry + Dee
     expect(html).toContain("Fluency &amp; Coherence (FC)");
     expect(html).toContain("Lexical Resource (LR)");
     expect(html).toContain("Grammatical Range &amp; Accuracy (GRA)");
-    expect(html).toContain("Pronunciation (Azure)");
+    expect(html).toContain("Pronunciation (Onie)");
     expect(html).toContain("Danh sách lỗi cần sửa");
     expect(html).toContain("it help me relax very much");
     expect(html).toContain("it really helps me unwind");

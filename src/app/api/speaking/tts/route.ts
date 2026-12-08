@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   if (!isAzureSpeechConfigured()) {
     return NextResponse.json(
-      { error: "Azure Speech TTS chưa được cấu hình." },
+      { error: "Giọng đọc Onie tạm thời chưa sẵn sàng." },
       { status: 503, headers: { "Cache-Control": "private, no-store" } }
     );
   }

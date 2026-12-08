@@ -31,7 +31,7 @@ export default async function ToolsHubPage() {
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? `Explore ${TOTAL_TOOLS_HUB_COUNT} focused AI & study utilities powered by Gemini to accelerate reading, writing, grammar, and listening practice.`
+            ? `Explore ${TOTAL_TOOLS_HUB_COUNT} focused AI & study utilities powered by Onie to accelerate reading, writing, grammar, and listening practice.`
             : `Tập hợp ${TOTAL_TOOLS_HUB_COUNT} công cụ AI & tiện ích chuyên sâu (gồm ${GENERAL_AI_TOOLS.length} trợ lý AI văn bản, Text-to-Speech và Tính điểm Band) giúp bạn học nhanh, hiểu sâu và viết chuẩn học thuật.`}
         </p>
       </div>

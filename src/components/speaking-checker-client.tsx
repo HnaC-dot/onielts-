@@ -432,8 +432,8 @@ export function SpeakingCheckerClient({
                     <Badge variant={active.evaluation.pronunciationDetails ? "default" : "amber"}>
                       {active.evaluation.pronunciationDetails
                         ? isEn
-                          ? `Azure Speech · Accuracy ${active.evaluation.pronunciationDetails.accuracyScore}%`
-                          : `Phát âm thật (Azure) · ${active.evaluation.pronunciationDetails.accuracyScore}%`
+                          ? `Onie · Accuracy ${active.evaluation.pronunciationDetails.accuracyScore}%`
+                          : `Phát âm thật (Onie) · ${active.evaluation.pronunciationDetails.accuracyScore}%`
                         : isEn
                         ? "Pronunciation: reference score"
                         : "Phát âm: điểm tham khảo"}
@@ -463,7 +463,7 @@ export function SpeakingCheckerClient({
                 },
                 {
                   title: active.evaluation.pronunciationDetails
-                    ? "Pronunciation (Azure)"
+                    ? "Pronunciation (Onie)"
                     : isEn
                     ? "Pronunciation (reference)"
                     : "Pronunciation (tham khảo)",
@@ -510,8 +510,8 @@ export function SpeakingCheckerClient({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                           {isEn
-                            ? "Word-by-Word Pronunciation (Azure Speech)"
-                            : "Chấm phát âm từng từ (Azure Speech — bấm vào từ để xem IPA)"}
+                            ? "Word-by-Word Pronunciation (Onie)"
+                            : "Chấm phát âm từng từ (Onie — bấm vào từ để xem IPA)"}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                           <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">

@@ -105,7 +105,7 @@ function buildMockSpeakingAiOutput(
       pronunciation: {
         band: pron,
         comment_vi: pronBand
-          ? "Phát âm tổng thể dễ hiểu theo chỉ số đo Azure Speech; chú ý giữ rõ phụ âm cuối và nhấn trọng âm từ mang nghĩa chính."
+          ? "Phát âm tổng thể dễ hiểu theo chỉ số đo Onie; chú ý giữ rõ phụ âm cuối và nhấn trọng âm từ mang nghĩa chính."
           : "Điểm tham khảo ước lượng từ bản văn bản (chưa có tệp ghi âm để đo âm học trực tiếp).",
       },
     },
@@ -220,7 +220,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error:
-                "Dịch vụ nhận diện phát âm Azure AI Speech chưa được cấu hình. Vui lòng nhập transcript hoặc thử lại sau (không bị trừ lượt AI).",
+                "Dịch vụ chấm phát âm Onie tạm thời chưa sẵn sàng. Vui lòng nhập transcript hoặc thử lại sau (không bị trừ lượt AI).",
               quotaDeducted: false,
             },
             { status: 503, headers: { "Cache-Control": "private, no-store" } }
@@ -271,7 +271,7 @@ export async function POST(req: Request) {
 
     const effectivePronunciationMetrics = azureAssessment
       ? {
-          source: "azure_speech",
+          source: "onie_speech",
           accuracyScore: azureAssessment.accuracyScore,
           fluencyScore: azureAssessment.fluencyScore,
           completenessScore: azureAssessment.completenessScore,
@@ -281,7 +281,7 @@ export async function POST(req: Request) {
         }
       : providedMetrics
       ? {
-          source: "azure_speech",
+          source: "onie_speech",
           accuracyScore: providedMetrics.accuracyScore,
           fluencyScore: providedMetrics.fluencyScore,
           completenessScore: providedMetrics.completenessScore,
@@ -299,9 +299,9 @@ export async function POST(req: Request) {
         }
       : null;
 
-    const azureTelemetryBlock = effectivePronunciationMetrics
-      ? `Azure Speech pronunciationAssessment (GROUND TRUTH — base Pronunciation score & feedback strictly on these metrics; do NOT invent mispronounced words outside flaggedMispronouncedWords):\n${JSON.stringify(effectivePronunciationMetrics, null, 2)}`
-      : `Azure Speech pronunciationAssessment: null (text-only submission without audio recording — do NOT invent pronunciation errors or add type="pronunciation" items in key_mistakes; clearly note in criteria.pronunciation.comment_vi that this is a text-based reference estimate).`;
+    const speechTelemetryBlock = effectivePronunciationMetrics
+      ? `Onie Speech pronunciationAssessment (GROUND TRUTH — base Pronunciation score & feedback strictly on these metrics; do NOT invent mispronounced words outside flaggedMispronouncedWords; refer to the engine strictly as "Onie"):\n${JSON.stringify(effectivePronunciationMetrics, null, 2)}`
+      : `Onie Speech pronunciationAssessment: null (text-only submission without audio recording — do NOT invent pronunciation errors or add type="pronunciation" items in key_mistakes; clearly note in criteria.pronunciation.comment_vi that this is a text-based reference estimate).`;
 
     const aiRes = await generateStructuredAi({
       feature: "speaking:evaluate",
@@ -310,11 +310,11 @@ export async function POST(req: Request) {
       reservationId: reservation.reservationId,
       systemPrompt: SPEAKING_EVALUATE_SYSTEM_PROMPT,
       skipJsonSchemaHint: true,
-      userPrompt: `Speaking Part: ${formatPartLabel(part)}\nDuration: ${durationSec}s\nQuestion Prompt:\n${safePrompt}\n\nStudent Transcript:\n${safeTranscript}\n\n${azureTelemetryBlock}`,
+      userPrompt: `Speaking Part: ${formatPartLabel(part)}\nDuration: ${durationSec}s\nQuestion Prompt:\n${safePrompt}\n\nStudent Transcript:\n${safeTranscript}\n\n${speechTelemetryBlock}`,
       schema: speakingEvaluateAiSchema,
       jsonSchemaHint: "",
       temperature: 0.4,
-      maxOutputTokens: 2800,
+      maxOutputTokens: 1400,
       mockFallback: () =>
         buildMockSpeakingAiOutput(
           part,
@@ -332,8 +332,8 @@ export async function POST(req: Request) {
     const overallBand = calculateCriterionBand(fcBand, lrBand, graBand, pronBand).band;
 
     const referenceNoteVi = effectivePronunciationMetrics
-      ? `Chấm phát âm thật bằng Azure AI Speech (Accuracy ${effectivePronunciationMetrics.accuracyScore}% · Fluency ${effectivePronunciationMetrics.fluencyScore}% · Completeness ${effectivePronunciationMetrics.completenessScore}%${effectivePronunciationMetrics.prosodyScore !== null ? ` · Prosody ${effectivePronunciationMetrics.prosodyScore}%` : ""}).`
-      : "Điểm Phát âm là điểm tham khảo ước lượng từ văn bản (chưa có tệp ghi âm để đo Azure Speech).";
+      ? `Chấm phát âm thật bằng Onie (Accuracy ${effectivePronunciationMetrics.accuracyScore}% · Fluency ${effectivePronunciationMetrics.fluencyScore}% · Completeness ${effectivePronunciationMetrics.completenessScore}%${effectivePronunciationMetrics.prosodyScore !== null ? ` · Prosody ${effectivePronunciationMetrics.prosodyScore}%` : ""}).`
+      : "Điểm Phát âm là điểm tham khảo ước lượng từ văn bản (chưa có tệp ghi âm để đo Onie).";
 
     const mappedMistakes = ai.key_mistakes.map((m) => ({
       original: m.original,
@@ -400,27 +400,30 @@ export async function POST(req: Request) {
         : {}),
     };
 
-    // Persist real AI evaluations ONLY — never store mock transcripts/scores in database
-    const submission = aiRes.mocked
-      ? {
-          id: `mock-speaking-${Date.now()}`,
-          user_id: user?.id ?? "guest",
-          part,
-          prompt_text: promptText,
-          audio_duration_sec: durationSec,
-          transcript: resolvedTranscript,
-          overall_band: overallBand,
-          evaluation: finalEvaluation,
-          is_public: false,
-          created_at: new Date().toISOString(),
-        }
-      : await saveSpeakingSubmission({
-          userId: user?.id ?? null,
-          part,
-          promptText,
-          durationSec,
-          evaluation: finalEvaluation,
-        });
+    // Persist real AI evaluations ONLY and refresh usage in parallel
+    const [submission, usage] = await Promise.all([
+      aiRes.mocked
+        ? Promise.resolve({
+            id: `mock-speaking-${Date.now()}`,
+            user_id: user?.id ?? "guest",
+            part,
+            prompt_text: promptText,
+            audio_duration_sec: durationSec,
+            transcript: resolvedTranscript,
+            overall_band: overallBand,
+            evaluation: finalEvaluation,
+            is_public: false,
+            created_at: new Date().toISOString(),
+          })
+        : saveSpeakingSubmission({
+            userId: user?.id ?? null,
+            part,
+            promptText,
+            durationSec,
+            evaluation: finalEvaluation,
+          }),
+      checkUsageLimit(user, "speaking_eval", clientKey),
+    ]);
 
     return NextResponse.json({
       ok: true,
@@ -436,7 +439,7 @@ export async function POST(req: Request) {
           },
         },
       },
-      usage: await checkUsageLimit(user, "speaking_eval", clientKey),
+      usage,
       mocked: aiRes.mocked,
     });
   } catch (err) {

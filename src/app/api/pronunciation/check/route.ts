@@ -91,8 +91,8 @@ export async function POST(req: Request) {
           )
         : null;
 
-    const azureTelemetry = azureAssessment
-      ? `\nReal Azure AI Speech Assessment:\n- Recognized speech: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 500)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100 | Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weak words/IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged"}`
+    const speechTelemetry = azureAssessment
+      ? `\nReal Onie Speech Assessment:\n- Recognized speech: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 500)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100 | Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weak words/IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged"}`
       : "";
 
     const aiRes = await generateStructuredAi({
@@ -101,8 +101,8 @@ export async function POST(req: Request) {
       userId: user.id,
       reservationId: reservation.reservationId,
       systemPrompt:
-        "You are an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band (4.0-9.0), and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",
-      userPrompt: `Target IPA sound:\n${sanitizeUserDataForPrompt(symbol, 20)}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}${azureTelemetry}`,
+        "You are Onie, an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band (4.0-9.0), and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",
+      userPrompt: `Target IPA sound:\n${sanitizeUserDataForPrompt(symbol, 20)}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}${speechTelemetry}`,
       schema: outputSchema,
       jsonSchemaHint: `{ "referenceScore": number, "estimatedBand": number, "labelVi": "điểm tham khảo", "feedbackVi": "string", "mouthAdjustmentVi": "string" }`,
       mockFallback: () => ({

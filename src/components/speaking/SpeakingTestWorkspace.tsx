@@ -778,7 +778,7 @@ export function SpeakingTestWorkspace({
 
       {usePilotGroq && (
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Khi nộp bài, bản ghi được gửi đến Groq Whisper để chép lời và góp ý cách diễn đạt.
+          Khi nộp bài, bản ghi được gửi đến Onie để chép lời và góp ý cách diễn đạt.
         </p>
       )}
       {/* Recorder & Audio Uploader */}
