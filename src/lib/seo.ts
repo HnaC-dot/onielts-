@@ -214,6 +214,51 @@ function isStandardOgBannerImage(url: string): boolean {
   );
 }
 
+/**
+ * Normalizes meta descriptions so truncated snippets never contain ugly punctuation before ellipsis
+ * (e.g. "Ulbe Bosma.…" or "foo, …" -> "Ulbe Bosma…", "foo…").
+ */
+export function cleanMetaDescription(raw: string): string {
+  return raw
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[\s,.;:!?–—-]+…/g, "…")
+    .replace(/…{2,}/g, "…");
+}
+
+/**
+ * Truncates text cleanly on a word boundary and removes trailing punctuation before appending `…`.
+ */
+export function truncateMetaDescription(raw: string, maxLen = 160): string {
+  const cleaned = cleanMetaDescription(raw);
+  if (cleaned.length <= maxLen) return cleaned;
+  const cut = cleaned.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(" ");
+  const prefix = (lastSpace > Math.floor(maxLen * 0.6) ? cut.slice(0, lastSpace) : cut)
+    .replace(/[\s,.;:!?–—-]+$/g, "")
+    .trim();
+  return prefix ? `${prefix}…` : cleaned.slice(0, maxLen).trim();
+}
+
+/**
+ * Keeps hardcoded Vietnamese test counts in CMS/JSON-LD descriptions (e.g. "hơn 770 đề")
+ * synchronized with the live published test count (e.g. "788 đề thi").
+ */
+export function syncDynamicTestCountDescription(
+  raw: string | undefined,
+  publishedTestCount: number
+): string {
+  const cleaned = cleanMetaDescription(raw || "");
+  if (publishedTestCount <= 0) return cleaned;
+  if (!cleaned) {
+    return `Nền tảng luyện thi IELTS trực tuyến với ${publishedTestCount} đề thi chuẩn máy tính (Reading, Listening, Writing, Speaking) có đáp án và giải thích chi tiết.`;
+  }
+  return cleaned.replace(
+    /(?:hơn\s+)?\d{2,4}\+?\s*đề(?:\s+thi)?/gi,
+    `${publishedTestCount} đề thi`
+  );
+}
+
 export function buildNextMetadata(params: {
   title: string;
   description: string;
@@ -236,9 +281,9 @@ export function buildNextMetadata(params: {
   const siteName = (params.siteName || "Ôn IELTS").trim();
   const rawMetaTitle = (seo.metaTitle || params.title).trim();
   const metaTitle = stripTrailingSiteName(rawMetaTitle, siteName);
-  const metaDesc = (seo.metaDescription || params.description).trim();
+  const metaDesc = cleanMetaDescription(seo.metaDescription || params.description);
   const ogTitle = stripTrailingSiteName((seo.ogTitle || metaTitle).trim(), siteName);
-  const ogDesc = (seo.ogDescription || metaDesc).trim();
+  const ogDesc = cleanMetaDescription(seo.ogDescription || metaDesc);
 
   const safeSeoOgImage =
     isStalePreviewHostUrl(seo.ogImage) || isUnsupportedOgImageFormat(seo.ogImage || "")
@@ -604,7 +649,7 @@ export function buildQuizTestJsonLd(
     "@context": "https://schema.org",
     "@type": "LearningResource",
     name: params.name,
-    description: params.description,
+    description: cleanMetaDescription(params.description),
     url,
     learningResourceType: "Practice Test",
     educationalUse: "practice",

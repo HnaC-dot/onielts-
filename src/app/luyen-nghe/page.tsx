@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Search } from "lucide-react";
@@ -34,14 +35,14 @@ function scalar(query: Query, key: string) {
   return typeof value === "string" ? value.trim().slice(0, 140) : "";
 }
 
-export default async function ListeningHubPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const [locale, query, videos] = await Promise.all([
-    getLocale(),
-    searchParams,
-    getLearnVideos(),
-  ]);
-  const isEn = locale === "en";
-  const text = pageText(isEn);
+async function ListeningCatalogSection({
+  searchParams,
+  isEn,
+}: {
+  searchParams: Promise<Query>;
+  isEn: boolean;
+}) {
+  const [query, videos] = await Promise.all([searchParams, getLearnVideos()]);
   const catalog = buildListeningCatalog("video", [], videos, isEn);
   const filters = Object.fromEntries(["q", "topic", "level", "access"].map((key) => [key, scalar(query, key)]));
   const items = filterListeningCatalog(catalog, filters);
@@ -49,27 +50,10 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
     { name: isEn ? "Topic" : "Chủ đề", key: "topic", values: [...new Set(catalog.map((item) => item.topic).filter(Boolean))].sort() },
     { name: isEn ? "Level" : "Mức độ", key: "level", values: [...new Set(catalog.map((item) => item.level).filter(Boolean))].sort() },
   ];
-  const home = isEn ? "Home" : "Trang chủ";
-  const schema = [
-    buildBreadcrumbJsonLd([{ name: home, pathname: "/" }, { name: text.name, pathname: LISTENING_HUB }]),
-    { "@context": "https://schema.org", "@type": "CollectionPage", name: text.name,
-      description: text.description, url: new URL(LISTENING_HUB, getAppBaseUrl()).href,
-      inLanguage: isEn ? "en" : "vi" },
-  ];
   const inputClass = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-9 sm:px-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
-      <nav aria-label={isEn ? "Breadcrumb" : "Đường dẫn"} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-        <Link href="/" className="hover:underline">{home}</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{text.name}</span>
-      </nav>
-      <header className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-7 dark:border-emerald-900 dark:bg-emerald-950/50 sm:px-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{text.name}</h1>
-        <p className="mt-2 text-slate-700 dark:text-slate-200">{text.description}</p>
-      </header>
+    <>
       <form method="get" action={LISTENING_HUB} role="search" aria-label={isEn ? "Video dictation catalog" : "Kho video chép chính tả"}
         className="grid items-end gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <label className="space-y-1 text-sm font-medium">
@@ -136,6 +120,49 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+export default async function ListeningHubPage({ searchParams }: { searchParams: Promise<Query> }) {
+  // Keep H1 + breadcrumb + structured data in immediate SSR HTML (never blocked by DB fetch or RootLoading skeleton)
+  const locale = await getLocale();
+  const isEn = locale === "en";
+  const text = pageText(isEn);
+  const home = isEn ? "Home" : "Trang chủ";
+  const schema = [
+    buildBreadcrumbJsonLd([{ name: home, pathname: "/" }, { name: text.name, pathname: LISTENING_HUB }]),
+    { "@context": "https://schema.org", "@type": "CollectionPage", name: text.name,
+      description: text.description, url: new URL(LISTENING_HUB, getAppBaseUrl()).href,
+      inLanguage: isEn ? "en" : "vi" },
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-9 sm:px-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
+      <nav aria-label={isEn ? "Breadcrumb" : "Đường dẫn"} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+        <Link href="/" className="hover:underline">{home}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{text.name}</span>
+      </nav>
+      <header className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-7 dark:border-emerald-900 dark:bg-emerald-950/50 sm:px-8">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{text.name}</h1>
+        <p className="mt-2 text-slate-700 dark:text-slate-200">{text.description}</p>
+      </header>
+      <Suspense
+        fallback={
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="h-64 animate-pulse rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900"
+              />
+            ))}
+          </div>
+        }
+      >
+        <ListeningCatalogSection searchParams={searchParams} isEn={isEn} />
+      </Suspense>
     </div>
   );
 }

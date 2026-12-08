@@ -55,7 +55,7 @@ export async function SiteFooter() {
     link.visible && internalNavigationPath(link.href) === "/band-calculator"));
   const hasDmcaLink = visibleColumns.some((column) => column.links.some((link) =>
     link.visible && internalNavigationPath(link.href) === "/legal/dmca"));
-  const gridColsClass =
+  const outerGridColsClass =
     visibleColumns.length === 0
       ? "lg:grid-cols-2"
       : visibleColumns.length === 1
@@ -65,11 +65,19 @@ export async function SiteFooter() {
       : visibleColumns.length === 3
       ? "lg:grid-cols-5"
       : "lg:grid-cols-6";
+  const innerSpanClass =
+    visibleColumns.length === 1
+      ? "lg:col-span-1 grid-cols-1"
+      : visibleColumns.length === 2
+      ? "lg:col-span-2 grid-cols-2"
+      : visibleColumns.length === 3
+      ? "lg:col-span-3 grid-cols-3"
+      : "lg:col-span-4 grid-cols-2 sm:grid-cols-4";
 
   return (
     <footer className="mt-20 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className={`grid gap-10 md:grid-cols-2 ${gridColsClass}`}>
+        <div className={`grid gap-8 lg:gap-10 ${outerGridColsClass}`}>
           {/* Brand + Contact + Disclaimer + Socials */}
           <div className="lg:col-span-2 space-y-4">
             <Link href="/" className="inline-block">
@@ -139,60 +147,64 @@ export async function SiteFooter() {
               {isEn ? "IELTS Band Calculator" : "Tính điểm Band IELTS"}
             </Link>
           )}
-          {/* Dynamic Footer Columns (toggleable & editable from /admin/appearance) */}
-          {visibleColumns.map((col) => {
-            const visibleLinks = (col.links ?? []).filter(
-              (l) => l.visible && l.href.trim().length > 0 && isSafeNavHref(l.href)
-            );
-            const isLegalCol =
-              col.id === "fcol-legal" ||
-              visibleLinks.some((l) => internalNavigationPath(l.href)?.startsWith("/legal/"));
-            const displayLinks =
-              isLegalCol && !hasDmcaLink
-                ? [
-                    ...visibleLinks,
-                    {
-                      id: "fl-dmca-fallback",
-                      labelVi: "Bản quyền & DMCA",
-                      labelEn: "Copyright & DMCA",
-                      href: "/legal/dmca",
-                      visible: true,
-                    },
-                  ]
-                : visibleLinks;
-            return (
-              <div key={col.id}>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {isEn ? col.labelEn || col.labelVi : col.labelVi}
-                </h2>
-                <ul className="mt-3 space-y-2.5 text-sm text-slate-600 dark:text-slate-400">
-                  {displayLinks.map((link) => {
-                    const text = isEn
-                      ? link.labelEn || link.labelVi
-                      : link.labelVi;
-                    return (
-                      <li key={link.id}>
-                        {isExternalUrl(link.href) ? (
-                          <a
-                            href={link.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hover:text-emerald-600"
-                          >
-                            {text}
-                          </a>
-                        ) : (
-                          <Link href={link.href} className="hover:text-emerald-600">
-                            {text}
-                          </Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
+          {/* Dynamic Footer Columns (horizontal balanced row on mobile & desktop) */}
+          {visibleColumns.length > 0 && (
+            <div className={`grid gap-x-4 gap-y-6 sm:gap-x-8 ${innerSpanClass}`}>
+              {visibleColumns.map((col) => {
+                const visibleLinks = (col.links ?? []).filter(
+                  (l) => l.visible && l.href.trim().length > 0 && isSafeNavHref(l.href)
+                );
+                const isLegalCol =
+                  col.id === "fcol-legal" ||
+                  visibleLinks.some((l) => internalNavigationPath(l.href)?.startsWith("/legal/"));
+                const displayLinks =
+                  isLegalCol && !hasDmcaLink
+                    ? [
+                        ...visibleLinks,
+                        {
+                          id: "fl-dmca-fallback",
+                          labelVi: "Bản quyền & DMCA",
+                          labelEn: "Copyright & DMCA",
+                          href: "/legal/dmca",
+                          visible: true,
+                        },
+                      ]
+                    : visibleLinks;
+                return (
+                  <div key={col.id} className="min-w-0">
+                    <h2 className="text-[13px] font-bold leading-snug text-slate-900 sm:text-sm dark:text-white">
+                      {isEn ? col.labelEn || col.labelVi : col.labelVi}
+                    </h2>
+                    <ul className="mt-2.5 space-y-2 text-xs leading-snug text-slate-600 sm:mt-3 sm:space-y-2.5 sm:text-sm dark:text-slate-400">
+                      {displayLinks.map((link) => {
+                        const text = isEn
+                          ? link.labelEn || link.labelVi
+                          : link.labelVi;
+                        return (
+                          <li key={link.id}>
+                            {isExternalUrl(link.href) ? (
+                              <a
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="hover:text-emerald-600"
+                              >
+                                {text}
+                              </a>
+                            ) : (
+                              <Link href={link.href} className="hover:text-emerald-600">
+                                {text}
+                              </Link>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="mt-10 border-t border-slate-200 pt-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">

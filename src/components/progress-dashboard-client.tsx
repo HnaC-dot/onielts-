@@ -412,7 +412,7 @@ export function ProgressDashboardClient({
         : isEn
         ? "No attempts yet"
         : "Chưa có bài",
-      href: "/tests?skill=reading",
+      href: "/tests/reading",
       icon: BookOpen,
     },
     {
@@ -426,7 +426,7 @@ export function ProgressDashboardClient({
         : isEn
         ? "No attempts yet"
         : "Chưa có bài",
-      href: "/tests?skill=listening",
+      href: "/tests/listening",
       icon: Headphones,
     },
     {
@@ -859,7 +859,7 @@ export function ProgressDashboardClient({
                         titleVi: "Luyện đề Reading tập trung T/F/NG",
                         titleEn: "Targeted Reading T/F/NG Test",
                         skill: "reading" as IeltsSkill,
-                        href: "/tests?skill=reading",
+                        href: "/tests/reading",
                         badgeText: "48%",
                       },
                       {

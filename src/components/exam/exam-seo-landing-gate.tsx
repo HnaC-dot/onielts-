@@ -19,7 +19,9 @@ import {
   buildBreadcrumbJsonLd,
   buildFaqPageJsonLd,
   buildQuizTestJsonLd,
+  cleanMetaDescription,
   serializeJsonLd,
+  truncateMetaDescription,
 } from "@/lib/seo";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
@@ -70,10 +72,7 @@ function cleanPreviewSnippet(raw?: string, maxLen = 210): string {
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
-  if (plain.length <= maxLen) return plain;
-  const cut = plain.slice(0, maxLen);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > 120 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+  return truncateMetaDescription(plain, maxLen);
 }
 
 export function ExamSeoLandingGate({
@@ -97,7 +96,9 @@ export function ExamSeoLandingGate({
   relatedTests = [],
 }: ExamSeoLandingGateProps) {
   const displayTitle = isEn ? titleEn : titleVi;
-  const displayDesc = (isEn ? descriptionEn : descriptionVi) || descriptionVi || descriptionEn;
+  const displayDesc = cleanMetaDescription(
+    (isEn ? descriptionEn : descriptionVi) || descriptionVi || descriptionEn
+  );
 
   const skillMeta = {
     reading: {

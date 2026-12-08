@@ -207,7 +207,7 @@ export const BLOG_TEMPLATES: ReadonlyArray<BlogArticleTemplate> = [
   <h3>Bài tập luyện thêm trên Ôn IELTS</h3>
   <p>Áp dụng ngay chiến thuật vừa học vào các bài luyện tập tương tác dưới đây:</p>
   <ul>
-    <li><a href="/tests?skill=reading">Kho đề thi IELTS Reading chuẩn giao diện máy tính (có giải thích chi tiết)</a></li>
+    <li><a href="/tests/reading">Kho đề thi IELTS Reading chuẩn giao diện máy tính (có giải thích chi tiết)</a></li>
     <li><a href="/daily-exam">Thử sức Đề thi mỗi ngày 15 phút để rèn phản xạ tốc độ</a></li>
     <li><a href="/tools/complex-sentence-explainer">Dùng công cụ Phân tích câu phức AI khi gặp đoạn đọc khó</a></li>
   </ul>

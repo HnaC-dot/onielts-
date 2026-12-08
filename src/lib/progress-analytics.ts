@@ -92,7 +92,7 @@ function buildPracticeLinkForQuestionType(
     ? "listening"
     : "reading";
   return {
-    href: `/tests?skill=${fallbackSkill}`,
+    href: fallbackSkill === "listening" ? "/tests/listening" : "/tests/reading",
     skill: fallbackSkill,
   };
 }
@@ -157,14 +157,14 @@ function buildRecommendations(
     {
       skill: "reading",
       band: estimatedBands.reading ?? -1,
-      href: "/tests?skill=reading",
+      href: "/tests/reading",
       titleVi: "Làm 1 đề Reading 40 câu chuẩn máy tính",
       titleEn: "Complete a full 40-question Reading test",
     },
     {
       skill: "listening",
       band: estimatedBands.listening ?? -1,
-      href: "/tests?skill=listening",
+      href: "/tests/listening",
       titleVi: "Làm 1 đề Listening 40 câu có MP3 thật",
       titleEn: "Complete a full 40-question Listening test",
     },

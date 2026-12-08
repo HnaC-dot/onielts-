@@ -10,8 +10,14 @@ import {
 } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
-import { getTestSource, TEST_SOURCE_LABELS, type TestSource } from "@/lib/test-sources";
+import { getTestSource, parseTestSource, TEST_SOURCE_LABELS, type TestSource } from "@/lib/test-sources";
 import { sortTestsByCollection } from "@/lib/test-ordering";
+import {
+  CATALOG_PAGE_SIZE,
+  CatalogPagination,
+  paginateItems,
+  parsePageParam,
+} from "@/components/exam/catalog-pagination";
 import type { IeltsTest } from "@/lib/types";
 
 const pathname = READING_TESTS_HUB;
@@ -53,9 +59,19 @@ const COLLECTION_ORDER: TestSource[] = [
   "other",
 ];
 
-export default async function ReadingTestsPage() {
-  const [tests, locale] = await Promise.all([publishedReading(), getLocale()]);
+export default async function ReadingTestsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ source?: string | string[]; page?: string | string[] }>;
+} = {}) {
+  const [tests, locale, query] = await Promise.all([
+    publishedReading(),
+    getLocale(),
+    searchParams ?? Promise.resolve({} as { source?: string | string[]; page?: string | string[] }),
+  ]);
   const isEn = locale === "en";
+  const selectedSource = parseTestSource(query.source);
+  const requestedPage = parsePageParam(query.page);
   const title = isEn
     ? "IELTS Reading Practice Tests with Answers"
     : "Kho đề luyện thi IELTS Reading có đáp án";
@@ -73,18 +89,37 @@ export default async function ReadingTestsPage() {
     tests.map((test) => ({ test, source: getTestSource(test) }))
   );
 
-  const grouped = new Map<TestSource, IeltsTest[]>();
-  for (const { test, source } of sortedItems) {
-    const list = grouped.get(source) ?? [];
+  const countBySource = new Map<TestSource, number>();
+  for (const { source } of sortedItems) {
+    countBySource.set(source, (countBySource.get(source) ?? 0) + 1);
+  }
+  const availableCollections = COLLECTION_ORDER.filter(
+    (k) => (countBySource.get(k) ?? 0) > 0
+  ).map((source) => ({
+    source,
+    label: TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"],
+    count: countBySource.get(source) ?? 0,
+  }));
+
+  const filteredItems =
+    selectedSource === "all"
+      ? sortedItems
+      : sortedItems.filter(({ source }) => source === selectedSource);
+  const pagination = paginateItems(filteredItems, requestedPage, CATALOG_PAGE_SIZE);
+
+  const groupedPage = new Map<TestSource, IeltsTest[]>();
+  for (const { test, source } of pagination.pageItems) {
+    const list = groupedPage.get(source) ?? [];
     list.push(test);
-    grouped.set(source, list);
+    groupedPage.set(source, list);
   }
 
-  const orderedGroups = COLLECTION_ORDER.filter((k) => (grouped.get(k)?.length ?? 0) > 0).map(
+  const orderedGroups = COLLECTION_ORDER.filter((k) => (groupedPage.get(k)?.length ?? 0) > 0).map(
     (source) => ({
       source,
       label: TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"],
-      entries: grouped.get(source) ?? [],
+      entries: groupedPage.get(source) ?? [],
+      totalInSource: countBySource.get(source) ?? 0,
     })
   );
 
@@ -92,11 +127,11 @@ export default async function ReadingTestsPage() {
     name: title,
     description,
     pathname,
-    items: sortedItems.map(({ test }) => ({
+    items: pagination.pageItems.map(({ test }) => ({
       name: isEn ? test.title_en : test.title_vi,
       pathname: `/tests/${test.slug}`,
     })),
-    maxItems: 80,
+    maxItems: CATALOG_PAGE_SIZE,
   });
 
   const faqs = isEn
@@ -164,33 +199,55 @@ export default async function ReadingTestsPage() {
           {description}
         </p>
 
-        {/* Quick Jump Nav to Collections */}
-        <nav aria-label={isEn ? "Reading collections" : "Mục lục bộ đề Reading"} className="flex flex-wrap gap-2 pt-2">
-          {orderedGroups.map(({ source, label, entries }) => (
-            <a
-              key={source}
-              href={`#collection-${source}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              {label}
-              <span className="text-[11px] opacity-75">({entries.length})</span>
-            </a>
-          ))}
+        {/* Filter by Reading collection */}
+        <nav aria-label={isEn ? "Reading collections" : "Lọc bộ đề Reading"} className="flex flex-wrap gap-2 pt-2">
+          <Link
+            href={pathname}
+            aria-current={selectedSource === "all" ? "page" : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              selectedSource === "all"
+                ? "border-emerald-700 bg-emerald-700 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            {isEn ? "All collections" : "Tất cả bộ đề"}
+            <span className="text-[11px] opacity-80">({sortedItems.length})</span>
+          </Link>
+          {availableCollections.map(({ source, label, count }) => {
+            const active = selectedSource === source;
+            return (
+              <Link
+                key={source}
+                href={`${pathname}?source=${source}`}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? "border-emerald-700 bg-emerald-700 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                }`}
+              >
+                {label}
+                <span className="text-[11px] opacity-80">({count})</span>
+              </Link>
+            );
+          })}
         </nav>
       </header>
 
-      {orderedGroups.map(({ source, label, entries }) => (
+      {orderedGroups.map(({ source, label, entries, totalInSource }) => (
         <section key={source} id={`collection-${source}`} className="space-y-3 scroll-mt-20">
           <div className="flex items-baseline justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              {label} IELTS Reading ({entries.length} {isEn ? "tests" : "đề"})
+              {label} IELTS Reading ({totalInSource} {isEn ? "tests" : "đề"})
             </h2>
-            <Link
-              href={`/tests?skill=reading&source=${source}&module=academic`}
-              className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-            >
-              {isEn ? "Filter view →" : "Xem dạng lọc →"}
-            </Link>
+            {selectedSource !== source && (
+              <Link
+                href={`${pathname}?source=${source}`}
+                className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                {isEn ? "View collection →" : "Xem riêng bộ này →"}
+              </Link>
+            )}
           </div>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {entries.map((test) => (
@@ -214,6 +271,19 @@ export default async function ReadingTestsPage() {
           </ul>
         </section>
       ))}
+
+      <CatalogPagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        basePath={pathname}
+        queryParams={{
+          source: selectedSource !== "all" ? selectedSource : undefined,
+        }}
+        isEn={isEn}
+      />
 
       {/* Visible FAQ section matching FAQPage JSON-LD (Google Structured Data policy compliance) */}
       <section aria-labelledby="reading-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">

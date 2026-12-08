@@ -42,7 +42,7 @@ describe("Feature visibility and navigation", () => {
     ];
     const copy = structuredClone(legacy);
     const header = publicHeaderNavigation(legacy);
-    expect(header.map(({ href }) => href)).toEqual(["/tests?skill=reading", "/luyen-nghe"]);
+    expect(header.map(({ href }) => href)).toEqual(["/tests/reading", "/luyen-nghe"]);
     expect(header[0].children?.some(({ id }) => id === "cta")).toBe(false);
     expect(legacy).toEqual(copy);
     const footer = publicFooterNavigation(base.publicFooter);

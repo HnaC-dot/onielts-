@@ -22,7 +22,13 @@ import {
 } from "@/lib/appearance-shared";
 import { isValidSocialProfileUrl } from "@/lib/system-cms-shared";
 import { GA4_ID_REGEX, GSC_TOKEN_REGEX } from "@/lib/seo-cms-shared";
-import { buildWebSiteJsonLd, getAppBaseUrl, serializeJsonLd } from "@/lib/seo";
+import {
+  buildWebSiteJsonLd,
+  getAppBaseUrl,
+  serializeJsonLd,
+  syncDynamicTestCountDescription,
+} from "@/lib/seo";
+import { getPlatformCounts } from "@/lib/platform-stats";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -51,9 +57,10 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = getAppBaseUrl();
-  const [seo, appearance] = await Promise.all([
+  const [seo, appearance, platformCounts] = await Promise.all([
     getSiteSeoSettings(),
     getPublishedAppearance(),
+    getPlatformCounts(),
   ]);
 
   const siteName = appearance.branding.siteName || "Ôn IELTS";
@@ -75,7 +82,10 @@ export async function generateMetadata(): Promise<Metadata> {
         ? seo.titleTemplate
         : `%s | ${siteName}`,
     },
-    description: seo.defaultMetaDescription,
+    description: syncDynamicTestCountDescription(
+      seo.defaultMetaDescription,
+      platformCounts.publishedTestCount
+    ),
     keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords : undefined,
     icons: faviconUrl
       ? { icon: faviconUrl, shortcut: faviconUrl, apple: "/icon-192.png" }
@@ -99,13 +109,14 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const baseUrl = getAppBaseUrl();
-  const [locale, messages, authState, seoSettings, publishedAppearance] =
+  const [locale, messages, authState, seoSettings, publishedAppearance, platformCounts] =
     await Promise.all([
       getLocale(),
       getMessages(),
       getAuthState(),
       getSiteSeoSettings(),
       getPublishedAppearance(),
+      getPlatformCounts(),
     ]);
 
   const isAdmin = authState.user?.role === "admin";
@@ -132,6 +143,10 @@ export default async function RootLayout({
     baseUrl
   );
 
+  const syncedSiteDescription = syncDynamicTestCountDescription(
+    seoSettings.defaultMetaDescription,
+    platformCounts.publishedTestCount
+  );
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "EducationalOrganization",
@@ -146,15 +161,17 @@ export default async function RootLayout({
       availableLanguage: ["Vietnamese", "English"],
     },
     description:
-      appearance.branding.taglineVi ||
-      seoSettings.defaultMetaDescription ||
+      syncDynamicTestCountDescription(
+        appearance.branding.taglineVi || seoSettings.defaultMetaDescription,
+        platformCounts.publishedTestCount
+      ) ||
       "Nền tảng tự học và luyện thi IELTS toàn diện tích hợp AI cho người học Việt Nam.",
     sameAs: sameAs.length > 0 ? sameAs : undefined,
   };
   const webSiteJsonLd = buildWebSiteJsonLd(
     {
       siteName: appearance.branding.siteName || "Ôn IELTS",
-      description: seoSettings.defaultMetaDescription,
+      description: syncedSiteDescription,
     },
     baseUrl
   );

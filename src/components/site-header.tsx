@@ -83,13 +83,39 @@ export function SiteHeader({
     const path = internalNavigationPath(href);
     return path === "/writing" || path?.startsWith("/writing/");
   };
-  const visibleNavItems = headerMenu.filter(
-    (item) => item.visible && isSafeNavHref(item.href) &&
-      !(onDictationVideoPage && isWritingLink(item.href))
-  ).map((item) => onDictationVideoPage ? {
-    ...item,
-    children: item.children?.filter((child) => !isWritingLink(child.href)),
-  } : item);
+  const isFlashcardsLink = (href: string) => {
+    const path = internalNavigationPath(href);
+    return path === "/flashcards" || path?.startsWith("/flashcards/");
+  };
+  const isNavHrefActive = (href: string): boolean => {
+    const targetPath = internalNavigationPath(href);
+    if (!targetPath) return false;
+    if (targetPath === "/") return pathname === "/";
+    if (targetPath === LISTENING_HUB) {
+      return pathname === LISTENING_HUB || pathname.startsWith("/videos/");
+    }
+    return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+  };
+  // Keep /flashcards out of the public top navbar (avoid crawl waste on disallowed/noindex route);
+  // signed-in learners access Flashcards directly inside their user menu & mobile drawer.
+  const visibleNavItems = headerMenu
+    .filter(
+      (item) =>
+        item.visible &&
+        isSafeNavHref(item.href) &&
+        !isFlashcardsLink(item.href) &&
+        !(onDictationVideoPage && isWritingLink(item.href))
+    )
+    .map((item) => ({
+      ...item,
+      children: item.children?.filter(
+        (child) =>
+          !isFlashcardsLink(child.href) &&
+          !(onDictationVideoPage && isWritingLink(child.href))
+      ),
+    }));
+  const compactPrimaryNavItems = visibleNavItems.slice(0, 4);
+  const compactOverflowNavItems = visibleNavItems.slice(4);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -174,8 +200,12 @@ export function SiteHeader({
     router.refresh();
   };
 
-  const navLinkCls =
-    "inline-flex items-center gap-1 rounded-lg px-1.5 xl:px-2.5 py-1.5 text-[12px] xl:text-[13px] font-medium text-slate-700 transition hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400 whitespace-nowrap";
+  const getNavLinkCls = (active: boolean) =>
+    `inline-flex items-center gap-1 rounded-lg px-2 2xl:px-2.5 py-1.5 text-[12.5px] 2xl:text-[13px] font-medium transition whitespace-nowrap ${
+      active
+        ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300"
+        : "text-slate-700 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+    }`;
 
   return (
     <header
@@ -183,7 +213,7 @@ export function SiteHeader({
       className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
     >
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 xl:gap-3 min-w-0">
           <Link
             href="/"
             className="shrink-0"
@@ -192,13 +222,18 @@ export function SiteHeader({
             <BrandLogo branding={branding} />
           </Link>
 
-          {/* Dynamic Desktop Navigation (CMS-driven) */}
-          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main navigation">
+          {/* Dynamic Desktop Navigation (CMS-driven; zero overlap from 1024px to 1440px+) */}
+          <nav className="hidden lg:flex items-center gap-0.5 min-w-0" aria-label="Main navigation">
             {visibleNavItems.map((item, idx) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
               const visibleChildren = (item.children ?? []).filter(
                 (c) => c.visible && isSafeNavHref(c.href)
               );
+              const isOverflowAtLg = idx >= compactPrimaryNavItems.length;
+              const responsiveVisibility = isOverflowAtLg ? "hidden xl:inline-flex" : "";
+              const active =
+                isNavHrefActive(item.href) ||
+                visibleChildren.some((child) => isNavHrefActive(child.href));
 
               if (visibleChildren.length === 0) {
                 if (isExternalUrl(item.href)) {
@@ -208,14 +243,19 @@ export function SiteHeader({
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={navLinkCls}
+                      className={`${getNavLinkCls(false)} ${responsiveVisibility}`}
                     >
                       {label}
                     </a>
                   );
                 }
                 return (
-                  <Link key={item.id} href={item.href} className={navLinkCls}>
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`${getNavLinkCls(active)} ${responsiveVisibility}`}
+                  >
                     {label}
                   </Link>
                 );
@@ -232,12 +272,15 @@ export function SiteHeader({
                   : undefined;
 
               return (
-                <div key={item.id} className="relative">
+                <div
+                  key={item.id}
+                  className={`relative ${isOverflowAtLg ? "hidden xl:block" : ""}`}
+                >
                   <button
                     type="button"
                     id={triggerId}
                     onClick={() => setOpenMenuId(isOpen ? null : item.id)}
-                    className={navLinkCls + " cursor-pointer"}
+                    className={getNavLinkCls(active) + " cursor-pointer"}
                   >
                     {label}
                     <ChevronDown
@@ -313,11 +356,65 @@ export function SiteHeader({
                 </div>
               );
             })}
+
+            {/* Compact overflow dropdown on 1024px–1279px (lg) so links never collide with search/locale */}
+            {compactOverflowNavItems.length > 0 && (
+              <div className="relative xl:hidden">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenMenuId(openMenuId === "__nav-more__" ? null : "__nav-more__")
+                  }
+                  aria-expanded={openMenuId === "__nav-more__"}
+                  className={
+                    getNavLinkCls(
+                      compactOverflowNavItems.some((item) => isNavHrefActive(item.href))
+                    ) + " cursor-pointer"
+                  }
+                >
+                  {isEn ? "More" : "Thêm"}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 opacity-70 transition-transform ${
+                      openMenuId === "__nav-more__" ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {openMenuId === "__nav-more__" && (
+                  <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                    <div className="space-y-0.5">
+                      {compactOverflowNavItems.map((item) => {
+                        const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
+                        const active = isNavHrefActive(item.href);
+                        return (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            onClick={() => setOpenMenuId(null)}
+                            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                              active
+                                ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300"
+                                : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                            }`}
+                          >
+                            <DynamicMenuIcon
+                              name={item.icon}
+                              className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            />
+                            <span className="truncate">{label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
         </div>
 
         {/* Right utilities */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           {/* Search button */}
           <button
             type="button"
@@ -410,6 +507,14 @@ export function SiteHeader({
                     >
                       <LayoutDashboard className="h-4 w-4" />
                       {t("progress")}
+                    </Link>
+                    <Link
+                      href="/flashcards"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Layers className="h-4 w-4" />
+                      Flashcards
                     </Link>
                     <Link
                       href="/referral"
@@ -573,8 +678,13 @@ export function SiteHeader({
                 <Link
                   key={item.id}
                   href={item.href}
+                  aria-current={isNavHrefActive(item.href) ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-900"
+                  className={`flex items-center gap-2 rounded-xl p-3 ${
+                    isNavHrefActive(item.href)
+                      ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-900"
+                  }`}
                 >
                   <DynamicMenuIcon
                     name={item.icon}
@@ -584,6 +694,21 @@ export function SiteHeader({
                 </Link>
               );
             })}
+            {user && (
+              <Link
+                href="/flashcards"
+                aria-current={isNavHrefActive("/flashcards") ? "page" : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2 rounded-xl p-3 ${
+                  isNavHrefActive("/flashcards")
+                    ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                    : "bg-slate-50 dark:bg-slate-900"
+                }`}
+              >
+                <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span className="truncate">Flashcards</span>
+              </Link>
+            )}
           </div>
 
           {!user && authStatus === "profile_error" ? (

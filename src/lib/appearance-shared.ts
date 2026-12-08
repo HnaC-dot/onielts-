@@ -1,6 +1,8 @@
 import {
   DEFAULT_PUBLIC_FEATURES,
   LISTENING_HUB,
+  LISTENING_TESTS_HUB,
+  READING_TESTS_HUB,
   hideFromPublicNavigation,
   internalNavigationPath,
   legacyListeningRedirect,
@@ -626,8 +628,8 @@ const DEFAULT_LISTENING_HEADER_ITEM: PublicHeaderMenuItem = {
 };
 
 export const DEFAULT_PUBLIC_HEADER_MENU: PublicHeaderMenuItem[] = [
-  { id: "hdr-ielts-r", labelVi: "IELTS Reading", labelEn: "IELTS Reading", href: "/tests?skill=reading", icon: "BookOpen", visible: true, isSystem: true, children: [] },
-  { id: "hdr-ielts-l", labelVi: "IELTS Listening", labelEn: "IELTS Listening", href: "/tests?skill=listening", icon: "Headphones", visible: true, isSystem: true, children: [] },
+  { id: "hdr-ielts-r", labelVi: "IELTS Reading", labelEn: "IELTS Reading", href: READING_TESTS_HUB, icon: "BookOpen", visible: true, isSystem: true, children: [] },
+  { id: "hdr-ielts-l", labelVi: "IELTS Listening", labelEn: "IELTS Listening", href: LISTENING_TESTS_HUB, icon: "Headphones", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-w", labelVi: "IELTS Writing", labelEn: "IELTS Writing", href: "/writing", icon: "PenTool", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-s", labelVi: "IELTS Speaking", labelEn: "IELTS Speaking", href: "/speaking", icon: "Mic", visible: true, isSystem: true, children: [] },
   DEFAULT_LISTENING_HEADER_ITEM,
@@ -643,7 +645,8 @@ export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
     visible: true,
     isSystem: true,
     links: [
-      { id: "fl-tests", labelVi: "IELTS Reading", labelEn: "IELTS Reading Tests", href: "/tests?skill=reading", visible: true, isSystem: true },
+      { id: "fl-tests", labelVi: "IELTS Reading", labelEn: "IELTS Reading Tests", href: READING_TESTS_HUB, visible: true, isSystem: true },
+      { id: "fl-ielts-listening", labelVi: "IELTS Listening", labelEn: "IELTS Listening Tests", href: LISTENING_TESTS_HUB, visible: true, isSystem: true },
       { id: "fl-listening", labelVi: "Video chép chính tả", labelEn: "Video Dictation", href: LISTENING_HUB, visible: true, isSystem: true },
       { id: "fl-band", labelVi: "Tính điểm Band IELTS", labelEn: "IELTS Band Calculator", href: "/band-calculator", visible: true, isSystem: true },
       { id: "fl-blog", labelVi: "Blog & Mẹo thi", labelEn: "Study Blog & Tips", href: "/blog", visible: true, isSystem: true },
@@ -1758,6 +1761,25 @@ export function mergeAppearanceWithDefaults(
 }
 
 
+/** Rewrites non-canonical `/tests?skill=reading|listening` links to their SEO canonical hubs. */
+export function canonicalizeSkillNavHref(rawHref: string): string {
+  const trimmed = rawHref.trim();
+  if (!trimmed.startsWith("/tests?")) return trimmed;
+  try {
+    const url = new URL(trimmed, "https://onielts.vn");
+    if (url.pathname !== "/tests") return trimmed;
+    const keys = [...url.searchParams.keys()];
+    if (keys.length === 1 && keys[0] === "skill") {
+      const skill = url.searchParams.get("skill");
+      if (skill === "reading") return READING_TESTS_HUB;
+      if (skill === "listening") return LISTENING_TESTS_HUB;
+    }
+  } catch {
+    // Keep original href on malformed URLs
+  }
+  return trimmed;
+}
+
 /** Projects existing CMS menus without rewriting stored menu rows. */
 export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHeaderMenuItem[] {
   const configuredListening = items.find((item) => item.id === DEFAULT_LISTENING_HEADER_ITEM.id);
@@ -1794,19 +1816,25 @@ export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHea
       item.labelVi?.trim() === "Đề thi IELTS Reading" ? "IELTS Reading" : item.labelVi;
     result.push({
       ...item,
+      href: canonicalizeSkillNavHref(item.href),
       labelVi: normalizedLabelVi,
-      children: item.children?.filter((child) => {
-        const cPath = internalNavigationPath(child.href) ?? "";
-        return (
-          !child.id.startsWith("hdr-t-") &&
-          child.id !== "hdr-ielts-bc" &&
-          child.id !== "hdr-ielts-d" &&
-          cPath !== "/daily-exam" &&
-          cPath !== "/pronunciation" &&
-          !hideFromPublicNavigation(child.href) &&
-          !["/dictation", "/videos"].includes(cPath)
-        );
-      }),
+      children: item.children
+        ?.filter((child) => {
+          const cPath = internalNavigationPath(child.href) ?? "";
+          return (
+            !child.id.startsWith("hdr-t-") &&
+            child.id !== "hdr-ielts-bc" &&
+            child.id !== "hdr-ielts-d" &&
+            cPath !== "/daily-exam" &&
+            cPath !== "/pronunciation" &&
+            !hideFromPublicNavigation(child.href) &&
+            !["/dictation", "/videos"].includes(cPath)
+          );
+        })
+        .map((child) => ({
+          ...child,
+          href: canonicalizeSkillNavHref(child.href),
+        })),
     });
   }
   if (!listeningAdded) result.push({ ...DEFAULT_LISTENING_HEADER_ITEM });
@@ -1819,9 +1847,12 @@ export function publicFooterNavigation(columns: FooterColumnConfig[]): FooterCol
     links: column.links
       .filter((link) => link.id !== "fl-tools" && link.id !== "fl-mentor" && !hideFromPublicNavigation(link.href))
       .map((link) => {
+        const canonicalHref = canonicalizeSkillNavHref(link.href);
         const nextLink =
           link.labelVi?.trim() === "Đề thi IELTS Reading"
-            ? { ...link, labelVi: "IELTS Reading" }
+            ? { ...link, href: canonicalHref, labelVi: "IELTS Reading" }
+            : canonicalHref !== link.href
+            ? { ...link, href: canonicalHref }
             : link;
         const path = internalNavigationPath(nextLink.href);
         if (path !== "/dictation" && path !== "/videos") return nextLink;

@@ -11,6 +11,12 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  CATALOG_PAGE_SIZE,
+  CatalogPagination,
+  paginateItems,
+  parsePageParam,
+} from "@/components/exam/catalog-pagination";
 
 export async function generateMetadata() {
   const published = await getIeltsTestSummaries(false);
@@ -33,7 +39,13 @@ const SKILL_CONFIG = {
 export default async function TestsCatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ book?: string; skill?: string | string[]; source?: string | string[]; module?: string | string[] }>;
+  searchParams: Promise<{
+    book?: string;
+    skill?: string | string[];
+    source?: string | string[];
+    module?: string | string[];
+    page?: string | string[];
+  }>;
 }) {
   const [locale, params, published] = await Promise.all([
     getLocale(),
@@ -64,6 +76,8 @@ export default async function TestsCatalogPage({
   const filtered = sortTestsByCollection(
     byCollection.filter(({ test }) => (selectedSkill === "all" || test.skill === selectedSkill) && (bookFilter === undefined || test.listening?.bookNumber === bookFilter))
   );
+  const requestedPage = parsePageParam(params.page);
+  const pagination = paginateItems(filtered, requestedPage, CATALOG_PAGE_SIZE);
   const counts = new Map<string, number>();
   for (const { test, source } of inSkill) {
     const key = `${source}:${test.module}`;
@@ -88,13 +102,18 @@ export default async function TestsCatalogPage({
   ];
 
   function catalogLink(skill: string, source = selectedSource, module = selectedModule) {
+    if (source === "all") {
+      if (skill === "reading") return READING_TESTS_HUB;
+      if (skill === "listening") return LISTENING_TESTS_HUB;
+      if (skill === "writing") return "/writing";
+      if (skill === "speaking") return "/speaking";
+      return "/tests";
+    }
     const query = new URLSearchParams();
     if (skill !== "all") query.set("skill", skill);
-    if (source !== "all") {
-      query.set("source", source);
-      if (module !== "all") query.set("module", module);
-    }
-    return query.size ? `/tests?${query}` : "/tests";
+    query.set("source", source);
+    if (module !== "all") query.set("module", module);
+    return `/tests?${query}`;
   }
 
   const collectionLinkClass = (active: boolean) => `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
@@ -113,7 +132,7 @@ export default async function TestsCatalogPage({
       ? "Practise Reading, Listening, Writing, and Speaking with computer-delivered tests."
       : "Luyện Reading, Listening, Writing và Speaking trên máy tính có đáp án và giải thích chi tiết.",
     pathname: "/tests",
-    items: filtered.map(({ test }) => ({
+    items: pagination.pageItems.map(({ test }) => ({
       name: isEn ? test.title_en : test.title_vi,
       pathname:
         test.skill === "speaking" && (test.speakingExam || test.speakingSource)
@@ -122,7 +141,7 @@ export default async function TestsCatalogPage({
           ? `/writing/${test.slug}`
           : `/tests/${test.slug}`,
     })),
-    maxItems: 60,
+    maxItems: CATALOG_PAGE_SIZE,
   });
 
   return (
@@ -186,7 +205,13 @@ export default async function TestsCatalogPage({
               {isEn ? "Test collections" : "Bộ đề"}
             </h2>
             <span className="text-xs text-slate-600 dark:text-slate-300">
-              {isEn ? `${filtered.length} tests` : `${filtered.length} đề`}
+              {pagination.totalPages > 1
+                ? isEn
+                  ? `Showing ${pagination.startIndex}–${pagination.endIndex} of ${filtered.length} tests`
+                  : `Hiển thị ${pagination.startIndex}–${pagination.endIndex} / ${filtered.length} đề`
+                : isEn
+                ? `${filtered.length} tests`
+                : `${filtered.length} đề`}
             </span>
           </div>
           <nav aria-labelledby="test-collection-heading" className="flex flex-wrap gap-2">
@@ -215,9 +240,9 @@ export default async function TestsCatalogPage({
         </p>
       )}
 
-      {/* Tests grid */}
+      {/* Tests grid (paginated to keep DOM lean & fast) */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map(({ test, source }) => {
+        {pagination.pageItems.map(({ test, source }) => {
           const cfg = SKILL_CONFIG[test.skill];
           const Icon = cfg.icon;
           return (
@@ -299,6 +324,22 @@ export default async function TestsCatalogPage({
           );
         })}
       </div>
+
+      <CatalogPagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        totalItems={pagination.totalItems}
+        startIndex={pagination.startIndex}
+        endIndex={pagination.endIndex}
+        basePath="/tests"
+        queryParams={{
+          skill: selectedSkill !== "all" ? selectedSkill : undefined,
+          source: selectedSource !== "all" ? selectedSource : undefined,
+          module: selectedSource !== "all" && selectedModule !== "all" ? selectedModule : undefined,
+          book: bookFilter,
+        }}
+        isEn={isEn}
+      />
     </div>
   );
 }
