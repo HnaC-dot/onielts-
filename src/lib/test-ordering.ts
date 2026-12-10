@@ -94,8 +94,9 @@ export function parseCambridgeOrderKey(test: OrderableTest): CambridgeOrderKey |
   for (const src of sources) {
     const book = firstMatch(src, BOOK_PATTERNS);
     if (book === null || book < 1 || book > 99) continue;
-    const test = firstMatch(src, TEST_PATTERNS);
-    const part = firstMatch(src, PART_PATTERNS);
+    const matchingNames = sources.filter((name) => firstMatch(name, BOOK_PATTERNS) === book);
+    const test = matchingNames.map((name) => firstMatch(name, TEST_PATTERNS)).find((number) => number !== null);
+    const part = matchingNames.map((name) => firstMatch(name, PART_PATTERNS)).find((number) => number !== null);
     return {
       book,
       test: test ?? Number.POSITIVE_INFINITY,
@@ -178,6 +179,7 @@ function collectionOrderKey(test: OrderableTest, source: TestSource) {
     .map(normalise);
   const volumePattern = VOLUME_PATTERNS[source];
   const importedPeriod = source === "forecast" ? getImportedForecastPeriod(test.slug) : undefined;
+  const cambridge = source === "cambridge" ? parseCambridgeOrderKey(test) : null;
   const book = source === "forecast"
     ? importedPeriod ?? names
       .map((name) => parseForecastPeriod(name.normalize("NFD").replace(/\p{M}/gu, "")))
@@ -192,26 +194,27 @@ function collectionOrderKey(test: OrderableTest, source: TestSource) {
     .map(Number).find((number) => number > 0);
 
   return {
-    book: book ?? 0,
-    chapter: chapter ?? (importedPeriod
-      ? Number(test.slug.match(/-(\d+)$/)?.[1]) || Infinity : Infinity),
+    book: cambridge?.book ?? book ?? 0,
+    chapter: chapter ?? (cambridge && Number.isFinite(cambridge.test) ? cambridge.test : undefined) ??
+      (importedPeriod ? Number(test.slug.match(/-(\d+)$/)?.[1]) || 0 : 0),
+    part: cambridge?.part ?? Infinity,
     createdAt: Date.parse(test.created_at ?? "") || 0,
   };
 }
 
-/** Order the public collection view without changing admin or other catalog consumers. */
+/** Order public collections by newest volume or period, then highest test number. */
 export function sortTestsByCollection<T extends { source: TestSource; test: OrderableTest }>(items: readonly T[]): T[] {
   return items.map((item) => ({ item, key: collectionOrderKey(item.test, item.source) }))
     .sort((a, b) => {
       const { source, test } = a.item;
       const sourceOrder = SOURCE_ORDER.indexOf(source) - SOURCE_ORDER.indexOf(b.item.source);
       if (sourceOrder) return sourceOrder;
-      if (source === "cambridge") {
-        const cambridgeOrder = compareIeltsTestsForCatalog(test, b.item.test);
-        if (cambridgeOrder) return cambridgeOrder;
-      }
       return compareNumbers(b.key.book, a.key.book) ||
-        compareNumbers(a.key.chapter, b.key.chapter) ||
+        compareNumbers(b.key.chapter, a.key.chapter) ||
+        (source === "cambridge"
+          ? compareNumbers(SKILL_RANK[test.skill ?? ""] ?? 9, SKILL_RANK[b.item.test.skill ?? ""] ?? 9)
+          : 0) ||
+        compareNumbers(a.key.part, b.key.part) ||
         compareNumbers(b.key.createdAt, a.key.createdAt) ||
         naturalCompare(test.slug, b.item.test.slug);
     })

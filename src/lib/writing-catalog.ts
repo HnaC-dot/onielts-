@@ -1,5 +1,7 @@
 import "server-only";
 import { getIeltsTestBySlug, getPublishedWritingExams } from "./db";
+import { sortTestsByCollection } from "./test-ordering";
+import { getTestSource } from "./test-sources";
 import type { IeltsTest } from "./types";
 import type { WritingTest } from "./writing.types";
 
@@ -18,7 +20,9 @@ function toPublishedWritingTest(test: IeltsTest | null): WritingTest | null {
 }
 
 export async function getWritingTestCatalog(): Promise<WritingTest[]> {
-  return (await getPublishedWritingExams()).flatMap((test) => toPublishedWritingTest(test) ?? []);
+  const records = await getPublishedWritingExams();
+  return sortTestsByCollection(records.map((test) => ({ test, source: getTestSource(test) })))
+    .flatMap(({ test }) => toPublishedWritingTest(test) ?? []);
 }
 
 export async function getWritingTestBySlug(slug: string): Promise<WritingTest | null> {

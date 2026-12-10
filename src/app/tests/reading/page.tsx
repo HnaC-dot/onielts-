@@ -18,7 +18,7 @@ import {
   paginateItems,
   parsePageParam,
 } from "@/components/exam/catalog-pagination";
-import type { IeltsTest } from "@/lib/types";
+import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 
 const pathname = READING_TESTS_HUB;
 
@@ -107,22 +107,6 @@ export default async function ReadingTestsPage({
       : sortedItems.filter(({ source }) => source === selectedSource);
   const pagination = paginateItems(filteredItems, requestedPage, CATALOG_PAGE_SIZE);
 
-  const groupedPage = new Map<TestSource, IeltsTest[]>();
-  for (const { test, source } of pagination.pageItems) {
-    const list = groupedPage.get(source) ?? [];
-    list.push(test);
-    groupedPage.set(source, list);
-  }
-
-  const orderedGroups = COLLECTION_ORDER.filter((k) => (groupedPage.get(k)?.length ?? 0) > 0).map(
-    (source) => ({
-      source,
-      label: TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"],
-      entries: groupedPage.get(source) ?? [],
-      totalInSource: countBySource.get(source) ?? 0,
-    })
-  );
-
   const itemListJsonLd = buildCollectionItemListJsonLd({
     name: title,
     description,
@@ -160,7 +144,7 @@ export default async function ReadingTestsPage({
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }}
@@ -174,103 +158,36 @@ export default async function ReadingTestsPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
 
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
-          <Link href="/tests" className="text-emerald-700 hover:underline dark:text-emerald-300">
-            {isEn ? "← All IELTS tests" : "← Tất cả đề IELTS"}
-          </Link>
-          <Link href={LISTENING_TESTS_HUB} className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
-            {isEn ? "IELTS Listening Tests →" : "Kho đề IELTS Listening →"}
-          </Link>
-          <Link href="/writing" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
-            {isEn ? "IELTS Writing →" : "Kho đề IELTS Writing →"}
-          </Link>
-          <Link href="/speaking" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
-            {isEn ? "IELTS Speaking →" : "Kho đề IELTS Speaking →"}
-          </Link>
-          <Link href="/band-calculator" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
-            {isEn ? "Band Calculator" : "Tính điểm Band"}
-          </Link>
-        </div>
-        <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {title}
-        </h1>
-        <p className="max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-          {description}
-        </p>
-
-        {/* Filter by Reading collection */}
-        <nav aria-label={isEn ? "Reading collections" : "Lọc bộ đề Reading"} className="flex flex-wrap gap-2 pt-2">
-          <Link
-            href={pathname}
-            aria-current={selectedSource === "all" ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-              selectedSource === "all"
-                ? "border-emerald-700 bg-emerald-700 text-white"
-                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            }`}
-          >
-            {isEn ? "All collections" : "Tất cả bộ đề"}
-            <span className="text-[11px] opacity-80">({sortedItems.length})</span>
-          </Link>
-          {availableCollections.map(({ source, label, count }) => {
-            const active = selectedSource === source;
-            return (
-              <Link
-                key={source}
-                href={`${pathname}?source=${source}`}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? "border-emerald-700 bg-emerald-700 text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                }`}
-              >
-                {label}
-                <span className="text-[11px] opacity-80">({count})</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
-
-      {orderedGroups.map(({ source, label, entries, totalInSource }) => (
-        <section key={source} id={`collection-${source}`} className="space-y-3 scroll-mt-20">
-          <div className="flex items-baseline justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              {label} IELTS Reading ({totalInSource} {isEn ? "tests" : "đề"})
-            </h2>
-            {selectedSource !== source && (
-              <Link
-                href={`${pathname}?source=${source}`}
-                className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                {isEn ? "View collection →" : "Xem riêng bộ này →"}
-              </Link>
-            )}
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {entries.map((test) => (
-              <li key={test.slug}>
-                <Link
-                  href={`/tests/${test.slug}`}
-                  prefetch={false}
-                  className="block h-full rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-600 hover:shadow-sm dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-emerald-500"
-                >
-                  <p className="text-sm font-bold text-slate-900 dark:text-white">
-                    {isEn ? test.title_en : test.title_vi}
-                  </p>
-                  {(test.description_vi || test.description_en) && (
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {isEn ? test.description_en : test.description_vi}
-                    </p>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <ObjectiveCatalogHeader
+        title={title}
+        description={description}
+        links={[
+          { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
+          { href: LISTENING_TESTS_HUB, label: "IELTS Listening" },
+          { href: "/writing", label: "IELTS Writing" },
+          { href: "/speaking", label: "IELTS Speaking" },
+          { href: "/band-calculator", label: isEn ? "Band Calculator" : "Tính Band" },
+        ]}
+        collections={[
+          { href: pathname, label: isEn ? "All collections" : "Tất cả bộ đề", active: selectedSource === "all" },
+          ...availableCollections.map(({ source, label, count }) => ({
+            href: `${pathname}?source=${source}`,
+            label,
+            count,
+            active: selectedSource === source,
+          })),
+        ]}
+        count={pagination.totalItems}
+        isEn={isEn}
+      />
+      <ObjectiveCatalogGrid
+        entries={pagination.pageItems.map(({ test, source }) => ({
+          test,
+          label: TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"],
+        }))}
+        skill="reading"
+        isEn={isEn}
+      />
 
       <CatalogPagination
         currentPage={pagination.currentPage}

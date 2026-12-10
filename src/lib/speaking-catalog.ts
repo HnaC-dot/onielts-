@@ -1,5 +1,7 @@
 import "server-only";
 import { getIeltsTestBySlug, getPublishedSpeakingExams } from "./db";
+import { sortTestsByCollection } from "./test-ordering";
+import { getTestSource } from "./test-sources";
 import type { SpeakingTest } from "./speaking.types";
 import type { IeltsTest } from "./types";
 
@@ -17,7 +19,8 @@ export function toSpeakingTest(test: IeltsTest): SpeakingTest | null {
 
 export async function getSpeakingTestCatalog(): Promise<SpeakingTest[]> {
   const records = await getPublishedSpeakingExams();
-  return records.flatMap((record) => toSpeakingTest(record) ?? []);
+  return sortTestsByCollection(records.map((test) => ({ test, source: getTestSource(test) })))
+    .flatMap(({ test }) => toSpeakingTest(test) ?? []);
 }
 
 export async function getSpeakingTestBySlug(slug: string): Promise<SpeakingTest | null> {
