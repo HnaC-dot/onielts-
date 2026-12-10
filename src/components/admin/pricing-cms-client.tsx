@@ -34,6 +34,12 @@ interface PricingCmsClientProps {
   initialReferralConfig: ReferralConfigSettings;
 }
 
+function toEditablePlan(plan: PricingPlan): PricingPlan {
+  return plan.original_price_vnd <= plan.price_vnd
+    ? { ...plan, original_price_vnd: 0 }
+    : plan;
+}
+
 export function PricingCmsClient({
   initialPlans,
   initialBanner,
@@ -44,7 +50,7 @@ export function PricingCmsClient({
   const toast = useAdminToast();
   const [tab, setTab] = useState<"plans" | "promo" | "referral">("plans");
 
-  const [plans, setPlans] = useState<PricingPlan[]>(initialPlans);
+  const [plans, setPlans] = useState<PricingPlan[]>(() => initialPlans.map(toEditablePlan));
   const [banner, setBanner] = useState<PromoBanner>(initialBanner);
   const [codes, setCodes] = useState<PromoCode[]>(initialPromoCodes);
   const [referrals, setReferrals] = useState<ReferralRecord[]>(initialReferrals);
@@ -74,7 +80,7 @@ export function PricingCmsClient({
     const res = await fetch("/api/admin/pricing");
     if (res.ok) {
       const data = await res.json();
-      setPlans(data.plans ?? []);
+      setPlans((data.plans ?? []).map(toEditablePlan));
       if (data.banner) setBanner(data.banner);
       setCodes(data.promoCodes ?? []);
       setReferrals(data.referrals ?? []);
@@ -333,7 +339,7 @@ export function PricingCmsClient({
                   </label>
                   <input
                     type="number"
-                    min={1000}
+                    min={0}
                     step={1000}
                     value={plan.original_price_vnd}
                     onChange={(e) => {
@@ -346,6 +352,9 @@ export function PricingCmsClient({
                     }}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
                   />
+                  <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                    Nhập 0 nếu không muốn hiển thị giá gốc.
+                  </p>
                 </div>
               </div>
 

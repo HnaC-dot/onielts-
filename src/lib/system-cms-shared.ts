@@ -302,7 +302,7 @@ export const pricingPlanUpsertSchema = z.object({
   name_en: z.string().trim().max(120).optional().default(""),
   duration_months: z.number().int().min(1).max(36),
   price_vnd: z.number().int().min(1000, "Giá tối thiểu 1.000đ").max(100_000_000),
-  original_price_vnd: z.number().int().min(1000).max(100_000_000),
+  original_price_vnd: z.number().int().min(0).max(100_000_000),
   is_popular: z.boolean().default(false),
   is_active: z.boolean().default(true),
   sort_order: z.number().int().min(0).max(999).default(0),

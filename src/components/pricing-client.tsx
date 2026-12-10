@@ -311,9 +311,9 @@ export function PricingClient({
         {plans.map((plan) => {
           const finalPrice = computeFinalPrice(plan.price_vnd);
           const perMonth = Math.round(finalPrice / plan.duration_months);
-          const savePct = Math.round(
-            ((plan.original_price_vnd - finalPrice) / plan.original_price_vnd) * 100
-          );
+          const savePct = plan.original_price_vnd > plan.price_vnd
+            ? Math.round(((plan.original_price_vnd - finalPrice) / plan.original_price_vnd) * 100)
+            : 0;
           const features = isEn ? plan.features_en : plan.features_vi;
 
           return (
@@ -326,24 +326,33 @@ export function PricingClient({
               }`}
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                     {isEn ? plan.name_en : plan.name_vi}
                   </h2>
-                  {plan.is_popular && (
-                    <Badge className="bg-emerald-600 text-white border-emerald-600">
-                      {isEn ? "Most Popular" : "Phổ biến nhất"}
-                    </Badge>
-                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {plan.is_popular && (
+                      <Badge className="bg-emerald-600 text-white border-emerald-600">
+                        {isEn ? "Most Popular" : "Phổ biến nhất"}
+                      </Badge>
+                    )}
+                    {plan.slug === "premium-12m" && (
+                      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        {isEn ? "Best Value" : "Tiết kiệm nhất"}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-4">
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <span className="line-through">{formatVnd(plan.original_price_vnd)}</span>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
-                      -{savePct}%
-                    </span>
-                  </div>
+                  {savePct > 0 && (
+                    <div className="flex items-center gap-2 text-xs text-slate-400">
+                      <span className="line-through">{formatVnd(plan.original_price_vnd)}</span>
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
+                        -{savePct}%
+                      </span>
+                    </div>
+                  )}
                   <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
                     {formatVnd(finalPrice)}
                   </p>
