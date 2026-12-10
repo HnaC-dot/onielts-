@@ -23,6 +23,7 @@ import { getBlogPostBySlug, getBlogPosts } from "@/lib/db";
 import { isBlogPostPubliclyVisible } from "@/lib/blog-shared";
 import { extractTocAndInjectAnchors } from "@/lib/content-production-shared";
 import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
+import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import {
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
@@ -129,7 +130,8 @@ export default async function BlogDetailPage({
 
   const relatedPosts = selectRelatedPosts(post, allPublished, 3);
   const articleTitle = isEn ? post.title_en : post.title_vi;
-  const canonicalShareUrl = `${getAppBaseUrl()}/blog/${post.slug}`;
+  const articlePath = `/blog/${post.slug}`;
+  const canonicalShareUrl = `${getAppBaseUrl()}${articlePath}`;
 
   const publishedDateLabel = new Date(post.published_at).toLocaleDateString(
     isEn ? "en-GB" : "vi-VN",
@@ -303,6 +305,26 @@ export default async function BlogDetailPage({
             dangerouslySetInnerHTML={{ __html: htmlWithAnchors }}
             />
           </AnnotationSurface>
+
+          {articlePath === speakingStudyGuideHref && (
+            <section aria-labelledby="speaking-recording-check" className="space-y-3 border-t border-slate-100 pt-6 dark:border-slate-800">
+              <h2 id="speaking-recording-check" className="text-lg font-bold text-slate-900 dark:text-white">
+                {isEn ? "Compare two recordings of the same answer" : "So sánh hai bản thu của cùng một câu trả lời"}
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {isEn
+                  ? "Choose a Part 2 cue card and make your first recording. Listen once and mark one pause where you lost your train of thought or one point that needed an example. Change your notes for that point, then record the same cue card again. For Part 3, try answering a related question with a reason and one concrete example."
+                  : "Chọn một đề Part 2 và thu âm lần đầu. Khi nghe lại, đánh dấu một chỗ bạn bị ngập ngừng hoặc một ý còn thiếu ví dụ. Sửa ghi chú ở đúng chỗ đó rồi thu âm lại cùng đề để so sánh. Sang Part 3, thử trả lời một câu hỏi liên quan và bổ sung lý do cùng một ví dụ cụ thể."}
+              </p>
+              <Link
+                href="/speaking"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                {isEn ? "Choose a Speaking practice test" : "Chọn đề Speaking để thu âm thử"}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </section>
+          )}
 
           {faqItems.length > 0 && (
             <section

@@ -7,6 +7,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { getWritingTestCatalog } from "@/lib/writing-catalog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
 
 export async function generateMetadata() {
   const tests = await getWritingTestCatalog();
@@ -157,6 +158,8 @@ export default async function WritingCatalogPage({
             : "Không có đề Writing phù hợp với bộ lọc này."}
         </p>
       )}
+
+      {selectedSource === "all" && <PracticeGuideLinks tests={tests} skill="writing" isEn={isEn} />}
 
       {/* Writing Tests Grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

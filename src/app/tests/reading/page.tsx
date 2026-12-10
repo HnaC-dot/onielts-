@@ -19,6 +19,7 @@ import {
   parsePageParam,
 } from "@/components/exam/catalog-pagination";
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
+import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
 
 const pathname = READING_TESTS_HUB;
 
@@ -201,6 +202,14 @@ export default async function ReadingTestsPage({
         }}
         isEn={isEn}
       />
+
+      {selectedSource === "all" && pagination.currentPage === 1 && (
+        <PracticeGuideLinks
+          tests={tests.map((test) => ({ slug: test.slug, title: isEn ? test.title_en : test.title_vi }))}
+          skill="reading"
+          isEn={isEn}
+        />
+      )}
 
       {/* Visible FAQ section matching FAQPage JSON-LD (Google Structured Data policy compliance) */}
       <section aria-labelledby="reading-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">

@@ -5,6 +5,7 @@ import { ArrowRight, Clock, Mic } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { getSpeakingTestCatalog } from "@/lib/speaking-catalog";
+import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -156,6 +157,16 @@ export default async function SpeakingCatalogPage({
             ? "No Speaking tests match this filter."
             : "Không có đề Speaking phù hợp với bộ lọc này."}
         </p>
+      )}
+
+      {selectedSource === "all" && (
+        <Link
+          href={speakingStudyGuideHref}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+        >
+          {isEn ? "How to practise IELTS Speaking at home" : "Lộ trình tự học IELTS Speaking tại nhà"}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       )}
 
       {/* Speaking Tests Grid */}

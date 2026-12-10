@@ -26,6 +26,7 @@ import {
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import { readingPassageTitle } from "@/lib/reading-display";
+import { practiceGuides } from "@/lib/practice-guides";
 import { getTestSource, TEST_SOURCE_LABELS } from "@/lib/test-sources";
 import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { WritingTest } from "@/lib/writing.types";
@@ -96,6 +97,7 @@ export function ExamSeoLandingGate({
   relatedTests = [],
 }: ExamSeoLandingGateProps) {
   const displayTitle = isEn ? titleEn : titleVi;
+  const practiceGuide = practiceGuides[slug];
   const displayDesc = cleanMetaDescription(
     (isEn ? descriptionEn : descriptionVi) || descriptionVi || descriptionEn
   );
@@ -493,6 +495,18 @@ export function ExamSeoLandingGate({
               </Card>
             ))}
           </div>
+        </section>
+      )}
+
+      {practiceGuide?.skill === skill && (
+        <section aria-labelledby="practice-guide-heading" className="space-y-2.5 rounded-2xl border border-slate-200 p-5 dark:border-slate-800 sm:p-6">
+          <h2 id="practice-guide-heading" className="text-base font-bold text-slate-900 dark:text-white">
+            {isEn ? "Practice focus for this test" : "Gợi ý luyện đề này"}
+          </h2>
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">{practiceGuide.focus[isEn ? "en" : "vi"]}</p>
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            {practiceGuide.instruction[isEn ? "en" : "vi"]}
+          </p>
         </section>
       )}
 

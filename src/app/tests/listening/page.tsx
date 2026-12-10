@@ -12,6 +12,7 @@ import {
   parsePageParam,
 } from "@/components/exam/catalog-pagination";
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
+import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getTestSource } from "@/lib/test-sources";
 import type { IeltsTest } from "@/lib/types";
@@ -159,6 +160,14 @@ export default async function ListeningTestsPage({
         }}
         isEn={isEn}
       />
+
+      {selectedCollection === "all" && pagination.currentPage === 1 && (
+        <PracticeGuideLinks
+          tests={tests.map((test) => ({ slug: test.slug, title: isEn ? test.title_en : test.title_vi }))}
+          skill="listening"
+          isEn={isEn}
+        />
+      )}
 
       <section aria-labelledby="listening-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">
         <h2 id="listening-hub-faq" className="text-lg font-bold text-slate-900 dark:text-white">
