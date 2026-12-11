@@ -105,8 +105,10 @@ function topicToForm(t: ConversationTopic): ConversationForm {
 
 export function ConversationsCmsClient({
   initialItems,
+  aiModel,
 }: {
   initialItems: ConversationTopic[];
+  aiModel: string;
 }) {
   const toast = useAdminToast();
   const [items, setItems] = useState<ConversationTopic[]>(initialItems);
@@ -478,7 +480,7 @@ export function ConversationsCmsClient({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-200">
                   <Bot className="h-4 w-4 text-emerald-600" />
-                  Prompt hướng dẫn vai trò AI (System Prompt — kết nối trực tiếp Gemini)
+                  Prompt hướng dẫn vai trò AI ({aiModel})
                 </label>
               </div>
               <div className="flex flex-wrap gap-1.5">

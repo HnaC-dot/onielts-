@@ -276,7 +276,7 @@ export function AdminClient(props: AdminClientProps) {
               </p>
             </Card>
             <Card className="p-5">
-              <p className="text-xs text-slate-500">Ước tính chi phí Gemini</p>
+              <p className="text-xs text-slate-500">Ước tính chi phí AI</p>
               <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                 ${aiStats.totalCostUsd.toFixed(4)}
               </p>

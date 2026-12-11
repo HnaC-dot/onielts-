@@ -246,7 +246,7 @@ export default async function AdminDashboardPage() {
               {counts.aiCalls}
             </p>
             <p className="text-[11px] text-slate-500">
-              {counts.totalAiTokens.toLocaleString("vi-VN")} token Gemini
+              {counts.totalAiTokens.toLocaleString("vi-VN")} token AI
             </p>
           </Card>
         )}

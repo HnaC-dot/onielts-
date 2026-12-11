@@ -1,5 +1,6 @@
 import React from "react";
 import { requireStaffPage } from "@/lib/admin-auth";
+import { getActiveAiModel } from "@/lib/ai";
 import { listLearningItems } from "@/lib/cms-learning";
 import { ConversationsCmsClient } from "@/components/admin/conversations-cms-client";
 
@@ -13,5 +14,5 @@ export const metadata = {
 export default async function AdminConversationsPage() {
   await requireStaffPage("editor");
   const { items } = await listLearningItems("conversations", { page: 1, pageSize: 100 });
-  return <ConversationsCmsClient initialItems={items} />;
+  return <ConversationsCmsClient initialItems={items} aiModel={getActiveAiModel()} />;
 }
