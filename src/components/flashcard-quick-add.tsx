@@ -6,6 +6,13 @@ import { BookmarkPlus, BookOpen, Languages, Loader2, X } from "lucide-react";
 import { formatFlashcardExample, type FlashcardSelection } from "@/lib/flashcard-selection";
 import { lookupFreeDictionary } from "@/lib/dictionary-autofill";
 import { SelectionTranslatePopover } from "./selection-translate-popover";
+import {
+  getSelectionPosition,
+  getTextSelectionRange,
+  useSelectionViewportChange,
+  useTextSelectionChange,
+  type SelectionPosition,
+} from "./text-selection";
 import { Button } from "./ui/button";
 
 interface FlashcardSetOption {
@@ -30,9 +37,7 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
   const t = useTranslations("flashcardModal");
   const [floatingBtn, setFloatingBtn] = useState<{
     text: string;
-    x: number;
-    y: number;
-    placeBelow: boolean;
+    position: SelectionPosition | null;
     canTranslate: boolean;
     canFlashcard: boolean;
   } | null>(null);
@@ -208,57 +213,51 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [translatePopover]);
 
-  // Listen for text selection on any page
+  function updateFloatingSelection() {
+    const range = getTextSelectionRange();
+    if (!range) {
+      setFloatingBtn(null);
+      return;
+    }
+    const text = range.toString().replace(/\s+/g, " ").trim();
+    if (text.length < 2 || text.length > 500 || !/[a-zA-Z]/.test(text)) {
+      setFloatingBtn(null);
+      return;
+    }
+    const endpoints = [range.startContainer, range.endContainer].map(
+      (node) => node instanceof Element ? node : node.parentElement
+    );
+    if (endpoints.some((element) =>
+      element?.closest("input, textarea, [contenteditable=true], [data-no-flashcard-popup]")
+    )) {
+      setFloatingBtn(null);
+      return;
+    }
+    const canTranslate = !endpoints.some((element) =>
+      element?.closest("[data-disable-translate='true']")
+    );
+    const canFlashcard = text.length <= 60;
+    setFloatingBtn(canTranslate || canFlashcard
+      ? { text, position: getSelectionPosition(range, 220), canTranslate, canFlashcard }
+      : null);
+  }
+
+  const watchesSelection = !isOpen && !translatePopover;
+  useTextSelectionChange(updateFloatingSelection, watchesSelection);
+  useSelectionViewportChange(() => {
+    const range = getTextSelectionRange();
+    const position = range ? getSelectionPosition(range, 220) : null;
+    setFloatingBtn((previous) => previous && range ? { ...previous, position } : null);
+  }, watchesSelection && floatingBtn !== null);
+
   useEffect(() => {
-    const onMouseUp = () => {
-      if (isOpen) return;
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed) {
-        setFloatingBtn(null);
-        return;
-      }
-      const text = sel.toString().replace(/\s+/g, " ").trim();
-      // Trigger for English words, phrases, or short sentences (2 to 500 chars)
-      if (text.length < 2 || text.length > 500 || !/[a-zA-Z]/.test(text)) {
-        setFloatingBtn(null);
-        return;
-      }
-      const anchorEl = sel.anchorNode?.parentElement;
-      if (anchorEl?.closest("input, textarea, [data-no-flashcard-popup]")) {
-        setFloatingBtn(null);
-        return;
-      }
-      const canTranslate = !anchorEl?.closest("[data-disable-translate='true']");
-      const canFlashcard = text.length <= 60;
-      if (!canTranslate && !canFlashcard) {
-        setFloatingBtn(null);
-        return;
-      }
-      const range = sel.getRangeAt(0);
-      const rect = range.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) return;
-
-      const placeBelow = rect.top < 84;
-      const centerX = rect.left + rect.width / 2;
-      setFloatingBtn({
-        text,
-        x: Math.min(window.innerWidth - 110, Math.max(110, centerX)),
-        y: placeBelow ? rect.bottom + 10 : rect.top - 10,
-        placeBelow,
-        canTranslate,
-        canFlashcard,
-      });
+    if (!floatingBtn) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFloatingBtn(null);
     };
-
-    const onScroll = () => setFloatingBtn(null);
-
-    document.addEventListener("mouseup", onMouseUp);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      document.removeEventListener("mouseup", onMouseUp);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, [isOpen]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [floatingBtn]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -326,13 +325,13 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
           {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
         </div>
       )}
-      {floatingBtn && !isOpen && !translatePopover && (
+      {floatingBtn?.position && !isOpen && !translatePopover && (
         <div
           data-no-flashcard-popup="true"
           style={{
-            top: `${floatingBtn.y}px`,
-            left: `${floatingBtn.x}px`,
-            transform: floatingBtn.placeBelow ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+            top: `${floatingBtn.position.y}px`,
+            left: `${floatingBtn.position.x}px`,
+            transform: floatingBtn.position.placeBelow ? "translate(-50%, 0)" : "translate(-50%, -100%)",
           }}
           className="fixed z-50 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         >
@@ -340,14 +339,11 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
             <button
               type="button"
               id="floating-translate-selection-btn"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                setTranslatePopover({
-                  text: floatingBtn.text,
-                  x: floatingBtn.x,
-                  y: floatingBtn.y,
-                  placeBelow: floatingBtn.placeBelow,
-                });
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                if (!floatingBtn.position) return;
+                window.getSelection()?.removeAllRanges();
+                setTranslatePopover({ text: floatingBtn.text, ...floatingBtn.position });
                 setFloatingBtn(null);
               }}
               className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-emerald-50 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
@@ -360,8 +356,9 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
             <button
               type="button"
               id="floating-save-flashcard-btn"
-              onMouseDown={(e) => {
-                e.preventDefault();
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                window.getSelection()?.removeAllRanges();
                 openModalWithTerm(floatingBtn.text);
               }}
               className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 cursor-pointer"

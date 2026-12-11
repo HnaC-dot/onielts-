@@ -26,6 +26,13 @@ import { SelectionTranslatePopover } from "@/components/selection-translate-popo
 import type { SelectionTranslateResult } from "@/lib/text-translate";
 import { annotationBlocks, captureAnnotationChunks, paintDomAnnotations, textNodes } from "@/lib/dom-annotations";
 import { openAddFlashcardModal } from "@/components/flashcard-quick-add";
+import {
+  getSelectionPosition,
+  getTextSelectionRange,
+  useSelectionViewportChange,
+  useTextSelectionChange,
+  type SelectionPosition,
+} from "@/components/text-selection";
 
 interface AnnotatablePassageProps {
   sectionId: string;
@@ -57,9 +64,7 @@ interface AnnotatablePassageProps {
 interface PendingSelectionState {
   chunks: SplitParagraphRange[];
   fullText: string;
-  x: number;
-  y: number;
-  placeBelow: boolean;
+  position: SelectionPosition | null;
   context: string;
   sourceParagraph: number;
 }
@@ -269,15 +274,6 @@ function clampPopoverPosition(
   return { x, y, placeBelow };
 }
 
-function selectionToolbarPosition(rect: DOMRect) {
-  const position = clampPopoverPosition(rect, 272);
-  if (window.matchMedia("(pointer: coarse)").matches) {
-    position.placeBelow = rect.bottom + 86 < window.innerHeight;
-    position.y = position.placeBelow ? rect.bottom + 38 : rect.top - 38;
-  }
-  return position;
-}
-
 async function copyTextSafe(text: string): Promise<boolean> {
   if (!text) return false;
   try {
@@ -438,40 +434,26 @@ export function AnnotatablePassage({
     };
   }, [pendingSelection, activePopover, dismissAllPopups]);
 
-  // Keep the toolbar with its selection if the article or exam pane scrolls.
-  useEffect(() => {
-    if (!pendingSelection || newNoteMode || translateMode) return;
-    const handleScroll = () => {
-      const selection = window.getSelection();
-      const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
-      if (!range || !containerRef.current?.contains(range.startContainer)) return;
-      const rect = range.getBoundingClientRect();
-      const position = selectionToolbarPosition(rect);
-      setPendingSelection((previous) => previous ? { ...previous, ...position } : null);
-    };
-    window.addEventListener("scroll", handleScroll, { capture: true, passive: true });
-    return () =>
-      window.removeEventListener("scroll", handleScroll, { capture: true });
-  }, [pendingSelection, newNoteMode, translateMode]);
-
-  const captureCurrentSelection = useCallback(() => {
-    if (typeof window === "undefined") return;
+  const selectionInPassage = () => {
+    const range = getTextSelectionRange();
     const container = containerRef.current;
-    if (!container) return;
-
-    const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-      return;
-    }
-
-    const range = sel.getRangeAt(0);
     if (
-      !container.contains(range.startContainer) ||
-      !container.contains(range.endContainer)
+      range && container &&
+      container.contains(range.startContainer) &&
+      container.contains(range.endContainer)
     ) {
+      return { range, container };
+    }
+    return null;
+  };
+
+  const captureCurrentSelection = () => {
+    const selection = selectionInPassage();
+    if (!selection) {
+      setPendingSelection(null);
       return;
     }
-
+    const { range, container } = selection;
     let chunks: SplitParagraphRange[];
     const blocks = children ? annotationBlocks(container, richText) : [];
     if (children) {
@@ -479,14 +461,20 @@ export function AnnotatablePassage({
     } else {
       const startParaEl = findParagraphElement(range.startContainer);
       const endParaEl = findParagraphElement(range.endContainer);
-      if (!startParaEl || !endParaEl) return;
+      if (!startParaEl || !endParaEl) {
+        setPendingSelection(null);
+        return;
+      }
 
       const startPIdx = Number.parseInt(
         startParaEl.dataset.paragraphIndex ?? "",
         10
       );
       const endPIdx = Number.parseInt(endParaEl.dataset.paragraphIndex ?? "", 10);
-      if (!Number.isFinite(startPIdx) || !Number.isFinite(endPIdx)) return;
+      if (!Number.isFinite(startPIdx) || !Number.isFinite(endPIdx)) {
+        setPendingSelection(null);
+        return;
+      }
 
       const startOffset = getCharacterOffsetInParagraph(
         startParaEl,
@@ -506,13 +494,12 @@ export function AnnotatablePassage({
         endOffset,
       });
     }
-    if (chunks.length === 0) return;
-
-    const rect = range.getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) return;
+    if (chunks.length === 0) {
+      setPendingSelection(null);
+      return;
+    }
 
     const fullText = chunks.map((c) => c.text).join(" ");
-    const pos = selectionToolbarPosition(rect);
     const first = chunks[0];
     const block = blocks.find((item) => item.paragraphIndex === first.paragraphIndex);
     const paragraph = block
@@ -538,25 +525,17 @@ export function AnnotatablePassage({
       fullText,
       context,
       sourceParagraph: block?.ordinal ?? first.paragraphIndex,
-      x: pos.x,
-      y: pos.y,
-      placeBelow: pos.placeBelow,
+      position: getSelectionPosition(range, 256),
     });
-  }, [children, parsedParagraphs, richText]);
+  };
 
-  useEffect(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches || newNoteMode || translateMode) return;
-    let timer = 0;
-    const onSelectionChange = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(captureCurrentSelection, 250);
-    };
-    document.addEventListener("selectionchange", onSelectionChange);
-    return () => {
-      document.removeEventListener("selectionchange", onSelectionChange);
-      window.clearTimeout(timer);
-    };
-  }, [captureCurrentSelection, newNoteMode, translateMode]);
+  const watchesSelection = !newNoteMode && !translateMode;
+  useTextSelectionChange(captureCurrentSelection, watchesSelection);
+  useSelectionViewportChange(() => {
+    const selection = selectionInPassage();
+    const position = selection ? getSelectionPosition(selection.range, 256) : null;
+    setPendingSelection((previous) => previous && selection ? { ...previous, position } : null);
+  }, watchesSelection && pendingSelection !== null);
 
   const handleApplyHighlight = (
     color: ExamAnnotationColor,
@@ -648,16 +627,6 @@ export function AnnotatablePassage({
       ref={containerRef}
       data-no-flashcard-popup="true"
       data-section-id={sectionId}
-      onMouseUp={(event) => { if (!toolbarRef.current?.contains(event.target as Node)) captureCurrentSelection(); }}
-      onTouchEnd={(event) => {
-        if (toolbarRef.current?.contains(event.target as Node) || popoverRef.current?.contains(event.target as Node)) return;
-        window.setTimeout(captureCurrentSelection, 220);
-      }}
-      onKeyUp={(e) => {
-        if (!newNoteMode && (e.shiftKey || e.key === "Shift")) {
-          captureCurrentSelection();
-        }
-      }}
       className={children ? "relative" : "relative space-y-4"}
     >
       {showHint && (
@@ -996,8 +965,8 @@ export function AnnotatablePassage({
           ))}
         </details>
       )}
-      {pendingSelection && !newNoteMode && !translateMode && (
-        <SelectionToolbar toolbarRef={toolbarRef} isEn={isEn} position={pendingSelection}
+      {pendingSelection?.position && !newNoteMode && !translateMode && (
+        <SelectionToolbar toolbarRef={toolbarRef} isEn={isEn} position={pendingSelection.position}
           onHighlight={handleApplyHighlight}
           onNote={() => { setNewNoteMode(true); setNewNoteText(""); setNewNoteColor("amber"); }}
           onTranslate={allowTranslate ? () => setTranslateMode(true) : undefined}
@@ -1005,11 +974,11 @@ export function AnnotatablePassage({
           onDismiss={dismissAllPopups} />
       )}
 
-      {pendingSelection && translateMode && allowTranslate && (
+      {pendingSelection?.position && translateMode && allowTranslate && (
         <SelectionTranslatePopover
           popoverRef={toolbarRef}
           text={pendingSelection.fullText}
-          position={pendingSelection}
+          position={pendingSelection.position}
           isEn={isEn}
           onClose={dismissAllPopups}
           onSaveFlashcard={(translated) =>
@@ -1024,16 +993,16 @@ export function AnnotatablePassage({
       )}
 
       {/* INLINE NEW-NOTE POPOVER */}
-      {pendingSelection && newNoteMode && (
+      {pendingSelection?.position && newNoteMode && (
         <div
           ref={toolbarRef}
           role="dialog"
           aria-label={isEn ? "Add passage note" : "Thêm ghi chú đoạn văn"}
           data-no-flashcard-popup="true"
           style={{
-            left: `${pendingSelection.x}px`,
-            top: `${pendingSelection.y}px`,
-            transform: pendingSelection.placeBelow
+            left: `${pendingSelection.position.x}px`,
+            top: `${pendingSelection.position.y}px`,
+            transform: pendingSelection.position.placeBelow
               ? "translate(-50%, 0)"
               : "translate(-50%, -100%)",
           }}
