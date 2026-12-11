@@ -1,3 +1,4 @@
+import { recordOpsTaskSuccess } from "@/lib/ops-task-status";
 import { NextResponse } from "next/server";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { cancelPendingOrder } from "@/lib/db";
@@ -76,8 +77,10 @@ async function runExpirePendingOrders(req: Request) {
   }
 
   const ok = totals.unresolvedCount === 0 && totals.checkErrors === 0;
-  if (ok) logInfo("cron.expire_pending_orders.done", totals);
-  else logError("cron.expire_pending_orders.reconciliation_required", undefined, totals);
+  if (ok) {
+    await recordOpsTaskSuccess("expire-pending-orders");
+    logInfo("cron.expire_pending_orders.done", totals);
+  } else logError("cron.expire_pending_orders.reconciliation_required", undefined, totals);
   return NextResponse.json({ ok, ...totals }, { status: ok ? 200 : 503 });
 }
 

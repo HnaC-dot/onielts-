@@ -36,7 +36,7 @@ import { computeNextSm2 } from "./srs";
 import { isBlogPostPubliclyVisible } from "./blog-shared";
 import { computeNextStreak } from "./progress-shared";
 import { getVietnamDateString } from "./utils";
-import type { QuestionGradeDetail } from "./test-grader";
+import type { GradedTestResult } from "./test-grader";
 import {
   mapConversationRow,
   mapCourseRow,
@@ -954,11 +954,8 @@ export async function saveTestAttempt(input: {
   userId: string | null;
   test: IeltsTest;
   answers: Record<string, string>;
-  rawScore: number;
-  maxScore: number;
-  bandScore: number;
-  breakdownByType: Record<string, { correct: number; total: number }>;
-  details?: QuestionGradeDetail[];
+  submissionId?: string;
+  result: GradedTestResult;
   durationSeconds: number;
   vnToday: string;
 }): Promise<TestAttempt | null> {
@@ -966,27 +963,36 @@ export async function saveTestAttempt(input: {
     const uid = input.userId ?? "demo-free-001";
     const nowIso = new Date().toISOString();
     return updateStore((draft) => {
+      const previous = input.submissionId
+        ? draft.test_attempts.find((attempt) => attempt.user_id === uid && attempt.submission_id === input.submissionId)
+        : undefined;
+      if (previous) {
+        if (previous.test_id !== input.test.id) throw new Error("Submission identifier is already in use");
+        return previous;
+      }
       const record: TestAttempt = {
-        id: `att-${Date.now()}`,
+        id: `att-${crypto.randomUUID()}`,
+        submission_id: input.submissionId,
+        submission_result: input.result,
         user_id: uid,
         test_id: input.test.id,
         test_slug: input.test.slug,
         test_title: input.test.title_vi,
         skill: input.test.skill,
         answers: input.answers,
-        raw_score: input.rawScore,
-        max_score: input.maxScore,
-        band_score: input.bandScore,
-        breakdown_by_type: input.breakdownByType,
+        raw_score: input.result.rawScore,
+        max_score: input.result.maxScore,
+        band_score: input.result.bandScore ?? 0,
+        breakdown_by_type: input.result.breakdownByType,
         duration_seconds: input.durationSeconds,
         completed_at: nowIso,
       };
       draft.test_attempts.unshift(record);
-      if (Array.isArray(input.details) && input.details.length > 0) {
+      if (Array.isArray(input.result.details) && input.result.details.length > 0) {
         if (!Array.isArray(draft.test_attempt_answers)) {
           draft.test_attempt_answers = [];
         }
-        for (const d of input.details) {
+        for (const d of input.result.details) {
           draft.test_attempt_answers.push({
             id: `ans-${record.id}-${d.number}`,
             attempt_id: record.id,
@@ -1020,9 +1026,8 @@ export async function saveTestAttempt(input: {
 
   if (!isValidUuid(input.userId)) return null;
   await ensureSupabaseCatalogSeeded();
-  const admin = createSupabaseAdminClient();
-  const sb = admin ?? (await createSupabaseServerClient());
-  if (!sb) return null;
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Exam persistence is unavailable");
 
   let testUuid = isValidUuid(input.test.id) ? input.test.id : null;
   if (!testUuid) {
@@ -1035,48 +1040,22 @@ export async function saveTestAttempt(input: {
   }
   if (!testUuid) return null;
 
-  const { data, error } = await sb
-    .from("test_attempts")
-    .insert({
-      user_id: input.userId,
-      test_id: testUuid,
-      skill: input.test.skill,
-      answers: input.answers,
-      raw_score: input.rawScore,
-      max_score: input.maxScore,
-      band_score: input.bandScore,
-      breakdown_by_type: input.breakdownByType,
-      duration_seconds: input.durationSeconds,
-    })
-    .select("*")
-    .single();
-
-  if (error || !data) return null;
-
-  // Persist normalized per-question answers with question_type (best-effort if migration 0006 not applied yet)
-  if (Array.isArray(input.details) && input.details.length > 0) {
-    try {
-      const answerRows = input.details.map((d) => ({
-        attempt_id: String(data.id),
-        user_id: input.userId,
-        test_id: testUuid,
-        skill: input.test.skill,
-        question_id: d.questionId,
-        question_number: d.number,
-        question_type: d.type,
-        user_answer: (d.userAnswer ?? "").slice(0, 500),
-        is_correct: Boolean(d.isCorrect),
-      }));
-      await sb.from("test_attempt_answers").insert(answerRows);
-    } catch {
-      // ignore if table 0006 not yet migrated
-    }
-  }
-
-  await bumpUserStreak(input.userId, input.vnToday);
+  const { data: response, error } = await sb.rpc("save_objective_exam_submission", {
+    p_user_id: input.userId,
+    p_test_id: testUuid,
+    p_submission_id: input.submissionId ?? null,
+    p_result: input.result,
+    p_answers: input.answers,
+    p_duration_seconds: input.durationSeconds,
+  });
+  if (error || !response?.attempt) throw new Error("Could not save exam submission", { cause: error });
+  const data = response.attempt;
+  if (response.inserted) await bumpUserStreak(input.userId, input.vnToday);
 
   return {
     id: String(data.id),
+    submission_id: input.submissionId,
+    submission_result: data.submission_result as GradedTestResult,
     user_id: String(data.user_id),
     test_id: String(data.test_id),
     test_slug: input.test.slug,

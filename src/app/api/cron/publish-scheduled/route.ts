@@ -1,3 +1,4 @@
+import { recordOpsTaskSuccess } from "@/lib/ops-task-status";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { invalidateServerCache } from "@/lib/server-ttl-cache";
@@ -52,6 +53,7 @@ async function runPublishScheduled(req: Request) {
     }
   }
 
+  await recordOpsTaskSuccess("publish-scheduled");
   logInfo("cron.publish_scheduled.done", { publishedCount: promoted.length });
   return NextResponse.json({ ok: true, publishedCount: promoted.length });
 }

@@ -2,99 +2,125 @@ name: Nightly Postgres & Storage Backup
 
 on:
   schedule:
-    # 02:30 UTC+7 (19:30 UTC) every night
     - cron: "30 19 * * *"
+    - cron: "30 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
 jobs:
   backup:
-    name: Dump Supabase Postgres & Sync Storage Buckets
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 19 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    steps:
-      - name: Install PostgreSQL 16 client & rclone
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client rclone gpg
+    env:
+      SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
+      BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY }}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_KEY }}
+      RCLONE_CONFIG_SOURCE_ENDPOINT: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT }}
+      RCLONE_CONFIG_SOURCE_ACCESS_KEY_ID: ${{ secrets.SUPABASE_STORAGE_ACCESS_KEY }}
+      RCLONE_CONFIG_SOURCE_SECRET_ACCESS_KEY: ${{ secrets.SUPABASE_STORAGE_SECRET_KEY }}
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: Cloudflare
+      RCLONE_CONFIG_SOURCE_TYPE: s3
+      RCLONE_CONFIG_SOURCE_PROVIDER: Other
 
-      - name: Verify required backup secrets
-        env:
-          SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
-          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
-          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+    steps:
+      - name: Validate backup configuration
+        shell: bash
         run: |
-          for var in SUPABASE_DIRECT_DB_URL BACKUP_GPG_PASSPHRASE BACKUP_S3_BUCKET; do
+          for var in SUPABASE_DIRECT_DB_URL BACKUP_GPG_PASSPHRASE BACKUP_S3_BUCKET \
+            RCLONE_CONFIG_OFFSITE_ENDPOINT RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY \
+            RCLONE_CONFIG_SOURCE_ENDPOINT RCLONE_CONFIG_SOURCE_ACCESS_KEY_ID RCLONE_CONFIG_SOURCE_SECRET_ACCESS_KEY; do
             if [ -z "${!var}" ]; then
-              echo "::error::Missing required GitHub secret: $var"
+              echo "::error::Missing backup configuration: $var"
               exit 1
             fi
           done
 
-      - name: Logical pg_dump (custom format, encrypted with AES-256)
-        env:
-          SUPABASE_DIRECT_DB_URL: ${{ secrets.SUPABASE_DIRECT_DB_URL }}
-          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+      - name: Install backup tools
         run: |
-          TS=$(date -u +%Y-%m-%d_%H%M%S)
-          echo "BACKUP_TS=$TS" >> "$GITHUB_ENV"
-          pg_dump "$SUPABASE_DIRECT_DB_URL" \
-            --format=custom \
-            --no-owner \
-            --no-privileges \
-            --schema=public \
-            --file="/tmp/onielts_${TS}.dump"
-          gpg --batch --yes --symmetric --cipher-algo AES256 \
-            --passphrase "$BACKUP_GPG_PASSPHRASE" \
-            --output "/tmp/onielts_${TS}.dump.gpg" \
-            "/tmp/onielts_${TS}.dump"
-          rm -f "/tmp/onielts_${TS}.dump"
-          ls -lh "/tmp/onielts_${TS}.dump.gpg"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rclone gpg
+          docker pull postgres:18-alpine
 
-      - name: Configure rclone remotes (Off-site R2/S3 & Supabase Storage S3)
-        env:
-          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
-          BACKUP_S3_ACCESS_KEY: ${{ secrets.BACKUP_S3_ACCESS_KEY }}
-          BACKUP_S3_SECRET_KEY: ${{ secrets.BACKUP_S3_SECRET_KEY }}
-          SUPABASE_STORAGE_S3_ENDPOINT: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT }}
-          SUPABASE_STORAGE_ACCESS_KEY: ${{ secrets.SUPABASE_STORAGE_ACCESS_KEY }}
-          SUPABASE_STORAGE_SECRET_KEY: ${{ secrets.SUPABASE_STORAGE_SECRET_KEY }}
+      - name: Back up database and Storage with versioned paths
+        shell: bash
         run: |
-          mkdir -p ~/.config/rclone
-          cat <<EOF > ~/.config/rclone/rclone.conf
-          [offsite]
-          type = s3
-          provider = Cloudflare
-          endpoint = ${BACKUP_S3_ENDPOINT}
-          access_key_id = ${BACKUP_S3_ACCESS_KEY}
-          secret_access_key = ${BACKUP_S3_SECRET_KEY}
-
-          [supabase_storage]
-          type = s3
-          provider = Other
-          endpoint = ${SUPABASE_STORAGE_S3_ENDPOINT}
-          access_key_id = ${SUPABASE_STORAGE_ACCESS_KEY}
-          secret_access_key = ${SUPABASE_STORAGE_SECRET_KEY}
-          EOF
-
-      - name: Upload encrypted DB dump & prune dumps older than 30 days
-        env:
-          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
-        run: |
-          rclone copyto "/tmp/onielts_${BACKUP_TS}.dump.gpg" \
-            "offsite:${BACKUP_S3_BUCKET}/postgres/onielts_${BACKUP_TS}.dump.gpg"
-          rclone delete --min-age 30d "offsite:${BACKUP_S3_BUCKET}/postgres"
-
-      - name: Sync Supabase Storage buckets (cms-media, speaking-audio, writing-charts)
-        if: ${{ secrets.SUPABASE_STORAGE_S3_ENDPOINT != '' }}
-        env:
-          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
-        run: |
-          for bucket in cms-media speaking-audio writing-charts; do
-            echo "Syncing bucket: $bucket"
-            rclone sync "supabase_storage:${bucket}" \
-              "offsite:${BACKUP_S3_BUCKET}/storage/${bucket}" \
-              --fast-list --transfers 8 || true
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'find "$work" -maxdepth 1 -type f -delete; rmdir "$work"' EXIT
+          stamp="$(date -u +%Y-%m-%dT%H-%M-%SZ)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          dst="offsite:${BACKUP_S3_BUCKET}/snapshots/$stamp"
+          archive="$work/postgres.dump.gpg"
+          printf '%s' "$BACKUP_GPG_PASSPHRASE" > "$work/key"
+          BACKUP_DATABASE_URL="$SUPABASE_DIRECT_DB_URL" PGCONNECT_TIMEOUT=15 PGSSLMODE=require \
+            docker run --rm -e BACKUP_DATABASE_URL -e PGCONNECT_TIMEOUT -e PGSSLMODE postgres:18-alpine \
+              sh -ec 'exec pg_dump --dbname="$BACKUP_DATABASE_URL" --format=custom --lock-wait-timeout=30s' > "$work/postgres.dump"
+          docker run --rm -i postgres:18-alpine pg_restore --list < "$work/postgres.dump" > "$work/toc"
+          for schema in public auth storage; do
+            if ! grep -Eq " SCHEMA - ${schema} " "$work/toc" && ! grep -Eq " TABLE DATA ${schema} " "$work/toc"; then
+              echo "::error::Database archive is missing the $schema schema"
+              exit 1
+            fi
           done
+          gpg --batch --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase-file "$work/key" --output "$archive" "$work/postgres.dump"
+          (cd "$work" && sha256sum postgres.dump.gpg > SHA256SUMS)
+          rclone copyto "$archive" "$dst/postgres.dump.gpg"
+          test "$(rclone cat "$dst/postgres.dump.gpg" | sha256sum | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$work/SHA256SUMS")"
+          rclone copyto "$work/SHA256SUMS" "$dst/SHA256SUMS"
+          for bucket in cms-media speaking-audio writing-charts; do
+            src="source:$bucket"
+            dest="$dst/storage/$bucket"
+            rclone copy "$src" "$dest" --fast-list --transfers 8
+            rclone check "$src" "$dest" --one-way
+          done
+          printf '{"snapshot":"%s","completedAt":"%s"}\n' "$stamp" "$(date -u +%FT%TZ)" > "$work/complete.json"
+          rclone copyto "$work/complete.json" "$dst/complete.json"
+          rclone copyto "$work/complete.json" "offsite:${BACKUP_S3_BUCKET}/latest-complete.json"
+
+  backup-freshness:
+    if: github.event_name == 'schedule' && github.event.schedule == '30 3 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: Cloudflare
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY }}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_KEY }}
+    steps:
+      - name: Check that a full backup completed within the last 30 hours
+        shell: bash
+        run: |
+          set -euo pipefail
+          for var in BACKUP_S3_BUCKET RCLONE_CONFIG_OFFSITE_ENDPOINT \
+            RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing backup configuration: $var"
+              exit 1
+            fi
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rclone
+          if ! completed_at=$(rclone cat "offsite:${BACKUP_S3_BUCKET}/latest-complete.json" | jq -er .completedAt); then
+            echo "::error::No readable completed-backup marker"
+            exit 1
+          fi
+          completed_epoch=$(date -ud "$completed_at" +%s)
+          now=$(date -u +%s)
+          if (( completed_epoch > now || now - completed_epoch > 30 * 3600 )); then
+            echo "::error::The most recent completed backup is more than 30 hours old or has an invalid timestamp"
+            exit 1
+          fi

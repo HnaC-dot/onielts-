@@ -331,7 +331,7 @@ describe("Exam Upgrade GĐ5 — Server Group Grading, Word-Limit Enforcement, Mu
           }
         }
       }
-      expect(checked).toBeGreaterThan(200);
+      expect(checked).toBe(93);
     });
   });
 

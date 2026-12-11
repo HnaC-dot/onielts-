@@ -15,7 +15,7 @@ import {
 } from "@/lib/supabase/client";
 import { isExamRoomPath } from "@/lib/exam-auth-shared";
 import { sanitizeCallbackNextPath } from "@/lib/domain-redirect";
-import { trackSignUp } from "@/lib/analytics";
+import { drainVerifiedAuthAnalytics, trackEvent } from "@/lib/analytics";
 
 function getReadableAuthError(code: string, isEn: boolean): string {
   switch (code) {
@@ -127,7 +127,7 @@ export default function AuthPage() {
       const supabase = createSupabaseBrowserClient();
       if (supabase) {
         const redirectTo = buildCallbackUrl();
-        trackSignUp("google");
+        if (process.env.NEXT_PUBLIC_AUTH_ANALYTICS_ENABLED !== "off") trackEvent("login_start", { method: "google" });
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo },
@@ -157,6 +157,7 @@ export default function AuthPage() {
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (honeypot.trim().length > 0) return;
+    if (supabaseReady && process.env.NEXT_PUBLIC_AUTH_ANALYTICS_ENABLED !== "off") trackEvent("login_start", { method: "email_otp" });
     setLoading(true);
     setErrorMsg("");
     setStatusMsg("");
@@ -234,7 +235,7 @@ export default function AuthPage() {
         setErrorMsg(data.error || "Mã OTP không hợp lệ");
         return;
       }
-      trackSignUp("email_otp");
+      drainVerifiedAuthAnalytics();
       router.push(getNextPath());
       router.refresh();
     } catch {
@@ -259,7 +260,6 @@ export default function AuthPage() {
         setErrorMsg(data.error || "Chế độ dùng thử không khả dụng.");
         return;
       }
-      trackSignUp("email_otp");
       router.push(getNextPath());
       router.refresh();
     } finally {

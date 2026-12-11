@@ -1,11 +1,11 @@
 # Ôn IELTS — Production Operations, Deployment & Backup Runbook
 
-## 1. Pre-Deploy Database Migrations (Ordered `0001` → `0014`)
-Run all SQL migrations in order against your **Production Supabase Project** (separate from Dev/Staging):
+## 1. Pre-Deploy Database Migrations
+Test the pending migrations on a separate database, take a verified production backup and check production migration history before applying pending files. A project with a pre-existing schema and incomplete migration history needs an explicit schema comparison before any automated migration push.
 
 ```bash
-supabase db push
-# Or apply 0001_initial_schema.sql through 0014_prod_hardening_rls_rpcs_and_ops.sql via psql
+supabase migration list --remote="<verified-project-ref>"
+supabase db push --remote="<verified-project-ref>" --dry-run
 ```
 
 Then seed initial catalog data and promote your first Admin account:
@@ -44,14 +44,23 @@ SUPABASE_DB_URL=postgresql://... npm run test:rls
    ```
    Once verified on Staging/Production, delete `public/audio/listening/` from Git.
 
-## 3. Backup & Restore Strategy (Supabase Postgres + Storage)
-1. **Supabase Pro PITR (Point-in-Time Recovery):** Enable Daily Backups + WAL PITR in Supabase Production (RPO < 5 minutes).
-2. **Off-site Nightly Encrypted Backup (`.github/workflows/nightly-backup.yml`):**
-   - Dumps `public` schema via `pg_dump --format=custom`, encrypts with GPG AES-256, uploads to Cloudflare R2 / S3, retains 30 days.
-   - Syncs Supabase Storage buckets (`cms-media`, `speaking-audio`, `writing-charts`) via `rclone` (remember: `pg_dump` does **not** include Storage files!).
-3. **Quarterly Restore Drill:**
-   ```bash
-   gpg --decrypt --output restore.dump onielts_YYYY-MM-DD.dump.gpg
-   pg_restore --clean --if-exists --no-owner --dbname="$STAGING_DB_URL" restore.dump
-   SUPABASE_DB_URL="$STAGING_DB_URL" npm run test:rls
-   ```
+## 3. Backup and restore
+
+The nightly GitHub workflow archives PostgreSQL, including Auth and Storage metadata, and copies the three app buckets to a versioned off-site path. It writes `latest-complete.json` after the encrypted archive checksum and all Storage copies verify. A separate scheduled job fails if the last completed snapshot is more than 30 hours old.
+
+Configure the database URL, backup passphrase, off-site S3 credentials and source Storage credentials in the workflow secrets. The backup uses the supplied database TLS settings. Configure a dedicated destination bucket or account and retain the decryption passphrase separately. The workflow keeps versioned snapshots so retention can be set on the storage destination after an isolated restore succeeds.
+
+For a restore drill, use an isolated Supabase/PostgreSQL instance on a compatible version. Disable outbound integrations in any restore target that contains copied data. Match the project's roles and extensions before importing. Keep Auth rows and Storage data private.
+
+```bash
+sha256sum -c SHA256SUMS
+gpg --decrypt --output postgres.dump postgres.dump.gpg
+pg_restore --list postgres.dump
+pg_restore --single-transaction --exit-on-error --dbname="$STAGING_DB_URL" postgres.dump
+```
+
+Restore the bucket copies into the isolated project's equivalent buckets and verify referenced objects against the restored metadata. Test a representative learner session, published catalog data and an order record. Managed secrets and platform configuration, including OAuth, JWT and Vault key material, need their own recovery path. Test outbound settings using fixtures.
+
+## 4. Operational checks
+
+Use `/api/health/live` to check whether the app is responding. Use `/api/health` for database readiness and monitor `checks.cron` for stale jobs and PayOS reconciliation backlog. Provider configuration flags describe configuration presence. Check the GitHub Actions results for cron or backup failures and use an external alert on the relevant job status.

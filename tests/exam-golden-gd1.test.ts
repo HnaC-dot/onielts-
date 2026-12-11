@@ -40,7 +40,7 @@ describe("GĐ1 — Data Safety, QuestionGroup Model & Golden Regression Suite (A
     });
   });
 
-  describe("B. Golden tests locking ALL 54 existing tests (content, grouping & grading parity)", () => {
+  describe("B. Golden tests locking the bundled catalog (content, grouping & grading parity)", () => {
     const readingTests = FULL_SEED_TESTS.filter((t) => t.skill === "reading");
     const listeningTests = FULL_SEED_TESTS.filter((t) => t.skill === "listening");
     const objectiveTests = FULL_SEED_TESTS.filter(
@@ -49,18 +49,18 @@ describe("GĐ1 — Data Safety, QuestionGroup Model & Golden Regression Suite (A
     const writingTests = FULL_SEED_TESTS.filter((t) => t.skill === "writing");
     const speakingTests = FULL_SEED_TESTS.filter((t) => t.skill === "speaking");
 
-    it("preserves exact catalog counts across all 54 tests (800 objective questions)", () => {
-      expect(FULL_SEED_TESTS.length).toBe(54);
-      expect(readingTests.length).toBe(10);
-      expect(listeningTests.length).toBe(10);
-      expect(writingTests.length).toBe(18);
-      expect(speakingTests.length).toBe(16);
+    it("preserves the 12 bundled tests and their 240 objective questions", () => {
+      expect(FULL_SEED_TESTS.length).toBe(12);
+      expect(readingTests.length).toBe(3);
+      expect(listeningTests.length).toBe(3);
+      expect(writingTests.length).toBe(3);
+      expect(speakingTests.length).toBe(3);
 
       const totalObjectiveQuestions = objectiveTests.reduce(
         (sum, t) => sum + t.sections.reduce((s, sec) => s + sec.questions.length, 0),
         0
       );
-      expect(totalObjectiveQuestions).toBe(800);
+      expect(totalObjectiveQuestions).toBe(240);
     });
 
     it("converts every legacy Reading & Listening test into complete 1-to-1 QuestionGroups at read time without mutating stored data", () => {

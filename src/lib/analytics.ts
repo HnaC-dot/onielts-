@@ -4,6 +4,8 @@ export type AnalyticsEventName =
   | "start_test"
   | "submit_test"
   | "sign_up"
+  | "login"
+  | "login_start"
   | "begin_checkout"
   | "share_score";
 
@@ -79,6 +81,11 @@ export function trackSubmitTest(params: {
   });
 }
 
-export function trackSignUp(method: "google" | "email_otp" | "demo"): void {
-  trackEvent("sign_up", { method });
+export function drainVerifiedAuthAnalytics(): void {
+  if (typeof window === "undefined" || typeof window.gtag !== "function") return;
+  const cookie = document.cookie.split("; ").find((entry) => entry.startsWith("onielts_auth_event="));
+  const match = /^(sign_up|login)\.(google|email_otp)$/.exec(cookie?.split("=")[1] ?? "");
+  if (!match) return;
+  document.cookie = "onielts_auth_event=; Max-Age=0; Path=/; SameSite=Lax";
+  trackEvent(match[1] === "sign_up" ? "sign_up" : "login", { method: match[2] });
 }

@@ -1,3 +1,4 @@
+import { AuthCompletionAnalytics } from "@/components/auth-completion-analytics";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Be_Vietnam_Pro } from "next/font/google";
@@ -239,8 +240,10 @@ export default async function RootLayout({
               {`window.dataLayer = window.dataLayer || [];
 window.gtag = function(){window.dataLayer.push(arguments);};
 window.gtag('js', new Date());
-window.gtag('config', '${ga4Id}');`}
+window.gtag('config', '${ga4Id}');
+window.dispatchEvent(new Event('onielts:ga-ready'));`}
             </Script>
+            <AuthCompletionAnalytics />
           </>
         )}
         <ThemeProvider defaultTheme={appearance.theme.defaultColorMode}>

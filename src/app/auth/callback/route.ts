@@ -1,3 +1,4 @@
+import { markVerifiedAuth } from "@/lib/auth-analytics";
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import {
@@ -68,6 +69,9 @@ export async function GET(request: Request) {
     }
 
     const response = redirectWithNoStore(`${redirectBase}${safeNext}`);
+    if (data.user) {
+      await markVerifiedAuth(response, data.user.id, data.user.app_metadata.provider === "google" ? "google" : "email_otp");
+    }
     return applyCookies(response);
   }
 
@@ -91,6 +95,9 @@ export async function GET(request: Request) {
     }
 
     const response = redirectWithNoStore(`${redirectBase}${safeNext}`);
+    if (data.user) {
+      await markVerifiedAuth(response, data.user.id, data.user.app_metadata.provider === "google" ? "google" : "email_otp");
+    }
     return applyCookies(response);
   }
 

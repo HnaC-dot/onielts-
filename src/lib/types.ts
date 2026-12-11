@@ -417,6 +417,8 @@ export interface IeltsTest {
 }
 
 export interface TestAttempt {
+  submission_id?: string;
+  submission_result?: import("./test-grader").GradedTestResult;
   id: string;
   user_id: string;
   test_id: string;

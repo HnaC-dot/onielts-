@@ -43,6 +43,7 @@ export interface ExamDraftPayload {
   timerSeconds: number;
   activeSectionIdx: number;
   updatedAt: string;
+  revision?: number;
 }
 
 export interface StoredTestSessionDraft extends ExamDraftPayload {

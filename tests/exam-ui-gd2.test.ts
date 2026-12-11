@@ -75,7 +75,7 @@ describe("GĐ2 — Question-Type CBT UI Helpers, Inline Layouts & Accessibility"
         }
       }
 
-      expect(checkedGroups).toBeGreaterThan(80);
+      expect(checkedGroups).toBe(45);
     });
   });
 

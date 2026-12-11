@@ -85,8 +85,11 @@ export default async function TestDetailPage({
 
   const isDraftPreview = allowPreview && !test.is_published;
   const speakingExam = toSpeakingTest(test);
-  if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}`);
-  if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}`);
+  const partQuery = new URLSearchParams();
+  if (typeof query.part === "string" && /^[1-4]$/.test(query.part)) partQuery.set("part", query.part);
+  const partSuffix = partQuery.size ? `?${partQuery}` : "";
+  if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}${partSuffix}`);
+  if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}${partSuffix}`);
 
   const allPublished = await getIeltsTestSummaries(false).catch(() => []);
   const thisSource = getTestSource(test);

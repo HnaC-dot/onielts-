@@ -18,6 +18,13 @@ const NO_STORE_HEADERS = {
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const MODE_KEY_REGEX = /^[a-z0-9:_-]{1,120}$/i;
 
+function draftConflict() {
+  return NextResponse.json(
+    { conflict: true, error: "Bản nháp đã thay đổi trên máy chủ." },
+    { status: 409, headers: NO_STORE_HEADERS }
+  );
+}
+
 function verifyDraftOwner(req: Request, userId: string): NextResponse | null {
   const owner = req.headers.get(EXAM_DRAFT_OWNER_HEADER);
   if (owner === null || owner === userId) return null;
@@ -42,6 +49,7 @@ const annotationSchema = z.object({
 const putDraftSchema = z.object({
   testSlug: z.string().regex(SLUG_REGEX),
   modeKey: z.string().regex(MODE_KEY_REGEX).default("full"),
+  revision: z.number().int().min(0).max(2147483646).default(0),
   answers: z
     .record(z.string().max(120), z.string().max(500))
     .refine((obj) => Object.keys(obj).length <= 120, "Too many answers")
@@ -66,6 +74,7 @@ interface DraftDbRow {
   timer_seconds: number | null;
   active_section_idx: number | null;
   updated_at: string | null;
+  revision: number;
 }
 
 function isMissingDraftTableError(error: { code?: string; message?: string } | null): boolean {
@@ -96,6 +105,7 @@ function mapRowToDraft(row: DraftDbRow): ExamDraftPayload {
         ? Math.max(0, Math.floor(row.active_section_idx))
         : 0,
     updatedAt: row.updated_at || new Date().toISOString(),
+    revision: row.revision,
   };
 }
 
@@ -141,7 +151,7 @@ export async function GET(req: Request) {
       const { data, error } = await supabase
         .from("test_session_drafts")
         .select(
-          "test_slug, mode_key, answers, flagged, annotations, notes_text, timer_seconds, active_section_idx, updated_at"
+          "test_slug, mode_key, answers, flagged, annotations, notes_text, timer_seconds, active_section_idx, updated_at, revision"
         )
         .eq("user_id", user.id)
         .eq("test_slug", params.testSlug)
@@ -192,6 +202,7 @@ export async function GET(req: Request) {
           timerSeconds: found.timerSeconds,
           activeSectionIdx: found.activeSectionIdx,
           updatedAt: found.updatedAt,
+          revision: found.revision ?? 1,
         }
       : null;
 
@@ -263,25 +274,31 @@ export async function PUT(req: Request) {
         );
       }
 
-      const { data, error } = await supabase
-        .from("test_session_drafts")
-        .upsert(
-          {
-            user_id: user.id,
-            test_slug: payload.testSlug,
-            mode_key: payload.modeKey,
-            answers: payload.answers,
-            flagged: payload.flagged,
-            annotations: payload.annotations,
-            notes_text: payload.notesText,
-            timer_seconds: payload.timerSeconds,
-            active_section_idx: payload.activeSectionIdx,
-            updated_at: nowIso,
-          },
-          { onConflict: "user_id,test_slug,mode_key" }
-        )
-        .select("updated_at")
-        .single();
+      const record = {
+        user_id: user.id,
+        test_slug: payload.testSlug,
+        mode_key: payload.modeKey,
+        answers: payload.answers,
+        flagged: payload.flagged,
+        annotations: payload.annotations,
+        notes_text: payload.notesText,
+        timer_seconds: payload.timerSeconds,
+        active_section_idx: payload.activeSectionIdx,
+        updated_at: nowIso,
+        revision: payload.revision + 1,
+      };
+      const table = supabase.from("test_session_drafts");
+      const { data, error } = await (payload.revision === 0
+        ? table.insert(record)
+        : table.update(record)
+            .eq("user_id", user.id)
+            .eq("test_slug", payload.testSlug)
+            .eq("mode_key", payload.modeKey)
+            .eq("revision", payload.revision))
+        .select("updated_at,revision")
+        .maybeSingle();
+
+      if (error?.code === "23505" || (!error && !data)) return draftConflict();
 
       if (error) {
         if (isMissingDraftTableError(error)) {
@@ -301,14 +318,15 @@ export async function PUT(req: Request) {
           ok: true,
           saved: true,
           tableReady: true,
-          updatedAt: (data as { updated_at?: string } | null)?.updated_at ?? nowIso,
+          updatedAt: data?.updated_at ?? nowIso,
+          revision: data?.revision,
         },
         { headers: NO_STORE_HEADERS }
       );
     }
 
     // Local store mode
-    updateStore((draft) => {
+    const saved = updateStore((draft) => {
       if (!Array.isArray(draft.test_session_drafts)) {
         draft.test_session_drafts = [];
       }
@@ -318,6 +336,8 @@ export async function PUT(req: Request) {
           d.testSlug === payload.testSlug &&
           d.modeKey === payload.modeKey
       );
+      const existing = draft.test_session_drafts[existingIdx];
+      if ((existing ? existing.revision ?? 1 : 0) !== payload.revision) return false;
       const record = {
         userId: user.id,
         testSlug: payload.testSlug,
@@ -329,16 +349,19 @@ export async function PUT(req: Request) {
         timerSeconds: payload.timerSeconds,
         activeSectionIdx: payload.activeSectionIdx,
         updatedAt: nowIso,
+        revision: payload.revision + 1,
       };
       if (existingIdx >= 0) {
         draft.test_session_drafts[existingIdx] = record;
       } else {
         draft.test_session_drafts.push(record);
       }
+      return true;
     });
+    if (!saved) return draftConflict();
 
     return NextResponse.json(
-      { ok: true, saved: true, tableReady: true, updatedAt: nowIso },
+      { ok: true, saved: true, tableReady: true, updatedAt: nowIso, revision: payload.revision + 1 },
       { headers: NO_STORE_HEADERS }
     );
   } catch {
@@ -375,6 +398,12 @@ export async function DELETE(req: Request) {
     );
   }
 
+  const revisionParam = new URL(req.url).searchParams.get("revision");
+  const revision = revisionParam === null ? null : Number(revisionParam);
+  if (revisionParam !== null && (!/^\d{1,10}$/.test(revisionParam) || Number(revisionParam) > 2147483647)) {
+    return NextResponse.json({ error: "Phiên bản bản nháp không hợp lệ." }, { status: 400, headers: NO_STORE_HEADERS });
+  }
+
   const rate = await checkRateLimit(
     `test-draft-del:${getRequestClientKey(req, user.id)}`,
     30,
@@ -398,12 +427,15 @@ export async function DELETE(req: Request) {
           { headers: NO_STORE_HEADERS }
         );
       }
-      const { error } = await supabase
+      const deletion = supabase
         .from("test_session_drafts")
         .delete()
         .eq("user_id", user.id)
         .eq("test_slug", params.testSlug)
         .eq("mode_key", params.modeKey);
+      const { data, error } = await (revision === null ? deletion : deletion.eq("revision", revision))
+        .select("revision").maybeSingle();
+      if (!error && !data && revision !== null && revision > 0) return draftConflict();
 
       if (error && !isMissingDraftTableError(error)) {
         return NextResponse.json(
@@ -418,8 +450,12 @@ export async function DELETE(req: Request) {
       );
     }
 
-    updateStore((draft) => {
-      if (!Array.isArray(draft.test_session_drafts)) return;
+    const deleted = updateStore((draft) => {
+      if (!Array.isArray(draft.test_session_drafts)) return revision === null || revision === 0;
+      const existing = draft.test_session_drafts.find((row) =>
+        row.userId === user.id && row.testSlug === params.testSlug && row.modeKey === params.modeKey
+      );
+      if (revision !== null && (existing ? existing.revision ?? 1 : 0) !== revision) return false;
       draft.test_session_drafts = draft.test_session_drafts.filter(
         (d) =>
           !(
@@ -428,7 +464,9 @@ export async function DELETE(req: Request) {
             d.modeKey === params.modeKey
           )
       );
+      return true;
     });
+    if (!deleted) return draftConflict();
 
     return NextResponse.json(
       { ok: true, deleted: true, tableReady: true },

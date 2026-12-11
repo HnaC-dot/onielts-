@@ -9,12 +9,13 @@ import {
   saveTestAttempt,
 } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
-import { getScopedExamAnswers, selectListeningSubmissionSections } from "@/lib/exam-session";
+import { EXAM_DRAFT_OWNER_HEADER, getScopedExamAnswers, selectListeningSubmissionSections } from "@/lib/exam-session";
 import { gradeObjectiveTest } from "@/lib/test-grader";
 import { getVietnamDateString } from "@/lib/utils";
 
 const submitSchema = z.object({
   testSlug: z.string().min(1),
+  submissionId: z.string().regex(/^[0-9a-f]{32}$/).optional(),
   answers: z.record(z.string(), z.string()),
   sectionId: z.string().min(1).max(100).optional(),
   groupId: z.string().min(1).max(100).optional(),
@@ -38,6 +39,10 @@ export async function POST(req: Request) {
         { error: "Vui lòng đăng nhập để nộp bài thi." },
         { status: 401, headers: { "Cache-Control": "private, no-store" } }
       );
+    }
+    const owner = req.headers.get(EXAM_DRAFT_OWNER_HEADER);
+    if (owner && owner !== user.id) {
+      return NextResponse.json({ error: "Tài khoản đã thay đổi. Vui lòng mở lại đề để tiếp tục." }, { status: 409 });
     }
     const rate = await checkRateLimit(
       `test-submit:${getRequestClientKey(req, user?.id)}`,
@@ -87,20 +92,21 @@ export async function POST(req: Request) {
       userId: user?.id ?? null,
       test,
       answers,
-      rawScore: graded.rawScore,
-      maxScore: graded.maxScore,
-      bandScore: graded.bandScore ?? 0,
-      breakdownByType: graded.breakdownByType,
-      details: graded.details,
+      result: graded,
+      submissionId: parsed.data.submissionId,
       durationSeconds: parsed.data.durationSeconds,
       vnToday,
     });
 
+    if (!attempt) {
+      return NextResponse.json({ error: "Chưa lưu được kết quả. Vui lòng thử nộp lại." }, { status: 503 });
+    }
+    const { submission_result: result = graded, ...savedAttempt } = attempt;
     return NextResponse.json({
       ok: true,
-      attempt,
-      graded,
-      savedToAccount: Boolean(attempt),
+      attempt: savedAttempt,
+      graded: result,
+      savedToAccount: true,
     });
   } catch {
     return NextResponse.json({ error: "Lỗi chấm bài thi." }, { status: 500 });

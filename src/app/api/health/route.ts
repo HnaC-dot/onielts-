@@ -1,3 +1,4 @@
+import { getOpsTaskHealth } from "@/lib/ops-task-status";
 import { NextResponse } from "next/server";
 import { isTurnstileFullyConfigured } from "@/lib/bot-protection";
 import { getPaymentProvider } from "@/lib/payments";
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const supabaseConfigured = isSupabaseConfigured();
+  const cronHealth = supabaseConfigured ? getOpsTaskHealth() : null;
   let databaseStatus: "ok" | "local_fallback" | "error" = supabaseConfigured
     ? "error"
     : "local_fallback";
@@ -55,6 +57,7 @@ export async function GET() {
       latencyMs,
       checks: {
         database: databaseStatus,
+        cron: cronHealth ? await cronHealth : { status: "local_fallback" },
         upstashRateLimit: isUpstashRateLimitConfigured(),
         aiConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
         deepseekConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),

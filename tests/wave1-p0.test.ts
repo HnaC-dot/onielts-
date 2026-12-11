@@ -45,6 +45,7 @@ vi.mock("@/lib/azure-speech", () => ({
   synthesizeAzureSpeechMp3: mocks.synthesize,
 }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn(), logInfo: vi.fn() }));
+vi.mock("@/lib/ops-task-status", () => ({ recordOpsTaskSuccess: vi.fn() }));
 
 import { POST as checkout } from "@/app/api/checkout/route";
 import { POST as expireOrders } from "@/app/api/cron/expire-pending-orders/route";

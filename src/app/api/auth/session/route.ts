@@ -1,3 +1,4 @@
+import { markVerifiedAuth } from "@/lib/auth-analytics";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
@@ -255,6 +256,7 @@ export async function POST(req: Request) {
           { ok: true, mode: "supabase" },
           { headers: { "Cache-Control": "no-store" } }
         );
+        if (verifyData.user) await markVerifiedAuth(res, verifyData.user.id, "email_otp");
         return routeClient.applyCookies(res);
       }
 

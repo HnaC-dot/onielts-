@@ -162,6 +162,7 @@ function readLocalDraft(storageKey: string): ExamDraftPayload | null {
         ? parsed.listeningAudio : undefined,
       activeQuestionId: typeof parsed.activeQuestionId === "string" ? parsed.activeQuestionId : undefined,
       timerPaused: parsed.timerPaused === true,
+      revision: typeof parsed.revision === "number" ? parsed.revision : undefined,
       testSlug: typeof parsed.testSlug === "string" ? parsed.testSlug : "",
       modeKey: typeof parsed.modeKey === "string" ? parsed.modeKey : "full",
       answers:
@@ -333,7 +334,7 @@ function ExamSession({
   const [penMode, setPenMode] = useState(false);
 
   // Auto-save & submission state
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "local" | "synced">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "local" | "synced" | "conflict">("idle");
   const [dialog, setDialog] = useState<"restore" | "retake" | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const discarded = useRef(false);
@@ -358,6 +359,7 @@ function ExamSession({
   const serverDraftQueueRef = useRef<Promise<void>>(Promise.resolve());
   const serverDraftTableReadyRef = useRef(true);
   const lastServerPayloadHashRef = useRef<string>("");
+  const revisionRef = useRef<{ key: string; value: number; conflict?: boolean } | null>(null);
 
   // Real HTML5 MP3 audio state
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -750,11 +752,24 @@ function ExamSession({
 
       const localDraft = readScopedDraft(rawLocalDraft, sourceKey);
       const remoteDraft = readScopedDraft(rawRemoteDraft, remoteKey);
-      const merged = mergeDraftSnapshots(localDraft, remoteDraft, { keepEmpty: Boolean(remembered) })
+      const remoteIsNewer = remoteDraft?.revision !== undefined && localDraft &&
+        remoteDraft.revision > (localDraft.revision ?? 0);
+      // When another tab saved first, keep differing local edits in a separate attempt
+      // unless the learner explicitly decides to leave them behind.
+      const hasConflict = Boolean(remoteIsNewer && localDraft && remoteDraft &&
+        (localDraft.notesText !== remoteDraft.notesText ||
+          JSON.stringify(localDraft.answers) !== JSON.stringify(remoteDraft.answers) ||
+          JSON.stringify(localDraft.flagged) !== JSON.stringify(remoteDraft.flagged) ||
+          JSON.stringify(localDraft.annotations) !== JSON.stringify(remoteDraft.annotations)));
+      const baseRevision = remoteKey === nextKey
+        ? (hasConflict ? localDraft?.revision : remoteDraft?.revision ?? localDraft?.revision) ?? 0
+        : 0;
+      revisionRef.current = { key: nextKey, value: baseRevision, conflict: hasConflict };
+      const merged = (remoteIsNewer ? (hasConflict ? localDraft : remoteDraft) : mergeDraftSnapshots(localDraft, remoteDraft, { keepEmpty: Boolean(remembered) }))
         ?? readScopedDraft(readLocalDraft(snapshotKey), modeKey);
       if (merged || rawLocalDraft || rawRemoteDraft) {
         const clean = merged ?? localDraft ?? remoteDraft;
-        if (clean) writeLocalDraft(draftKey(test.slug, nextKey), { ...clean, modeKey: nextKey });
+        if (clean) writeLocalDraft(draftKey(test.slug, nextKey), { ...clean, modeKey: nextKey, revision: baseRevision });
       }
       rememberActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey, attemptId);
       discarded.current = false;
@@ -788,7 +803,7 @@ function ExamSession({
           answeredCount: Object.keys(merged.answers).length,
           updatedAt: merged.updatedAt,
         });
-        setSaveStatus(remoteDraft && merged === remoteDraft ? "synced" : "local");
+        setSaveStatus(hasConflict ? "conflict" : remoteDraft && merged === remoteDraft ? "synced" : "local");
       } else {
         setAnswers({});
         setFlagged({});
@@ -871,7 +886,8 @@ function ExamSession({
     const payload = buildCurrentDraftPayload();
     // Preserve explicit clears after a draft has previously been saved.
     if (!hasMeaningfulDraftContent(payload) && payload.timerSeconds === (isCountdown ? totalSeconds : 0) && !payload.activeQuestionId && !readLocalDraft(key)) return false;
-    if (!writeLocalDraft(key, payload)) return false;
+    const revision = revisionRef.current;
+    if (!writeLocalDraft(key, { ...payload, revision: revision?.key === payload.modeKey ? revision.value : undefined })) return false;
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
   }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, draftKey, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
@@ -917,16 +933,26 @@ function ExamSession({
       if (!hasMeaningfulDraftContent(payload) && savedAttemptKeyRef.current !== attemptModeKey &&
           !readLocalDraft(draftKey(payload.testSlug, attemptModeKey))) return;
       serverDraftQueueRef.current = serverDraftQueueRef.current.then(async () => {
-        if (cancelled || !serverDraftTableReadyRef.current) return;
+        const revision = revisionRef.current;
+        if (cancelled || !serverDraftTableReadyRef.current || revision?.key !== attemptModeKey || revision.conflict) return;
         setSaveStatus("saving");
         try {
           const res = await fetch("/api/tests/draft", {
             method: "PUT",
             headers: { "Content-Type": "application/json", [EXAM_DRAFT_OWNER_HEADER]: draftOwnerId },
-            body: JSON.stringify(payload),
+            body: JSON.stringify({ ...payload, revision: revision.value }),
           });
-          if (cancelled) return;
-          const data = res.ok ? await res.json().catch(() => null) : null;
+          const data = await res.json().catch(() => null);
+          if (revisionRef.current !== revision) return;
+          if (res.status === 409 && data?.conflict) {
+            revision.conflict = true;
+            writeLocalDraft(draftKey(payload.testSlug, `conflict:${attemptModeKey}`), { ...payload, revision: revision.value });
+            setSaveStatus("conflict");
+            return;
+          }
+          if (res.ok && data?.saved && Number.isInteger(data.revision)) {
+            revision.value = data.revision;
+          }
           if (cancelled) return;
           if (data?.tableReady === false) serverDraftTableReadyRef.current = false;
           if (data?.saved) {
@@ -1155,7 +1181,10 @@ function ExamSession({
     if (isDaily || isPreview) return;
     const nextId = createExamAttemptId();
     rememberActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey, nextId);
-    if (activate) setDraftAttempt({ scope: attemptScope, id: nextId });
+    if (activate) {
+      revisionRef.current = { key: buildAttemptModeKey(modeKey, nextId), value: 0 };
+      setDraftAttempt({ scope: attemptScope, id: nextId });
+    }
   };
 
   const saveAttemptSnapshot = () => {
@@ -1172,7 +1201,10 @@ function ExamSession({
     } catch { /* Storage unavailable */ }
     if (!isPreview && isAuthenticated && draftOwnerId && attemptModeKey && !isDaily) {
       const query = new URLSearchParams({ testSlug: test.slug, modeKey: attemptModeKey });
+      const revision = revisionRef.current;
       serverDraftQueueRef.current = serverDraftQueueRef.current.then(async () => {
+        if (revision?.key !== attemptModeKey || revision.conflict) return;
+        query.set("revision", String(revision.value));
         await fetch(`/api/tests/draft?${query}`, {
           method: "DELETE",
           headers: { [EXAM_DRAFT_OWNER_HEADER]: draftOwnerId },
@@ -1519,9 +1551,13 @@ function ExamSession({
 
       const res = await fetch("/api/tests/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(draftOwnerId ? { [EXAM_DRAFT_OWNER_HEADER]: draftOwnerId } : {}),
+        },
         body: JSON.stringify({
           testSlug: test.slug,
+          submissionId: activeAttemptId ?? undefined,
           answers: scopedAnswers,
           durationSeconds,
           sectionId: scopedSectionId,
@@ -1755,7 +1791,17 @@ function ExamSession({
                 aria-live="polite"
                 className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
               >
-                {saveStatus === "saving" ? (
+                {saveStatus === "conflict" ? (
+                  <>
+                    {isEn ? "A newer server draft exists." : "Máy chủ có bản nháp mới hơn."}
+                    <button type="button" className="font-bold underline" onClick={() => {
+                      startNextAttempt(true);
+                      setSaveStatus("local");
+                    }}>
+                      {isEn ? "Save mine as a separate attempt" : "Lưu bản này thành lượt riêng"}
+                    </button>
+                  </>
+                ) : saveStatus === "saving" ? (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
                     {isEn ? "Saving..." : "Đang lưu..."}

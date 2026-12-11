@@ -4,18 +4,25 @@ import { getLocale } from "next-intl/server";
 import { ArrowRight, Clock, PenTool } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { getWritingTestCatalog } from "@/lib/writing-catalog";
+import { getCatalogCards } from "@/lib/catalog-cards";
+import { buildPaginatedHref, CatalogPagination, paginateItems, parsePageParam } from "@/components/exam/catalog-pagination";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
 
-export async function generateMetadata() {
-  const tests = await getWritingTestCatalog();
+export async function generateMetadata({ searchParams }: {
+  searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const tests = await getCatalogCards("writing");
+  const source = typeof params.source === "string" && tests.some((test) => test.source === params.source) ? params.source : "all";
+  const matching = source === "all" ? tests : tests.filter((test) => test.source === source);
+  const { currentPage } = paginateItems(matching, parsePageParam(params.page), process.env.IELTS_CATALOG_PAGINATION === "off" ? Math.max(1, matching.length) : undefined);
   return buildPublicPageMetadata({
     title: `Kho ${tests.length} đề luyện thi IELTS Writing chuẩn máy tính (Task 1 & Task 2)`,
     description:
       "Chọn đề thi IELTS Writing (Task 1 & Task 2) để làm bài theo giao diện máy tính CBT, có biểu đồ Task 1 và bộ lọc theo nguồn đề.",
-    pathname: "/writing",
+    pathname: buildPaginatedHref("/writing", { source }, currentPage),
     type: "website",
   });
 }
@@ -23,12 +30,12 @@ export async function generateMetadata() {
 export default async function WritingCatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ source?: string | string[] }>;
+  searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
 }) {
   const [locale, params, tests] = await Promise.all([
     getLocale(),
     searchParams,
-    getWritingTestCatalog(),
+    getCatalogCards("writing"),
   ]);
   const isEn = locale === "en";
   const selectedSource =
@@ -50,6 +57,10 @@ export default async function WritingCatalogPage({
       ? tests
       : tests.filter((t) => t.source === selectedSource);
 
+  const { pageItems: cards, ...pagination } = paginateItems(
+    filtered, parsePageParam(params.page), process.env.IELTS_CATALOG_PAGINATION === "off" ? Math.max(1, filtered.length) : undefined
+  );
+
   const collectionLinkClass = (active: boolean) =>
     `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
       active
@@ -67,8 +78,8 @@ export default async function WritingCatalogPage({
     description: isEn
       ? "IELTS Academic Writing Task 1 & Task 2 practice tests with AI Band scoring."
       : "Kho đề thi IELTS Writing Task 1 & Task 2 chuẩn máy tính kèm chấm điểm AI 4 tiêu chí.",
-    pathname: "/writing",
-    items: filtered.map((t) => ({ name: t.title, pathname: `/writing/${t.slug}` })),
+    pathname: buildPaginatedHref("/writing", { source: selectedSource }, pagination.currentPage),
+    items: cards.map((t) => ({ name: t.title, pathname: `/writing/${t.slug}` })),
     maxItems: 80,
   });
 
@@ -163,9 +174,9 @@ export default async function WritingCatalogPage({
 
       {/* Writing Tests Grid */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((test) => {
+        {cards.map((test) => {
           const previewPrompt =
-            test.tasks[0]?.promptParagraphs[0] ??
+            test.previewPrompt ??
             "IELTS Academic Writing Task 1 & Task 2";
 
           return (
@@ -203,7 +214,7 @@ export default async function WritingCatalogPage({
                   <span>{test.module === "academic" ? "Academic" : "General"}</span>
                   <span>·</span>
                   <span>
-                    {test.tasks.length} {isEn ? "tasks" : "phần"}
+                    {test.taskCount} {isEn ? "tasks" : "phần"}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
@@ -227,6 +238,7 @@ export default async function WritingCatalogPage({
           );
         })}
       </div>
+      <CatalogPagination {...pagination} basePath="/writing" queryParams={{ source: selectedSource }} isEn={isEn} />
     </div>
   );
 }

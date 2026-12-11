@@ -387,6 +387,20 @@ describe("Exam Upgrade GĐ3 — Layout, Practice Modes, Passage Filtering & Auto
       expect(unauthRes.status).toBe(401);
     });
 
+    it("rejects delayed draft writes and deletes after a newer revision, including explicit clears", async () => {
+      setAuthUser(makeLearner("gd3-learner-a"));
+      const url = `http://localhost:3000/api/tests/draft?testSlug=${TEST_SLUG}`;
+      const headers = { "content-type": "application/json", origin: "http://localhost:3000" };
+      const put = (revision: number, answers: Record<string, string>) => PUT(new Request(url, {
+        method: "PUT", headers, body: JSON.stringify({ testSlug: TEST_SLUG, revision, answers }),
+      }));
+      expect(await (await put(0, { q1: "A" })).json()).toMatchObject({ revision: 1 });
+      expect(await (await put(1, {})).json()).toMatchObject({ revision: 2 });
+      expect((await put(1, { q1: "A" })).status).toBe(409);
+      expect((await DELETE(new Request(url + "&revision=1", { method: "DELETE", headers }))).status).toBe(409);
+      expect((await (await GET(new Request(url))).json()).draft).toMatchObject({ answers: {}, revision: 2 });
+    });
+
     it("persists, retrieves, isolates across users, and deletes drafts cleanly", async () => {
       const learnerA = makeLearner("gd3-learner-a");
       const learnerB = makeLearner("gd3-learner-b");

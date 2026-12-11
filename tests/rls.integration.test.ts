@@ -415,12 +415,11 @@ describe.skipIf(!DB_URL)(
       });
 
       await withSessionRole(client, "authenticated", LEARNER_A, async () => {
-        // UPDATE policy only allows admin -> 0 rows updated for learner
-        const upd = await client.query(
+        // Migration 0014 removes direct order mutation privileges from account sessions.
+        await expect(client.query(
           "UPDATE public.orders SET status = 'paid' WHERE id = $1 RETURNING id",
           [ORDER_A_ID]
-        );
-        expect(upd.rowCount).toBe(0);
+        )).rejects.toMatchObject({ code: "42501" });
       });
     });
 
@@ -507,7 +506,7 @@ describe.skipIf(!DB_URL)(
         ).rejects.toMatchObject({ code: "42501" });
       });
 
-      // Editor can read draft tests, insert media_assets & seo_redirects, but CANNOT read audit logs or other profiles (Migration 0009)
+      // Editor can read drafts and insert media. Redirect writes require admin (Migration 0015).
       await withSessionRole(client, "authenticated", EDITOR_ID, async () => {
         const tests = await client.query(
           "SELECT id FROM public.ielts_tests WHERE id IN ($1, $2)",
@@ -532,12 +531,11 @@ describe.skipIf(!DB_URL)(
         );
         expect(media.rowCount).toBe(1);
 
-        const redirect = await client.query(
+        await expect(client.query(
           `INSERT INTO public.seo_redirects (source_path, destination_path, status_code)
            VALUES ('/old-editor-slug', '/new-editor-slug', 301)
            RETURNING id`
-        );
-        expect(redirect.rowCount).toBe(1);
+        )).rejects.toMatchObject({ code: "42501" });
       });
 
       // Editor CANNOT modify system site_settings (admin-only)
@@ -584,6 +582,40 @@ describe.skipIf(!DB_URL)(
         );
         expect(setting.rowCount).toBe(1);
       });
+    });
+
+    it("saves objective answers atomically and returns an identical result on retry", async () => {
+      const original = {
+        rawScore: 1, maxScore: 2, bandScore: 5, breakdownByType: {},
+        details: [{ questionId: "wave2-question", number: 1, type: "mcq", userAnswer: "A", isCorrect: true }],
+      };
+      const submissionKey = "f".repeat(32);
+      const call = (key: string, result: unknown) => client.query(
+        "SELECT public.save_objective_exam_submission($1,$2,$3,$4::jsonb,$5::jsonb,60) AS result",
+        [LEARNER_A, PUB_TEST_ID, key, JSON.stringify(result), JSON.stringify({ "wave2-question": "A" })]
+      );
+      const first = (await call(submissionKey, original)).rows[0].result;
+      expect(first.inserted).toBe(true);
+      const second = (await call(submissionKey, { ...original, rawScore: 0 })).rows[0].result;
+      expect(second.inserted).toBe(false);
+      expect(second.attempt.id).toBe(first.attempt.id);
+      expect(second.attempt.submission_result).toEqual(original);
+      expect((await client.query("SELECT question_id FROM public.test_attempt_answers WHERE attempt_id=$1", [first.attempt.id])).rows)
+        .toEqual([{ question_id: "wave2-question" }]);
+
+      const invalidKey = "e".repeat(32);
+      await expect(call(invalidKey, { ...original, details: [{ ...original.details[0], number: null }] }))
+        .rejects.toMatchObject({ code: "23502" });
+      expect((await client.query("SELECT id FROM public.test_attempts WHERE submission_id=$1", [invalidKey])).rowCount).toBe(0);
+      await client.query("DELETE FROM public.test_attempts WHERE submission_id=$1", [submissionKey]);
+    });
+
+    it("claims the signup analytics marker only once after verified login", async () => {
+      const claim = "SELECT public.claim_signup_analytics($1) AS signup";
+      const first = await client.query(claim, [LEARNER_A]);
+      expect(first.rows[0]).toEqual({ signup: true });
+      const second = await client.query(claim, [LEARNER_A]);
+      expect(second.rows[0]).toEqual({ signup: false });
     });
 
     it("locks Migration 0008 atomic RPCs to service_role and verifies live Postgres payment & AI quota atomicity", async () => {

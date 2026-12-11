@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
 import { featureApiForPath, legacyListeningRedirect, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
-import { isPublishedTestSlug } from "@/lib/test-public-availability";
+import { getPublicTestDestination } from "@/lib/test-public-availability";
 import { updateSession } from "@/lib/supabase/proxy";
 import { findMatchingActiveRedirect } from "@/lib/seo-redirects-edge";
 import {
@@ -131,13 +131,18 @@ export async function proxy(request: NextRequest) {
     // Resolve missing public tests before the App Router can stream its loading shell.
     const testSlug = pathname.match(/^\/tests\/([a-z0-9-]+)\/?$/i)?.[1];
     const normalizedTestPath = testSlug ? `/tests/${testSlug.toLowerCase()}` : "";
-    if (
-      testSlug &&
+    const destination = testSlug &&
       normalizedTestPath !== LISTENING_TESTS_HUB &&
       normalizedTestPath !== READING_TESTS_HUB &&
-      request.nextUrl.searchParams.get("preview") !== "1" &&
-      (await isPublishedTestSlug(testSlug)) === false
-    ) {
+      request.nextUrl.searchParams.get("preview") !== "1"
+      ? await getPublicTestDestination(testSlug)
+      : undefined;
+    if (destination && !destination.pathname.startsWith("/tests/")) {
+      const target = new URL(destination.pathname, request.url);
+      target.search = request.nextUrl.search;
+      return NextResponse.redirect(target, 308);
+    }
+    if (destination === null) {
       const isEn = request.cookies.get("onielts_locale")?.value === "en";
       const title = isEn ? "IELTS test not found" : "Không tìm thấy đề thi IELTS này";
       const subtitle = isEn
