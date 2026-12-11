@@ -607,6 +607,19 @@ describe.skipIf(!DB_URL)(
       await expect(call(invalidKey, { ...original, details: [{ ...original.details[0], number: null }] }))
         .rejects.toMatchObject({ code: "23502" });
       expect((await client.query("SELECT id FROM public.test_attempts WHERE submission_id=$1", [invalidKey])).rowCount).toBe(0);
+      const readDetails = () => client.query(
+        "SELECT question_id FROM public.test_attempt_answers WHERE attempt_id=$1",
+        [first.attempt.id]
+      );
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        expect((await readDetails()).rows).toEqual([{ question_id: "wave2-question" }]);
+      });
+      await withSessionRole(client, "authenticated", LEARNER_B, async () => {
+        expect((await readDetails()).rowCount).toBe(0);
+      });
+      await withSessionRole(client, "anon", null, async () => {
+        expect((await readDetails()).rowCount).toBe(0);
+      });
       await client.query("DELETE FROM public.test_attempts WHERE submission_id=$1", [submissionKey]);
     });
 
