@@ -20,6 +20,8 @@ import type {
   ReferralRecord,
 } from "@/lib/types";
 import { formatVnd } from "@/lib/utils";
+import { BEST_VALUE_PLAN_SLUG } from "@/lib/pricing-plans";
+import { BestValuePlanBadge } from "@/components/best-value-plan-badge";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Card } from "@/components/ui/card";
@@ -262,14 +264,19 @@ export function PricingCmsClient({
       {tab === "plans" && (
         <div className="grid gap-4 lg:grid-cols-2">
           {plans.map((plan, idx) => (
-            <Card key={plan.id} className="p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
+            <Card
+              key={plan.id}
+              className={`space-y-4 p-5 ${plan.slug === BEST_VALUE_PLAN_SLUG ? "border-2 border-red-500 dark:border-red-500" : ""}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Badge>{plan.duration_months} tháng</Badge>
                   <span className="font-mono text-xs text-slate-400">{plan.slug}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {plan.is_popular && <Badge variant="amber">Phổ biến</Badge>}
+                  {plan.slug === BEST_VALUE_PLAN_SLUG ? (
+                    <BestValuePlanBadge />
+                  ) : plan.is_popular && <Badge variant="amber">Phổ biến</Badge>}
                   <Badge variant={plan.is_active ? "default" : "secondary"}>
                     {plan.is_active ? "Đang bán" : "Đang ẩn"}
                   </Badge>
@@ -379,19 +386,21 @@ export function PricingCmsClient({
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <div className="flex items-center gap-4 text-xs">
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={plan.is_popular}
-                      onChange={(e) => {
-                        const next = [...plans];
-                        next[idx] = { ...plan, is_popular: e.target.checked };
-                        setPlans(next);
-                      }}
-                      className="h-4 w-4 accent-emerald-600"
-                    />
-                    Gắn nhãn Phổ biến
-                  </label>
+                  {plan.slug !== BEST_VALUE_PLAN_SLUG && (
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={plan.is_popular}
+                        onChange={(e) => {
+                          const next = [...plans];
+                          next[idx] = { ...plan, is_popular: e.target.checked };
+                          setPlans(next);
+                        }}
+                        className="h-4 w-4 accent-emerald-600"
+                      />
+                      Gắn nhãn Phổ biến
+                    </label>
+                  )}
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"

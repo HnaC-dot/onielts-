@@ -28,6 +28,8 @@ import type {
   UserRole,
 } from "@/lib/types";
 import { formatVnd } from "@/lib/utils";
+import { BEST_VALUE_PLAN_SLUG } from "@/lib/pricing-plans";
+import { BestValuePlanBadge } from "./best-value-plan-badge";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -448,14 +450,20 @@ export function AdminClient(props: AdminClientProps) {
             <div className="grid gap-4 md:grid-cols-2">
               {props.plans.map((p) => {
                 const d = planDrafts[p.id];
+                const isBestValue = p.slug === BEST_VALUE_PLAN_SLUG;
                 return (
                   <div
                     key={p.id}
-                    className="rounded-xl border border-slate-200 p-4 space-y-3 text-xs dark:border-slate-800"
+                    className={`space-y-3 rounded-xl p-4 text-xs ${
+                      isBestValue ? "border-2 border-red-500 dark:border-red-500" : "border border-slate-200 dark:border-slate-800"
+                    }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-bold">{p.name_vi}</span>
-                      <Badge>{p.duration_months} tháng</Badge>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge>{p.duration_months} tháng</Badge>
+                        {isBestValue && <BestValuePlanBadge />}
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
@@ -487,22 +495,25 @@ export function AdminClient(props: AdminClientProps) {
                         />
                       </div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={d.popular}
-                          onChange={(e) =>
-                            setPlanDrafts((prev) => ({
-                              ...prev,
-                              [p.id]: { ...d, popular: e.target.checked },
-                            }))
-                          }
-                        />
-                        Nhãn &ldquo;Phổ biến nhất&rdquo;
-                      </label>
+                    <div className="flex items-center gap-2">
+                      {!isBestValue && (
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={d.popular}
+                            onChange={(e) =>
+                              setPlanDrafts((prev) => ({
+                                ...prev,
+                                [p.id]: { ...d, popular: e.target.checked },
+                              }))
+                            }
+                          />
+                          Nhãn &ldquo;Phổ biến nhất&rdquo;
+                        </label>
+                      )}
                       <Button
                         size="sm"
+                        className="ml-auto"
                         onClick={() =>
                           void callAdmin(
                             {
@@ -510,7 +521,7 @@ export function AdminClient(props: AdminClientProps) {
                               id: p.id,
                               price_vnd: d.price,
                               original_price_vnd: d.original,
-                              is_popular: d.popular,
+                              is_popular: !isBestValue && d.popular,
                               is_active: d.active,
                             },
                             `Đã lưu giá ${p.name_vi}!`

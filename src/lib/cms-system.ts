@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { invalidateServerCache } from "./server-ttl-cache";
+import { BEST_VALUE_PLAN_SLUG } from "./pricing-plans";
 import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
@@ -297,6 +298,7 @@ export async function upsertPricingPlanCms(
   }
   const d = parsed.data;
   const normalizedOriginal = Math.max(d.price_vnd, d.original_price_vnd);
+  const isPopular = d.slug !== BEST_VALUE_PLAN_SLUG && d.is_popular;
 
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
@@ -310,7 +312,7 @@ export async function upsertPricingPlanCms(
         existing.duration_months = d.duration_months;
         existing.price_vnd = d.price_vnd;
         existing.original_price_vnd = normalizedOriginal;
-        existing.is_popular = d.is_popular;
+        existing.is_popular = isPopular;
         existing.is_active = d.is_active;
         existing.sort_order = d.sort_order;
         existing.features_vi = d.features_vi;
@@ -324,7 +326,7 @@ export async function upsertPricingPlanCms(
           duration_months: d.duration_months,
           price_vnd: d.price_vnd,
           original_price_vnd: normalizedOriginal,
-          is_popular: d.is_popular,
+          is_popular: isPopular,
           is_active: d.is_active,
           sort_order: d.sort_order,
           features_vi: d.features_vi,
@@ -342,7 +344,7 @@ export async function upsertPricingPlanCms(
       duration_months: d.duration_months,
       price_vnd: d.price_vnd,
       original_price_vnd: normalizedOriginal,
-      is_popular: d.is_popular,
+      is_popular: isPopular,
       is_active: d.is_active,
       sort_order: d.sort_order,
       features_vi: d.features_vi,

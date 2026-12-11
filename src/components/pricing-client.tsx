@@ -16,7 +16,9 @@ import {
   X,
 } from "lucide-react";
 import type { PricingPlan, PromoBanner, SessionUser } from "@/lib/types";
+import { BEST_VALUE_PLAN_SLUG } from "@/lib/pricing-plans";
 import { formatVnd } from "@/lib/utils";
+import { BestValuePlanBadge } from "./best-value-plan-badge";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -315,7 +317,7 @@ export function PricingClient({
             ? Math.round(((plan.original_price_vnd - finalPrice) / plan.original_price_vnd) * 100)
             : 0;
           const features = isEn ? plan.features_en : plan.features_vi;
-          const isBestValue = plan.slug === "premium-12m";
+          const isBestValue = plan.slug === BEST_VALUE_PLAN_SLUG;
 
           return (
             <Card
@@ -334,9 +336,7 @@ export function PricingClient({
                     {isEn ? plan.name_en : plan.name_vi}
                   </h2>
                   {isBestValue ? (
-                    <Badge className="whitespace-nowrap border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950 dark:text-red-300">
-                      {isEn ? "Best Value" : "Tiết kiệm nhất"}
-                    </Badge>
+                    <BestValuePlanBadge isEn={isEn} />
                   ) : plan.is_popular && (
                     <Badge className="bg-emerald-600 text-white border-emerald-600">
                       {isEn ? "Most Popular" : "Phổ biến nhất"}
@@ -375,7 +375,7 @@ export function PricingClient({
                 type="button"
                 id={`buy-plan-${plan.slug}`}
                 size="lg"
-                variant={plan.is_popular ? "default" : "outline"}
+                variant={isBestValue || plan.is_popular ? "default" : "outline"}
                 disabled={creatingSlug === plan.slug}
                 onClick={() => handleStartCheckout(plan)}
                 className="mt-6 w-full"
