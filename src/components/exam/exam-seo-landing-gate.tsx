@@ -28,7 +28,7 @@ import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import { readingPassageTitle } from "@/lib/reading-display";
 import { practiceGuides } from "@/lib/practice-guides";
 import { getTestSource, TEST_SOURCE_LABELS } from "@/lib/test-sources";
-import type { IeltsTest, QuestionType } from "@/lib/types";
+import type { IeltsTest, QuestionType, SeoFaqItem } from "@/lib/types";
 import type { WritingTest } from "@/lib/writing.types";
 import type { SpeakingTest } from "@/lib/speaking.types";
 
@@ -60,6 +60,8 @@ export interface ExamSeoLandingGateProps {
   writingTest?: WritingTest;
   /** Optional Speaking exam metadata */
   speakingTest?: SpeakingTest;
+  speakingTopics?: [string, string, string];
+  faqItems?: SeoFaqItem[];
   /** Related tests in same collection for strong internal linking */
   relatedTests?: RelatedLink[];
 }
@@ -94,6 +96,8 @@ export function ExamSeoLandingGate({
   objectiveTest,
   writingTest,
   speakingTest,
+  speakingTopics,
+  faqItems,
   relatedTests = [],
 }: ExamSeoLandingGateProps) {
   const displayTitle = isEn ? titleEn : titleVi;
@@ -189,7 +193,7 @@ export function ExamSeoLandingGate({
   const sourceKey = getTestSource({ slug, title_vi: titleVi, title_en: titleEn });
   const sourceLabel = TEST_SOURCE_LABELS[sourceKey][isEn ? "en" : "vi"];
 
-  const faqs = isEn
+  const faqs = faqItems ?? (isEn
     ? [
         {
           question: `Does ${titleEn} include full answers and explanations?`,
@@ -217,7 +221,15 @@ export function ExamSeoLandingGate({
           question: `Đề ${titleVi} gồm bao nhiêu câu và làm trong bao lâu?`,
           answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} ${skillMeta.unitLabel}. Bạn có thể thi thử toàn bộ đề hoặc chọn luyện riêng từng phần.`,
         },
-      ];
+      ]);
+
+  const loginBenefits = skill === "speaking"
+    ? isEn
+      ? "Listen to the questions, record your answers, and submit them for an indicative Band score and AI feedback."
+      : "Nghe câu hỏi, thu âm câu trả lời và gửi chấm để nhận điểm Band tham khảo cùng góp ý từ AI."
+    : isEn
+      ? "Auto-save your answers, view your Band score immediately, and unlock detailed bilingual explanations."
+      : "Tự động lưu bài đang làm, chấm điểm Band ngay khi nộp bài và mở khóa giải thích chi tiết từng câu.";
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
@@ -304,9 +316,7 @@ export function ExamSeoLandingGate({
                 : "Đăng nhập miễn phí để mở phòng thi chuẩn máy tính"}
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              {isEn
-                ? "Auto-save your answers, view your Band score immediately, and unlock detailed bilingual explanations."
-                : "Tự động lưu bài đang làm, chấm điểm Band ngay khi nộp bài và mở khóa giải thích chi tiết từng câu."}
+              {loginBenefits}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -477,7 +487,7 @@ export function ExamSeoLandingGate({
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    {part.topic || `Speaking Part ${part.partNumber}`}
+                    {speakingTopics?.[part.partNumber - 1] || part.topic || `Speaking Part ${part.partNumber}`}
                   </h3>
                   {part.questions[0]?.promptParagraphs?.[0] && (
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">

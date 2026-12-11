@@ -26,6 +26,11 @@ export const seoMetaSchema = z
     titleSize: z.enum(["", "lg", "xl"]).optional(),
     faq: z.array(seoFaqItemSchema).max(12).optional(),
     faqEn: z.array(seoFaqItemSchema).max(12).optional(),
+    speaking: z.object({
+      topicsVi: z.tuple([z.string(), z.string(), z.string()]),
+      topicsEn: z.tuple([z.string(), z.string(), z.string()]),
+      metaDescriptionEn: z.string().max(320),
+    }).optional(),
   })
   .optional()
   .default({});

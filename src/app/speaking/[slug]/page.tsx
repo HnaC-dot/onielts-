@@ -7,6 +7,7 @@ import { SPEAKING_PILOT_SLUG } from "@/lib/speaking-pilot";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
+import { buildSpeakingFaqs } from "@/lib/speaking-seo";
 import { getTestSource } from "@/lib/test-sources";
 import type { SpeakingPartNumber } from "@/lib/speaking.types";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
@@ -18,16 +19,19 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [test, rawRow] = await Promise.all([
+  const [test, rawRow, locale] = await Promise.all([
     getSpeakingTestBySlug(slug),
     getIeltsTestBySlug(slug, false),
+    getLocale(),
   ]);
   if (!test) notFound();
 
   const topics = test.parts
     .map((p) => p.topic)
     .filter((t): t is string => Boolean(t));
-  return buildPublicPageMetadata({
+  const isEn = locale === "en";
+  const descriptionEn = rawRow?.seo_meta?.speaking?.metaDescriptionEn;
+  const metadata = await buildPublicPageMetadata({
     title: `${test.title} — Đề IELTS Speaking Part 1–3, Chấm AI`,
     description:
       slug === SPEAKING_PILOT_SLUG
@@ -35,7 +39,9 @@ export async function generateMetadata({
         : rawRow?.description_vi ||
           `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1–3${topics.length ? ` (${topics.join(", ")})` : ""}: nghe câu hỏi giám khảo, thu âm trực tiếp và chấm phát âm AI.`,
     pathname: `/speaking/${test.slug}`,
-    seoMeta: rawRow?.seo_meta,
+    seoMeta: isEn && descriptionEn
+      ? { ...rawRow?.seo_meta, metaDescription: descriptionEn, ogDescription: descriptionEn }
+      : rawRow?.seo_meta,
     keywords: [
       test.title,
       ...topics,
@@ -45,6 +51,10 @@ export async function generateMetadata({
     ],
     type: "website",
   });
+  if (isEn && descriptionEn && metadata.openGraph) {
+    metadata.openGraph = { ...metadata.openGraph, locale: "en_US", alternateLocale: ["vi_VN"] };
+  }
+  return metadata;
 }
 
 function parsePracticePart(mode?: string, part?: string): SpeakingPartNumber | null {
@@ -115,6 +125,7 @@ export default async function SpeakingTestPage({
           `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1, Part 2 Cue Card và Part 3 với giọng đọc giám khảo Anh–Anh và chấm điểm Speaking AI.`
         }
         descriptionEn={
+          rawRow?.seo_meta?.speaking?.metaDescriptionEn ||
           rawRow?.description_en ||
           `Practice ${test.title} (${test.source}) Parts 1–3 with examiner audio, live recording, and AI Band evaluation.`
         }
@@ -131,6 +142,8 @@ export default async function SpeakingTestPage({
         ]}
         isEn={isEn}
         speakingTest={test}
+        speakingTopics={isEn ? rawRow?.seo_meta?.speaking?.topicsEn : rawRow?.seo_meta?.speaking?.topicsVi}
+        faqItems={buildSpeakingFaqs(test, rawRow?.seo_meta, isEn)}
         relatedTests={related}
       />
     );

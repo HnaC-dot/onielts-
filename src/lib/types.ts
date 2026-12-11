@@ -11,6 +11,12 @@ export interface SeoFaqItem {
   answer: string;
 }
 
+export interface SpeakingSeoContent {
+  topicsVi: [string, string, string];
+  topicsEn: [string, string, string];
+  metaDescriptionEn: string;
+}
+
 export interface SeoMeta {
   metaTitle?: string;
   metaDescription?: string;
@@ -30,6 +36,7 @@ export interface SeoMeta {
   faq?: SeoFaqItem[];
   /** Optional English FAQ items for EN locale views. */
   faqEn?: SeoFaqItem[];
+  speaking?: SpeakingSeoContent;
 }
 
 export interface MediaUsageRef {
