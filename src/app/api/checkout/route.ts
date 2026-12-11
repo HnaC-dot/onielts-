@@ -10,14 +10,37 @@ import {
   getPricingPlans,
 } from "@/lib/db";
 import { getPaymentProvider } from "@/lib/payments";
+import { applyReconciledPayment, getPayosPaymentState } from "@/lib/payments/reconcile";
+import type { CreateCheckoutOutput } from "@/lib/payments/types";
+import type { OrderRecord } from "@/lib/types";
 import { isPayosSandboxAllowed } from "@/lib/payments/payos";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 
 const checkoutSchema = z.object({
   planSlug: z.string().min(1).max(60),
+  intentId: z.uuid().optional(),
   promoCode: z.string().trim().max(40).optional(),
   provider: z.enum(["payos", "vnpay", "momo", "stripe"]).optional().default("payos"),
 });
+
+function pending(order: OrderRecord) {
+  return NextResponse.json({
+    pending: true,
+    orderCode: order.order_code,
+    intentId: order.checkout_intent_id,
+    message: "Đang đối soát đơn với PayOS. Vui lòng thử mở lại đơn sau ít phút.",
+  }, { status: 202 });
+}
+
+function terminal(order: OrderRecord, paid: boolean) {
+  return NextResponse.json({
+    error: paid ? "Đơn này đã thanh toán. Hãy tải lại trang để xem quyền Premium."
+      : "Đơn này đã đóng. Bạn có thể bấm thanh toán lại để tạo đơn mới.",
+    resetIntent: true,
+    paid,
+    orderCode: order.order_code,
+  }, { status: 409 });
+}
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) {
@@ -81,6 +104,8 @@ export async function POST(req: Request) {
       planSlug: plan.slug,
       provider: provider.isConfigured() ? provider.id : "mock",
       promoCode: parsed.data.promoCode ?? null,
+      intentId: parsed.data.intentId,
+      reusePending: true,
     });
 
     if (!created.ok || !created.order) {
@@ -91,6 +116,41 @@ export async function POST(req: Request) {
     }
 
     const order = created.order;
+    if (order.status !== "pending") return terminal(order, order.status === "paid");
+
+    if (created.status !== 201) {
+      const age = Date.now() - Date.parse(order.created_at);
+      let checkoutUrl = order.checkout_url;
+      if ((!checkoutUrl || age >= 30 * 60_000) && order.provider === "payos") {
+        if (age < 12_000) return pending(order);
+        const state = await getPayosPaymentState(order.order_code);
+        if (!state || state.amountVnd !== order.amount_vnd) return pending(order);
+        if (state.status === "PAID") {
+          return (await applyReconciledPayment(order.order_code, order.amount_vnd, state))?.ok
+            ? terminal(order, true)
+            : pending(order);
+        }
+        if ((state.status === "EXPIRED" || state.status === "CANCELLED") && state.amountPaidVnd === 0) {
+          const closed = await cancelPendingOrder(order.id, state.status === "EXPIRED" ? "expired" : "cancelled");
+          return closed ? terminal(order, false) : pending(order);
+        }
+        if (state.status !== "PENDING" || state.amountPaidVnd !== 0) return pending(order);
+        checkoutUrl = `https://pay.payos.vn/web/${state.linkId}`;
+        if (!order.checkout_url) {
+          await attachOrderCheckoutDetails({ orderId: order.id, provider: "payos", checkoutUrl, qrCode: "" });
+        }
+      }
+      if (!checkoutUrl) return pending(order);
+      const checkout: CreateCheckoutOutput = {
+        provider: order.provider,
+        orderCode: order.order_code,
+        checkoutUrl,
+        qrCode: order.qr_code ?? "",
+        sandboxMocked: order.provider === "mock",
+      };
+      return NextResponse.json({ ok: true, order, checkout, planName: plan.name_vi });
+    }
+
     const baseUrl = (
       process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
       process.env.NEXT_PUBLIC_APP_URL?.trim() ||
@@ -109,26 +169,10 @@ export async function POST(req: Request) {
         buyerEmail: user.email,
         buyerName: user.full_name,
       });
-    } catch (err) {
-      // Immediately cancel pending order so reserved promo slot is released
-      await cancelPendingOrder(order.id).catch(() => {});
-      if (err instanceof Error && err.message === "PAYOS_NOT_CONFIGURED") {
-        return NextResponse.json(
-          {
-            error:
-              "Cổng thanh toán PayOS chưa được kích hoạt trên hệ thống. Vui lòng liên hệ quản trị viên.",
-          },
-          { status: 503 }
-        );
-      }
-      console.error("[payments.checkout] provider.createCheckout failed", {
-        orderCode: order.order_code,
-        message: err instanceof Error ? err.message : "unknown_error",
-      });
-      return NextResponse.json(
-        { error: "Cổng thanh toán tạm thời không phản hồi. Vui lòng thử lại sau ít phút." },
-        { status: 502 }
-      );
+    } catch {
+      // A timeout after PayOS accepted the request is an unknown outcome, not a cancellation.
+      console.error("[payments.checkout] Provider creation needs reconciliation", { orderCode: order.order_code });
+      return pending(order);
     }
 
     const updatedOrder =

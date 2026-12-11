@@ -139,6 +139,7 @@ export function DailyExamClient({
           test={test}
           mode="daily"
           dailyAttemptId={attempt.id}
+          draftOwnerId={attempt.user_id}
           initialSecondsLeft={remainingSeconds}
           onDailySubmit={handleDailySubmit}
         />

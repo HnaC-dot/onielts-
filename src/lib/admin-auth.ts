@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
-import { getAuthState } from "./auth";
+import { getAuthState, LOCKED_ACCOUNT_CODE } from "./auth";
 import {
   createSupabaseAdminClient,
   isServiceRoleConfigured,
@@ -104,6 +104,13 @@ export async function requireStaff(
   { ok: true; user: SessionUser } | { ok: false; response: NextResponse }
 > {
   const authState = await getAuthState();
+
+  if (authState.errorCode === LOCKED_ACCOUNT_CODE) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Tài khoản đang bị khóa." }, { status: 403 }),
+    };
+  }
 
   if (authState.status === "profile_error") {
     return {

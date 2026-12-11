@@ -148,6 +148,8 @@ export const payosProvider: PaymentProvider = {
       const signature = signPayosData(payloadData);
       const expiredAt = Math.floor(Date.now() / 1000) + 30 * 60;
       const res = await fetch("https://api-merchant.payos.vn/v2/payment-requests", {
+        signal: AbortSignal.timeout(12_000),
+        redirect: "error",
         method: "POST",
         headers: {
           "Content-Type": "application/json",

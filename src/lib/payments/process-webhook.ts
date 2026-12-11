@@ -4,6 +4,7 @@ import { sendPaymentReceiptEmail } from "@/lib/email";
 import { logError } from "@/lib/logger";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { payosProvider } from "./payos";
+import { applyReconciledPayment, getPayosPaymentState } from "./reconcile";
 
 export interface WebhookProcessResult {
   ok: boolean;
@@ -34,11 +35,19 @@ export async function processVerifiedPayosWebhook(
     return { ok: true, status: 200, message: "Bỏ qua trạng thái chưa thanh toán." };
   }
 
-  const result = await fulfillPaidOrderIdempotent({
+  let result = await fulfillPaidOrderIdempotent({
     orderCode: verified.orderCode,
     amountVnd: verified.amountVnd,
     eventId: verified.eventId,
   });
+
+  if (result.status === 409 && isSupabaseConfigured()) {
+    const state = await getPayosPaymentState(verified.orderCode);
+    if (state && state.amountPaidVnd >= verified.amountVnd) {
+      const confirmed = await applyReconciledPayment(verified.orderCode, state.amountVnd, state);
+      if (confirmed?.ok) result = confirmed;
+    }
+  }
 
   if (result.ok && !result.idempotent && isSupabaseConfigured()) {
     try {

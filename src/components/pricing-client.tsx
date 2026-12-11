@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
@@ -79,6 +79,8 @@ export function PricingClient({
   const [promoMsg, setPromoMsg] = useState("");
   const [promoErr, setPromoErr] = useState("");
 
+  const creationInFlight = useRef(false);
+  const checkoutIntents = useRef(new Map<string, string>());
   const [creatingSlug, setCreatingSlug] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<ActiveCheckout | null>(null);
   const [simulating, setSimulating] = useState(false);
@@ -138,27 +140,51 @@ export function PricingClient({
   };
 
   const handleStartCheckout = async (plan: PricingPlan) => {
+    if (creationInFlight.current) return;
     setCheckoutErr("");
     if (!user) {
       router.push("/auth");
       return;
     }
+    creationInFlight.current = true;
     setCreatingSlug(plan.slug);
+    const storageKey = `onielts_checkout_intent:${user.id}:${plan.slug}:${appliedPromo?.code ?? ""}`;
+    const rememberIntent = (id: string | null) => {
+      if (id) checkoutIntents.current.set(storageKey, id);
+      else checkoutIntents.current.delete(storageKey);
+      try {
+        if (id) sessionStorage.setItem(storageKey, id);
+        else sessionStorage.removeItem(storageKey);
+      } catch { /* Keep the intent in memory when browser storage is unavailable. */ }
+    };
     try {
+      let intentId = checkoutIntents.current.get(storageKey);
+      try { intentId ??= sessionStorage.getItem(storageKey) ?? undefined; } catch { /* Storage unavailable. */ }
+      intentId ??= crypto.randomUUID();
+      rememberIntent(intentId);
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           planSlug: plan.slug,
+          intentId,
           promoCode: appliedPromo?.code,
           provider: "payos",
         }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 202) {
+        if (data.intentId) rememberIntent(data.intentId);
+        setCheckoutErr(data.message || "Đang đối soát đơn với PayOS.");
+        return;
+      }
       if (!res.ok) {
+        if (data.resetIntent) rememberIntent(null);
+        if (data.paid) router.refresh();
         setCheckoutErr(data?.error || "Không thể khởi tạo thanh toán.");
         return;
       }
+      if (data.order.checkout_intent_id) rememberIntent(data.order.checkout_intent_id);
       setActivatedExpiry(null);
       setCheckout({
         orderCode: data.order.order_code,
@@ -177,6 +203,7 @@ export function PricingClient({
           : "Lỗi kết nối máy chủ khi tạo link thanh toán. Vui lòng thử lại."
       );
     } finally {
+      creationInFlight.current = false;
       setCreatingSlug(null);
     }
   };
@@ -379,7 +406,7 @@ export function PricingClient({
                 id={`buy-plan-${plan.slug}`}
                 size="lg"
                 variant={isBestValue || plan.is_popular ? "default" : "outline"}
-                disabled={creatingSlug === plan.slug}
+                disabled={creatingSlug !== null}
                 onClick={() => handleStartCheckout(plan)}
                 className="mt-6 w-full"
               >

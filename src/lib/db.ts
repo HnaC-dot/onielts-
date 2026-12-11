@@ -1966,6 +1966,7 @@ function mapRawOrderRow(
     discount_vnd: Number(data.discount_vnd ?? 0),
     promo_code: data.promo_code ? String(data.promo_code) : null,
     status: data.status as OrderRecord["status"],
+    checkout_intent_id: typeof data.checkout_intent_id === "string" ? data.checkout_intent_id : null,
     checkout_url: data.checkout_url ? String(data.checkout_url) : null,
     qr_code: data.qr_code ? String(data.qr_code) : null,
     webhook_event_id: data.webhook_event_id ? String(data.webhook_event_id) : null,
@@ -1985,6 +1986,8 @@ export async function createCheckoutOrderAtomic(input: {
   provider: OrderRecord["provider"];
   promoCode?: string | null;
   reservationTtlMinutes?: number;
+  reusePending?: boolean;
+  intentId?: string;
 }): Promise<CreateAtomicOrderResult> {
   const ttlMinutes = Math.max(
     5,
@@ -2005,6 +2008,21 @@ export async function createCheckoutOrderAtomic(input: {
         };
       }
 
+      if (input.reusePending) {
+        const samePurchase = (o: OrderRecord) => o.plan_id === plan.id && o.provider === input.provider &&
+          (o.promo_code ?? null) === cleanPromo;
+        const sameIntent = input.intentId
+          ? draft.orders.find((o) => o.user_id === input.userId && o.checkout_intent_id === input.intentId)
+          : undefined;
+        if (sameIntent && !samePurchase(sameIntent)) {
+          return { ok: false, status: 409, error: "Yêu cầu thanh toán đã được dùng cho giao dịch khác." };
+        }
+        const existing = sameIntent ?? draft.orders.find((o) =>
+          o.user_id === input.userId && samePurchase(o) && o.status === "pending" &&
+          Date.parse(o.created_at) > Date.now() - 30 * 60_000
+        );
+        if (existing) return { ok: true, status: 200, order: existing };
+      }
       let discountVnd = 0;
       let appliedPromo: string | null = null;
 
@@ -2065,6 +2083,7 @@ export async function createCheckoutOrderAtomic(input: {
         discount_vnd: discountVnd,
         promo_code: appliedPromo,
         status: "pending",
+        checkout_intent_id: input.intentId ?? null,
         checkout_url: null,
         qr_code: null,
         webhook_event_id: null,
@@ -2085,12 +2104,13 @@ export async function createCheckoutOrderAtomic(input: {
     };
   }
 
-  const { data, error } = await admin.rpc("create_checkout_order_atomic", {
+  const { data, error } = await admin.rpc(input.reusePending ? "create_or_reuse_checkout_order" : "create_checkout_order_atomic", {
     p_user_id: input.userId,
     p_plan_slug: input.planSlug,
     p_provider: input.provider,
     p_promo_code: cleanPromo,
     p_reservation_ttl_minutes: ttlMinutes,
+    ...(input.reusePending ? { p_intent_id: input.intentId ?? null } : {}),
   });
 
   if (error) {
@@ -2102,7 +2122,7 @@ export async function createCheckoutOrderAtomic(input: {
       ok: false,
       status: 503,
       error:
-        "Hệ thống thanh toán chưa sẵn sàng (cần chạy migration 0008_payments_ai_safety.sql). Vui lòng thử lại sau.",
+        "Hệ thống thanh toán chưa sẵn sàng. Vui lòng thử lại sau.",
     };
   }
 
@@ -2164,23 +2184,28 @@ export async function attachOrderCheckoutDetails(params: {
   return mapRawOrderRow(data as Record<string, unknown>);
 }
 
-export async function cancelPendingOrder(orderId: string): Promise<void> {
+export async function cancelPendingOrder(orderId: string, status: "cancelled" | "expired" = "cancelled"): Promise<boolean> {
   if (!isSupabaseConfigured()) {
-    updateStore((draft) => {
+    return updateStore((draft) => {
       const target = draft.orders.find((o) => o.id === orderId && o.status === "pending");
-      if (target) target.status = "cancelled";
+      if (target) target.status = status;
+      return Boolean(target);
     });
-    return;
   }
 
   const admin = createSupabaseAdminClient();
-  if (!admin) return;
+  if (!admin) return false;
 
-  await admin
+  const { data, error } = await admin
     .from("orders")
-    .update({ status: "cancelled" })
+    .update({ status })
     .eq("id", orderId)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .is("paid_at", null)
+    .is("webhook_event_id", null)
+    .select("id")
+    .maybeSingle();
+  return !error && Boolean(data);
 }
 
 export async function listOrders(): Promise<OrderRecord[]> {
@@ -2224,6 +2249,7 @@ export async function fulfillPaidOrderIdempotent(params: {
   orderCode: number;
   amountVnd: number;
   eventId: string;
+  reconciledExpectedAmount?: number;
 }): Promise<{
   ok: boolean;
   status: number;
@@ -2364,10 +2390,11 @@ export async function fulfillPaidOrderIdempotent(params: {
   }
 
   // Single ACID PostgreSQL transaction: order paid + promo increment + Premium expiry + referral bonus
-  const { data, error } = await admin.rpc("fulfill_paid_order_atomic", {
+  const { data, error } = await admin.rpc(params.reconciledExpectedAmount !== undefined ? "fulfill_reconciled_payos_order" : "fulfill_paid_order_atomic", {
     p_order_code: params.orderCode,
     p_amount_vnd: Math.round(params.amountVnd),
     p_event_id: params.eventId.trim(),
+    ...(params.reconciledExpectedAmount !== undefined ? { p_expected_amount: params.reconciledExpectedAmount } : {}),
   });
 
   if (error) {

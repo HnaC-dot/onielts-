@@ -151,7 +151,8 @@ export default async function SpeakingTestPage({
 
   return (
     <SpeakingTestWorkspace
-      key={`${test.slug}-${initialPracticePart ?? "full"}`}
+      draftOwnerId={authState.user.id}
+      key={`${authState.user.id}-${test.slug}-${initialPracticePart ?? "full"}`}
       test={test}
       initialPracticePart={initialPracticePart}
       pilotFeedbackEnabled={false}

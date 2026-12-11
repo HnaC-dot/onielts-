@@ -2,7 +2,6 @@ name: Scheduled Ops Crons (Blog Publish & Order Expiry)
 
 on:
   schedule:
-    # Runs every 30 minutes (free on GitHub Actions; avoids Vercel Hobby daily-only cron limit)
     - cron: "*/30 * * * *"
   workflow_dispatch:
 
@@ -10,37 +9,30 @@ permissions:
   contents: read
 
 jobs:
-  run-crons:
-    name: Trigger scheduled blog publish & pending order expiry
+  run-cron:
+    name: Run ${{ matrix.task }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: publish-scheduled
+            path: /api/cron/publish-scheduled
+          - task: expire-pending-orders
+            path: /api/cron/expire-pending-orders
+    env:
+      SITE_URL: ${{ secrets.PRODUCTION_SITE_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      CRON_PATH: ${{ matrix.path }}
     steps:
-      - name: Check required secrets
-        env:
-          SITE_URL: ${{ secrets.PRODUCTION_SITE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      - name: Call the production cron
         run: |
           if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "Skipping: set PRODUCTION_SITE_URL and CRON_SECRET in GitHub Actions secrets."
-            exit 0
+            echo "::error::Missing PRODUCTION_SITE_URL or CRON_SECRET."
+            exit 1
           fi
-
-      - name: Publish due scheduled blog posts
-        if: ${{ secrets.PRODUCTION_SITE_URL != '' && secrets.CRON_SECRET != '' }}
-        env:
-          SITE_URL: ${{ secrets.PRODUCTION_SITE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          curl --fail --silent --show-error --max-time 20 \
+          curl --fail-with-body --silent --show-error --max-time 55 \
+            --request POST \
             -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${SITE_URL%/}/api/cron/publish-scheduled"
-
-      - name: Expire stale pending PayOS orders (> 2h)
-        if: ${{ secrets.PRODUCTION_SITE_URL != '' && secrets.CRON_SECRET != '' }}
-        env:
-          SITE_URL: ${{ secrets.PRODUCTION_SITE_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          curl --fail --silent --show-error --max-time 20 \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${SITE_URL%/}/api/cron/expire-pending-orders"
+            "${SITE_URL%/}${CRON_PATH}"

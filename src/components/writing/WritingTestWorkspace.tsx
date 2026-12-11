@@ -1,5 +1,6 @@
 'use client';
 
+import { scopeExamStorageKey } from "@/lib/exam-session";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -49,17 +50,19 @@ function getStorageKey(slug: string): string {
 }
 
 export interface WritingTestWorkspaceProps {
+  draftOwnerId: string;
   test: WritingTest;
   initialPart?: 1 | 2;
   relatedTests?: RelatedExamLink[];
 }
 
 export function WritingTestWorkspace({
+  draftOwnerId,
   test,
   initialPart = 1,
   relatedTests,
 }: WritingTestWorkspaceProps) {
-  const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
+  const storageKey = useMemo(() => scopeExamStorageKey(draftOwnerId, getStorageKey(test.slug)), [draftOwnerId, test.slug]);
   const limitSeconds = (test.durationMinutes || 60) * 60;
 
   // Core exam state

@@ -165,6 +165,7 @@ export interface OrderRecord {
   discount_vnd: number;
   promo_code?: string | null;
   status: "pending" | "paid" | "cancelled" | "expired" | "refunded";
+  checkout_intent_id?: string | null;
   checkout_url?: string | null;
   qr_code?: string | null;
   webhook_event_id?: string | null;

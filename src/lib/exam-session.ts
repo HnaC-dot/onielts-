@@ -92,9 +92,14 @@ export function buildModeKey(
   return "full";
 }
 
-/**
- * Builds the localStorage key for an exam session draft.
- */
+export const EXAM_DRAFT_OWNER_HEADER = "x-onielts-draft-owner";
+
+/** Scopes browser-only exam state to the current account or guest session. */
+export function scopeExamStorageKey(ownerId: string | undefined, key: string): string {
+  return `onielts_exam_owner_v1:${ownerId ? `user:${encodeURIComponent(ownerId)}` : "guest"}:${key}`;
+}
+
+/** Builds the exam and practice-mode portion of the draft storage key. */
 export function buildDraftStorageKey(testSlug: string, modeKey: string): string {
   return `onielts_exam_draft_v1:${testSlug}:${modeKey}`;
 }

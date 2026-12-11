@@ -198,6 +198,7 @@ export default async function TestDetailPage({
           initialSectionIdx={resolvedMode.sectionIdx}
           initialGroupId={resolvedMode.groupId}
           isAuthenticated={isAuthenticated}
+          draftOwnerId={authState.user?.id}
           hasListeningDictation={hasListeningDictation}
           relatedTests={related}
         />
@@ -259,7 +260,7 @@ export default async function TestDetailPage({
         </Card>
       )}
 
-      {speakingExam && <SpeakingTestWorkspace test={speakingExam} />}
+      {speakingExam && authState.user && <SpeakingTestWorkspace draftOwnerId={authState.user.id} test={speakingExam} />}
 
       {!speakingExam && test.speakingPrompts && (
         <div className="space-y-4">

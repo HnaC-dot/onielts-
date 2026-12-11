@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { getLocale } from "next-intl/server";
-import { getAuthState } from "@/lib/auth";
+import { getAuthState, LOCKED_ACCOUNT_CODE } from "@/lib/auth";
 import { getUserWritingSubmissions } from "@/lib/db";
 import { ProfileClient } from "@/components/profile-client";
 import { AuthErrorActions } from "@/components/auth-error-actions";
@@ -26,17 +26,18 @@ export default async function ProfilePage() {
   const isEn = locale === "en";
 
   if (authState.status === "profile_error") {
+    const locked = authState.errorCode === LOCKED_ACCOUNT_CODE;
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <Card className="p-8 space-y-4">
           <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-            {isEn
+            {locked ? (isEn ? "Your account is locked" : "Tài khoản của bạn đang bị khóa") : isEn
               ? "Signed in, but your profile could not be loaded"
               : "Đã đăng nhập, nhưng không thể tải hồ sơ"}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {isEn
+            {locked ? (isEn ? "Contact Ôn IELTS support if you need help." : "Liên hệ bộ phận hỗ trợ Ôn IELTS nếu bạn cần trợ giúp.") : isEn
               ? "Your Supabase session is active, but the server could not read or create your row in public.profiles. Please retry or check your Supabase schema & RLS policies."
               : "Phiên đăng nhập Supabase của bạn đang hoạt động, nhưng máy chủ chưa thể đọc hoặc tạo hồ sơ trong bảng public.profiles. Vui lòng thử tải lại hoặc kiểm tra cấu hình Supabase."}
           </p>

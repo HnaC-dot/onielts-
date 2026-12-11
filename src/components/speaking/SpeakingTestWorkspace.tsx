@@ -1,5 +1,6 @@
 'use client';
 
+import { scopeExamStorageKey } from "@/lib/exam-session";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpenCheck,
@@ -184,6 +185,7 @@ function SamplesPanel({
 }
 
 export interface SpeakingTestWorkspaceProps {
+  draftOwnerId: string;
   test: SpeakingTest;
   initialPracticePart?: SpeakingPartNumber | null;
   pilotFeedbackEnabled?: boolean;
@@ -191,6 +193,7 @@ export interface SpeakingTestWorkspaceProps {
 }
 
 export function SpeakingTestWorkspace({
+  draftOwnerId,
   test,
   initialPracticePart = null,
   pilotFeedbackEnabled = false,
@@ -198,7 +201,7 @@ export function SpeakingTestWorkspace({
 }: SpeakingTestWorkspaceProps) {
   const isPilot = test.slug === SPEAKING_PILOT_SLUG;
   const usePilotGroq = isPilot && pilotFeedbackEnabled;
-  const storageKey = useMemo(() => getStorageKey(test.slug), [test.slug]);
+  const storageKey = useMemo(() => scopeExamStorageKey(draftOwnerId, getStorageKey(test.slug)), [draftOwnerId, test.slug]);
 
   const [practicePart, setPracticePart] = useState<SpeakingPartNumber | null>(
     initialPracticePart

@@ -559,11 +559,23 @@ async function resolveAuthState(): Promise<AuthState> {
   };
 }
 
+export const LOCKED_ACCOUNT_CODE = "account_locked";
+
 /**
  * Request-memoized canonical auth resolver so RootLayout (SiteHeader),
  * /profile, /admin, and API routes read the exact same session state.
  */
-export const getAuthState = cache(resolveAuthState);
+export const getAuthState = cache(async (): Promise<AuthState> => {
+  const state = await resolveAuthState();
+  if (!state.user?.is_locked) return state;
+  return {
+    status: "profile_error",
+    user: null,
+    authUserId: state.authUserId,
+    errorCode: LOCKED_ACCOUNT_CODE,
+    errorMessage: "Tài khoản đang bị khóa.",
+  };
+});
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const state = await getAuthState();

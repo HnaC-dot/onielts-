@@ -124,5 +124,5 @@ export default async function WritingTestPage({
     );
   }
 
-  return <WritingTestWorkspace test={test} initialPart={initialPart} relatedTests={related} />;
+  return <WritingTestWorkspace key={authState.user.id} draftOwnerId={authState.user.id} test={test} initialPart={initialPart} relatedTests={related} />;
 }

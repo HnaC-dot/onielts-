@@ -49,6 +49,8 @@ import {
 import {
   buildAttemptModeKey,
   buildDraftStorageKey,
+  EXAM_DRAFT_OWNER_HEADER,
+  scopeExamStorageKey,
   buildModeKey,
   clampSplitRatio,
   computeSubsetGradingSummary,
@@ -129,6 +131,7 @@ interface TestEngineClientProps {
   initialSectionIdx?: number;
   initialGroupId?: string;
   isAuthenticated?: boolean;
+  draftOwnerId?: string;
   hasListeningDictation?: boolean;
   relatedTests?: RelatedExamLink[];
   dailyAttemptId?: string;
@@ -205,7 +208,7 @@ function writeLocalDraft(storageKey: string, payload: ExamDraftPayload): boolean
 }
 
 export function TestEngineClient(props: TestEngineClientProps) {
-  return <ExamSession key={JSON.stringify([props.test.id, props.test.slug, props.dailyAttemptId, props.initialPracticeMode, props.initialSectionIdx, props.initialGroupId])} {...props} />;
+  return <ExamSession key={JSON.stringify([props.test.id, props.test.slug, props.dailyAttemptId, props.draftOwnerId, props.initialPracticeMode, props.initialSectionIdx, props.initialGroupId])} {...props} />;
 }
 
 function ExamSession({
@@ -216,6 +219,7 @@ function ExamSession({
   initialSectionIdx = 0,
   initialGroupId,
   isAuthenticated = false,
+  draftOwnerId,
   hasListeningDictation = false,
   relatedTests,
   dailyAttemptId,
@@ -412,11 +416,18 @@ function ExamSession({
   const modeKey = isDaily
     ? "daily"
     : buildModeKey(practiceMode, effectiveSectionIdx, activeGroupEntry?.group.id);
+  const draftKey = useCallback((slug: string, key: string) =>
+    scopeExamStorageKey(draftOwnerId, buildDraftStorageKey(slug, key)), [draftOwnerId]);
+  const ownedAttemptStorage = useMemo(() => ({
+    getItem: (key: string) => browserAttemptStorage.getItem(scopeExamStorageKey(draftOwnerId, key)),
+    setItem: (key: string, value: string) => browserAttemptStorage.setItem(scopeExamStorageKey(draftOwnerId, key), value),
+  }), [draftOwnerId]);
   const attemptScope = `${test.slug}:${modeKey}`;
   const activeAttemptId = draftAttempt?.scope === attemptScope ? draftAttempt.id : null;
   const attemptModeKey = activeAttemptId ? buildAttemptModeKey(modeKey, activeAttemptId) : null;
-  const dailyDraftKey = dailyAttemptId ? buildDraftStorageKey(test.slug, `daily:${dailyAttemptId}`) : null;
-  const snapshotKey = buildDraftStorageKey(test.slug, `snapshot:${dailyAttemptId ? "daily:" + dailyAttemptId : modeKey}`);
+  const dailyDraftKey = dailyAttemptId ? draftKey(test.slug, `daily:${dailyAttemptId}`) : null;
+  const snapshotKey = draftKey(test.slug, `snapshot:${dailyAttemptId ? "daily:" + dailyAttemptId : modeKey}`);
+  // Review annotations are already keyed by the server-issued, account-owned attempt ID.
   const dailyAnnotationKey = dailyAttemptId ? `onielts_review_annotations_v1:${dailyAttemptId}` : null;
   const [dailyLoadedKey, setDailyLoadedKey] = useState<string | null>(null);
   const draftReady = isPreview || (isDaily ? !dailyDraftKey || dailyLoadedKey === dailyDraftKey : Boolean(activeAttemptId));
@@ -694,21 +705,27 @@ function ExamSession({
     let cancelled = false;
 
     async function hydrateDraft() {
-      const remembered = readActiveExamAttempt(browserAttemptStorage, test.slug, modeKey);
+      const remembered = readActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey);
       const attemptId = remembered ?? createExamAttemptId();
       const nextKey = buildAttemptModeKey(modeKey, attemptId);
       const sourceKey = remembered ? nextKey : modeKey;
-      const rawLocalDraft = readLocalDraft(buildDraftStorageKey(test.slug, sourceKey));
+      // A legacy browser pointer is only a lookup hint for the API, which checks ownership.
+      const legacyHint = !remembered && draftOwnerId
+        ? readActiveExamAttempt(browserAttemptStorage, test.slug, modeKey)
+        : null;
+      const remoteKey = legacyHint ? buildAttemptModeKey(modeKey, legacyHint) : sourceKey;
+      const rawLocalDraft = readLocalDraft(draftKey(test.slug, sourceKey));
       let rawRemoteDraft: ExamDraftPayload | null = null;
 
-      if (isAuthenticated && serverDraftTableReadyRef.current) {
+      if (isAuthenticated && draftOwnerId && serverDraftTableReadyRef.current) {
         try {
           const qs = new URLSearchParams({
             testSlug: test.slug,
-            modeKey: sourceKey,
+            modeKey: remoteKey,
           });
           const res = await fetch(`/api/tests/draft?${qs.toString()}`, {
             cache: "no-store",
+            headers: { [EXAM_DRAFT_OWNER_HEADER]: draftOwnerId },
           });
           if (res.ok) {
             const data = (await res.json().catch(() => null)) as {
@@ -732,14 +749,14 @@ function ExamSession({
       if (cancelled) return;
 
       const localDraft = readScopedDraft(rawLocalDraft, sourceKey);
-      const remoteDraft = readScopedDraft(rawRemoteDraft, sourceKey);
+      const remoteDraft = readScopedDraft(rawRemoteDraft, remoteKey);
       const merged = mergeDraftSnapshots(localDraft, remoteDraft, { keepEmpty: Boolean(remembered) })
         ?? readScopedDraft(readLocalDraft(snapshotKey), modeKey);
       if (merged || rawLocalDraft || rawRemoteDraft) {
         const clean = merged ?? localDraft ?? remoteDraft;
-        if (clean) writeLocalDraft(buildDraftStorageKey(test.slug, nextKey), { ...clean, modeKey: nextKey });
+        if (clean) writeLocalDraft(draftKey(test.slug, nextKey), { ...clean, modeKey: nextKey });
       }
-      rememberActiveExamAttempt(browserAttemptStorage, test.slug, modeKey, attemptId);
+      rememberActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey, attemptId);
       discarded.current = false;
       setQuestionId(merged?.activeQuestionId ?? localDraft?.activeQuestionId ?? "");
       if (merged) {
@@ -798,6 +815,9 @@ function ExamSession({
     isDaily,
     isPreview,
     attemptScope,
+    ownedAttemptStorage,
+    draftKey,
+    draftOwnerId,
     snapshotKey,
     isAuthenticated,
     test.slug,
@@ -846,7 +866,7 @@ function ExamSession({
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
     if (discarded.current || dialog || isPreview || graded || !draftReady) return false;
-    const key = isDaily ? dailyDraftKey : attemptModeKey ? buildDraftStorageKey(test.slug, attemptModeKey) : null;
+    const key = isDaily ? dailyDraftKey : attemptModeKey ? draftKey(test.slug, attemptModeKey) : null;
     if (!key) return false;
     const payload = buildCurrentDraftPayload();
     // Preserve explicit clears after a draft has previously been saved.
@@ -854,7 +874,7 @@ function ExamSession({
     if (!writeLocalDraft(key, payload)) return false;
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
+  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, draftKey, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
 
   const saveLocal = useEffectEvent(() => {
     if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);
@@ -886,7 +906,7 @@ function ExamSession({
 
   const latestDraft = useEffectEvent(buildCurrentDraftPayload);
   useEffect(() => {
-    if (dialog || isDaily || isPreview || graded || !isAuthenticated || !attemptModeKey) return;
+    if (dialog || isDaily || isPreview || graded || !isAuthenticated || !draftOwnerId || !attemptModeKey) return;
     if (!serverDraftTableReadyRef.current) return;
     const signature = `${attemptModeKey}:${draftSignature}`;
     if (signature === lastServerPayloadHashRef.current) return;
@@ -895,14 +915,14 @@ function ExamSession({
       const payload = latestDraft();
       if (payload.modeKey !== attemptModeKey) return;
       if (!hasMeaningfulDraftContent(payload) && savedAttemptKeyRef.current !== attemptModeKey &&
-          !readLocalDraft(buildDraftStorageKey(payload.testSlug, attemptModeKey))) return;
+          !readLocalDraft(draftKey(payload.testSlug, attemptModeKey))) return;
       serverDraftQueueRef.current = serverDraftQueueRef.current.then(async () => {
         if (cancelled || !serverDraftTableReadyRef.current) return;
         setSaveStatus("saving");
         try {
           const res = await fetch("/api/tests/draft", {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", [EXAM_DRAFT_OWNER_HEADER]: draftOwnerId },
             body: JSON.stringify(payload),
           });
           if (cancelled) return;
@@ -923,7 +943,7 @@ function ExamSession({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [dialog, isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature]);
+  }, [dialog, isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature, draftKey, draftOwnerId]);
 
   // Warn via beforeunload & in-app leave dialog when an unsubmitted exam has active progress
   const hasUnsavedWork =
@@ -1134,7 +1154,7 @@ function ExamSession({
   const startNextAttempt = (activate: boolean) => {
     if (isDaily || isPreview) return;
     const nextId = createExamAttemptId();
-    rememberActiveExamAttempt(browserAttemptStorage, test.slug, modeKey, nextId);
+    rememberActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey, nextId);
     if (activate) setDraftAttempt({ scope: attemptScope, id: nextId });
   };
 
@@ -1145,15 +1165,18 @@ function ExamSession({
 
   const clearDraft = () => {
     discarded.current = true;
-    const key = dailyDraftKey ?? (attemptModeKey && buildDraftStorageKey(test.slug, attemptModeKey));
+    const key = dailyDraftKey ?? (attemptModeKey && draftKey(test.slug, attemptModeKey));
     try {
       if (key) localStorage.removeItem(key);
-      if (!isDaily && !isPreview) localStorage.removeItem(buildDraftStorageKey(test.slug, modeKey));
+      if (!isDaily && !isPreview) localStorage.removeItem(draftKey(test.slug, modeKey));
     } catch { /* Storage unavailable */ }
-    if (!isPreview && isAuthenticated && attemptModeKey && !isDaily) {
+    if (!isPreview && isAuthenticated && draftOwnerId && attemptModeKey && !isDaily) {
       const query = new URLSearchParams({ testSlug: test.slug, modeKey: attemptModeKey });
       serverDraftQueueRef.current = serverDraftQueueRef.current.then(async () => {
-        await fetch(`/api/tests/draft?${query}`, { method: "DELETE" });
+        await fetch(`/api/tests/draft?${query}`, {
+          method: "DELETE",
+          headers: { [EXAM_DRAFT_OWNER_HEADER]: draftOwnerId },
+        });
       }).catch(() => {});
     }
   };

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
-import type { ExamDraftPayload, ExamTextAnnotation } from "@/lib/exam-session";
+import { EXAM_DRAFT_OWNER_HEADER, type ExamDraftPayload, type ExamTextAnnotation } from "@/lib/exam-session";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-json";
 import { readStore, updateStore } from "@/lib/store";
@@ -17,6 +17,15 @@ const NO_STORE_HEADERS = {
 
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const MODE_KEY_REGEX = /^[a-z0-9:_-]{1,120}$/i;
+
+function verifyDraftOwner(req: Request, userId: string): NextResponse | null {
+  const owner = req.headers.get(EXAM_DRAFT_OWNER_HEADER);
+  if (owner === null || owner === userId) return null;
+  return NextResponse.json(
+    { error: "Tài khoản đã thay đổi. Vui lòng mở lại đề để tiếp tục." },
+    { status: 409, headers: NO_STORE_HEADERS }
+  );
+}
 
 const annotationSchema = z.object({
   id: z.string().min(1).max(80),
@@ -116,6 +125,8 @@ export async function GET(req: Request) {
       { headers: NO_STORE_HEADERS }
     );
   }
+  const denied = verifyDraftOwner(req, user.id);
+  if (denied) return denied;
 
   try {
     if (isSupabaseConfigured()) {
@@ -211,6 +222,8 @@ export async function PUT(req: Request) {
       { status: 401, headers: NO_STORE_HEADERS }
     );
   }
+  const denied = verifyDraftOwner(req, user.id);
+  if (denied) return denied;
 
   const rate = await checkRateLimit(
     `test-draft:${getRequestClientKey(req, user.id)}`,
@@ -351,6 +364,8 @@ export async function DELETE(req: Request) {
       { status: 401, headers: NO_STORE_HEADERS }
     );
   }
+  const denied = verifyDraftOwner(req, user.id);
+  if (denied) return denied;
 
   const params = parseQueryParams(req);
   if (!params) {

@@ -13,9 +13,11 @@ vi.mock("next/headers", () => ({
 }));
 
 import { NextRequest } from "next/server";
+import { cookies } from "next/headers";
 import { config as proxyConfig } from "@/proxy";
 import { updateSession } from "@/lib/supabase/proxy";
-import { ensureProfileForAuthUser } from "@/lib/auth";
+import { ensureProfileForAuthUser, getAuthState, getCurrentUser } from "@/lib/auth";
+import * as supabaseServer from "@/lib/supabase/server";
 import { GET as getAuthHealth } from "@/app/api/health/auth/route";
 import type { UserProfile } from "@/lib/types";
 
@@ -94,6 +96,26 @@ function createMockSupabase(handlers: {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("Authentication after an account lock", () => {
+  it.each(["learner", "editor", "admin"] as const)("blocks a locked %s with a valid session", async (role) => {
+    const authUser = makeAuthUser();
+    const { client } = createMockSupabase({
+      onSelect: () => ({ data: makeProfileRow({ role, is_locked: true }), error: null }),
+    });
+    const sessionClient = {
+      ...client,
+      auth: { getUser: async () => ({ data: { user: authUser }, error: null }) },
+    } as unknown as SupabaseClient;
+    vi.spyOn(supabaseServer, "isSupabaseConfigured").mockReturnValue(true);
+    vi.spyOn(supabaseServer, "createSupabaseServerClient").mockResolvedValue(sessionClient);
+    vi.mocked(cookies)
+      .mockImplementationOnce(async () => ({ getAll: () => [{ name: "sb-fixture" }] }) as Awaited<ReturnType<typeof cookies>>)
+      .mockImplementationOnce(async () => ({ getAll: () => [{ name: "sb-fixture" }] }) as Awaited<ReturnType<typeof cookies>>);
+    expect(await getAuthState()).toMatchObject({ status: "profile_error", authUserId: authUser.id, errorCode: "account_locked" });
+    expect(await getCurrentUser()).toBeNull();
+  });
 });
 
 describe("Phase 1 — Next.js 16 Proxy Matcher", () => {
