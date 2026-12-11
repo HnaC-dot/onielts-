@@ -315,14 +315,17 @@ export function PricingClient({
             ? Math.round(((plan.original_price_vnd - finalPrice) / plan.original_price_vnd) * 100)
             : 0;
           const features = isEn ? plan.features_en : plan.features_vi;
+          const isBestValue = plan.slug === "premium-12m";
 
           return (
             <Card
               key={plan.id}
               className={`relative flex flex-col justify-between p-6 transition ${
-                plan.is_popular
-                  ? "border-2 border-emerald-600 shadow-lg"
-                  : "hover:border-emerald-300 hover:shadow-md"
+                isBestValue
+                  ? "border-2 border-red-500 shadow-lg shadow-red-950/5 dark:border-red-500"
+                  : plan.is_popular
+                    ? "border-2 border-emerald-600 shadow-lg"
+                    : "hover:border-emerald-300 hover:shadow-md"
               }`}
             >
               <div>
@@ -330,18 +333,15 @@ export function PricingClient({
                   <h2 className="text-lg font-bold text-slate-900 dark:text-white">
                     {isEn ? plan.name_en : plan.name_vi}
                   </h2>
-                  <div className="flex flex-wrap gap-1.5">
-                    {plan.is_popular && (
-                      <Badge className="bg-emerald-600 text-white border-emerald-600">
-                        {isEn ? "Most Popular" : "Phổ biến nhất"}
-                      </Badge>
-                    )}
-                    {plan.slug === "premium-12m" && (
-                      <Badge className="border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        {isEn ? "Best Value" : "Tiết kiệm nhất"}
-                      </Badge>
-                    )}
-                  </div>
+                  {isBestValue ? (
+                    <Badge className="whitespace-nowrap border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950 dark:text-red-300">
+                      {isEn ? "Best Value" : "Tiết kiệm nhất"}
+                    </Badge>
+                  ) : plan.is_popular && (
+                    <Badge className="bg-emerald-600 text-white border-emerald-600">
+                      {isEn ? "Most Popular" : "Phổ biến nhất"}
+                    </Badge>
+                  )}
                 </div>
 
                 <div className="mt-4">
