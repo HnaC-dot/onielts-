@@ -81,7 +81,7 @@ export default async function HtmlSitemapPage() {
         { href: "/legal/terms", label: isEn ? "Terms of Service" : "Điều khoản sử dụng" },
         { href: "/legal/dmca", label: isEn ? "Copyright & DMCA Policy" : "Chính sách bản quyền / DMCA" },
         { href: "/legal/disclaimers", label: isEn ? "Disclaimers" : "Miễn trừ trách nhiệm" },
-        { href: "/legal/refund-policy", label: isEn ? "Refund Policy" : "Chính sách hoàn tiền" },
+        { href: "/legal/refund-policy", label: isEn ? "Payment Policy" : "Chính sách thanh toán" },
         { href: "/legal/faqs", label: "FAQs" },
       ],
     },

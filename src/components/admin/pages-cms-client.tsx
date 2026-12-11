@@ -151,7 +151,7 @@ export function PagesCmsClient({
           Trang tĩnh (/about, /legal/*) &amp; Câu hỏi thường gặp (FAQs)
         </h1>
         <p className="mt-0.5 text-xs text-slate-500">
-          Chỉnh sửa trực tiếp nội dung trang Giới thiệu, Điều khoản, Bảo mật, Hoàn tiền và danh sách FAQ (tự sinh schema FAQPage chuẩn SEO).
+          Chỉnh sửa trực tiếp nội dung trang Giới thiệu, Điều khoản, Bảo mật, Thanh toán và danh sách câu hỏi thường gặp.
         </p>
       </div>
 

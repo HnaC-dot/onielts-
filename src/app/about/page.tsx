@@ -169,8 +169,8 @@ export default async function AboutPage() {
           </div>
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Have a question about an answer explanation, account support, refund, or copyright notice? Reach our team directly:"
-              : "Cần góp ý đáp án, hỗ trợ kỹ thuật, yêu cầu hoàn tiền hoặc thông báo bản quyền? Liên hệ trực tiếp với đội ngũ Ôn IELTS:"}
+              ? "Have a question about an answer explanation, your account, a payment, or copyright? Contact the Ôn IELTS team."
+              : "Cần góp ý đáp án, hỗ trợ kỹ thuật, tra soát thanh toán hoặc thông báo bản quyền? Hãy liên hệ đội ngũ Ôn IELTS."}
           </p>
           <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
             <li>

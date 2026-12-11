@@ -663,7 +663,7 @@ export const DEFAULT_PUBLIC_FOOTER_COLUMNS: FooterColumnConfig[] = [
       { id: "fl-terms", labelVi: "Điều khoản sử dụng", labelEn: "Terms of Service", href: "/legal/terms", visible: true, isSystem: true },
       { id: "fl-dmca", labelVi: "Bản quyền & DMCA", labelEn: "Copyright & DMCA", href: "/legal/dmca", visible: true, isSystem: true },
       { id: "fl-disc", labelVi: "Miễn trừ trách nhiệm", labelEn: "Disclaimers", href: "/legal/disclaimers", visible: true, isSystem: true },
-      { id: "fl-refund", labelVi: "Chính sách hoàn tiền", labelEn: "Refund Policy", href: "/legal/refund-policy", visible: true, isSystem: true },
+      { id: "fl-refund", labelVi: "Chính sách thanh toán", labelEn: "Payment Policy", href: "/legal/refund-policy", visible: true, isSystem: true },
       { id: "fl-faqs", labelVi: "Câu hỏi thường gặp", labelEn: "FAQs", href: "/legal/faqs", visible: true, isSystem: true },
     ],
   },

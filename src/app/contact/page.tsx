@@ -92,14 +92,14 @@ export default function ContactPage() {
         <Card className="p-4 space-y-1.5">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
             <Scale className="h-3.5 w-3.5" />
-            {isEn ? "Copyright & Refunds" : "Bản quyền & Hoàn tiền"}
+            {isEn ? "Copyright & Payments" : "Bản quyền & Thanh toán"}
           </p>
           <div className="flex flex-col gap-1 text-xs font-semibold">
             <Link href="/legal/dmca" className="text-emerald-700 hover:underline dark:text-emerald-400">
               {isEn ? "DMCA Takedown Notice →" : "Quy trình gỡ bỏ DMCA →"}
             </Link>
             <Link href="/legal/refund-policy" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
-              {isEn ? "7-Day Refund Policy →" : "Chính sách hoàn tiền 7 ngày →"}
+              {isEn ? "Payment and Order Support →" : "Thanh toán và hỗ trợ đơn hàng →"}
             </Link>
           </div>
         </Card>

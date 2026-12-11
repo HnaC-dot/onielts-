@@ -271,13 +271,16 @@ export function PricingClient({
 
       {/* Promo Code Input */}
       <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <ShieldCheck className="h-4 w-4 text-emerald-600" />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
           <span>
             {isEn
-              ? "One-time VND payment via VietQR (PayOS) · Zero auto-renewal · 7-day refund policy"
-              : "Thanh toán 1 lần qua VietQR (PayOS) · Không tự động gia hạn · Hoàn tiền trong 7 ngày"}
+              ? "One-time VND payment via VietQR (PayOS) · No automatic renewal"
+              : "Thanh toán 1 lần qua VietQR (PayOS) · Không tự động gia hạn"}
           </span>
+          <Link href="/legal/refund-policy" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+            {isEn ? "Payment policy" : "Chính sách thanh toán"}
+          </Link>
         </div>
 
         <form onSubmit={handleApplyPromo} className="flex items-center gap-2">
@@ -469,6 +472,13 @@ export function PricingClient({
               </div>
             ) : (
               <div className="mt-5 space-y-4">
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {isEn ? "Please review the " : "Vui lòng xem "}
+                  <Link href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 underline dark:text-emerald-400">
+                    {isEn ? "payment policy" : "chính sách thanh toán"}
+                  </Link>
+                  {isEn ? " before completing your transfer." : " trước khi chuyển khoản."}
+                </p>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center dark:border-slate-800 dark:bg-slate-950">
                   {/* Visual VietQR representation */}
                   <svg
