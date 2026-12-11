@@ -15,12 +15,12 @@
 | UI | Tailwind CSS v4, primitive kiểu shadcn (cva, clsx, tailwind-merge), lucide-react, next-themes, font Be Vietnam Pro, màu Emerald `#059669` |
 | i18n | next-intl 4 (cookie locale, `vi` mặc định, `en`), `messages/vi.json`, `messages/en.json` |
 | DB/Auth/Storage | Supabase (`@supabase/ssr` 0.12, `supabase-js` 2.119) — Email OTP/Magic Link + Google OAuth |
-| AI | Google Gemini qua `@google/genai`, wrapper duy nhất `src/lib/ai.ts` (Zod + retry 1 lần, cache, log token) |
+| AI | DeepSeek (`deepseek-chat`) qua `src/lib/ai.ts` (Zod, cache, log token) |
 | Thanh toán | PayOS VietQR (`src/lib/payments/`), webhook HMAC-SHA256 |
 | Validation / Test | Zod 4, Vitest 5 (28 test), ESLint 9 |
 | Deploy | Vercel (dự kiến) |
 
-**Chế độ MOCK**: khi thiếu env, app tự chạy giả lập — DB/Auth dùng `.local-data/store.json` (chỉ khi `NODE_ENV !== production`), Gemini dùng mock, PayOS sandbox (chỉ ngoài production), Turnstile → honeypot.
+**Chế độ MOCK**: khi thiếu env, app tự chạy giả lập — DB/Auth dùng `.local-data/store.json` (chỉ khi `NODE_ENV !== production`), DeepSeek dùng mock, PayOS sandbox (chỉ ngoài production), Turnstile → honeypot.
 
 Lệnh: `npm run dev | build | lint | typecheck | test`. (Hiện chưa có `node_modules` — cần `npm install`.)
 

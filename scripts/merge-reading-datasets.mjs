@@ -32,7 +32,6 @@ const OVERRIDES_PATH = getArg(
   path.join(INPUT_DIR, "reading_explanation_overrides.json")
 );
 
-const PUBLIC_DIAGRAMS_DIR = path.join(PROJECT_ROOT, "public/images/reading-diagrams");
 const DIAGRAM_MANIFEST_PATH = path.join(INPUT_DIR, "diagram_download_manifest.json");
 
 const COLLINS_LOCAL_IMAGE_MAP = {
