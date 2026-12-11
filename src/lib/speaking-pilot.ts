@@ -20,6 +20,6 @@ export function getSpeakingPilotAudioUrl(
   if (slug !== SPEAKING_PILOT_SLUG || !Object.hasOwn(pilotPrompts, questionNumber)) return undefined;
   const expected = pilotPrompts[String(questionNumber) as keyof typeof pilotPrompts];
   return JSON.stringify(prompt) === JSON.stringify(expected)
-    ? `/audio/speaking/cambridge-21-test-4/q${questionNumber}.m4a`
+    ? `/audio/speaking/v1/cambridge-21-test-4/q${questionNumber}.m4a`
     : undefined;
 }

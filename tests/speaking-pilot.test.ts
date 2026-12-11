@@ -105,7 +105,7 @@ describe("Cambridge 21 Speaking Test 4 pilot (Azure Speech + DeepSeek)", () => {
     expect(Object.keys(questions)).toHaveLength(11);
     for (const [number, prompt] of Object.entries(questions)) {
       const url = getSpeakingPilotAudioUrl(SPEAKING_PILOT_SLUG, Number(number), prompt);
-      expect(url).toBe(`/audio/speaking/cambridge-21-test-4/q${number}.m4a`);
+      expect(url).toBe(`/audio/speaking/v1/cambridge-21-test-4/q${number}.m4a`);
       expect(existsSync(`public${url}`)).toBe(true);
     }
     expect(getSpeakingPilotAudioUrl("another-test", 1, questions["1"])).toBeUndefined();
