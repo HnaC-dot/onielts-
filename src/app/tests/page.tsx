@@ -1,3 +1,4 @@
+import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -145,7 +146,7 @@ export default async function TestsCatalogPage({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:py-10 sm:px-6 space-y-4 sm:space-y-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -154,13 +155,9 @@ export default async function TestsCatalogPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListJsonLd) }}
       />
-      {selectedSkill === "listening" && selectedSource === "cambridge" && books.length > 0 && <nav className="flex flex-wrap gap-2" aria-label="Cambridge books">
-        <Link className={collectionLinkClass(!bookFilter)} href={catalogLink("listening")}>{isEn ? "All books" : "Tất cả các cuốn"}</Link>
-        {books.map(book => <Link key={book} className={collectionLinkClass(bookFilter === book)} href={`${catalogLink("listening")}&book=${book}`}>Cambridge {book}</Link>)}
-      </nav>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="ht-tests-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {isEn ? "IELTS Practice Tests (Computer-Delivered)" : "Kho đề luyện thi IELTS chuẩn máy tính"}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
@@ -169,7 +166,7 @@ export default async function TestsCatalogPage({
               : "Luyện Reading, Listening, Writing và Speaking trên máy tính với đề từ nhiều bộ khác nhau."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="hidden flex-wrap gap-2 sm:flex">
           <Link href={READING_TESTS_HUB} className={collectionLinkClass(false)}>
             <BookOpen aria-hidden="true" className="size-4" />
             {isEn ? "IELTS Reading Tests" : "Kho đề IELTS Reading"}
@@ -181,58 +178,76 @@ export default async function TestsCatalogPage({
         </div>
       </div>
 
-      <div className="space-y-4">
-        <nav aria-label={isEn ? "Skill" : "Kỹ năng"} className="flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.id}
-              href={catalogLink(tab.id)}
-              aria-current={selectedSkill === tab.id ? "page" : undefined}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                selectedSkill === tab.id
-                  ? "bg-emerald-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
-
-        <section className="space-y-2" aria-labelledby="test-collection-heading">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="test-collection-heading" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              {isEn ? "Test collections" : "Bộ đề"}
-            </h2>
-            <span className="text-xs text-slate-600 dark:text-slate-300">
-              {pagination.totalPages > 1
-                ? isEn
-                  ? `Showing ${pagination.startIndex}–${pagination.endIndex} of ${filtered.length} tests`
-                  : `Hiển thị ${pagination.startIndex}–${pagination.endIndex} / ${filtered.length} đề`
-                : isEn
-                ? `${filtered.length} tests`
-                : `${filtered.length} đề`}
-            </span>
-          </div>
-          <nav aria-labelledby="test-collection-heading" className="flex flex-wrap gap-2">
-            <Link href={catalogLink(selectedSkill, "all", "all")}
-              aria-current={selectedSource === "all" ? "page" : undefined}
-              className={collectionLinkClass(selectedSource === "all")}>
-              {isEn ? "All collections" : "Tất cả bộ đề"}
-            </Link>
-            {collections.map(({ source, module, count, label }) => {
-              const active = selectedSource === source && selectedModule === module;
-              return (
-                <Link key={`${source}:${module}`} href={catalogLink(selectedSkill, source, module)}
-                  aria-current={active ? "page" : undefined}
-                  className={collectionLinkClass(active)}>
-                  {label}
-                  <span className="text-xs opacity-80">({count})</span>
-                </Link>
-              );
-            })}
+      <div className="space-y-2 sm:space-y-4">
+        <CatalogDisclosure label={isEn ? "Skill" : "Kỹ năng"} value={tabs.find(tab => tab.id === selectedSkill)?.label}>
+          <nav aria-label={isEn ? "Skill" : "Kỹ năng"} className="flex flex-wrap gap-2">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.id}
+                href={catalogLink(tab.id)}
+                aria-current={selectedSkill === tab.id ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-bold transition sm:min-h-0 sm:px-4 ${
+                  selectedSkill === tab.id
+                    ? "bg-emerald-600 text-white"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
           </nav>
-        </section>
+        </CatalogDisclosure>
+
+        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"}
+          value={collections.find(c => c.source === selectedSource && c.module === selectedModule)?.label ??
+            (selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : TEST_SOURCE_LABELS[selectedSource][isEn ? "en" : "vi"])}>
+          <section className="space-y-2" aria-labelledby="test-collection-heading">
+            <div className="hidden flex-wrap items-center justify-between gap-2 sm:flex">
+              <h2 id="test-collection-heading" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                {isEn ? "Test collections" : "Bộ đề"}
+              </h2>
+              <span className="text-xs text-slate-600 dark:text-slate-300">
+                {pagination.totalPages > 1
+                  ? isEn
+                    ? `Showing ${pagination.startIndex}–${pagination.endIndex} of ${filtered.length} tests`
+                    : `Hiển thị ${pagination.startIndex}–${pagination.endIndex} / ${filtered.length} đề`
+                  : isEn
+                  ? `${filtered.length} tests`
+                  : `${filtered.length} đề`}
+              </span>
+            </div>
+            <nav aria-labelledby="test-collection-heading" className="flex flex-wrap gap-2">
+              <Link href={catalogLink(selectedSkill, "all", "all")}
+                aria-current={selectedSource === "all" ? "page" : undefined}
+                className={collectionLinkClass(selectedSource === "all")}>
+                {isEn ? "All collections" : "Tất cả bộ đề"}
+              </Link>
+              {collections.map(({ source, module, count, label }) => {
+                const active = selectedSource === source && selectedModule === module;
+                return (
+                  <Link key={`${source}:${module}`} href={catalogLink(selectedSkill, source, module)}
+                    aria-current={active ? "page" : undefined}
+                    className={collectionLinkClass(active)}>
+                    {label}
+                    <span className="text-xs opacity-80">({count})</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </section>
+        </CatalogDisclosure>
+        {selectedSkill === "listening" && selectedSource === "cambridge" && books.length > 0 && (
+          <CatalogDisclosure label={isEn ? "Book" : "Quyển"}
+            value={bookFilter ? "Cambridge " + bookFilter : (isEn ? "All books" : "Tất cả các cuốn")}>
+            <nav className="flex flex-wrap gap-2" aria-label="Cambridge books">
+              <Link className={collectionLinkClass(!bookFilter)} href={catalogLink("listening")}>{isEn ? "All books" : "Tất cả các cuốn"}</Link>
+              {books.map(book => <Link key={book} className={collectionLinkClass(bookFilter === book)} href={`${catalogLink("listening")}&book=${book}`}>Cambridge {book}</Link>)}
+            </nav>
+          </CatalogDisclosure>
+        )}
+        <p className="text-xs text-slate-500 sm:hidden dark:text-slate-400">
+          {isEn ? `Showing ${filtered.length} tests` : `Hiển thị ${filtered.length} đề`}
+        </p>
       </div>
       {filtered.length === 0 && (
         <p className="rounded-xl border border-dashed border-slate-300 p-6 text-sm dark:border-slate-700">
@@ -241,12 +256,12 @@ export default async function TestsCatalogPage({
       )}
 
       {/* Tests grid (paginated to keep DOM lean & fast) */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {pagination.pageItems.map(({ test, source }) => {
           const cfg = SKILL_CONFIG[test.skill];
           const Icon = cfg.icon;
           return (
-            <Card key={test.id} className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md">
+            <Card key={test.id} className="flex min-w-0 flex-col justify-between p-4 sm:p-6 transition hover:border-emerald-300 hover:shadow-md">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
@@ -256,20 +271,20 @@ export default async function TestsCatalogPage({
                     </Badge>
                     <Badge variant="secondary">{TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"]}</Badge>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
                     {test.duration_minutes} {isEn ? "min" : "phút"}
                   </span>
                 </div>
-                <h2 className="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
                   {isEn ? test.title_en : test.title_vi}
                 </h2>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-2 max-sm:line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {isEn ? test.description_en : test.description_vi}
                 </p>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4 dark:border-slate-800">
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <span>{test.module === "academic" ? "Academic" : "General"}</span>
                   <span>·</span>
@@ -277,12 +292,12 @@ export default async function TestsCatalogPage({
                     {test.questionCount} {test.skill === "reading" || test.skill === "listening" ? (isEn ? "questions" : "câu") : (isEn ? "tasks" : "phần")}
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(112px,1fr))] items-stretch gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
                   {(test.skill === "reading" || test.skill === "listening") && (
                     <Link
                       href={`/tests/${test.slug}?mode=${test.skill === "listening" ? "group" : "part"}`}
                       rel="nofollow"
-                      className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                      className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {test.skill === "listening" ? (isEn ? "By Question Type" : "Luyện theo dạng") : (isEn ? "By Part" : "Luyện từng phần")}
                     </Link>
@@ -291,7 +306,7 @@ export default async function TestsCatalogPage({
                     <Link
                       href={`/writing/${test.slug}?part=1`}
                       rel="nofollow"
-                      className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                      className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}
                     </Link>
@@ -300,7 +315,7 @@ export default async function TestsCatalogPage({
                     <Link
                       href={`/speaking/${test.slug}?mode=part&part=1`}
                       rel="nofollow"
-                      className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                      className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}
                     </Link>
@@ -313,7 +328,7 @@ export default async function TestsCatalogPage({
                         ? `/writing/${test.slug}`
                         : `/tests/${test.slug}`
                     }
-                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                    className="inline-flex items-center gap-1 text-xs font-bold max-sm:min-h-11 max-sm:justify-center max-sm:rounded-xl max-sm:bg-emerald-700 max-sm:px-3 max-sm:text-center max-sm:text-white sm:text-emerald-700 hover:underline sm:dark:text-emerald-400"
                   >
                     {isEn ? "Start Test" : "Vào phòng thi"}
                     <ArrowRight className="h-3.5 w-3.5" />

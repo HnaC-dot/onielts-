@@ -105,7 +105,7 @@ export function CatalogPagination({
   const nextHref = buildPaginatedHref(basePath, queryParams, currentPage + 1);
 
   const btnBase =
-    "inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700";
+    "inline-flex min-h-11 min-w-11 sm:min-h-10 sm:min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700";
 
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-6 sm:flex-row dark:border-slate-800">
@@ -123,6 +123,7 @@ export function CatalogPagination({
           <Link
             href={prevHref}
             rel="prev"
+            aria-label={isEn ? "Previous" : "Trang trước"}
             className={`${btnBase} gap-1 border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -143,7 +144,7 @@ export function CatalogPagination({
             <span
               key={`ellipsis-${idx}`}
               aria-hidden="true"
-              className="px-1.5 text-sm font-semibold text-slate-400 dark:text-slate-500"
+              className="hidden sm:inline px-1.5 text-sm font-semibold text-slate-400 dark:text-slate-500"
             >
               …
             </span>
@@ -159,7 +160,7 @@ export function CatalogPagination({
             <Link
               key={entry}
               href={buildPaginatedHref(basePath, queryParams, entry)}
-              className={`${btnBase} border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
+              className={`${btnBase} ${Math.abs(entry - currentPage) > 1 ? "max-sm:hidden" : ""} border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
             >
               {entry}
             </Link>
@@ -170,6 +171,7 @@ export function CatalogPagination({
           <Link
             href={nextHref}
             rel="next"
+            aria-label={isEn ? "Next" : "Trang sau"}
             className={`${btnBase} gap-1 border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
           >
             <span className="hidden sm:inline">{isEn ? "Next" : "Trang sau"}</span>

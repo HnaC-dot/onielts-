@@ -1,3 +1,4 @@
+import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -84,12 +85,12 @@ export default async function SpeakingCatalogPage({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:py-10 sm:px-6 space-y-4 sm:space-y-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="ht-tests-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {isEn
               ? "IELTS Speaking Practice Tests (Parts 1–3)"
               : "Kho đề luyện thi IELTS Speaking"}
@@ -101,31 +102,33 @@ export default async function SpeakingCatalogPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/tests/reading" className={collectionLinkClass(false)}>
-            IELTS Reading
-          </Link>
-          <Link href="/tests/listening" className={collectionLinkClass(false)}>
-            IELTS Listening
-          </Link>
-          <Link href="/writing" className={collectionLinkClass(false)}>
-            IELTS Writing
-          </Link>
-          <Link href="/pronunciation" className={collectionLinkClass(false)}>
-            {isEn ? "IPA Pronunciation" : "Phát âm IPA"}
-          </Link>
-          <Link href="/band-calculator" className={collectionLinkClass(false)}>
-            {isEn ? "Band Calculator" : "Tính Band"}
-          </Link>
-        </div>
+        <CatalogDisclosure label={isEn ? "Other skills & tools" : "Kỹ năng và công cụ khác"}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/tests/reading" className={collectionLinkClass(false)}>
+              IELTS Reading
+            </Link>
+            <Link href="/tests/listening" className={collectionLinkClass(false)}>
+              IELTS Listening
+            </Link>
+            <Link href="/writing" className={collectionLinkClass(false)}>
+              IELTS Writing
+            </Link>
+            <Link href="/pronunciation" className={collectionLinkClass(false)}>
+              {isEn ? "IPA Pronunciation" : "Phát âm IPA"}
+            </Link>
+            <Link href="/band-calculator" className={collectionLinkClass(false)}>
+              {isEn ? "Band Calculator" : "Tính Band"}
+            </Link>
+          </div>
+        </CatalogDisclosure>
       </div>
 
       {/* Collection Filters */}
-      <section className="space-y-2" aria-labelledby="speaking-collection-heading">
+      <section className="flex flex-col-reverse gap-2 sm:flex-col" aria-labelledby="speaking-collection-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="speaking-collection-heading"
-            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+            className="max-sm:sr-only text-sm font-semibold text-slate-800 dark:text-slate-200"
           >
             {isEn ? "Test collections" : "Bộ đề"}
           </h2>
@@ -134,32 +137,34 @@ export default async function SpeakingCatalogPage({
           </span>
         </div>
 
-        <nav
-          aria-labelledby="speaking-collection-heading"
-          className="flex flex-wrap gap-2"
-        >
-          <Link
-            href="/speaking"
-            aria-current={selectedSource === "all" ? "page" : undefined}
-            className={collectionLinkClass(selectedSource === "all")}
+        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : selectedSource}>
+          <nav
+            aria-labelledby="speaking-collection-heading"
+            className="flex flex-wrap gap-2"
           >
-            {isEn ? "All collections" : "Tất cả bộ đề"}
-          </Link>
-          {collections.map(({ source, count }) => {
-            const active = selectedSource === source;
-            return (
-              <Link
-                key={source}
-                href={`/speaking?source=${encodeURIComponent(source)}`}
-                aria-current={active ? "page" : undefined}
-                className={collectionLinkClass(active)}
-              >
-                {source}
-                <span className="text-xs opacity-80">({count})</span>
-              </Link>
-            );
-          })}
-        </nav>
+            <Link
+              href="/speaking"
+              aria-current={selectedSource === "all" ? "page" : undefined}
+              className={collectionLinkClass(selectedSource === "all")}
+            >
+              {isEn ? "All collections" : "Tất cả bộ đề"}
+            </Link>
+            {collections.map(({ source, count }) => {
+              const active = selectedSource === source;
+              return (
+                <Link
+                  key={source}
+                  href={`/speaking?source=${encodeURIComponent(source)}`}
+                  aria-current={active ? "page" : undefined}
+                  className={collectionLinkClass(active)}
+                >
+                  {source}
+                  <span className="text-xs opacity-80">({count})</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </CatalogDisclosure>
       </section>
 
       {filtered.length === 0 && (
@@ -181,7 +186,7 @@ export default async function SpeakingCatalogPage({
       )}
 
       {/* Speaking Tests Grid */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((test) => {
           const totalQuestions = test.parts.reduce(
             (sum, part) => sum + part.questionCount,
@@ -195,7 +200,7 @@ export default async function SpeakingCatalogPage({
           return (
             <Card
               key={test.slug}
-              className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md"
+              className="flex min-w-0 flex-col justify-between p-4 sm:p-6 transition hover:border-emerald-300 hover:shadow-md"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -208,27 +213,27 @@ export default async function SpeakingCatalogPage({
                       {test.source.replace(/\s+Academic$/i, "")}
                     </Badge>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
                     14 {isEn ? "min" : "phút"}
                   </span>
                 </div>
 
-                <h2 className="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
                   {test.title}
                 </h2>
                 {topics && (
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="mt-2 max-sm:line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     {topics}
                   </p>
                 )}
               </div>
 
-              <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4 dark:border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Link
                     href={`/speaking/${test.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                    className="inline-flex items-center gap-1 text-xs font-bold max-sm:min-h-11 max-sm:justify-center max-sm:rounded-xl max-sm:bg-emerald-700 max-sm:px-3 max-sm:text-center max-sm:text-white sm:text-emerald-700 hover:underline sm:dark:text-emerald-400"
                   >
                     {isEn ? "Start Test" : "Vào phòng thi"}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -243,7 +248,7 @@ export default async function SpeakingCatalogPage({
                         key={part.partNumber}
                         href={`/speaking/${test.slug}?mode=part&part=${part.partNumber}`}
                         rel="nofollow"
-                        className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                        className="inline-flex max-sm:min-h-11 max-sm:min-w-11 justify-center items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
                         title={`Part ${part.partNumber}${part.topic ? ` — ${part.topic}` : ""} (${part.questionCount} ${isEn ? "questions" : "câu"})`}
                       >
                         {isEn ? `Part ${part.partNumber}` : `Phần ${part.partNumber}`}

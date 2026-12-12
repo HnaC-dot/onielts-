@@ -1,3 +1,4 @@
+import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Headphones } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -47,31 +48,35 @@ export function ObjectiveCatalogHeader({
     <>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="sm:max-w-[55%]">
-          <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="ht-tests-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {title}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{description}</p>
         </div>
-        <nav
-          aria-label={isEn ? "Other IELTS practice" : "Kho đề và công cụ IELTS"}
-          className="flex flex-wrap items-center gap-2"
-        >
-          {links.map((link) => <CatalogLinkButton key={link.href} {...link} />)}
-        </nav>
+        <CatalogDisclosure label={isEn ? "Other skills & tools" : "Kỹ năng và công cụ khác"}>
+          <nav
+            aria-label={isEn ? "Other IELTS practice" : "Kho đề và công cụ IELTS"}
+            className="flex flex-wrap items-center gap-2"
+          >
+            {links.map((link) => <CatalogLinkButton key={link.href} {...link} />)}
+          </nav>
+        </CatalogDisclosure>
       </header>
       {collections.length > 0 && (
-        <section aria-labelledby="objective-collection-heading" className="space-y-2">
+        <section aria-labelledby="objective-collection-heading" className="flex flex-col-reverse gap-2 sm:flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="objective-collection-heading" className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            <h2 id="objective-collection-heading" className="max-sm:sr-only text-sm font-semibold text-slate-800 dark:text-slate-200">
               {isEn ? "Test collections" : "Bộ đề"}
             </h2>
             <span className="text-xs text-slate-600 dark:text-slate-300">
               {count} {isEn ? "tests" : "đề"}
             </span>
           </div>
-          <nav aria-labelledby="objective-collection-heading" className="flex flex-wrap gap-2">
-            {collections.map((link) => <CatalogLinkButton key={link.href} {...link} />)}
-          </nav>
+          <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={collections.find(link => link.active)?.label}>
+            <nav aria-labelledby="objective-collection-heading" className="flex flex-wrap gap-2">
+              {collections.map((link) => <CatalogLinkButton key={link.href} {...link} />)}
+            </nav>
+          </CatalogDisclosure>
         </section>
       )}
     </>
@@ -98,7 +103,7 @@ export function ObjectiveCatalogGrid({
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {entries.map(({ test, label }) => {
         const href = `/tests/${test.slug}`;
         const description = isEn
@@ -106,7 +111,7 @@ export function ObjectiveCatalogGrid({
           : test.description_vi || test.description_en;
 
         return (
-          <Card key={test.slug} className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md">
+          <Card key={test.slug} className="flex min-w-0 flex-col justify-between p-4 sm:p-6 transition hover:border-emerald-300 hover:shadow-md">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
@@ -116,12 +121,12 @@ export function ObjectiveCatalogGrid({
                   </Badge>
                   <Badge variant="secondary">{label}</Badge>
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                   {test.duration_minutes} {isEn ? "min" : "phút"}
                 </span>
               </div>
-              <h2 className="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
                 <Link href={href} prefetch={false} className="hover:underline">
                   {isEn ? test.title_en : test.title_vi}
                 </Link>
@@ -132,25 +137,25 @@ export function ObjectiveCatalogGrid({
                 </p>
               )}
             </div>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4 dark:border-slate-800">
               <div className="flex items-center gap-2 text-xs text-slate-500">
                 <span>{test.module === "academic" ? "Academic" : "General"}</span>
                 <span>·</span>
                 <span>{test.questionCount} {isEn ? "questions" : "câu"}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href={`${href}?mode=${isReading ? "part" : "group"}`}
                   rel="nofollow"
                   prefetch={false}
-                  className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                  className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                 >
                   {isReading ? (isEn ? "By Part" : "Luyện từng phần") : (isEn ? "By Question Type" : "Luyện theo dạng")}
                 </Link>
                 <Link
                   href={href}
                   prefetch={false}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                  className="inline-flex items-center gap-1 text-xs font-bold max-sm:min-h-11 max-sm:justify-center max-sm:rounded-xl max-sm:bg-emerald-700 max-sm:px-3 max-sm:text-center max-sm:text-white sm:text-emerald-700 hover:underline sm:dark:text-emerald-400"
                 >
                   {isEn ? "Start Test" : "Vào phòng thi"}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

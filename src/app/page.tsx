@@ -26,11 +26,11 @@ import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import { isSafeNavHref, type HomeSectionConfig } from "@/lib/appearance-shared";
 import { dictationLessonHref, hideFromPublicNavigation, listeningHubHref } from "@/lib/public-navigation";
-import { getVietnamDateString, formatDuration } from "@/lib/utils";
+import { cn, getVietnamDateString, formatDuration } from "@/lib/utils";
 import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HorizontalCarouselSection } from "@/components/horizontal-carousel";
@@ -142,11 +142,11 @@ export default async function HomePage() {
             key={sec.id}
             className="border-b border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950"
           >
-            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
-              <div className="grid items-center gap-12 lg:grid-cols-12">
-                <div className="lg:col-span-7 space-y-6">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14 lg:py-20">
+              <div className="grid items-center gap-6 sm:gap-12 lg:grid-cols-12">
+                <div className="min-w-0 lg:col-span-7 space-y-4 sm:space-y-6">
                   <h1
-                    className="ht-home-h1 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12] dark:text-white"
+                    className="ht-home-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12] dark:text-white"
                     data-title-size={sec.titleSize || undefined}
                   >
                     {title || t("heroTitle")}
@@ -154,20 +154,18 @@ export default async function HomePage() {
                   <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
                     {subtitle || t("heroSubtitle")}
                   </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="grid gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                     {primaryLabel && (
-                      <Link href={primaryHref}>
-                        <Button size="lg" id="hero-premium-cta">
-                          {primaryLabel}
-                          <ArrowRight className="h-4 w-4" />
-                        </Button>
+                      <Link href={primaryHref} id="hero-premium-cta"
+                        className={cn(buttonVariants({ size: "lg" }), "h-auto min-h-12 whitespace-normal py-2 text-center")}>
+                        {primaryLabel}
+                        <ArrowRight aria-hidden className="size-4 shrink-0" />
                       </Link>
                     )}
                     {secondaryLabel && (
-                      <Link href={secondaryHref}>
-                        <Button variant="outline" size="lg" id="hero-free-test-cta">
-                          {secondaryLabel}
-                        </Button>
+                      <Link href={secondaryHref} id="hero-free-test-cta"
+                        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-auto min-h-12 whitespace-normal py-2 text-center")}>
+                        {secondaryLabel}
                       </Link>
                     )}
                   </div>
@@ -179,37 +177,37 @@ export default async function HomePage() {
                 </div>
 
                 {/* Honest, dynamically computed platform metrics */}
-                <div className="lg:col-span-5">
-                  <div className="rounded-3xl border border-slate-200 bg-slate-50/90 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="rounded-2xl bg-white p-4 shadow-xs dark:bg-slate-950">
-                        <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                          {testStats.publishedTestCount} {isEn ? "tests" : "đề thi"}
+                <div className="min-w-0 lg:col-span-5">
+                  <div className="rounded-3xl border border-slate-200 bg-slate-50/90 p-3 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                      <div className="min-w-0 rounded-2xl bg-white p-3 sm:p-4 shadow-xs dark:bg-slate-950">
+                        <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+                          {testStats.publishedTestCount} <span className="whitespace-nowrap text-sm sm:text-[1em]">{isEn ? "tests" : "đề thi"}</span>
                         </p>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
                           {t("stats.tests")}
                         </p>
                       </div>
-                      <div className="rounded-2xl bg-white p-4 shadow-xs dark:bg-slate-950">
-                        <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                          {testStats.totalObjectiveQuestions} {isEn ? "Q" : "câu"}
+                      <div className="min-w-0 rounded-2xl bg-white p-3 sm:p-4 shadow-xs dark:bg-slate-950">
+                        <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
+                          {testStats.totalObjectiveQuestions.toLocaleString(isEn ? "en-US" : "vi-VN")} <span className="text-sm sm:text-[1em]">{isEn ? "Q" : "câu"}</span>
                         </p>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
                           {t("stats.questions")}
                         </p>
                       </div>
-                      <div className="rounded-2xl bg-white p-4 shadow-xs dark:bg-slate-950">
-                        <p className="text-2xl font-bold text-slate-900 dark:text-white">
+                      <div className="min-w-0 rounded-2xl bg-white p-3 sm:p-4 shadow-xs dark:bg-slate-950">
+                        <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
                           {dictationLessons.length + learnVideos.length}
                         </p>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
                           {isEn ? "Listening lessons and videos" : "Bài luyện nghe và video"}
                         </p>
                       </div>
-                      <div className="rounded-2xl bg-white p-4 shadow-xs dark:bg-slate-950">
-                        <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                      <div className="min-w-0 rounded-2xl bg-white p-3 sm:p-4 shadow-xs dark:bg-slate-950">
+                        <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
                           {testStats.maxObjectiveQuestionsPerTest}{" "}
-                          {isEn ? "Q/test" : "câu/đề"}
+                          <span className="whitespace-nowrap text-sm sm:text-[1em]">{isEn ? "Q/test" : "câu/đề"}</span>
                         </p>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
                           {t("stats.fullFormat")}
@@ -217,7 +215,7 @@ export default async function HomePage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between rounded-2xl bg-emerald-600 px-4 py-3 text-white">
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-emerald-600 px-3 py-3 sm:mt-4 sm:px-4 text-white">
                       <div>
                         <p className="text-xs font-medium text-emerald-100">
                           {isEn ? "Quick Practice Entry" : "Bắt đầu nhanh trong 1 phút"}
@@ -230,7 +228,7 @@ export default async function HomePage() {
                       </div>
                       <Link
                         href="/writing"
-                        className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 sm:min-h-0 hover:bg-emerald-50"
                       >
                         {isEn ? "Try now" : "Thử ngay"}
                       </Link>

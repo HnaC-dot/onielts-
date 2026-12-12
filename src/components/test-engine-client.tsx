@@ -1760,17 +1760,17 @@ function ExamSession({
         } space-y-2`}
       >
         <div
-          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 py-2.5 pr-4 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 ${
-            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-4"
+          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 py-2.5 pr-4 max-sm:gap-1.5 max-sm:py-2 max-sm:pr-2 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 ${
+            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-4 max-sm:pl-2"
           }`}
         >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge>{test.skill.toUpperCase()}</Badge>
-            <Badge variant="secondary">
+            <Badge className={!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : undefined}>{test.skill.toUpperCase()}</Badge>
+            <Badge className="max-sm:hidden" variant="secondary">
               {test.module === "academic" ? "Academic" : "General"}
             </Badge>
-            <Badge variant="secondary">
+            <Badge className="max-sm:hidden" variant="secondary">
               {scopedQuestions.length} {isEn ? "questions" : "câu"}
             </Badge>
             {isDaily && <Badge variant="amber">Daily Sprint</Badge>}
@@ -1787,7 +1787,7 @@ function ExamSession({
             {!isDaily && saveStatus !== "idle" && !graded && (
               <span
                 aria-live="polite"
-                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                className="inline-flex max-sm:flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
               >
                 {saveStatus === "conflict" ? (
                   <>
@@ -1823,7 +1823,8 @@ function ExamSession({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <div className="order-last flex w-full flex-wrap items-center justify-between gap-1 sm:contents max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_button]:px-2">
           {/* Timer (Countdown for Full/Daily; Count-up + Pause/Resume for Part/Group) */}
           <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
             <div
@@ -1916,6 +1917,8 @@ function ExamSession({
             type="button"
             size="sm"
             variant={notesOpen ? "secondary" : "outline"}
+            aria-label={isEn ? "My Notes" : "Ghi chú của tôi"}
+            aria-expanded={notesOpen}
             onClick={() => setNotesOpen((v) => !v)}
           >
             <StickyNote className="h-3.5 w-3.5" />
@@ -2004,10 +2007,12 @@ function ExamSession({
             isEn={isEn}
           />
 
+          </div>
           {!graded ? (
             <Button
               type="button"
               id="submit-test-btn"
+              className="max-sm:min-h-11 max-sm:px-2.5 max-sm:text-xs"
               disabled={submitting || !draftReady}
               onClick={() => submitDialogRef.current?.showModal()}
             >
@@ -2108,7 +2113,7 @@ function ExamSession({
             <div
               role="tablist"
               aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
-              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-950"
+              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-11 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg]:hidden dark:border-slate-700 dark:bg-slate-950"
             >
               {(
                 [
@@ -2176,7 +2181,7 @@ function ExamSession({
             </div>
 
             {/* Prev / Next Section or Reset */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 max-sm:[&>button]:min-h-11">
               {practiceMode !== "group" && test.sections.length > 1 && (
                 <>
                   <Button
@@ -2219,7 +2224,7 @@ function ExamSession({
 
           {/* Section Pills (Full & Part modes) */}
           {practiceMode !== "group" && test.sections.length > 1 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(70px,1fr))]">
               {test.sections.map((sec, idx) => {
                 const secAnswered = Object.keys(getScopedExamAnswers(sec.questions, scopedAnswers)).length;
                 const qStart = sec.questions[0]?.number ?? 1;
@@ -2232,14 +2237,15 @@ function ExamSession({
                     key={sec.id}
                     type="button"
                     onClick={() => switchSection(idx)}
-                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    aria-current={isActive ? "step" : undefined}
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 max-sm:min-h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                       isActive
                         ? "bg-emerald-600 text-white shadow-xs"
                         : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
                     }`}
                   >
                     <span>
-                      {sectionUnitLabel} {idx + 1} (Q{qStart}–{qEnd})
+                      {sectionUnitLabel} {idx + 1} <span className="max-sm:sr-only">(Q{qStart}–{qEnd})</span>
                     </span>
                     <span
                       className={`rounded-md px-1.5 py-0.5 text-[10px] ${

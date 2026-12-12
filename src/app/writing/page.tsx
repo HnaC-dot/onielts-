@@ -1,3 +1,4 @@
+import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -84,12 +85,12 @@ export default async function WritingCatalogPage({
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-7xl px-4 py-5 sm:py-10 sm:px-6 space-y-4 sm:space-y-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="ht-tests-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="ht-tests-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {isEn
               ? "IELTS Writing Practice Tests (Computer-Delivered)"
               : "Kho đề luyện thi IELTS Writing"}
@@ -101,31 +102,33 @@ export default async function WritingCatalogPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/tests/reading" className={collectionLinkClass(false)}>
-            IELTS Reading
-          </Link>
-          <Link href="/tests/listening" className={collectionLinkClass(false)}>
-            IELTS Listening
-          </Link>
-          <Link href="/speaking" className={collectionLinkClass(false)}>
-            IELTS Speaking
-          </Link>
-          <Link href="/writing/exercises" className={collectionLinkClass(false)}>
-            {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
-          </Link>
-          <Link href="/band-calculator" className={collectionLinkClass(false)}>
-            {isEn ? "Band Calculator" : "Tính Band"}
-          </Link>
-        </div>
+        <CatalogDisclosure label={isEn ? "Other skills & tools" : "Kỹ năng và công cụ khác"}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/tests/reading" className={collectionLinkClass(false)}>
+              IELTS Reading
+            </Link>
+            <Link href="/tests/listening" className={collectionLinkClass(false)}>
+              IELTS Listening
+            </Link>
+            <Link href="/speaking" className={collectionLinkClass(false)}>
+              IELTS Speaking
+            </Link>
+            <Link href="/writing/exercises" className={collectionLinkClass(false)}>
+              {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
+            </Link>
+            <Link href="/band-calculator" className={collectionLinkClass(false)}>
+              {isEn ? "Band Calculator" : "Tính Band"}
+            </Link>
+          </div>
+        </CatalogDisclosure>
       </div>
 
       {/* Collection Filters */}
-      <section className="space-y-2" aria-labelledby="writing-collection-heading">
+      <section className="flex flex-col-reverse gap-2 sm:flex-col" aria-labelledby="writing-collection-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="writing-collection-heading"
-            className="text-sm font-semibold text-slate-800 dark:text-slate-200"
+            className="max-sm:sr-only text-sm font-semibold text-slate-800 dark:text-slate-200"
           >
             {isEn ? "Test collections" : "Bộ đề"}
           </h2>
@@ -134,32 +137,34 @@ export default async function WritingCatalogPage({
           </span>
         </div>
 
-        <nav
-          aria-labelledby="writing-collection-heading"
-          className="flex flex-wrap gap-2"
-        >
-          <Link
-            href="/writing"
-            aria-current={selectedSource === "all" ? "page" : undefined}
-            className={collectionLinkClass(selectedSource === "all")}
+        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : selectedSource}>
+          <nav
+            aria-labelledby="writing-collection-heading"
+            className="flex flex-wrap gap-2"
           >
-            {isEn ? "All collections" : "Tất cả bộ đề"}
-          </Link>
-          {collections.map(({ source, count }) => {
-            const active = selectedSource === source;
-            return (
-              <Link
-                key={source}
-                href={`/writing?source=${encodeURIComponent(source)}`}
-                aria-current={active ? "page" : undefined}
-                className={collectionLinkClass(active)}
-              >
-                {source}
-                <span className="text-xs opacity-80">({count})</span>
-              </Link>
-            );
-          })}
-        </nav>
+            <Link
+              href="/writing"
+              aria-current={selectedSource === "all" ? "page" : undefined}
+              className={collectionLinkClass(selectedSource === "all")}
+            >
+              {isEn ? "All collections" : "Tất cả bộ đề"}
+            </Link>
+            {collections.map(({ source, count }) => {
+              const active = selectedSource === source;
+              return (
+                <Link
+                  key={source}
+                  href={`/writing?source=${encodeURIComponent(source)}`}
+                  aria-current={active ? "page" : undefined}
+                  className={collectionLinkClass(active)}
+                >
+                  {source}
+                  <span className="text-xs opacity-80">({count})</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </CatalogDisclosure>
       </section>
 
       {filtered.length === 0 && (
@@ -170,10 +175,8 @@ export default async function WritingCatalogPage({
         </p>
       )}
 
-      {selectedSource === "all" && <PracticeGuideLinks tests={tests} skill="writing" isEn={isEn} />}
-
       {/* Writing Tests Grid */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((test) => {
           const previewPrompt =
             test.previewPrompt ??
@@ -182,7 +185,7 @@ export default async function WritingCatalogPage({
           return (
             <Card
               key={test.slug}
-              className="flex flex-col justify-between p-6 transition hover:border-emerald-300 hover:shadow-md"
+              className="flex min-w-0 flex-col justify-between p-4 sm:p-6 transition hover:border-emerald-300 hover:shadow-md"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -195,13 +198,13 @@ export default async function WritingCatalogPage({
                       {test.source.replace(/\s+Academic$/i, "")}
                     </Badge>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
                     {test.durationMinutes} {isEn ? "min" : "phút"}
                   </span>
                 </div>
 
-                <h2 className="mt-3.5 text-base font-bold text-slate-900 dark:text-white">
+                <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
                   {test.title}
                 </h2>
                 <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -209,7 +212,7 @@ export default async function WritingCatalogPage({
                 </p>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4 dark:border-slate-800">
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <span>{test.module === "academic" ? "Academic" : "General"}</span>
                   <span>·</span>
@@ -217,17 +220,17 @@ export default async function WritingCatalogPage({
                     {test.taskCount} {isEn ? "tasks" : "phần"}
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(112px,1fr))] items-stretch gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
                   <Link
                     href={`/writing/${test.slug}?part=1`}
                     rel="nofollow"
-                    className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
+                    className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                   >
                     {isEn ? "By Part" : "Luyện từng phần"}
                   </Link>
                   <Link
                     href={`/writing/${test.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                    className="inline-flex items-center gap-1 text-xs font-bold max-sm:min-h-11 max-sm:justify-center max-sm:rounded-xl max-sm:bg-emerald-700 max-sm:px-3 max-sm:text-center max-sm:text-white sm:text-emerald-700 hover:underline sm:dark:text-emerald-400"
                   >
                     {isEn ? "Start Test" : "Vào phòng thi"}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -239,6 +242,7 @@ export default async function WritingCatalogPage({
         })}
       </div>
       <CatalogPagination {...pagination} basePath="/writing" queryParams={{ source: selectedSource }} isEn={isEn} />
+      {selectedSource === "all" && <PracticeGuideLinks tests={tests} skill="writing" isEn={isEn} />}
     </div>
   );
 }

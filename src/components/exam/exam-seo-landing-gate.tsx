@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import {
   buildBreadcrumbJsonLd,
   buildFaqPageJsonLd,
@@ -253,7 +254,7 @@ export function ExamSeoLandingGate({
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-12 space-y-5 sm:space-y-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -285,7 +286,7 @@ export function ExamSeoLandingGate({
       </nav>
 
       {/* Hero Header + Login Gate CTA */}
-      <Card className="overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 sm:p-8 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
+      <Card className="overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-4 sm:p-8 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
         <div className="flex flex-wrap items-center gap-2">
           <Badge className="inline-flex items-center gap-1.5">
             <SkillIcon className="h-3.5 w-3.5" />
@@ -299,7 +300,7 @@ export function ExamSeoLandingGate({
           </span>
         </div>
 
-        <h1 className="ht-tests-h1 mt-4 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="ht-tests-h1 mt-4 text-balance [overflow-wrap:anywhere] text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           {displayTitle}
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -307,10 +308,10 @@ export function ExamSeoLandingGate({
         </p>
 
         {/* Primary Login-to-Start CTA Box */}
-        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-white/90 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-800/70 dark:bg-slate-900/80">
+        <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-white/90 p-3 sm:mt-6 sm:p-5 md:flex-row md:items-center md:justify-between dark:border-emerald-800/70 dark:bg-slate-900/80">
           <div className="space-y-1">
             <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
-              <Lock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Lock className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               {isEn
                 ? "Sign in for free to start this test"
                 : "Đăng nhập miễn phí để mở phòng thi chuẩn máy tính"}
@@ -319,15 +320,18 @@ export function ExamSeoLandingGate({
               {loginBenefits}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link href={loginHref}>
-              <Button size="lg" className="w-full sm:w-auto">
-                <Sparkles className="h-4 w-4" />
-                {isEn ? "Sign in & Start Test" : "Đăng nhập & Bắt đầu làm bài"}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
+          <Link
+            href={loginHref}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "min-h-12 h-auto w-full shrink-0 gap-1.5 whitespace-normal px-2 py-3 text-center text-sm sm:gap-2 sm:px-5 sm:text-base md:w-auto",
+            )}
+          >
+            <Sparkles aria-hidden className="hidden size-4 shrink-0 sm:block" />
+            <span className="sm:hidden">{isEn ? "Sign in to start" : "Đăng nhập để làm bài"}</span>
+            <span className="hidden sm:inline">{isEn ? "Sign in & Start Test" : "Đăng nhập & Bắt đầu làm bài"}</span>
+            <ArrowRight aria-hidden className="size-4 shrink-0" />
+          </Link>
         </div>
       </Card>
 
