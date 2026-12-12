@@ -26,7 +26,6 @@ import { BrandLogo } from "./brand-logo";
 import { DynamicMenuIcon } from "./admin/icon-registry";
 import { Button } from "./ui/button";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   DEFAULT_BRANDING_CONFIG,
   DEFAULT_PUBLIC_HEADER_MENU,
@@ -202,9 +201,11 @@ export function SiteHeader({
   };
 
   const handleLogout = async () => {
-    const supabase = createSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => {});
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      await createSupabaseBrowserClient()?.auth.signOut();
+    } catch {
+      // Still clear the server session if the client SDK cannot load or sign out.
     }
     try {
       await fetch("/api/auth/session", {
