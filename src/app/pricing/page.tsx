@@ -70,9 +70,11 @@ export default async function PricingPage() {
       <PricingClient
         plans={activePlans}
         banner={banner}
-        user={user}
+        user={user && { id: user.id, isPremium: user.isPremium, premium_expires_at: user.premium_expires_at }}
         serverNowMs={serverNowMs}
-      />
+      >
+        <PricingComparison isEn={isEn} />
+      </PricingClient>
 
       {shownFaqs.length > 0 && (
         <section className="mx-auto max-w-4xl space-y-4">
@@ -94,5 +96,44 @@ export default async function PricingPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function PricingComparison({ isEn }: { isEn: boolean }) {
+  return (
+    <Card className="overflow-hidden">
+      <div className="border-b border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          {isEn ? "Compare Free vs Premium" : "So sánh chi tiết Free và Premium"}
+        </h3>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-slate-100 text-slate-500 dark:border-slate-800">
+            <tr>
+              <th className="px-6 py-3">{isEn ? "Feature" : "Tính năng"}</th>
+              <th className="px-6 py-3">Free</th>
+              <th className="px-6 py-3 text-emerald-700 dark:text-emerald-400">Premium</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {[
+              [isEn ? "All IELTS Reading & Listening Tests" : "Kho đề Reading & Listening chuẩn máy tính", "Đầy đủ", "Đầy đủ"],
+              [isEn ? "AI Writing Evaluations" : "Chấm điểm Writing AI (4 tiêu chí + viết lại Band 8+)", "2 lượt / tháng", "Không giới hạn"],
+              [isEn ? "AI Speaking Evaluations" : "Chấm điểm Speaking AI (ghi âm Parts 1–3)", "2 lượt / tháng", "Không giới hạn"],
+              [isEn ? "General AI Tools & Generators" : "8 Công cụ AI & Tạo bài mẫu Band 9", "Giới hạn theo ngày", "Không giới hạn"],
+              [isEn ? "AI Role-play Conversations" : "Hội thoại AI đa chủ đề", "5 lượt / ngày", "Không giới hạn"],
+              [isEn ? "Private Essays & Mistake Analytics" : "Bài nộp riêng tư & Phân tích lỗi chuyên sâu", "Cơ bản", "Toàn diện"],
+            ].map(([feat, freeVal, premVal]) => (
+              <tr key={feat}>
+                <td className="px-6 py-3.5 font-medium text-slate-800 dark:text-slate-200">{feat}</td>
+                <td className="px-6 py-3.5 text-slate-500">{freeVal}</td>
+                <td className="px-6 py-3.5 font-bold text-emerald-700 dark:text-emerald-400">{premVal}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   );
 }
