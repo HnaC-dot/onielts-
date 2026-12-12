@@ -193,7 +193,6 @@ export default function AuthPage() {
           return;
         }
 
-        trackSignUp("google");
         router.push(getNextPath());
         router.refresh();
       } catch {
