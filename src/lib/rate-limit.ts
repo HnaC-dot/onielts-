@@ -1,9 +1,11 @@
 import "server-only";
+import { logWarn } from "./logger";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 
 interface Bucket {
   timestamps: number[];
+  expiresAt: number;
 }
 
 const MAX_MEMORY_BUCKETS = 5_000;
@@ -11,7 +13,16 @@ const buckets = new Map<string, Bucket>();
 const upstashLimiters = new Map<string, Ratelimit>();
 let cachedRedis: Redis | null = null;
 let cachedRedisSignature = "";
-let warnedProdMemoryFallback = false;
+const lastWarning = new Map<string, number>();
+let earliestExpiry = Infinity;
+
+function warnFallback(reason: "missing_config" | "redis_error" | "timeout") {
+  if (process.env.NODE_ENV !== "production") return;
+  const now = Date.now();
+  if (now - (lastWarning.get(reason) ?? -Infinity) < 60_000) return;
+  lastWarning.set(reason, now);
+  logWarn("rate_limit.memory_fallback", { reason, maxBuckets: MAX_MEMORY_BUCKETS });
+}
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -74,18 +85,21 @@ function checkInMemoryRateLimit(
   const now = Date.now();
   const cutoff = now - windowMs;
 
-  // Bounded eviction to prevent unbounded memory growth during long dev sessions
   if (buckets.size >= MAX_MEMORY_BUCKETS && !buckets.has(key)) {
-    for (const [k, b] of buckets.entries()) {
-      const active = b.timestamps.filter((ts) => ts > cutoff);
-      if (active.length === 0) {
-        buckets.delete(k);
+    // Each key can have a different window. Avoid a full scan per new key.
+    if (now >= earliestExpiry) {
+      earliestExpiry = Infinity;
+      for (const [k, b] of buckets) {
+        if (b.expiresAt <= now) buckets.delete(k);
+        else earliestExpiry = Math.min(earliestExpiry, b.expiresAt);
       }
-      if (buckets.size < MAX_MEMORY_BUCKETS * 0.8) break;
+    }
+    while (buckets.size >= MAX_MEMORY_BUCKETS) {
+      buckets.delete(buckets.keys().next().value!);
     }
   }
 
-  const bucket = buckets.get(key) ?? { timestamps: [] };
+  const bucket = buckets.get(key) ?? { timestamps: [], expiresAt: 0 };
   bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
 
   if (bucket.timestamps.length >= maxRequests) {
@@ -104,6 +118,8 @@ function checkInMemoryRateLimit(
   }
 
   bucket.timestamps.push(now);
+  bucket.expiresAt = now + windowMs;
+  earliestExpiry = Math.min(earliestExpiry, bucket.expiresAt);
   buckets.set(key, bucket);
   return {
     allowed: true,
@@ -123,39 +139,25 @@ export async function checkRateLimit(
   maxRequests: number = 20,
   windowMs: number = 60_000
 ): Promise<RateLimitResult> {
-  if (isUpstashRateLimitConfigured()) {
+  try {
     const limiter = getUpstashLimiter(maxRequests, windowMs);
     if (limiter) {
-      try {
-        const res = await limiter.limit(key);
-        const retryAfterSec = res.success
-          ? 0
-          : Math.max(1, Math.ceil((res.reset - Date.now()) / 1000));
+      const res = await limiter.limit(key);
+      if (res.reason !== "timeout") {
         return {
           allowed: res.success,
           remaining: Math.max(0, res.remaining),
-          retryAfterSec,
+          retryAfterSec: res.success ? 0 : Math.max(1, Math.ceil((res.reset - Date.now()) / 1000)),
           backend: "upstash",
         };
-      } catch (err) {
-        console.error(
-          "[rate-limit] Upstash Redis request failed; falling back to in-memory limiter",
-          {
-            message: err instanceof Error ? err.message : "unknown_error",
-          }
-        );
       }
+      warnFallback("timeout");
+    } else {
+      warnFallback("missing_config");
     }
-  } else if (
-    process.env.NODE_ENV === "production" &&
-    !warnedProdMemoryFallback
-  ) {
-    warnedProdMemoryFallback = true;
-    console.warn(
-      "[rate-limit] UPSTASH_REDIS_REST_URL/TOKEN not set in production; using per-instance in-memory fallback."
-    );
+  } catch {
+    warnFallback("redis_error");
   }
-
   return checkInMemoryRateLimit(key, maxRequests, windowMs);
 }
 
@@ -164,7 +166,12 @@ export function resetInMemoryRateLimitForTests(): void {
   upstashLimiters.clear();
   cachedRedis = null;
   cachedRedisSignature = "";
-  warnedProdMemoryFallback = false;
+  lastWarning.clear();
+  earliestExpiry = Infinity;
+}
+
+export function inMemoryBucketCountForTests() {
+  return buckets.size;
 }
 
 export function getRequestIp(req: Request): string {

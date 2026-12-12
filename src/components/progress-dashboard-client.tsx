@@ -2,7 +2,7 @@
 
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { useAnnotationStorage, AnnotationSurface } from "@/components/exam/annotation-surface";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -234,6 +234,13 @@ function SkillBandChartSvg({
   );
 }
 
+function progressLoadError(status: number, isEn: boolean) {
+  if (status === 401) return isEn ? "Please sign in again." : "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+  if (status === 429) return isEn ? "Too many requests. Please wait and try again." : "Bạn thao tác quá nhanh. Vui lòng đợi rồi thử lại.";
+  if (status >= 500) return isEn ? "Server unavailable. Please try again." : "Máy chủ tạm thời gián đoạn. Vui lòng thử lại.";
+  return isEn ? "Could not load data. Please try again." : "Không thể tải dữ liệu. Vui lòng thử lại.";
+}
+
 export function ProgressDashboardClient({
   userName,
   locale,
@@ -269,28 +276,37 @@ export function ProgressDashboardClient({
   const [clearScope, setClearScope] = useState<"all" | "tests" | "writing" | "speaking" | "daily">("all");
   const [clearing, setClearing] = useState(false);
 
+  const [historyError, setHistoryError] = useState("");
+  const historyRequest = useRef<AbortController | null>(null);
+  const reviewRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    historyRequest.current?.abort();
+    reviewRequest.current?.abort();
+  }, []);
+
   const fetchHistoryPage = useCallback(
     async (nextSkill: HistorySkillFilter, nextPage: number) => {
+      historyRequest.current?.abort();
+      const controller = new AbortController();
+      historyRequest.current = controller;
+      const { signal } = controller;
       setHistoryLoading(true);
+      setHistoryError("");
       try {
-        const params = new URLSearchParams({
-          skill: nextSkill,
-          page: String(nextPage),
-          pageSize: "10",
-        });
-        const res = await fetch(`/api/progress/history?${params.toString()}`);
-        if (res.ok) {
-          const data = (await res.json().catch(() => null)) as ProgressHistoryPage | null;
-          if (data) setHistory(data);
+        const params = new URLSearchParams({ skill: nextSkill, page: String(nextPage), pageSize: "10" });
+        const res = await fetch('/api/progress/history?' + params, { signal });
+        if (signal.aborted) return;
+        if (!res.ok) {
+          setHistoryError(progressLoadError(res.status, isEn));
+          return;
         }
+        const data = await res.json() as ProgressHistoryPage;
+        if (!Array.isArray(data?.items)) throw new Error("Invalid history");
+        if (!signal.aborted) setHistory(data);
       } catch {
-        setStatusMsg(
-          isEn
-            ? "Could not load learning history. Please try again."
-            : "Không thể tải lịch sử học tập. Vui lòng thử lại."
-        );
+        if (!signal.aborted) setHistoryError(progressLoadError(0, isEn));
       } finally {
-        setHistoryLoading(false);
+        if (!signal.aborted) setHistoryLoading(false);
       }
     },
     [isEn]
@@ -335,24 +351,37 @@ export function ProgressDashboardClient({
   };
 
   const handleOpenReview = async (kind: "test" | "daily" | "writing" | "speaking", id: string) => {
+    reviewRequest.current?.abort();
+    const controller = new AbortController();
+    reviewRequest.current = controller;
+    const { signal } = controller;
     setReviewLoading(true);
     setReviewError("");
     setReviewData(null);
     try {
       const res = await fetch(
-        `/api/progress/attempt/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`
+        `/api/progress/attempt/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`,
+        { signal }
       );
-      const data = await res.json().catch(() => ({}));
+      if (signal.aborted) return;
       if (!res.ok) {
-        setReviewError(data.error || "Không thể tải chi tiết bài làm.");
+        setReviewError(progressLoadError(res.status, isEn));
         return;
       }
-      setReviewData(data as ProgressAttemptReviewPayload);
+      const data = await res.json() as ProgressAttemptReviewPayload;
+      if (!signal.aborted) setReviewData(data);
     } catch {
-      setReviewError("Lỗi kết nối khi tải bài làm.");
+      if (!signal.aborted) setReviewError(progressLoadError(0, isEn));
     } finally {
-      setReviewLoading(false);
+      if (!signal.aborted) setReviewLoading(false);
     }
+  };
+
+  const closeReview = () => {
+    reviewRequest.current?.abort();
+    setReviewLoading(false);
+    setReviewData(null);
+    setReviewError("");
   };
 
   const handleClearHistory = async () => {
@@ -967,6 +996,7 @@ export function ProgressDashboardClient({
                 <button
                   key={f.id}
                   type="button"
+                  disabled={clearing}
                   onClick={() => handleFilterChange(f.id)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                     skillFilter === f.id
@@ -984,6 +1014,13 @@ export function ProgressDashboardClient({
             <div className="flex items-center justify-center py-12 text-xs text-slate-500">
               <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-600" />
               {isEn ? "Loading history..." : "Đang tải lịch sử..."}
+            </div>
+          ) : historyError ? (
+            <div role="alert" className="p-5 text-sm text-red-700 dark:text-red-300">
+              {historyError}
+              <button type="button" className="ml-2 underline" onClick={() => void fetchHistoryPage(skillFilter, 1)}>
+                {isEn ? "Retry" : "Thử lại"}
+              </button>
             </div>
           ) : history.items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800">
@@ -1044,7 +1081,7 @@ export function ProgressDashboardClient({
           )}
 
           {/* Server pagination controls */}
-          {history.totalPages > 1 && (
+          {!historyError && history.totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
               <span className="text-slate-500">
                 {isEn
@@ -1135,10 +1172,7 @@ export function ProgressDashboardClient({
       {(reviewLoading || reviewData || reviewError) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => {
-            setReviewData(null);
-            setReviewError("");
-          }}
+          onClick={closeReview}
         >
           <div
             className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
@@ -1163,10 +1197,7 @@ export function ProgressDashboardClient({
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setReviewData(null);
-                  setReviewError("");
-                }}
+                onClick={closeReview}
                 className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />

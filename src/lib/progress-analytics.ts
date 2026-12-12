@@ -9,6 +9,7 @@ import {
   getBandConversionTables,
   getCourses,
   getIeltsTests,
+  getAttemptTestById,
   getUserCourseProgress,
   isValidUuid,
 } from "./db";
@@ -29,7 +30,6 @@ import {
 } from "./progress-shared";
 import type {
   IeltsSkill,
-  IeltsTest,
   SessionUser,
   SpeakingEvaluation,
   WritingEvaluation,
@@ -55,33 +55,19 @@ function averageOrNull(values: number[]): number | null {
   return roundToHalf(avg);
 }
 
-function buildPracticeLinkForQuestionType(
-  qType: string,
-  publishedTests: IeltsTest[]
-): { href: string; title?: string; skill: IeltsSkill } {
-  // Find a published test containing the most questions of this type
-  let bestTest: IeltsTest | null = null;
-  let bestCount = 0;
+type PracticeTest = {
+  slug: string;
+  title_vi: string;
+  title_en: string;
+  skill: IeltsSkill;
+  breakdown: Record<string, { total: number }>;
+};
 
-  for (const t of publishedTests) {
-    if (t.skill !== "reading" && t.skill !== "listening") continue;
-    const count = t.sections.reduce(
-      (sum, s) => sum + s.questions.filter((q) => q.type === qType).length,
-      0
-    );
-    if (count > bestCount) {
-      bestCount = count;
-      bestTest = t;
-    }
-  }
-
-  if (bestTest) {
-    return {
-      href: `/tests/${bestTest.slug}`,
-      title: bestTest.title_vi,
-      skill: bestTest.skill,
-    };
-  }
+// Reuse the attempt's question counts instead of downloading every question in the catalog.
+function buildPracticeLinkForQuestionType(qType: string, tests: PracticeTest[]) {
+  const best = tests.filter(t => t.breakdown[qType]?.total > 0)
+    .sort((a, b) => b.breakdown[qType].total - a.breakdown[qType].total)[0];
+  if (best) return { href: '/tests/' + best.slug, title: best.title_vi, skill: best.skill };
 
   const listeningTypes = new Set([
     "map_labelling",
@@ -101,8 +87,7 @@ function buildPracticeLinkForQuestionType(
 function buildRecommendations(
   questionStats: QuestionTypeStatItem[],
   estimatedBands: ProgressSummaryPayload["estimatedBands"],
-  publishedTests: IeltsTest[],
-  completedTestIds: Set<string>
+  publishedTests: PracticeTest[]
 ): RecommendedPracticeItem[] {
   const recs: RecommendedPracticeItem[] = [];
   const usedHrefs = new Set<string>();
@@ -113,25 +98,8 @@ function buildRecommendations(
     .sort((a, b) => a.accuracyPercent - b.accuracyPercent || b.wrong - a.wrong);
 
   for (const stat of sortedWeak.slice(0, 2)) {
-    // Prefer an uncompleted test containing this question type, else fallback
-    const candidates = publishedTests
-      .filter((t) => t.skill === "reading" || t.skill === "listening")
-      .map((t) => ({
-        test: t,
-        matchCount: t.sections.reduce(
-          (sum, s) => sum + s.questions.filter((q) => q.type === stat.type).length,
-          0
-        ),
-        notDone: !completedTestIds.has(t.id),
-      }))
-      .filter((c) => c.matchCount > 0)
-      .sort(
-        (a, b) =>
-          Number(b.notDone) - Number(a.notDone) || b.matchCount - a.matchCount
-      );
-
-    const chosen = candidates[0]?.test;
-    const href = chosen ? `/tests/${chosen.slug}` : stat.practiceHref;
+    const href = stat.practiceHref;
+    const chosen = publishedTests.find(t => '/tests/' + t.slug === href);
     if (usedHrefs.has(href)) continue;
     usedHrefs.add(href);
 
@@ -140,7 +108,7 @@ function buildRecommendations(
       reasonEn: `"${stat.labelEn}" is currently at ${stat.accuracyPercent}% (${stat.wrong} missed)`,
       titleVi: chosen ? chosen.title_vi : `Luyện tập dạng ${stat.labelVi}`,
       titleEn: chosen ? chosen.title_en : `Practice ${stat.labelEn}`,
-      skill: chosen ? chosen.skill : "reading",
+      skill: chosen?.skill ?? (href === "/tests/listening" ? "listening" : "reading"),
       href,
       weakType: stat.type,
       badgeText: `${stat.accuracyPercent}%`,
@@ -219,9 +187,8 @@ export async function getUserProgressSummary(
   const canViewPremium = Boolean(user.isPremium || user.role === "admin");
   const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [publishedTests, courses, courseProgs] = await Promise.all([
-    getIeltsTests(false),
-    getCourses(false),
+  const [courses, courseProgs] = await Promise.all([
+    getCourses(false, { skipSeed: true }),
     getUserCourseProgress(user.id),
   ]);
 
@@ -229,6 +196,8 @@ export async function getUserProgressSummary(
     id: string;
     test_id: string;
     test_title: string;
+    practiceSlug?: string;
+    practiceTitleEn?: string;
     skill: IeltsSkill;
     raw_score: number;
     max_score: number;
@@ -271,6 +240,7 @@ export async function getUserProgressSummary(
 
   if (!isSupabaseConfigured()) {
     const store = readStore();
+    const published = new Map(store.ielts_tests.filter(t => t.is_published).map(t => [t.id, t]));
     attempts = store.test_attempts
       .filter((a) => a.user_id === user.id)
       .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at))
@@ -278,6 +248,8 @@ export async function getUserProgressSummary(
         id: a.id,
         test_id: a.test_id,
         test_title: a.test_title,
+        practiceSlug: published.get(a.test_id)?.slug,
+        practiceTitleEn: published.get(a.test_id)?.title_en,
         skill: a.skill,
         raw_score: a.raw_score,
         max_score: a.max_score,
@@ -354,7 +326,7 @@ export async function getUserProgressSummary(
           sb
             .from("test_attempts")
             .select(
-              "id, test_id, skill, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, completed_at, ielts_tests(title_vi)"
+              "id, test_id, skill, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, completed_at, ielts_tests(slug, title_vi, title_en, is_published)"
             )
             .eq("user_id", user.id)
             .order("completed_at", { ascending: false })
@@ -397,11 +369,13 @@ export async function getUserProgressSummary(
         ]);
 
       attempts = (attRes.data ?? []).map((row) => {
-        const joined = row.ielts_tests as { title_vi?: string } | null;
+        const joined = row.ielts_tests as { slug?: string; title_vi?: string; title_en?: string; is_published?: boolean } | null;
         return {
           id: String(row.id),
           test_id: String(row.test_id),
           test_title: String(joined?.title_vi ?? "IELTS Test"),
+          practiceSlug: joined?.is_published ? joined.slug : undefined,
+          practiceTitleEn: joined?.title_en,
           skill: row.skill as IeltsSkill,
           raw_score: Number(row.raw_score ?? 0),
           max_score: Number(row.max_score ?? 40),
@@ -585,6 +559,13 @@ export async function getUserProgressSummary(
         })),
     };
 
+    const publishedTests = attempts.flatMap(a => a.practiceSlug ? [{
+      slug: a.practiceSlug,
+      skill: a.skill,
+      title_vi: a.test_title,
+      title_en: a.practiceTitleEn || a.test_title,
+      breakdown: a.breakdown_by_type,
+    }] : []);
     questionTypeStats = Object.entries(typeTotals)
       .filter(([, st]) => st.total > 0)
       .map(([type, st]) => {
@@ -607,7 +588,6 @@ export async function getUserProgressSummary(
           a.accuracyPercent - b.accuracyPercent || b.wrong - a.wrong
       );
 
-    const completedTestIds = new Set(attempts.map((a) => a.test_id));
     recommendations = buildRecommendations(
       questionTypeStats,
       {
@@ -617,8 +597,7 @@ export async function getUserProgressSummary(
         speaking: speakingBand,
         overall: overallBand,
       },
-      publishedTests,
-      completedTestIds
+      publishedTests
     );
   }
 
@@ -1082,13 +1061,6 @@ export async function getUserAttemptReview(
   kind: "test" | "daily" | "writing" | "speaking",
   id: string
 ): Promise<ProgressAttemptReviewPayload | null> {
-  const [allTests, conversionTable] = await Promise.all([
-    kind === "test" || kind === "daily" ? getIeltsTests(true) : Promise.resolve([]),
-    kind === "test" || kind === "daily"
-      ? getBandConversionTables()
-      : Promise.resolve([]),
-  ]);
-
   if (!isSupabaseConfigured()) {
     const store = readStore();
     if (kind === "test") {
@@ -1096,11 +1068,11 @@ export async function getUserAttemptReview(
         (a) => a.id === id && a.user_id === userId
       );
       if (!att) return null;
-      const test = allTests.find(
+      const test = store.ielts_tests.find(
         (t) => t.id === att.test_id || t.slug === att.test_slug
       );
       const graded = test
-        ? gradeObjectiveTest(test, att.answers ?? {}, conversionTable)
+        ? gradeObjectiveTest(test, att.answers ?? {}, store.band_conversion_tables)
         : null;
       const qPromptMap = new Map(
         (test?.sections ?? [])
@@ -1139,13 +1111,13 @@ export async function getUserAttemptReview(
         (a) => a.id === id && a.user_id === userId && a.is_completed
       );
       if (!d) return null;
-      const test = allTests.find((t) => t.slug === d.test_slug);
+      const test = store.ielts_tests.find((t) => t.slug === d.test_slug);
       const sprintTest =
         test && test.sections.length > 0
           ? { ...test, sections: [test.sections[0]] }
           : test;
       const graded = sprintTest
-        ? gradeObjectiveTest(sprintTest, d.answers ?? {}, conversionTable)
+        ? gradeObjectiveTest(sprintTest, d.answers ?? {}, store.band_conversion_tables)
         : null;
       const qPromptMap = new Map(
         (sprintTest?.sections ?? [])
@@ -1252,19 +1224,15 @@ export async function getUserAttemptReview(
   if (kind === "test") {
     const { data } = await sb
       .from("test_attempts")
-      .select("*, ielts_tests(id, slug, title_vi)")
+      .select("id, test_id, skill, answers, breakdown_by_type, completed_at, duration_seconds, raw_score, max_score, band_score")
       .eq("id", id)
       .eq("user_id", userId)
       .maybeSingle();
     if (!data) return null;
-    const joined = data.ielts_tests as {
-      id?: string;
-      slug?: string;
-      title_vi?: string;
-    } | null;
-    const test = allTests.find(
-      (t) => t.id === String(data.test_id) || t.slug === joined?.slug
-    );
+    const [test, conversionTable] = await Promise.all([
+      getAttemptTestById(data.test_id),
+      getBandConversionTables({ skipSeed: true }),
+    ]);
     const answers = (data.answers as Record<string, string>) ?? {};
     const graded = test
       ? gradeObjectiveTest(test, answers, conversionTable)
@@ -1278,14 +1246,14 @@ export async function getUserAttemptReview(
     return {
       kind: "test",
       id: String(data.id),
-      title: String(joined?.title_vi ?? "IELTS Test"),
+      title: String(test?.title_vi ?? "IELTS Test"),
       skill: data.skill as IeltsSkill,
       completedAt: String(data.completed_at),
       durationSeconds: Number(data.duration_seconds ?? 0),
       rawScore: Number(data.raw_score ?? 0),
       maxScore,
       bandScore: maxScore >= 40 ? Number(data.band_score ?? 0) : null,
-      testSlug: joined?.slug,
+      testSlug: test?.slug,
       breakdownByType:
         (data.breakdown_by_type as Record<
           string,
@@ -1309,7 +1277,7 @@ export async function getUserAttemptReview(
   if (kind === "daily") {
     const { data } = await sb
       .from("daily_exam_attempts")
-      .select("*, daily_exams(exam_date, title_vi, test_id, ielts_tests(slug))")
+      .select("id, answers, raw_score, band_score, started_at, submitted_at, duration_seconds, daily_exams(exam_date, title_vi, test_id)")
       .eq("id", id)
       .eq("user_id", userId)
       .eq("is_completed", true)
@@ -1319,11 +1287,11 @@ export async function getUserAttemptReview(
       exam_date?: string;
       title_vi?: string;
       test_id?: string;
-      ielts_tests?: { slug?: string } | null;
     } | null;
-    const test = allTests.find(
-      (t) => t.id === de?.test_id || t.slug === de?.ielts_tests?.slug
-    );
+    const [test, conversionTable] = await Promise.all([
+      getAttemptTestById(de?.test_id),
+      getBandConversionTables({ skipSeed: true }),
+    ]);
     const sprintTest =
       test && test.sections.length > 0
         ? { ...test, sections: [test.sections[0]] }
@@ -1347,7 +1315,7 @@ export async function getUserAttemptReview(
       rawScore: Number(data.raw_score ?? 0),
       maxScore: graded?.maxScore ?? 10,
       bandScore: Number(data.band_score ?? 0) > 0 ? Number(data.band_score) : null,
-      testSlug: de?.ielts_tests?.slug,
+      testSlug: test?.slug,
       breakdownByType: graded?.breakdownByType,
       questionDetails: graded?.details.map((d) => ({
         questionId: d.questionId,

@@ -1,4 +1,5 @@
 import "server-only";
+import { logError } from "./logger";
 import { revalidatePath } from "next/cache";
 import { invalidateServerCache } from "./server-ttl-cache";
 import { BEST_VALUE_PLAN_SLUG } from "./pricing-plans";
@@ -204,13 +205,21 @@ export async function updateAdminUserSafe(
     }
   }
 
-  await adminUpdateUser({
-    userId,
-    role: d.role,
-    isLocked: d.is_locked,
-    grantMonths: d.grant_months,
-    revokePremium: d.revoke_premium,
-  });
+  if (d.grant_months && d.revoke_premium) {
+    return { ok: false, status: 400, error: "Không thể cấp và thu hồi Premium cùng lúc." };
+  }
+  try {
+    await adminUpdateUser({
+      userId,
+      role: d.role,
+      isLocked: d.is_locked,
+      grantMonths: d.grant_months,
+      revokePremium: d.revoke_premium,
+    });
+  } catch (err) {
+    logError("admin.profile_update_failed", err, { grant: Boolean(d.grant_months) });
+    return { ok: false, status: 500, error: "Chưa xác nhận cập nhật. Hãy tải lại hồ sơ trước khi thử lại." };
+  }
 
   const summaryParts: string[] = [];
   if (d.role) summaryParts.push(`đổi role → ${d.role}`);

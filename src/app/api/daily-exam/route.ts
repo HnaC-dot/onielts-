@@ -1,3 +1,4 @@
+import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -7,6 +8,7 @@ import {
   completeDailyExamAttempt,
   getBandConversionTables,
   getDailyExamState,
+  getDailySubmissionSession,
   startDailyExamAttempt,
 } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
@@ -78,20 +80,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Yêu cầu không hợp lệ" }, { status: 400 });
     }
 
-    const vnToday = getVietnamDateString();
-    const { dailyTest, durationSeconds } = await getDailyExamState(
-      vnToday,
-      user.id
-    );
-    const effectiveDuration = durationSeconds ?? 900;
-
+    const receivedAt = new Date();
+    const vnToday = getVietnamDateString(receivedAt);
     if (parsed.data.action === "start") {
+      const { dailyTest, durationSeconds } = await getDailyExamState(vnToday, user.id, { starting: true });
       const started = await startDailyExamAttempt({
         vnDate: vnToday,
         dailyTest,
         userId: user.id,
         displayName: user.full_name,
-        durationSeconds: effectiveDuration,
+        durationSeconds: durationSeconds ?? 900,
       });
 
       if (started.conflict) {
@@ -112,7 +110,12 @@ export async function POST(req: Request) {
     }
 
     // SUBMIT — server-side timing & 1 attempt per day enforcement
-    const conversionTable = await getBandConversionTables();
+    const session = await getDailySubmissionSession(vnToday, user.id, receivedAt);
+    if (session.status !== 200) {
+      return NextResponse.json({ error: session.error }, { status: session.status });
+    }
+    const { dailyTest, attemptId, elapsedSec } = session;
+    const conversionTable = await getBandConversionTables({ skipSeed: true, strict: true });
     const graded = gradeObjectiveTest(
       dailyTest,
       parsed.data.answers,
@@ -123,13 +126,14 @@ export async function POST(req: Request) {
       vnDate: vnToday,
       dailyTest,
       userId: user.id,
-      displayName: user.full_name,
+      attemptId,
+      receivedAt,
+      elapsedSec,
       answers: parsed.data.answers,
       rawScore: graded.rawScore,
       maxScore: graded.maxScore,
       bandScore: graded.bandScore ?? 0,
       breakdownByType: graded.breakdownByType,
-      durationSecondsLimit: effectiveDuration,
     });
 
     if (result.conflict) {
@@ -144,7 +148,9 @@ export async function POST(req: Request) {
       attempt: result.attempt,
       graded,
     });
-  } catch {
+  } catch (err) {
+    const code = err && typeof err === "object" && "code" in err ? String(err.code) : undefined;
+    logError("daily_exam.processing_failed", err, { code });
     return NextResponse.json(
       { error: "Lỗi xử lý Đề thi mỗi ngày." },
       { status: 500 }

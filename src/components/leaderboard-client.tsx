@@ -27,7 +27,7 @@ export function LeaderboardClient({
   showingDemoData = false,
 }: {
   examDate: string;
-  dailyRows: DailyExamAttempt[];
+  dailyRows: Array<Pick<DailyExamAttempt, "id" | "display_name" | "raw_score" | "max_score" | "duration_seconds"> & { isDemo: boolean }>;
   streakBoards: {
     weekly: StreakLeaderRow[];
     monthly: StreakLeaderRow[];
@@ -115,7 +115,7 @@ export function LeaderboardClient({
             ) : (
               dailyRows.map((row, idx) => {
                 const pct = Math.round((row.raw_score / Math.max(1, row.max_score)) * 100);
-                const isDemoRow = row.user_id.startsWith("demo-");
+                const isDemoRow = row.isDemo;
                 return (
                   <div key={row.id} className="flex items-center justify-between px-6 py-4">
                     <div className="flex items-center gap-3.5">

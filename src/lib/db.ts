@@ -353,11 +353,11 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
 // =============================================================================
 // 1. BAND CONVERSION TABLES
 // =============================================================================
-export async function getBandConversionTables(): Promise<BandConversionRow[]> {
+export async function getBandConversionTables(options?: { skipSeed: boolean; strict?: boolean }): Promise<BandConversionRow[]> {
   if (!isSupabaseConfigured()) {
     return readStore().band_conversion_tables;
   }
-  await ensureSupabaseCatalogSeeded();
+  if (!options?.skipSeed) await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
   if (!sb) return DEFAULT_BAND_CONVERSIONS;
 
@@ -367,6 +367,7 @@ export async function getBandConversionTables(): Promise<BandConversionRow[]> {
     .order("skill")
     .order("band_score", { ascending: false });
 
+  if (error && options?.strict) throw error;
   if (error || !data || data.length === 0) return DEFAULT_BAND_CONVERSIONS;
   return data.map((r) => ({
     id: String(r.id),
@@ -753,6 +754,18 @@ export async function getIeltsTestSummaries(
     );
   }
   return getIeltsTestSummariesCached(Boolean(includeUnpublished));
+}
+
+// Only called with the FK from an owner-filtered attempt.
+export async function getAttemptTestById(testId?: string): Promise<IeltsTest | null> {
+  if (!isValidUuid(testId)) return null;
+  const db = createSupabaseAdminClient();
+  if (!db) return null;
+  const { data, error } = await db.from("ielts_tests")
+    .select("id, slug, skill, module, title_vi, title_en, test_data")
+    .eq("id", testId).maybeSingle();
+  if (error) throw error;
+  return data ? mapTestRow(data) : null;
 }
 
 const getIeltsTestsCached = cache(
@@ -1142,26 +1155,28 @@ async function ensureDailyExamRow(vnDate: string, test: IeltsTest): Promise<stri
   const admin = createSupabaseAdminClient();
   if (!admin) return null;
 
-  const { data: existing } = await admin
+  const { data: existing, error: readError } = await admin
     .from("daily_exams")
     .select("id")
     .eq("exam_date", vnDate)
     .maybeSingle();
 
+  if (readError) throw readError;
   if (existing?.id) return String(existing.id);
 
   let testUuid = isValidUuid(test.id) ? test.id : null;
   if (!testUuid) {
-    const { data: tRow } = await admin
+    const { data: tRow, error: testError } = await admin
       .from("ielts_tests")
       .select("id")
       .eq("slug", test.slug)
       .maybeSingle();
+    if (testError) throw testError;
     testUuid = tRow?.id ? String(tRow.id) : null;
   }
   if (!testUuid) return null;
 
-  const { data: inserted } = await admin
+  const { data: inserted, error } = await admin
     .from("daily_exams")
     .upsert(
       {
@@ -1176,10 +1191,81 @@ async function ensureDailyExamRow(vnDate: string, test: IeltsTest): Promise<stri
     .select("id")
     .single();
 
+  if (error) throw error;
   return inserted?.id ? String(inserted.id) : null;
 }
 
-export async function getDailyExamState(vnDate: string, userId: string | null) {
+// Single-token names are often generated from an email prefix. Never expose handles.
+function leaderboardName(value: unknown) {
+  const name = String(value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ");
+  return /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+){1,6}$/u.test(name) && name.length <= 60
+    ? name : "Học viên Ôn IELTS";
+}
+
+export async function getPublicLeaderboard(vnDate: string) {
+  type Streak = Pick<UserProfile, "full_name" | "streak_count" | "current_band">;
+  type Score = Pick<DailyExamAttempt, "display_name" | "raw_score" | "max_score" | "duration_seconds">;
+  let profiles: Streak[] = [];
+  let scores: Score[] = [];
+  let streakIsDemo = false;
+  let dailyIsDemo = false;
+  if (!isSupabaseConfigured()) {
+    const store = readStore();
+    const active = store.profiles.filter(p => p.streak_count > 0 && !p.is_locked);
+    const real = active.filter(p => !p.id.startsWith("demo-"));
+    streakIsDemo = !real.length && active.length > 0;
+    profiles = (streakIsDemo ? active : real)
+      .sort((a, b) => b.streak_count - a.streak_count || (b.current_band ?? 0) - (a.current_band ?? 0))
+      .slice(0, 50);
+    const finished = store.daily_exam_attempts.filter(a => a.exam_date === vnDate && a.is_completed);
+    const learners = finished.filter(a => !a.user_id.startsWith("demo-"));
+    dailyIsDemo = !learners.length && finished.length > 0;
+    scores = (dailyIsDemo ? finished : learners)
+      .sort((a, b) => b.raw_score - a.raw_score || a.duration_seconds - b.duration_seconds)
+      .slice(0, 50);
+  } else {
+    const db = createSupabaseAdminClient();
+    if (!db) throw new Error("Leaderboard unavailable");
+    const [streak, daily] = await Promise.all([
+      db.from("profiles").select("full_name, streak_count, current_band")
+        .eq("is_locked", false).gt("streak_count", 0)
+        .order("streak_count", { ascending: false })
+        .order("current_band", { ascending: false, nullsFirst: false })
+        .order("id").limit(50),
+      db.from("daily_exam_attempts")
+        .select("display_name, raw_score, max_score, duration_seconds, daily_exams!inner(exam_date)")
+        .eq("daily_exams.exam_date", vnDate).eq("is_completed", true)
+        .order("raw_score", { ascending: false }).order("duration_seconds").limit(50),
+    ]);
+    if (streak.error || daily.error) throw new Error("Leaderboard unavailable");
+    profiles = streak.data ?? [];
+    scores = daily.data ?? [];
+  }
+
+  return {
+    leaders: profiles.map((p, i) => ({
+      id: 'streak-' + (i + 1),
+      name: leaderboardName(p.full_name),
+      streakDays: Number(p.streak_count),
+      avgBand: Number(p.current_band ?? 0),
+      examsDone: Number(p.streak_count),
+      isDemo: streakIsDemo,
+    })),
+    dailyRows: scores.map((row, i) => ({
+      id: 'daily-' + (i + 1),
+      display_name: leaderboardName(row.display_name),
+      raw_score: Number(row.raw_score),
+      max_score: Number(row.max_score),
+      duration_seconds: Number(row.duration_seconds),
+      isDemo: dailyIsDemo,
+    })),
+    showingDemoData: dailyIsDemo || streakIsDemo,
+  };
+}
+
+export async function getDailyExamState(
+  vnDate: string, userId: string | null, options?: { starting: boolean }
+) {
   let durationSeconds = 900;
   let isExplicitlyScheduled = false;
 
@@ -1197,6 +1283,7 @@ export async function getDailyExamState(vnDate: string, userId: string | null) {
       .sort((a, b) => b.raw_score - a.raw_score || a.duration_seconds - b.duration_seconds)
       .map((a) => ({
         ...a,
+        display_name: leaderboardName(a.display_name),
         user_id: isValidUuid(a.user_id) ? "" : a.user_id,
         answers: {},
       }));
@@ -1213,24 +1300,31 @@ export async function getDailyExamState(vnDate: string, userId: string | null) {
   const sb = await getReadSupabase();
   let dailyExamId: string | null = null;
   let dailyTest: IeltsTest | null = null;
+  let scheduleUnavailable = false;
 
   if (sb) {
-    const { data: scheduledRow } = await sb
+    const { data: scheduledRow, error: scheduleError } = await sb
       .from("daily_exams")
       .select("id, test_id, title_vi, title_en, duration_seconds")
       .eq("exam_date", vnDate)
       .maybeSingle();
 
+    if (scheduleError) {
+      if (options?.starting) throw scheduleError;
+      scheduleUnavailable = true;
+      logError("daily_exam.schedule_unavailable", undefined, { code: scheduleError.code });
+    }
     if (scheduledRow?.id) {
       dailyExamId = String(scheduledRow.id);
       isExplicitlyScheduled = true;
       durationSeconds = Number(scheduledRow.duration_seconds ?? 900) || 900;
       if (scheduledRow.test_id) {
-        const { data: scheduledTestRow } = await sb
+        const { data: scheduledTestRow, error: testError } = await sb
           .from("ielts_tests")
           .select("*")
           .eq("id", String(scheduledRow.test_id))
           .maybeSingle();
+        if (testError && options?.starting) throw testError;
         if (scheduledTestRow) {
           const scheduledTest = mapTestRow(scheduledTestRow as Record<string, unknown>);
           if (scheduledTest.sections.length > 0) {
@@ -1278,8 +1372,13 @@ export async function getDailyExamState(vnDate: string, userId: string | null) {
     }
   }
 
-  if (!dailyExamId) {
-    dailyExamId = await ensureDailyExamRow(vnDate, dailyTest);
+  if (!dailyExamId && !scheduleUnavailable) {
+    try {
+      dailyExamId = await ensureDailyExamRow(vnDate, dailyTest);
+    } catch (err) {
+      if (options?.starting) throw err;
+      logError("daily_exam.schedule_unavailable", err);
+    }
   }
 
   const maxScore = dailyTest.sections.flatMap((s) => s.questions).length;
@@ -1327,9 +1426,11 @@ export async function getDailyExamState(vnDate: string, userId: string | null) {
     answers: (r.answers as Record<string, string>) ?? {},
   });
 
-  const leaderboard = (lbRows ?? []).map((r) =>
-    mapLeaderboardRow(r as Record<string, unknown>)
-  );
+  const leaderboard = (lbRows ?? []).map((r, index) => ({
+    ...mapLeaderboardRow(r as Record<string, unknown>),
+    id: "daily-" + (index + 1),
+    display_name: leaderboardName(r.display_name),
+  }));
 
   let existingAttempt: DailyExamAttempt | null = null;
   if (isValidUuid(userId)) {
@@ -1411,13 +1512,14 @@ export async function startDailyExamAttempt(params: {
     throw new Error("Daily exam storage unavailable");
   }
 
-  const { data: existing } = await admin
+  const { data: existing, error: readError } = await admin
     .from("daily_exam_attempts")
     .select("*")
     .eq("daily_exam_id", dailyExamId)
     .eq("user_id", params.userId)
     .maybeSingle();
 
+  if (readError) throw readError;
   if (existing) {
     if (existing.is_completed) return { conflict: true };
     const elapsed = Math.floor(
@@ -1483,54 +1585,74 @@ export async function startDailyExamAttempt(params: {
   };
 }
 
+// Read the server-created session before grading. Submission never creates a schedule or attempt.
+export async function getDailySubmissionSession(vnDate: string, userId: string, receivedAt: Date) {
+  let session: Pick<DailyExamAttempt, "id" | "started_at" | "is_completed"> | undefined;
+  let testId: string | undefined;
+  let localSlug: string | undefined;
+  let duration = 900;
+  if (!isSupabaseConfigured()) {
+    const local = readStore().daily_exam_attempts.find(a => a.exam_date === vnDate && a.user_id === userId);
+    localSlug = local?.test_slug;
+    session = local;
+  } else {
+    const admin = createSupabaseAdminClient();
+    if (!admin) throw new Error("Daily exam storage unavailable");
+    const { data: exam, error } = await admin.from("daily_exams")
+      .select("id, test_id, duration_seconds").eq("exam_date", vnDate).maybeSingle();
+    if (error) throw error;
+    if (exam) {
+      testId = exam.test_id;
+      duration = Number(exam.duration_seconds ?? 900);
+      const { data, error: readError } = await admin.from("daily_exam_attempts")
+        .select("id, started_at, is_completed").eq("daily_exam_id", exam.id)
+        .eq("user_id", userId).maybeSingle();
+      if (readError) throw readError;
+      session = data ?? undefined;
+    }
+  }
+  if (!session) return { status: 400, error: "Bạn cần bắt đầu đề thi trước khi nộp." } as const;
+  if (session.is_completed) return { status: 409, error: "Bạn đã nộp đề thi hôm nay." } as const;
+  const elapsedMs = receivedAt.getTime() - Date.parse(session.started_at);
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0 || !Number.isFinite(duration) || duration <= 0) {
+    throw new Error("Invalid daily exam timing");
+  }
+  if (elapsedMs > duration * 1000 + 30_000) {
+    return { status: 410, error: "Đã hết thời gian nộp đề thi hôm nay." } as const;
+  }
+  const test = isSupabaseConfigured()
+    ? await getAttemptTestById(testId)
+    : readStore().ielts_tests.find(t => t.slug === localSlug);
+  if (!test?.sections.length) throw new Error("Missing daily exam content");
+  return {
+    status: 200,
+    attemptId: session.id,
+    dailyTest: pickDailySprintTest([test], vnDate),
+    elapsedSec: Math.max(1, Math.min(duration, Math.round(elapsedMs / 1000))),
+  } as const;
+}
+
 export async function completeDailyExamAttempt(params: {
   vnDate: string;
   dailyTest: IeltsTest;
   userId: string;
-  displayName: string;
+  attemptId: string;
+  receivedAt: Date;
+  elapsedSec: number;
   answers: Record<string, string>;
   rawScore: number;
   maxScore: number;
   bandScore: number;
   breakdownByType?: Record<string, { correct: number; total: number }>;
-  durationSecondsLimit: number;
 }): Promise<{ conflict: true } | { conflict: false; attempt: DailyExamAttempt }> {
-  const now = new Date();
-
+  const { receivedAt: now, elapsedSec } = params;
   if (!isSupabaseConfigured()) {
     return updateStore((draft) => {
-      let attempt = draft.daily_exam_attempts.find(
-        (a) => a.exam_date === params.vnDate && a.user_id === params.userId
+      const attempt = draft.daily_exam_attempts.find(
+        a => a.id === params.attemptId && a.user_id === params.userId && a.exam_date === params.vnDate
       );
-      if (attempt?.is_completed) return { conflict: true as const };
-
-      if (!attempt) {
-        attempt = {
-          id: `daily-${params.vnDate}-${params.userId}`,
-          exam_date: params.vnDate,
-          test_slug: params.dailyTest.slug,
-          user_id: params.userId,
-          display_name: params.displayName,
-          started_at: new Date(now.getTime() - 60_000).toISOString(),
-          submitted_at: null,
-          answers: {},
-          raw_score: 0,
-          max_score: params.maxScore,
-          band_score: 0,
-          breakdown_by_type: params.breakdownByType ?? {},
-          duration_seconds: 60,
-          is_completed: false,
-        };
-        draft.daily_exam_attempts.unshift(attempt);
-      }
-
-      const elapsedSec = Math.max(
-        1,
-        Math.min(
-          params.durationSecondsLimit,
-          Math.round((now.getTime() - new Date(attempt.started_at).getTime()) / 1000)
-        )
-      );
+      if (!attempt) throw new Error("Daily exam attempt unavailable");
+      if (attempt.is_completed) return { conflict: true as const };
 
       attempt.answers = params.answers;
       attempt.raw_score = params.rawScore;
@@ -1558,89 +1680,33 @@ export async function completeDailyExamAttempt(params: {
     });
   }
 
-  await ensureSupabaseCatalogSeeded();
-  const dailyExamId = await ensureDailyExamRow(params.vnDate, params.dailyTest);
   const admin = createSupabaseAdminClient();
-  if (!dailyExamId || !admin) throw new Error("Daily exam storage unavailable");
-
-  const { data: existing } = await admin
-    .from("daily_exam_attempts")
-    .select("*")
-    .eq("daily_exam_id", dailyExamId)
+  if (!admin) throw new Error("Daily exam storage unavailable");
+  const { data: savedRow, error } = await admin.from("daily_exam_attempts")
+    .update({
+      answers: params.answers,
+      raw_score: params.rawScore,
+      max_score: params.maxScore,
+      breakdown_by_type: params.breakdownByType ?? {},
+      band_score: params.bandScore,
+      duration_seconds: elapsedSec,
+      submitted_at: now.toISOString(),
+      is_completed: true,
+    })
+    .eq("id", params.attemptId)
     .eq("user_id", params.userId)
+    .eq("is_completed", false)
+    .select("id, user_id, display_name, started_at, submitted_at, raw_score, band_score, duration_seconds")
     .maybeSingle();
-
-  if (existing?.is_completed) {
-    return { conflict: true };
+  if (error) throw error;
+  if (!savedRow) {
+    const { data, error: lookupError } = await admin.from("daily_exam_attempts")
+      .select("is_completed").eq("id", params.attemptId).eq("user_id", params.userId).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (data?.is_completed) return { conflict: true };
+    throw new Error("Daily exam submission not confirmed");
   }
-
-  const startedAtIso = existing?.started_at
-    ? String(existing.started_at)
-    : new Date(now.getTime() - 60_000).toISOString();
-
-  const elapsedSec = Math.max(
-    1,
-    Math.min(
-      params.durationSecondsLimit,
-      Math.round((now.getTime() - new Date(startedAtIso).getTime()) / 1000)
-    )
-  );
-
-  let savedRow: Record<string, unknown> | null = null;
-  if (existing?.id) {
-    const { data, error } = await admin
-      .from("daily_exam_attempts")
-      .update({
-        answers: params.answers,
-        raw_score: params.rawScore,
-        band_score: params.bandScore,
-        duration_seconds: elapsedSec,
-        submitted_at: now.toISOString(),
-        is_completed: true,
-      })
-      .eq("id", existing.id)
-      .eq("is_completed", false)
-      .select("*")
-      .maybeSingle();
-    if (error || !data) return { conflict: true };
-    savedRow = data as Record<string, unknown>;
-  } else {
-    const { data, error } = await admin
-      .from("daily_exam_attempts")
-      .insert({
-        daily_exam_id: dailyExamId,
-        user_id: params.userId,
-        display_name: params.displayName,
-        started_at: startedAtIso,
-        submitted_at: now.toISOString(),
-        answers: params.answers,
-        raw_score: params.rawScore,
-        band_score: params.bandScore,
-        duration_seconds: elapsedSec,
-        is_completed: true,
-      })
-      .select("*")
-      .single();
-    if (error || !data) return { conflict: true };
-    savedRow = data as Record<string, unknown>;
-  }
-
-  // Best-effort update of migration 0006 columns (max_score, breakdown_by_type)
-  if (savedRow?.id) {
-    try {
-      await admin
-        .from("daily_exam_attempts")
-        .update({
-          max_score: params.maxScore,
-          breakdown_by_type: params.breakdownByType ?? {},
-        })
-        .eq("id", String(savedRow.id));
-    } catch {
-      // ignore if migration 0006 not applied yet
-    }
-  }
-
-  await bumpUserStreak(params.userId, params.vnDate);
+  await bumpUserStreak(params.userId, params.vnDate).catch(err => logError("daily_exam.streak_failed", err));
 
   return {
     conflict: false,
@@ -1780,10 +1846,14 @@ export async function adminUpdateUser(input: {
   grantMonths?: number;
   revokePremium?: boolean;
 }): Promise<void> {
+  if (input.revokePremium && input.grantMonths) throw new Error("Conflicting Premium changes");
+  if (!input.role && input.isLocked === undefined && !input.grantMonths && !input.revokePremium) {
+    throw new Error("Empty profile patch");
+  }
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
       const u = store.profiles.find((p) => p.id === input.userId);
-      if (!u) return;
+      if (!u) throw new Error("Missing profile");
       if (input.role) u.role = input.role;
       if (typeof input.isLocked === "boolean") u.is_locked = input.isLocked;
       if (input.revokePremium) {
@@ -1798,28 +1868,28 @@ export async function adminUpdateUser(input: {
     return;
   }
   const admin = createSupabaseAdminClient();
-  if (!admin || !isValidUuid(input.userId)) return;
+  if (!admin || !isValidUuid(input.userId)) throw new Error("Profile storage unavailable");
 
-  const { data: current } = await admin
-    .from("profiles")
-    .select("premium_expires_at")
-    .eq("id", input.userId)
-    .maybeSingle();
+  if (input.grantMonths) {
+    const { data, error } = await admin.rpc("admin_grant_premium_atomic", {
+      p_user_id: input.userId,
+      p_months: input.grantMonths,
+      p_role: input.role ?? null,
+      p_locked: input.isLocked ?? null,
+    });
+    if (error) throw error;
+    if (data !== input.userId) throw new Error("Unconfirmed Premium grant");
+    return;
+  }
 
   const patch: Record<string, unknown> = {};
   if (input.role) patch.role = input.role;
   if (typeof input.isLocked === "boolean") patch.is_locked = input.isLocked;
-  if (input.revokePremium) {
-    patch.premium_expires_at = null;
-  } else if (input.grantMonths && input.grantMonths > 0) {
-    patch.premium_expires_at = computeExtendedPremiumExpiry(
-      current?.premium_expires_at ? String(current.premium_expires_at) : null,
-      input.grantMonths
-    );
-  }
-  if (Object.keys(patch).length > 0) {
-    await admin.from("profiles").update(patch).eq("id", input.userId);
-  }
+  if (input.revokePremium) patch.premium_expires_at = null;
+  const { data, error } = await admin.from("profiles").update(patch)
+    .eq("id", input.userId).select("id").single();
+  if (error) throw error;
+  if (data?.id !== input.userId) throw new Error("Unconfirmed profile update");
 }
 
 // =============================================================================
@@ -3572,12 +3642,12 @@ export async function deleteFlashcardItem(
 // 10. COURSES & PROGRESS
 // =============================================================================
 const getCoursesCached = cache(
-  async (includeUnpublished: boolean): Promise<CourseItem[]> => {
+  async (includeUnpublished: boolean, skipSeed: boolean): Promise<CourseItem[]> => {
     if (!isSupabaseConfigured()) {
       const list = readStore().courses;
       return includeUnpublished ? list : list.filter((c) => c.is_published);
     }
-    await ensureSupabaseCatalogSeeded();
+    if (!skipSeed) await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
     if (!sb) return [];
 
@@ -3595,8 +3665,8 @@ const getCoursesCached = cache(
   }
 );
 
-export async function getCourses(includeUnpublished = false): Promise<CourseItem[]> {
-  return getCoursesCached(Boolean(includeUnpublished));
+export async function getCourses(includeUnpublished = false, options?: { skipSeed: boolean }): Promise<CourseItem[]> {
+  return getCoursesCached(Boolean(includeUnpublished), Boolean(options?.skipSeed));
 }
 
 export async function getCourseBySlug(

@@ -1,10 +1,9 @@
 import React from "react";
 import { getLocale } from "next-intl/server";
-import { getDailyExamState, listAllProfiles } from "@/lib/db";
-import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { getPublicLeaderboard } from "@/lib/db";
 import { getVietnamDateString } from "@/lib/utils";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { LeaderboardClient, type StreakLeaderRow } from "@/components/leaderboard-client";
+import { LeaderboardClient } from "@/components/leaderboard-client";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
@@ -16,52 +15,13 @@ export async function generateMetadata() {
   });
 }
 
-function isDemoSeedUserId(userId: string): boolean {
-  return userId.startsWith("demo-");
-}
-
 export default async function LeaderboardPage() {
   const vnToday = getVietnamDateString();
-  const supabaseActive = isSupabaseConfigured();
-  const [locale, dailyState, profiles] = await Promise.all([
+  const [locale, { leaders, dailyRows, showingDemoData }] = await Promise.all([
     getLocale(),
-    getDailyExamState(vnToday, null),
-    listAllProfiles(),
+    getPublicLeaderboard(vnToday),
   ]);
   const isEn = locale === "en";
-
-  const realDailyRows = dailyState.leaderboard.filter(
-    (r) => !isDemoSeedUserId(r.user_id)
-  );
-  const dailyRows = supabaseActive
-    ? realDailyRows
-    : realDailyRows.length > 0
-    ? realDailyRows
-    : dailyState.leaderboard;
-  const dailyIsDemo =
-    !supabaseActive && realDailyRows.length === 0 && dailyRows.length > 0;
-
-  const activeProfiles = profiles.filter((p) => p.streak_count > 0);
-  const realProfiles = activeProfiles.filter((p) => !isDemoSeedUserId(p.id));
-  const selectedProfiles = supabaseActive
-    ? realProfiles
-    : realProfiles.length > 0
-    ? realProfiles
-    : activeProfiles;
-  const streakIsDemo =
-    !supabaseActive && realProfiles.length === 0 && selectedProfiles.length > 0;
-
-  const leaders: StreakLeaderRow[] = selectedProfiles
-    .map((p) => ({
-      id: p.id,
-      name: p.full_name || "Học viên Ôn IELTS",
-      streakDays: p.streak_count,
-      avgBand: p.current_band ?? 0,
-      examsDone: Math.max(1, p.streak_count),
-      points: p.streak_count * 35 + Math.round((p.current_band ?? 5.0) * 20),
-      isDemo: isDemoSeedUserId(p.id),
-    }))
-    .sort((a, b) => b.points - a.points);
 
   const streakBoards = {
     weekly: leaders
@@ -104,7 +64,7 @@ export default async function LeaderboardPage() {
         examDate={vnToday}
         dailyRows={dailyRows}
         streakBoards={streakBoards}
-        showingDemoData={dailyIsDemo || streakIsDemo}
+        showingDemoData={showingDemoData}
       />
     </div>
   );

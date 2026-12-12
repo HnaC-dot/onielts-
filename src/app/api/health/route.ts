@@ -7,6 +7,7 @@ import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
   isSupabaseConfigured,
+  isServiceRoleConfigured,
 } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -18,13 +19,15 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const supabaseConfigured = isSupabaseConfigured();
-  const cronHealth = supabaseConfigured ? getOpsTaskHealth() : null;
+  const production = process.env.NODE_ENV === "production";
+  const ready = supabaseConfigured && (!production || isServiceRoleConfigured());
+  const cronHealth = ready ? getOpsTaskHealth().catch(() => ({ status: "unavailable" })) : null;
   let databaseStatus: "ok" | "local_fallback" | "error" = supabaseConfigured
     ? "error"
     : "local_fallback";
   let latencyMs: number | null = null;
 
-  if (supabaseConfigured) {
+  if (ready) {
     const started = Date.now();
     try {
       const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
@@ -47,7 +50,7 @@ export async function GET() {
     }
   }
 
-  const healthy = databaseStatus !== "error";
+  const healthy = databaseStatus === "ok" || (!production && databaseStatus === "local_fallback");
 
   return NextResponse.json(
     {
