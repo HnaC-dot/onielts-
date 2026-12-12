@@ -1,7 +1,4 @@
-import { SpeakingTestWorkspace } from "@/components/speaking/SpeakingTestWorkspace";
 import { toSpeakingTest } from "@/lib/speaking-catalog";
-import { WritingExamPrompts } from "@/components/exam/writing-exam-prompts";
-import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -18,9 +15,14 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { getTestSource } from "@/lib/test-sources";
 import { buildListeningDictation } from "@/lib/listening/dictation";
-import { ListeningDictationClient } from "@/components/exam/listening-dictation-client";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
-import { TestEngineClient } from "@/components/test-engine-client";
+import {
+  LegacyExamAnnotationSurface,
+  ListeningDictationRoom,
+  ObjectiveTestRoom,
+  SpeakingPreviewRoom,
+  WritingPreviewPrompts,
+} from "@/components/exam/test-room-workspaces";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -172,7 +174,7 @@ export default async function TestDetailPage({
     const hasListeningDictation = test.skill === "listening" && test.is_published;
     if (query.mode === "dictation" && hasListeningDictation) {
       const dictation = buildListeningDictation(test);
-      return <ListeningDictationClient title={isEn ? test.title_en : test.title_vi}
+      return <ListeningDictationRoom title={isEn ? test.title_en : test.title_vi}
         slug={test.slug} parts={dictation?.parts ?? []} initialPart={resolvedMode.sectionIdx} questionCount={test.questionCount} isEn={isEn} />;
     }
     const safeTest = sanitizeTestForClient(test);
@@ -195,7 +197,7 @@ export default async function TestDetailPage({
             </div>
           </div>
         )}
-        <TestEngineClient
+        <ObjectiveTestRoom
           test={safeTest}
           initialPracticeMode={resolvedMode.practiceMode}
           initialSectionIdx={resolvedMode.sectionIdx}
@@ -240,7 +242,7 @@ export default async function TestDetailPage({
       </p>
 
       {test.writingExam && (
-        <WritingExamPrompts exam={test.writingExam} slug={test.slug} title={test.title_en || test.title_vi} isEn={isEn} />
+        <WritingPreviewPrompts exam={test.writingExam} slug={test.slug} title={test.title_en || test.title_vi} isEn={isEn} />
       )}
 
       {!test.writingExam && test.writingPrompt && (
@@ -248,11 +250,11 @@ export default async function TestDetailPage({
           <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
             Official Practice Prompt ({test.writingPrompt.minWords}+ words)
           </p>
-          <AnnotationSurface contextId={`writing:${test.slug}:prompt`} source={isEn ? test.title_en : test.title_vi}>
+          <LegacyExamAnnotationSurface contextId={`writing:${test.slug}:prompt`} source={isEn ? test.title_en : test.title_vi}>
             <p className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             {test.writingPrompt.prompt}
             </p>
-          </AnnotationSurface>
+          </LegacyExamAnnotationSurface>
           <Link href="/writing">
             <Button size="lg">
               <PenTool className="h-4 w-4" />
@@ -263,11 +265,11 @@ export default async function TestDetailPage({
         </Card>
       )}
 
-      {speakingExam && authState.user && <SpeakingTestWorkspace draftOwnerId={authState.user.id} test={speakingExam} />}
+      {speakingExam && authState.user && <SpeakingPreviewRoom draftOwnerId={authState.user.id} test={speakingExam} />}
 
       {!speakingExam && test.speakingPrompts && (
         <div className="space-y-4">
-          <AnnotationSurface contextId={`speaking:${test.slug}:part1`} source={`${test.title_en} · Part 1`}>
+          <LegacyExamAnnotationSurface contextId={`speaking:${test.slug}:part1`} source={`${test.title_en} · Part 1`}>
             <Card className="p-6 space-y-2">
             <h2 className="ht-tests-h2 text-base font-bold">Part 1 — Introduction &amp; Interview</h2>
             <ul className="list-disc pl-5 text-sm text-slate-700 dark:text-slate-300 space-y-1">
@@ -276,8 +278,8 @@ export default async function TestDetailPage({
               ))}
             </ul>
             </Card>
-          </AnnotationSurface>
-          <AnnotationSurface contextId={`speaking:${test.slug}:part2`} source={`${test.title_en} · Part 2`}>
+          </LegacyExamAnnotationSurface>
+          <LegacyExamAnnotationSurface contextId={`speaking:${test.slug}:part2`} source={`${test.title_en} · Part 2`}>
             <Card className="p-6 space-y-2 border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/30">
             <h2 className="ht-tests-h2 text-base font-bold">Part 2 — Cue Card</h2>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -289,8 +291,8 @@ export default async function TestDetailPage({
               ))}
             </ul>
             </Card>
-          </AnnotationSurface>
-          <AnnotationSurface contextId={`speaking:${test.slug}:part3`} source={`${test.title_en} · Part 3`}>
+          </LegacyExamAnnotationSurface>
+          <LegacyExamAnnotationSurface contextId={`speaking:${test.slug}:part3`} source={`${test.title_en} · Part 3`}>
             <Card className="p-6 space-y-2">
             <h2 className="ht-tests-h2 text-base font-bold">Part 3 — Follow-up Discussion</h2>
             <ul className="list-disc pl-5 text-sm text-slate-700 dark:text-slate-300 space-y-1">
@@ -299,7 +301,7 @@ export default async function TestDetailPage({
               ))}
             </ul>
             </Card>
-          </AnnotationSurface>
+          </LegacyExamAnnotationSurface>
           <Link href="/speaking">
             <Button size="lg">
               <Mic className="h-4 w-4" />
