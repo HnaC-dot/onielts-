@@ -50,6 +50,8 @@ interface SearchResult {
   category: string;
 }
 
+const DESKTOP_LINK_LIMIT = 6;
+
 function isExternalUrl(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
 }
@@ -78,6 +80,7 @@ export function SiteHeader({
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
 
   const headerRef = useRef<HTMLDivElement>(null);
+  const drawerToggleRef = useRef<HTMLButtonElement>(null);
 
   const isWritingLink = (href: string) => {
     const path = internalNavigationPath(href);
@@ -114,8 +117,8 @@ export function SiteHeader({
           !(onDictationVideoPage && isWritingLink(child.href))
       ),
     }));
-  const compactPrimaryNavItems = visibleNavItems.slice(0, 4);
-  const compactOverflowNavItems = visibleNavItems.slice(4);
+  const desktopNavItems = visibleNavItems.slice(0, DESKTOP_LINK_LIMIT);
+  const hasExtraNavItems = visibleNavItems.length > DESKTOP_LINK_LIMIT;
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -123,10 +126,22 @@ export function SiteHeader({
   }, []);
 
   useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 80rem)");
+    const resetMenus = () => {
+      setMobileOpen(false);
+      setExpandedMobileId(null);
+      setOpenMenuId(null);
+    };
+    desktop.addEventListener("change", resetMenus);
+    return () => desktop.removeEventListener("change", resetMenus);
+  }, []);
+
+  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setOpenMenuId(null);
         setAvatarOpen(false);
+        setMobileOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
@@ -138,6 +153,10 @@ export function SiteHeader({
         setOpenMenuId(null);
         setAvatarOpen(false);
         setSearchOpen(false);
+        if (drawerToggleRef.current?.getAttribute("aria-expanded") === "true") {
+          drawerToggleRef.current.focus();
+        }
+        setMobileOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -201,7 +220,7 @@ export function SiteHeader({
   };
 
   const getNavLinkCls = (active: boolean) =>
-    `inline-flex items-center gap-1 rounded-lg px-2 2xl:px-2.5 py-1.5 text-[12.5px] 2xl:text-[13px] font-medium transition whitespace-nowrap ${
+    `inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg px-2 2xl:px-2.5 py-1.5 text-[12.5px] 2xl:text-[13px] font-medium transition whitespace-nowrap ${
       active
         ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300"
         : "text-slate-700 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
@@ -213,24 +232,22 @@ export function SiteHeader({
       className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
     >
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6">
-        <div className="flex items-center gap-2 xl:gap-3 min-w-0">
+        <div className="flex min-w-0 flex-1 items-center gap-2 xl:gap-3">
           <Link
             href="/"
-            className="shrink-0"
+            className="min-w-0 max-w-full xl:max-w-48 xl:shrink-0"
             aria-label={branding.siteName || "Ôn IELTS"}
           >
-            <BrandLogo branding={branding} />
+            <BrandLogo branding={branding} className="max-w-full [&_img]:max-w-full [&>span]:min-w-0 [&>span>span]:truncate max-[360px]:[&>span]:hidden" />
           </Link>
 
-          {/* Dynamic Desktop Navigation (CMS-driven; zero overlap from 1024px to 1440px+) */}
-          <nav className="hidden lg:flex items-center gap-0.5 min-w-0" aria-label="Main navigation">
-            {visibleNavItems.map((item, idx) => {
+          {/* Tablet and narrow windows use the full navigation drawer. */}
+          <nav className="hidden min-w-0 items-center gap-0.5 xl:flex" aria-label="Main navigation">
+            {desktopNavItems.map((item, idx) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
               const visibleChildren = (item.children ?? []).filter(
                 (c) => c.visible && isSafeNavHref(c.href)
               );
-              const isOverflowAtLg = idx >= compactPrimaryNavItems.length;
-              const responsiveVisibility = isOverflowAtLg ? "hidden xl:inline-flex" : "";
               const active =
                 isNavHrefActive(item.href) ||
                 visibleChildren.some((child) => isNavHrefActive(child.href));
@@ -243,9 +260,10 @@ export function SiteHeader({
                       href={item.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`${getNavLinkCls(false)} ${responsiveVisibility}`}
+                      className={getNavLinkCls(false)}
+                      title={label}
                     >
-                      {label}
+                      <span className="truncate">{label}</span>
                     </a>
                   );
                 }
@@ -254,16 +272,17 @@ export function SiteHeader({
                     key={item.id}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`${getNavLinkCls(active)} ${responsiveVisibility}`}
+                    className={getNavLinkCls(active)}
+                    title={label}
                   >
-                    {label}
+                    <span className="truncate">{label}</span>
                   </Link>
                 );
               }
 
               const isOpen = openMenuId === item.id;
               const isWide = visibleChildren.length >= 5;
-              const alignRight = idx >= visibleNavItems.length - 2;
+              const alignRight = idx >= desktopNavItems.length - 2 || (isWide && idx >= 2);
               const triggerId =
                 item.id === "hdr-ielts"
                   ? "nav-ielts-trigger"
@@ -274,17 +293,19 @@ export function SiteHeader({
               return (
                 <div
                   key={item.id}
-                  className={`relative ${isOverflowAtLg ? "hidden xl:block" : ""}`}
+                  className="relative min-w-0"
                 >
                   <button
                     type="button"
                     id={triggerId}
+                    aria-expanded={isOpen}
+                    title={label}
                     onClick={() => setOpenMenuId(isOpen ? null : item.id)}
                     className={getNavLinkCls(active) + " cursor-pointer"}
                   >
-                    {label}
+                    <span className="truncate">{label}</span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 opacity-70 transition-transform ${
+                      className={`h-3.5 w-3.5 shrink-0 opacity-70 transition-transform ${
                         isOpen ? "rotate-180" : ""
                       }`}
                     />
@@ -357,64 +378,11 @@ export function SiteHeader({
               );
             })}
 
-            {/* Compact overflow dropdown on 1024px–1279px (lg) so links never collide with search/locale */}
-            {compactOverflowNavItems.length > 0 && (
-              <div className="relative xl:hidden">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenMenuId(openMenuId === "__nav-more__" ? null : "__nav-more__")
-                  }
-                  aria-expanded={openMenuId === "__nav-more__"}
-                  className={
-                    getNavLinkCls(
-                      compactOverflowNavItems.some((item) => isNavHrefActive(item.href))
-                    ) + " cursor-pointer"
-                  }
-                >
-                  {isEn ? "More" : "Thêm"}
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 opacity-70 transition-transform ${
-                      openMenuId === "__nav-more__" ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {openMenuId === "__nav-more__" && (
-                  <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                    <div className="space-y-0.5">
-                      {compactOverflowNavItems.map((item) => {
-                        const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
-                        const active = isNavHrefActive(item.href);
-                        return (
-                          <Link
-                            key={item.id}
-                            href={item.href}
-                            aria-current={active ? "page" : undefined}
-                            onClick={() => setOpenMenuId(null)}
-                            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                              active
-                                ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300"
-                                : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                            }`}
-                          >
-                            <DynamicMenuIcon
-                              name={item.icon}
-                              className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-                            />
-                            <span className="truncate">{label}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </nav>
         </div>
 
         {/* Right utilities */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {/* Search button */}
           <button
             type="button"
@@ -462,6 +430,8 @@ export function SiteHeader({
               <button
                 type="button"
                 id="header-avatar-btn"
+                aria-label={isEn ? "Account menu" : "Menu tài khoản"}
+                aria-expanded={avatarOpen}
                 onClick={() => setAvatarOpen((v) => !v)}
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1.5 pr-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
               >
@@ -584,9 +554,12 @@ export function SiteHeader({
           <button
             type="button"
             id="header-mobile-menu-btn"
+            ref={drawerToggleRef}
             onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Open menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 lg:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
+            aria-label={mobileOpen ? (isEn ? "Close menu" : "Đóng menu") : (isEn ? "Open menu" : "Mở menu")}
+            aria-expanded={mobileOpen}
+            aria-controls={mobileOpen ? "header-navigation-drawer" : undefined}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200 cursor-pointer ${hasExtraNavItems ? "" : "xl:hidden"}`}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -595,7 +568,11 @@ export function SiteHeader({
 
       {/* Dynamic Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-slate-800 dark:bg-slate-950">
+        <nav
+          id="header-navigation-drawer"
+          aria-label={isEn ? "All navigation" : "Tất cả mục điều hướng"}
+          className={`max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-950 ${hasExtraNavItems ? "" : "xl:hidden"}`}
+        >
           <div className="grid grid-cols-2 gap-2 text-sm font-medium">
             {visibleNavItems.map((item) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
@@ -614,13 +591,13 @@ export function SiteHeader({
                       <Link
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-100"
+                        className="flex min-w-0 items-center gap-2 font-semibold text-slate-800 dark:text-slate-100"
                       >
                         <DynamicMenuIcon
                           name={item.icon}
                           className="h-4 w-4 text-emerald-600 shrink-0"
                         />
-                        <span>{label}</span>
+                        <span className="break-words">{label}</span>
                       </Link>
                       <button
                         type="button"
@@ -628,7 +605,8 @@ export function SiteHeader({
                           setExpandedMobileId(isExpanded ? null : item.id)
                         }
                         aria-label={label}
-                        className="rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                        aria-expanded={isExpanded}
+                        className="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
                       >
                         <ChevronDown
                           className={`h-4 w-4 transition-transform ${
@@ -644,7 +622,7 @@ export function SiteHeader({
                             key={child.id}
                             href={child.href}
                             onClick={() => setMobileOpen(false)}
-                            className="rounded-lg bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:text-emerald-700 dark:bg-slate-950 dark:text-slate-300"
+                            className="min-w-0 break-words rounded-lg bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:text-emerald-700 dark:bg-slate-950 dark:text-slate-300"
                           >
                             {isEn ? child.labelEn || child.labelVi : child.labelVi}
                           </Link>
@@ -663,13 +641,13 @@ export function SiteHeader({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-900"
+                    className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-900"
                   >
                     <DynamicMenuIcon
                       name={item.icon}
                       className="h-4 w-4 text-emerald-600 shrink-0"
                     />
-                    <span className="truncate">{label}</span>
+                    <span className="min-w-0 break-words">{label}</span>
                   </a>
                 );
               }
@@ -680,7 +658,7 @@ export function SiteHeader({
                   href={item.href}
                   aria-current={isNavHrefActive(item.href) ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2 rounded-xl p-3 ${
+                  className={`flex min-w-0 items-center gap-2 rounded-xl p-3 ${
                     isNavHrefActive(item.href)
                       ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
                       : "bg-slate-50 dark:bg-slate-900"
@@ -690,7 +668,7 @@ export function SiteHeader({
                     name={item.icon}
                     className="h-4 w-4 text-emerald-600 shrink-0"
                   />
-                  <span className="truncate">{label}</span>
+                  <span className="min-w-0 break-words">{label}</span>
                 </Link>
               );
             })}
@@ -737,7 +715,7 @@ export function SiteHeader({
               </div>
             )
           )}
-        </div>
+        </nav>
       )}
 
       {/* Search Modal */}

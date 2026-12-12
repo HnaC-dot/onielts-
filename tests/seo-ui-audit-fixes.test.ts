@@ -68,7 +68,7 @@ describe("Technical SEO & UI Audit Fixes", () => {
     expect(footerHrefs).not.toContain("/tests?skill=reading");
   });
 
-  it("hides /flashcards from public navbar for guests and keeps responsive overflow dropdown at lg", () => {
+  it("keeps Flashcards in the account navigation and exposes all CMS links in the responsive drawer", () => {
     const headerSrc = fs.readFileSync(
       path.join(root, "src/components/site-header.tsx"),
       "utf8"
@@ -76,8 +76,9 @@ describe("Technical SEO & UI Audit Fixes", () => {
     expect(headerSrc).toContain("!isFlashcardsLink(item.href)");
     expect(headerSrc).toContain('href="/flashcards"');
     expect(headerSrc).toContain('aria-current={active ? "page" : undefined}');
-    expect(headerSrc).toContain('className="flex shrink-0 items-center gap-1.5"');
-    expect(headerSrc).toContain("compactOverflowNavItems");
+    expect(headerSrc).toContain('id="header-navigation-drawer"');
+    expect(headerSrc).toContain("visibleNavItems.map");
+    expect(headerSrc).toContain("hasExtraNavItems");
   });
 
   it("renders /luyen-nghe H1 synchronously before Suspense DB fetch and uses horizontal mobile footer columns", () => {
