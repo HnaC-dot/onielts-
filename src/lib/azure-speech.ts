@@ -358,7 +358,8 @@ async function callAzurePronunciationChunk(
   wavChunk: Buffer,
   sampleRate: number,
   cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>,
-  referenceText = ""
+  referenceText = "",
+  signal?: AbortSignal
 ): Promise<AzureNBestRaw | null> {
   const cleanReference = referenceText.trim();
   const paConfig = {
@@ -386,7 +387,7 @@ async function callAzurePronunciationChunk(
           Accept: "application/json",
         },
         body: new Uint8Array(wavChunk),
-        signal: controller.signal,
+        signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
       }
     );
 
@@ -412,7 +413,8 @@ async function callAzurePronunciationChunk(
  */
 export async function assessPronunciationWithAzure(
   audioBuffer: Buffer,
-  referenceText?: string
+  referenceText?: string,
+  signal?: AbortSignal
 ): Promise<AzurePronunciationAssessment | null> {
   const cfg = getAzureSpeechConfig();
   if (!cfg) return null;
@@ -424,7 +426,7 @@ export async function assessPronunciationWithAzure(
   const wavChunks = splitWavIntoSilenceChunks(parsed);
   const chunkResults = await Promise.all(
     wavChunks.map((chunk) =>
-      callAzurePronunciationChunk(chunk, parsed.sampleRate, cfg, cleanReference)
+      callAzurePronunciationChunk(chunk, parsed.sampleRate, cfg, cleanReference, signal)
     )
   );
 

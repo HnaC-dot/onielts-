@@ -1,4 +1,5 @@
 import "server-only";
+import { logError } from "./logger";
 import { cache } from "react";
 import {
   createSupabaseAdminClient,
@@ -2609,7 +2610,7 @@ export async function finalizeAiQuotaRecord(params: {
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
       const target = store.ai_usage_logs.find((l) => l.id === params.reservationId);
-      if (!target) return;
+      if (target?.status !== "reserved") return;
       target.model = params.model;
       target.prompt_tokens = params.promptTokens;
       target.completion_tokens = params.completionTokens;
@@ -2625,7 +2626,7 @@ export async function finalizeAiQuotaRecord(params: {
   const admin = createSupabaseAdminClient();
   if (!admin) return;
 
-  await admin
+  const { error } = await admin
     .from("ai_usage_logs")
     .update({
       model: params.model,
@@ -2637,7 +2638,9 @@ export async function finalizeAiQuotaRecord(params: {
       latency_ms: params.latencyMs,
       status: "completed",
     })
-    .eq("id", params.reservationId);
+    .eq("id", params.reservationId)
+    .eq("status", "reserved");
+  if (error) logError("ai.quota_finalize_failed", new Error(error.message), { code: error.code });
 }
 
 export async function releaseAiQuotaRecord(
@@ -2649,7 +2652,7 @@ export async function releaseAiQuotaRecord(
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
       const target = store.ai_usage_logs.find((l) => l.id === reservationId);
-      if (target) {
+      if (target?.status === "reserved") {
         target.status = "released";
         target.latency_ms = latencyMs;
       }
@@ -2660,13 +2663,15 @@ export async function releaseAiQuotaRecord(
   const admin = createSupabaseAdminClient();
   if (!admin) return;
 
-  await admin
+  const { error } = await admin
     .from("ai_usage_logs")
     .update({
       status: "released",
       latency_ms: latencyMs,
     })
-    .eq("id", reservationId);
+    .eq("id", reservationId)
+    .eq("status", "reserved");
+  if (error) logError("ai.quota_release_failed", new Error(error.message), { code: error.code });
 }
 
 export async function getDailyAiCostUsdSince(sinceIso: string): Promise<number> {
@@ -2761,6 +2766,9 @@ export async function insertAiUsageLog(entry: Omit<AiUsageLog, "id" | "created_a
     status,
   });
 
+  if (error && error.code !== "42703") {
+    logError("ai.cost_log_failed", new Error(error.message), { feature: entry.feature, code: error.code });
+  }
   // Backward-compatible fallback if migration 0008 columns aren't applied yet
   if (error?.code === "42703") {
     await admin.from("ai_usage_logs").insert({
@@ -2915,7 +2923,7 @@ export async function getUserAiUsageLogsSince(
 // =============================================================================
 // 8. WRITING & SPEAKING SUBMISSIONS (PRIVATE BY DEFAULT)
 // =============================================================================
-export async function saveWritingSubmission(input: {
+export interface WritingSubmissionInput {
   userId: string | null;
   taskType: "academic_t1" | "general_t1" | "task_2";
   promptText: string;
@@ -2923,41 +2931,47 @@ export async function saveWritingSubmission(input: {
   essayText: string;
   wordCount: number;
   evaluation: WritingEvaluation;
-}): Promise<WritingSubmission> {
-  const nowIso = new Date().toISOString();
-  const baseRecord: WritingSubmission = {
-    id: `ws-${Date.now()}`,
-    user_id: input.userId ?? "guest",
-    task_type: input.taskType,
-    prompt_text: input.promptText,
-    chart_image_name: input.chartImageName ?? null,
-    essay_text: input.essayText,
-    word_count: input.wordCount,
-    overall_band: input.evaluation.overallBand,
-    evaluation: input.evaluation,
-    is_public: false,
-    created_at: nowIso,
-  };
+}
 
+export async function saveWritingSubmission(input: WritingSubmissionInput): Promise<WritingSubmission> {
+  const [row] = await saveWritingSubmissions([input]);
+  return row;
+}
+
+// One INSERT for both tasks prevents a partial history entry if either row fails.
+export async function saveWritingSubmissions(inputs: WritingSubmissionInput[]): Promise<WritingSubmission[]> {
+  const userId = inputs[0]?.userId;
+  if (!inputs.length || inputs.some(input => input.userId !== userId)) {
+    throw new Error("Invalid writing submission batch");
+  }
   if (!isSupabaseConfigured()) {
+    const records = inputs.map(input => ({
+      id: crypto.randomUUID(),
+      user_id: userId ?? "demo-free-001",
+      task_type: input.taskType,
+      prompt_text: input.promptText,
+      chart_image_name: input.chartImageName ?? null,
+      essay_text: input.essayText,
+      word_count: input.wordCount,
+      overall_band: input.evaluation.overallBand,
+      evaluation: input.evaluation,
+      is_public: false,
+      created_at: new Date().toISOString(),
+    }));
     return updateStore((store) => {
-      const rec = { ...baseRecord, user_id: input.userId ?? "demo-free-001" };
-      store.writing_submissions.unshift(rec);
-      return rec;
+      store.writing_submissions.unshift(...records);
+      return records;
     });
   }
 
-  if (!isValidUuid(input.userId)) {
-    return baseRecord;
-  }
-
+  if (!isValidUuid(userId)) throw new Error("Invalid writing user");
   const sb = (await createSupabaseServerClient()) ?? createSupabaseAdminClient();
-  if (!sb) return baseRecord;
+  if (!sb) throw new Error("Writing storage unavailable");
 
-  const { data, error } = await sb
+  const { data: rows, error } = await sb
     .from("writing_submissions")
-    .insert({
-      user_id: input.userId,
+    .insert(inputs.map(input => ({
+      user_id: userId,
       task_type: input.taskType,
       prompt_text: input.promptText,
       chart_image_url: input.chartImageName ?? null,
@@ -2967,13 +2981,15 @@ export async function saveWritingSubmission(input: {
       criteria_scores: input.evaluation.criteria,
       evaluation_json: input.evaluation,
       is_public: false,
-    })
-    .select("*")
-    .single();
+    })))
+    .select("*");
 
-  if (error || !data) return baseRecord;
-  await bumpUserStreak(input.userId, getVietnamDateString());
-  return {
+  if (error) throw error;
+  if (rows?.length !== inputs.length || rows.some(row => !isValidUuid(row.id))) {
+    throw new Error("Unconfirmed writing submission");
+  }
+  await bumpUserStreak(userId, getVietnamDateString()).catch(err => logError("writing.streak_failed", err));
+  return rows.map(data => ({
     id: String(data.id),
     user_id: String(data.user_id),
     task_type: data.task_type as WritingSubmission["task_type"],
@@ -2985,7 +3001,7 @@ export async function saveWritingSubmission(input: {
     evaluation: data.evaluation_json as WritingEvaluation,
     is_public: Boolean(data.is_public),
     created_at: String(data.created_at),
-  };
+  }));
 }
 
 export async function getUserWritingSubmissions(
@@ -3080,31 +3096,28 @@ export async function saveSpeakingSubmission(input: {
   durationSec: number;
   evaluation: SpeakingEvaluation;
 }): Promise<SpeakingSubmission> {
-  const nowIso = new Date().toISOString();
-  const baseRecord: SpeakingSubmission = {
-    id: `ss-${Date.now()}`,
-    user_id: input.userId ?? "guest",
-    part: input.part,
-    prompt_text: input.promptText,
-    audio_duration_sec: input.durationSec,
-    transcript: input.evaluation.transcript,
-    overall_band: input.evaluation.overallBand,
-    evaluation: input.evaluation,
-    is_public: false,
-    created_at: nowIso,
-  };
-
   if (!isSupabaseConfigured()) {
     return updateStore((store) => {
-      const rec = { ...baseRecord, user_id: input.userId ?? "demo-free-001" };
+      const rec: SpeakingSubmission = {
+        id: crypto.randomUUID(),
+        user_id: input.userId ?? "demo-free-001",
+        part: input.part,
+        prompt_text: input.promptText,
+        audio_duration_sec: input.durationSec,
+        transcript: input.evaluation.transcript,
+        overall_band: input.evaluation.overallBand,
+        evaluation: input.evaluation,
+        is_public: false,
+        created_at: new Date().toISOString(),
+      };
       store.speaking_submissions.unshift(rec);
       return rec;
     });
   }
 
-  if (!isValidUuid(input.userId)) return baseRecord;
+  if (!isValidUuid(input.userId)) throw new Error("Invalid speaking user");
   const sb = (await createSupabaseServerClient()) ?? createSupabaseAdminClient();
-  if (!sb) return baseRecord;
+  if (!sb) throw new Error("Speaking storage unavailable");
 
   const { data, error } = await sb
     .from("speaking_submissions")
@@ -3122,8 +3135,9 @@ export async function saveSpeakingSubmission(input: {
     .select("*")
     .single();
 
-  if (error || !data) return baseRecord;
-  await bumpUserStreak(input.userId, getVietnamDateString());
+  if (error) throw error;
+  if (!isValidUuid(data?.id)) throw new Error("Unconfirmed speaking submission");
+  await bumpUserStreak(input.userId, getVietnamDateString()).catch(err => logError("speaking.streak_failed", err));
   return {
     id: String(data.id),
     user_id: String(data.user_id),

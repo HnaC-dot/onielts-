@@ -1,7 +1,7 @@
 'use client';
 
 import { scopeExamStorageKey } from "@/lib/exam-session";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   BookOpenCheck,
   Loader2,
@@ -22,13 +22,15 @@ import {
   speakTextWithVoice,
   stopBrowserSpeech,
   submitSpeakingAnswer,
+  saveSpeakingDraft,
+  type SpeakingDraftResult,
+  type PersistedSpeakingState,
 } from '@/lib/speaking-service';
 import { PaywallModal } from '@/components/paywall-modal';
 import type {
   SpeakingPartGroup,
   SpeakingPartNumber,
   SpeakingQuestion,
-  SpeakingQuestionGradingResult,
   SpeakingSampleAnswer,
   SpeakingTest,
   SpeechRevisionComparison,
@@ -51,14 +53,6 @@ import {
   useFocusLock,
 } from '@/components/exam/focus-lock';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
-
-interface PersistedSpeakingState {
-  activeQuestionNumber: number;
-  elapsedSeconds: number;
-  part2Notes: string;
-  gradedByQuestion: Record<number, SpeakingQuestionGradingResult>;
-  updatedAt: string;
-}
 
 function getStorageKey(slug: string): string {
   return `on-ielts:speaking-session:${slug}`;
@@ -245,7 +239,7 @@ export function SpeakingTestWorkspace({
 
   // Grading & revision state
   const [gradedByQuestion, setGradedByQuestion] = useState<
-    Record<number, SpeakingQuestionGradingResult>
+    Record<number, SpeakingDraftResult>
   >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -332,36 +326,20 @@ export function SpeakingTestWorkspace({
   const persistSpeakingDraftNow = useCallback(() => {
     if (!hydratedRef.current || typeof window === 'undefined') return;
     if (!part2Notes.trim() && Object.keys(gradedByQuestion).length === 0) return;
-    const payload: PersistedSpeakingState = {
-      activeQuestionNumber,
-      elapsedSeconds,
-      part2Notes,
-      gradedByQuestion,
-      updatedAt: new Date().toISOString(),
-    };
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(payload));
-    } catch {
-      // Ignore quota errors
-    }
+    saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
   }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, storageKey]);
+
+  const flushGrade = useEffectEvent(persistSpeakingDraftNow);
+  // Flush a new grade immediately, even if the user reloads before the timer below.
+  useEffect(() => {
+    if (Object.keys(gradedByQuestion).length > 0) flushGrade();
+  }, [gradedByQuestion]);
 
   // Persist progress to localStorage
   useEffect(() => {
     if (!hydratedRef.current || restoreDialogOpen || typeof window === 'undefined') return;
-    const payload: PersistedSpeakingState = {
-      activeQuestionNumber,
-      elapsedSeconds,
-      part2Notes,
-      gradedByQuestion,
-      updatedAt: new Date().toISOString(),
-    };
     const timer = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(payload));
-      } catch {
-        // Ignore quota errors
-      }
+      saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
     }, 300);
     return () => window.clearTimeout(timer);
   }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, restoreDialogOpen, storageKey]);
@@ -654,7 +632,8 @@ export function SpeakingTestWorkspace({
         });
         return;
       }
-      const result = await submitSpeakingAnswer({
+      persistSpeakingDraftNow();
+      const { result, warning } = await submitSpeakingAnswer({
         testSlug: test.slug,
         questionNumber: currentQuestion.questionNumber,
         audioBlob,
@@ -663,7 +642,7 @@ export function SpeakingTestWorkspace({
 
       setGradedByQuestion((prev) => ({
         ...prev,
-        [currentQuestion.questionNumber]: result,
+        [currentQuestion.questionNumber]: { ...result, storageWarning: warning },
       }));
       trackSubmitTest({
         testSlug: test.slug,
@@ -837,6 +816,11 @@ export function SpeakingTestWorkspace({
             <p lang="en" className="mt-1 leading-relaxed">{currentPilotFeedback.naturalAnswer}</p>
           </div>
         </Card>
+      )}
+      {currentResult?.storageWarning && (
+        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+          {currentResult.storageWarning}
+        </p>
       )}
       {/* Grading Results Stack (Shown after Submit) */}
       {currentResult && (

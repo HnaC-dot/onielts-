@@ -12,6 +12,7 @@ import {
   requestNaturalness,
   requestPolishedWriting,
   submitWritingTest,
+  clearConfirmedWritingDraft,
   WritingAiServiceError,
 } from '@/lib/writing-service';
 import { PaywallModal } from '@/components/paywall-modal';
@@ -322,7 +323,8 @@ export function WritingTestWorkspace({
 
     try {
       const existingImageDesc = test.tasks[0]?.imageDescription?.trim() || null;
-      const result = await submitWritingTest(
+      persistDraftNow();
+      const { grading: result, ...receipt } = await submitWritingTest(
         {
           testSlug: test.slug,
           elapsedSeconds,
@@ -345,11 +347,8 @@ export function WritingTestWorkspace({
         mode: 'full',
         bandScore: result.overallBand,
       });
-      try {
-        window.localStorage.removeItem(storageKey);
-      } catch {
-        // Ignore
-      }
+      clearConfirmedWritingDraft(receipt, storageKey);
+      if (!receipt.persisted) setSubmitError(receipt.warning ?? null);
     } catch (err) {
       if (err instanceof WritingAiServiceError && err.limitReached) {
         setPaywallReason('quota');
@@ -363,7 +362,7 @@ export function WritingTestWorkspace({
     } finally {
       setIsSubmitting(false);
     }
-  }, [test, elapsedSeconds, answers, storageKey]);
+  }, [test, elapsedSeconds, answers, storageKey, persistDraftNow]);
 
   const handleSubmitClick = () => {
     // Warn if both parts are too short (e.g. under 1/3 of minWords or under 50 words)

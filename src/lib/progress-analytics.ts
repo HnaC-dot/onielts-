@@ -1,4 +1,5 @@
 import "server-only";
+import { logError } from "./logger";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -1445,8 +1446,8 @@ export async function getUserAttemptReview(
 // =============================================================================
 export async function clearUserLearningHistory(
   userId: string,
-  scope: "all" | "tests" | "writing" | "speaking" | "daily" = "all"
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  scope: "all" | "tests" | "writing" | "speaking" | "daily"
+): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
       if (scope === "all" || scope === "tests") {
@@ -1484,59 +1485,64 @@ export async function clearUserLearningHistory(
   }
 
   if (!isValidUuid(userId)) {
-    return { ok: false, error: "Phiên đăng nhập không hợp lệ." };
+    return { ok: false, status: 401, error: "Phiên đăng nhập không hợp lệ." };
   }
 
-  const sb = await createSupabaseServerClient();
-  const admin = createSupabaseAdminClient();
-  const client = sb ?? admin;
-  if (!client) {
-    return { ok: false, error: "Không thể kết nối cơ sở dữ liệu." };
-  }
-
+  let operation = "connect";
   try {
-    if (scope === "all" || scope === "tests") {
-      await client.from("test_attempts").delete().eq("user_id", userId);
-      // test_attempt_answers cascades on FK delete; extra best-effort cleanup
-      try {
-        await client.from("test_attempt_answers").delete().eq("user_id", userId);
-      } catch {
-        // ignore if table not migrated yet
-      }
+    const admin = createSupabaseAdminClient();
+    const client = (await createSupabaseServerClient()) ?? admin;
+    const clearDaily = scope === "all" || scope === "daily";
+    if (!client || (clearDaily && !admin)) {
+      throw new Error("Missing database client for history deletion");
     }
-    if (scope === "all" || scope === "writing") {
-      await client.from("writing_submissions").delete().eq("user_id", userId);
+
+    // Resolve the protected attempt before deleting anything. A failed lookup must never widen a delete.
+    let todayId: string | undefined;
+    const today = getVietnamDateString();
+    if (clearDaily && admin) {
+      operation = "daily_exams.lookup";
+      const { data, error } = await admin.from("daily_exams").select("id")
+        .eq("exam_date", today).maybeSingle();
+      if (error) throw error;
+      todayId = data?.id;
     }
-    if (scope === "all" || scope === "speaking") {
-      await client.from("speaking_submissions").delete().eq("user_id", userId);
+
+    // test_attempt_answers is deleted by the FK cascade (migration 0006).
+    for (const [key, table] of [
+      ["tests", "test_attempts"],
+      ["writing", "writing_submissions"],
+      ["speaking", "speaking_submissions"],
+    ] as const) {
+      if (scope !== "all" && scope !== key) continue;
+      operation = table + ".delete";
+      const { error } = await client.from(table).delete().eq("user_id", userId);
+      if (error) throw error;
     }
-    if (scope === "all" || scope === "daily") {
-      // Protect today's Daily Exam attempt so users cannot delete & retake today's leaderboard exam
-      const vnToday = getVietnamDateString();
-      const dbClient = admin ?? client;
-      const { data: todayExam } = await dbClient
-        .from("daily_exams")
-        .select("id")
-        .eq("exam_date", vnToday)
-        .maybeSingle();
-      let delQuery = dbClient
-        .from("daily_exam_attempts")
-        .delete()
-        .eq("user_id", userId);
-      if (todayExam?.id) {
-        delQuery = delQuery.neq("daily_exam_id", String(todayExam.id));
-      }
-      await delQuery;
+    if (clearDaily && admin) {
+      operation = "daily_exam_attempts.delete";
+      let query = admin.from("daily_exam_attempts").delete().eq("user_id", userId)
+        .lt("started_at", today + "T00:00:00+07:00");
+      if (todayId) query = query.neq("daily_exam_id", todayId);
+      const { error } = await query;
+      if (error) throw error;
     }
     if (scope === "all" && admin) {
-      await admin
-        .from("profiles")
-        .update({ streak_count: 0, last_active_date: null })
-        .eq("id", userId);
+      operation = "profiles.reset_streak";
+      const { error } = await admin.from("profiles")
+        .update({ streak_count: 0, last_active_date: null }).eq("id", userId);
+      if (error) throw error;
     }
     return { ok: true };
-  } catch {
-    return { ok: false, error: "Không thể xóa lịch sử học tập lúc này." };
+  } catch (err) {
+    const code = err && typeof err === "object" && "code" in err ? String(err.code) : undefined;
+    const message = err && typeof err === "object" && "message" in err ? String(err.message) : "Database unavailable";
+    logError("progress.clear_failed", new Error(message), { operation, scope, code });
+    return {
+      ok: false,
+      status: code === "42501" ? 403 : operation === "connect" ? 503 : 500,
+      error: "Chưa hoàn tất xóa lịch sử. Vui lòng tải lại để kiểm tra trước khi thử lại.",
+    };
   }
 }
 

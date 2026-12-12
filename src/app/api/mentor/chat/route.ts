@@ -1,3 +1,4 @@
+import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -5,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveGeminiModel,
   sanitizeUserDataForPrompt,
@@ -45,6 +47,7 @@ const mentorReplySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const deadlineMs = aiDeadline(maxDuration);
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
@@ -94,6 +97,7 @@ export async function POST(req: Request) {
       .join("\n");
 
     const aiRes = await generateStructuredAi({
+      deadlineMs,
       feature: "mentor:chat",
       skill: "study_plan",
       userId: user.id,
@@ -140,7 +144,7 @@ Always reply in clear, motivating Vietnamese. Build concrete study plans tailore
 
     return NextResponse.json({ ok: true, mentor: aiRes.data, mocked: aiRes.mocked });
   } catch (err) {
-    await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+    await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
     return buildAiErrorResponse(err, "Mentor đang bận, thử lại sau nhé.");
   }
 }

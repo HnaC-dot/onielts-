@@ -1,4 +1,6 @@
 import "server-only";
+import { isSupabaseConfigured } from "./supabase/server";
+import { logError } from "./logger";
 import { NextResponse } from "next/server";
 import { AiServiceUnavailableError } from "./ai";
 import type { UsageReservationResult } from "./usage-limits";
@@ -44,4 +46,31 @@ export function buildAiErrorResponse(
     );
   }
   return NextResponse.json({ error: fallbackMessage }, { status: 500 });
+}
+
+/** A grade is still useful when history storage or the usage badge is unavailable. */
+export async function persistGradedSubmission(
+  skill: "writing" | "speaking",
+  mocked: boolean,
+  save: () => Promise<{ id: string }[]>
+) {
+  if (!mocked) {
+    try {
+      const records = await save();
+      // The development store can fall back to RAM on disk failure.
+      if (!isSupabaseConfigured()) throw new Error("No durable storage confirmation");
+      if (!records.length || records.some(row => !row?.id)) throw new Error("Missing submission ID");
+      return { persisted: true, submissionId: records[0].id, submissionIds: records.map(row => row.id) };
+    } catch (err) {
+      // Never log essays, transcripts, raw provider responses or database row details.
+      const code = err && typeof err === "object" && "code" in err ? String(err.code) : undefined;
+      logError("graded_but_not_persisted", new Error("Submission storage not confirmed"), { skill, code });
+    }
+  }
+  return {
+    persisted: false,
+    submissionId: null,
+    submissionIds: [],
+    warning: "Đã chấm bài nhưng chưa xác nhận lưu được vào lịch sử. Hãy giữ bản nháp và tải kết quả về.",
+  };
 }

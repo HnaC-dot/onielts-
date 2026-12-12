@@ -1,3 +1,4 @@
+import { readSubmissionReceipt, type SubmissionReceipt } from './submission-receipt';
 import { convertAudioBlobToWav } from './audio-wav';
 import type {
   SpeakingQuestionGradingResult,
@@ -5,6 +6,25 @@ import type {
   SpeechRevisionComparison,
   SpeechRevisionMode,
 } from './speaking.types';
+
+export type SpeakingDraftResult = SpeakingQuestionGradingResult & { storageWarning?: string };
+
+export interface PersistedSpeakingState {
+  activeQuestionNumber: number;
+  elapsedSeconds: number;
+  part2Notes: string;
+  gradedByQuestion: Record<number, SpeakingDraftResult>;
+  updatedAt: string;
+}
+
+// Keep notes and grades together, including grades the server could not persist.
+export function saveSpeakingDraft(key: string, draft: Omit<PersistedSpeakingState, 'updatedAt'>) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify({ ...draft, updatedAt: new Date().toISOString() }));
+  } catch {
+    // Storage may be disabled or full. Keep the in-memory draft available.
+  }
+}
 
 const MAX_SPEAKING_UPLOAD_BYTES = 3_500_000;
 const MAX_TTS_CACHE_ITEMS = 40;
@@ -72,7 +92,7 @@ export async function submitSpeakingAnswer(
     speakingTimeSeconds: number;
   },
   test: SpeakingTest
-): Promise<SpeakingQuestionGradingResult> {
+): Promise<{ result: SpeakingQuestionGradingResult } & SubmissionReceipt> {
   if (test.slug !== payload.testSlug) {
     throw new SpeakingAiServiceError('Đề bài Speaking không khớp với phiên làm bài.', {
       status: 400,
@@ -112,13 +132,13 @@ export async function submitSpeakingAnswer(
     );
   }
 
-  const data = (await res.json()) as { result?: SpeakingQuestionGradingResult };
+  const data = (await res.json()) as { result?: SpeakingQuestionGradingResult } & Partial<SubmissionReceipt>;
   if (!data.result) {
     throw new SpeakingAiServiceError('Phản hồi chấm bài nói từ máy chủ không đầy đủ.', {
       status: 502,
     });
   }
-  return data.result;
+  return { result: data.result, ...readSubmissionReceipt(data) };
 }
 
 async function requestSpeechRevision(

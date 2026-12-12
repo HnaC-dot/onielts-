@@ -362,7 +362,7 @@ export function ProgressDashboardClient({
       const res = await fetch("/api/progress", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scope: clearScope }),
+        body: JSON.stringify({ scope: clearScope, confirm: clearScope === "all" }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -1370,6 +1370,7 @@ export function ProgressDashboardClient({
             </p>
             <select
               value={clearScope}
+              disabled={clearing}
               onChange={(e) =>
                 setClearScope(
                   e.target.value as "all" | "tests" | "writing" | "speaking" | "daily"

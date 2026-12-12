@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { logError } from "./logger";
 import { z } from "zod";
 import {
   finalizeAiQuotaRecord,
@@ -97,6 +98,7 @@ export function estimateAiCostUsd(
 export type AiUnavailableCode =
   | "AI_NOT_CONFIGURED"
   | "AI_PROVIDER_ERROR"
+  | "AI_DEADLINE"
   | "AI_BUDGET_EXCEEDED";
 
 export class AiServiceUnavailableError extends Error {
@@ -117,6 +119,18 @@ interface CacheEntry<T> {
 
 const MAX_MEMORY_CACHE_ENTRIES = 500;
 const DEFAULT_AI_TIMEOUT_MS = 35_000;
+const MIN_RETRY_MS = 12_000;
+
+export function aiDeadlineError() {
+  return new AiServiceUnavailableError(
+    "AI_DEADLINE",
+    "Hết thời gian chờ dịch vụ AI. Vui lòng thử lại sau, lượt sử dụng của bạn không bị trừ."
+  );
+}
+
+export function aiDeadline(maxDurationSeconds: number) {
+  return Date.now() + (maxDurationSeconds - 10) * 1000;
+}
 const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
@@ -274,8 +288,8 @@ async function recordAiUsage(params: {
       latency_ms: params.latencyMs,
       status: "completed",
     });
-  } catch {
-    // Non-blocking audit logging
+  } catch (err) {
+    logError("ai.usage_log_failed", err, { feature: params.feature });
   }
 }
 
@@ -292,6 +306,8 @@ export interface StructuredAiRequest<T> {
   cacheTtlMs?: number;
   maxOutputTokens?: number;
   timeoutMs?: number;
+  /** Absolute timestamp shared by all tasks and retries in the route. */
+  deadlineMs?: number;
   temperature?: number;
   skipJsonSchemaHint?: boolean;
   /** Legacy optional field (ignored by text-only DeepSeek; audio is transcribed via Azure AI Speech). */
@@ -443,8 +459,10 @@ export async function generateStructuredAi<T>(
 
   // 4. Attempt 1 + 1 automatic retry if network/JSON/Zod validation fails
   for (let attempt = 0; attempt < 2; attempt++) {
+    const remainingMs = (req.deadlineMs ?? Infinity) - Date.now();
+    if (remainingMs <= 0 || (attempt > 0 && remainingMs < MIN_RETRY_MS)) break;
     const controller = new AbortController();
-    const timeoutMs = req.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS;
+    const timeoutMs = Math.min(req.timeoutMs ?? DEFAULT_AI_TIMEOUT_MS, remainingMs);
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const validationHint =
@@ -486,15 +504,15 @@ export async function generateStructuredAi<T>(
       }
 
       const rawText = payload.choices?.[0]?.message?.content ?? "";
-      const parsedJson = extractJsonObject(rawText);
-      const validated = req.schema.parse(parsedJson);
-
+      if (controller.signal.aborted || Date.now() >= (req.deadlineMs ?? Infinity)) {
+        throw aiDeadlineError();
+      }
       const pTok =
         payload.usage?.prompt_tokens ?? estimateTokens(fullSystem + req.userPrompt);
       const cTok =
         payload.usage?.completion_tokens ?? estimateTokens(rawText);
 
-      await recordAiUsage({
+      const usage = {
         reservationId: req.reservationId,
         userId: req.userId,
         feature: req.feature,
@@ -504,7 +522,12 @@ export async function generateStructuredAi<T>(
         completionTokens: cTok,
         cached: false,
         latencyMs: Date.now() - startedAt,
-      });
+      };
+      // Writing task fees are separate from the submission quota, even on a schema retry.
+      const costOnly = !req.reservationId && req.feature.startsWith("writing:cbt_task_");
+      if (costOnly) await recordAiUsage(usage);
+      const validated = req.schema.parse(extractJsonObject(rawText));
+      if (!costOnly) await recordAiUsage(usage);
 
       if (cacheKey && req.cacheTtlMs) {
         setMemoryCacheEntry(cacheKey, validated, req.cacheTtlMs);
@@ -527,7 +550,8 @@ export async function generateStructuredAi<T>(
 
   // 5. DeepSeek failed after retry — release reserved quota slot & report real 503 error (NEVER mock!)
   await releaseAiQuotaRecord(req.reservationId, Date.now() - startedAt);
-  console.error("[ai.gateway] DeepSeek failed after retry", {
+  if (Date.now() >= (req.deadlineMs ?? Infinity)) throw aiDeadlineError();
+  console.error("[ai.gateway] DeepSeek request failed", {
     feature: req.feature,
     model: activeModel,
     message: lastError instanceof Error ? lastError.message : "unknown_error",

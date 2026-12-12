@@ -1,3 +1,4 @@
+import { readSubmissionReceipt, type SubmissionReceipt } from './submission-receipt';
 import type {
   GradingResult,
   RevisionComparison,
@@ -46,7 +47,7 @@ export async function submitWritingTest(
   payload: WritingSubmitPayload,
   test: WritingTest,
   task1ImageDescription?: string | null
-): Promise<GradingResult> {
+): Promise<{ grading: GradingResult } & SubmissionReceipt> {
   if (payload.testSlug !== test.slug) {
     throw new WritingAiServiceError('Đề bài Writing không khớp với phiên làm bài.', {
       status: 400,
@@ -69,13 +70,22 @@ export async function submitWritingTest(
     );
   }
 
-  const data = (await res.json()) as { grading?: GradingResult };
+  const data = (await res.json()) as { grading?: GradingResult } & Partial<SubmissionReceipt>;
   if (!data.grading) {
     throw new WritingAiServiceError('Phản hồi chấm bài từ máy chủ không đầy đủ.', {
       status: 502,
     });
   }
-  return data.grading;
+  return { grading: data.grading, ...readSubmissionReceipt(data) };
+}
+
+export function clearConfirmedWritingDraft(receipt: SubmissionReceipt, key: string) {
+  if (!receipt.persisted || !receipt.submissionId) return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Storage may be disabled. Keep the confirmed grade visible.
+  }
 }
 
 async function requestWritingRevision(

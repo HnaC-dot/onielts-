@@ -1,3 +1,4 @@
+import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -5,11 +6,14 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
+  aiDeadlineError,
   generateStructuredAi,
   getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
+  persistGradedSubmission,
   buildAiErrorResponse,
   buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
@@ -91,6 +95,7 @@ function resolveAudioMime(file: File): string | null {
 }
 
 export async function POST(req: Request) {
+  const deadlineMs = aiDeadline(maxDuration);
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
@@ -182,7 +187,7 @@ export async function POST(req: Request) {
 
   try {
     if (!isAzureSpeechConfigured()) {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+      await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
       return NextResponse.json(
         {
           error:
@@ -194,7 +199,7 @@ export async function POST(req: Request) {
     }
 
     if (audioMime !== "audio/wav") {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+      await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
       return NextResponse.json(
         {
           error:
@@ -211,9 +216,13 @@ export async function POST(req: Request) {
     const promptText = question.promptParagraphs.join("\n");
 
     // Transcribe and run real acoustic Pronunciation Assessment via Azure AI Speech
-    const azureAssessment = await assessPronunciationWithAzure(audioBuffer);
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) throw aiDeadlineError();
+    const signal = AbortSignal.timeout(remainingMs);
+    const azureAssessment = await assessPronunciationWithAzure(audioBuffer, undefined, signal);
+    if (signal.aborted || Date.now() >= deadlineMs) throw aiDeadlineError();
     if (!azureAssessment || countWords(azureAssessment.transcript) < 3) {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+      await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
       return NextResponse.json(
         {
           error:
@@ -227,6 +236,7 @@ export async function POST(req: Request) {
     const speechTelemetry = `\n\nReal Onie Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`;
 
     const aiRes = await generateStructuredAi({
+      deadlineMs,
       feature: "speaking:cbt_submit",
       skill: "speaking",
       userId: user.id,
@@ -343,64 +353,68 @@ Rules (BE CONCISE AND SHARP to respond fast):
       samples: question.samples,
     };
 
-    const [usage] = await Promise.all([
-      checkUsageLimit(user, "speaking_eval", clientKey),
-      !aiRes.mocked
-        ? saveSpeakingSubmission({
-            userId: user.id,
-            part: partCode,
-            promptText: `${test.title} — Q${question.questionNumber}: ${promptText}`.slice(0, 1500),
-            durationSec: speakingTimeSeconds,
-            evaluation: {
-              transcript: actualTranscript,
-              overallBand,
-              isReferenceScore: true,
-              criteria: {
-                fluencyCoherence: {
-                  band: fcScore,
-                  feedbackVi: result.criteria.fluencyCoherence.comment,
-                },
-                lexicalResource: {
-                  band: lrScore,
-                  feedbackVi: result.criteria.lexicalResource.comment,
-                },
-                grammaticalRange: {
-                  band: graScore,
-                  feedbackVi: result.criteria.grammaticalRangeAccuracy.comment,
-                },
-                pronunciation: {
-                  band: pronScore,
-                  feedbackVi: result.criteria.pronunciation.comment,
-                  referenceNoteVi: onieMetricsNote,
-                },
+    const [usage, receipt] = await Promise.all([
+      checkUsageLimit(user, "speaking_eval", clientKey).catch(err => {
+        logError("speaking.usage_refresh_failed", err);
+        return null;
+      }),
+      persistGradedSubmission("speaking", aiRes.mocked, async () => [
+        await saveSpeakingSubmission({
+          userId: user.id,
+          part: partCode,
+          promptText: `${test.title} — Q${question.questionNumber}: ${promptText}`.slice(0, 1500),
+          durationSec: speakingTimeSeconds,
+          evaluation: {
+            transcript: actualTranscript,
+            overallBand,
+            isReferenceScore: true,
+            criteria: {
+              fluencyCoherence: {
+                band: fcScore,
+                feedbackVi: result.criteria.fluencyCoherence.comment,
               },
-              strengthsVi: [result.criteria.taskResponse.comment],
-              improvementsVi: [result.criteria.lexicalResource.comment],
-              improvedAnswer: polishedTranscript,
-              pronunciationDetails: {
-                engine: "azure" as const,
-                accuracyScore: azureAssessment.accuracyScore,
-                fluencyScore: azureAssessment.fluencyScore,
-                completenessScore: azureAssessment.completenessScore,
-                prosodyScore: azureAssessment.prosodyScore,
-                words: azureAssessment.words,
+              lexicalResource: {
+                band: lrScore,
+                feedbackVi: result.criteria.lexicalResource.comment,
+              },
+              grammaticalRange: {
+                band: graScore,
+                feedbackVi: result.criteria.grammaticalRangeAccuracy.comment,
+              },
+              pronunciation: {
+                band: pronScore,
+                feedbackVi: result.criteria.pronunciation.comment,
+                referenceNoteVi: onieMetricsNote,
               },
             },
-          }).catch(() => {})
-        : Promise.resolve(),
+            strengthsVi: [result.criteria.taskResponse.comment],
+            improvementsVi: [result.criteria.lexicalResource.comment],
+            improvedAnswer: polishedTranscript,
+            pronunciationDetails: {
+              engine: "azure" as const,
+              accuracyScore: azureAssessment.accuracyScore,
+              fluencyScore: azureAssessment.fluencyScore,
+              completenessScore: azureAssessment.completenessScore,
+              prosodyScore: azureAssessment.prosodyScore,
+              words: azureAssessment.words,
+            },
+          },
+        }),
+      ]),
     ]);
 
     return NextResponse.json(
       {
         ok: true,
         result,
+        ...receipt,
         usage,
         mocked: aiRes.mocked,
       },
       { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (err) {
-    await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+    await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
     return buildAiErrorResponse(
       err,
       "Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên."

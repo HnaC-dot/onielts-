@@ -1567,7 +1567,7 @@ function ExamSession({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data?.graded) {
+      if (!res.ok || !data?.graded || data.savedToAccount !== true || !data.attempt?.id) {
         setSubmitError(
           data?.error ||
             (isEn
@@ -1576,9 +1576,7 @@ function ExamSession({
         );
         return;
       }
-      if (typeof data.attempt?.id === "string") {
-        writeAnnotationSnapshot(`onielts_review_annotations_v1:${data.attempt.id}`, annotations);
-      }
+      writeAnnotationSnapshot(`onielts_review_annotations_v1:${data.attempt.id}`, annotations);
       saveAttemptSnapshot();
       clearDraft();
       startNextAttempt(false);

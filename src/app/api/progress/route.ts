@@ -20,7 +20,8 @@ const targetBandSchema = z.object({
 });
 
 const clearHistorySchema = z.object({
-  scope: z.enum(["all", "tests", "writing", "speaking", "daily"]).default("all"),
+  scope: z.enum(["all", "tests", "writing", "speaking", "daily"]),
+  confirm: z.boolean().optional(),
 });
 
 export async function GET(req: Request) {
@@ -125,7 +126,12 @@ export async function DELETE(req: Request) {
     );
   }
 
-  const body = await req.json().catch(() => ({}));
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Cần gửi JSON hợp lệ và chọn phạm vi xóa." }, { status: 400 });
+  }
   const parsed = clearHistorySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -134,9 +140,13 @@ export async function DELETE(req: Request) {
     );
   }
 
+  if (parsed.data.scope === "all" && parsed.data.confirm !== true) {
+    return NextResponse.json({ error: "Vui lòng xác nhận xóa toàn bộ lịch sử." }, { status: 400 });
+  }
+
   const res = await clearUserLearningHistory(user.id, parsed.data.scope);
   if (!res.ok) {
-    return NextResponse.json({ error: res.error }, { status: 500 });
+    return NextResponse.json({ error: res.error }, { status: res.status });
   }
 
   return NextResponse.json(

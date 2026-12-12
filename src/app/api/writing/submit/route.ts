@@ -1,3 +1,4 @@
+import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -5,17 +6,19 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveAiModel,
   sanitizeUserDataForPrompt,
 } from "@/lib/ai";
 import {
+  persistGradedSubmission,
   buildAiErrorResponse,
   buildAuthRequiredResponse,
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { calculateCriterionBand } from "@/lib/band-calculator";
-import { releaseAiQuotaRecord, saveWritingSubmission } from "@/lib/db";
+import { finalizeAiQuotaRecord, releaseAiQuotaRecord, saveWritingSubmissions, type WritingSubmissionInput } from "@/lib/db";
 import { getWritingTestBySlug } from "@/lib/writing-catalog";
 import { countWords } from "@/lib/writing-diff";
 import { detectWritingInlineIssues } from "@/lib/writing-inline-issues";
@@ -183,6 +186,8 @@ function normalizeTaskGrading(
 }
 
 export async function POST(req: Request) {
+  const startedAt = Date.now();
+  const deadlineMs = aiDeadline(maxDuration);
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
@@ -271,8 +276,7 @@ export async function POST(req: Request) {
       essay: string,
       words: number,
       meta: WritingTask,
-      imageDesc: string | null,
-      reservationId: string | null
+      imageDesc: string | null
     ) => {
       const criterion1Label = partNumber === 1 ? "Task Achievement (returned in taskResponse)" : "Task Response";
       const userPrompt =
@@ -282,10 +286,11 @@ export async function POST(req: Request) {
         `Learner Essay:\n${sanitizeUserDataForPrompt(essay, 8000)}`;
 
       return generateStructuredAi({
-        feature: "writing:cbt_submit",
+        // Cost-only rows use a distinct bucket from the single writing_eval reservation.
+        feature: `writing:cbt_task_${partNumber}`,
         skill: "writing",
         userId: user.id,
-        reservationId,
+        deadlineMs,
         temperature: 0.25,
         maxOutputTokens: 1100,
         systemPrompt: `You are a certified IELTS Writing Examiner grading a Vietnamese learner's Task ${partNumber} essay (${moduleLabel}).
@@ -304,30 +309,15 @@ Rules:
       });
     };
 
-    // Grade Part 1 & Part 2 in PARALLEL when both are submitted (cuts 2-part wait time in half)
-    const [part1AiRes, part2AiRes] = await Promise.all([
-      hasPart1
-        ? gradeSingleTask(
-            1,
-            part1Essay,
-            part1Words,
-            task1Meta,
-            resolvedTask1ImageDesc,
-            reservation.reservationId
-          )
-        : Promise.resolve(null),
-      hasPart2
-        ? gradeSingleTask(
-            2,
-            part2Essay,
-            part2Words,
-            task2Meta,
-            null,
-            hasPart1 ? null : reservation.reservationId
-          )
-        : Promise.resolve(null),
+    // Wait for both calls to settle before releasing or completing the shared reservation.
+    const [first, second] = await Promise.allSettled([
+      hasPart1 ? gradeSingleTask(1, part1Essay, part1Words, task1Meta, resolvedTask1ImageDesc) : null,
+      hasPart2 ? gradeSingleTask(2, part2Essay, part2Words, task2Meta, null) : null,
     ]);
-
+    if (first.status === "rejected") throw first.reason;
+    if (second.status === "rejected") throw second.reason;
+    const part1AiRes = first.value;
+    const part2AiRes = second.value;
     const mocked = Boolean(part1AiRes?.mocked || part2AiRes?.mocked);
 
     const part1Result =
@@ -358,108 +348,121 @@ Rules:
       },
     };
 
-    // Persist real AI evaluations and refresh usage in parallel
-    const saveTasks: Promise<unknown>[] = [];
-    if (!mocked) {
-      if (hasPart1) {
-        saveTasks.push(
-          saveWritingSubmission({
-            userId: user.id,
-            taskType: test.module === "general" ? "general_t1" : "academic_t1",
-            promptText: `${test.title} — Task 1: ${task1Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
-            chartImageName: task1Meta.imageAlt ?? null,
-            essayText: part1Essay,
-            wordCount: part1Words,
-            evaluation: {
-              overallBand: part1Result.overallBand,
-              criteria: {
-                taskResponse: {
-                  band: part1Result.criteria.taskResponse.score,
-                  feedbackVi: part1Result.criteria.taskResponse.comment,
-                  feedbackEn: "",
-                },
-                coherenceCohesion: {
-                  band: part1Result.criteria.coherenceCohesion.score,
-                  feedbackVi: part1Result.criteria.coherenceCohesion.comment,
-                  feedbackEn: "",
-                },
-                lexicalResource: {
-                  band: part1Result.criteria.lexicalResource.score,
-                  feedbackVi: part1Result.criteria.lexicalResource.comment,
-                  feedbackEn: "",
-                },
-                grammaticalRange: {
-                  band: part1Result.criteria.grammaticalRangeAccuracy.score,
-                  feedbackVi: part1Result.criteria.grammaticalRangeAccuracy.comment,
-                  feedbackEn: "",
-                },
-              },
-              inlineErrors: [],
-              vocabUpgrades: [],
-              band8Rewrite: task1Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
-              summaryVi: part1Result.criteria.taskResponse.comment,
-            },
-          }).catch(() => {})
-        );
-      }
-      if (hasPart2) {
-        saveTasks.push(
-          saveWritingSubmission({
-            userId: user.id,
-            taskType: "task_2",
-            promptText: `${test.title} — Task 2: ${task2Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
-            essayText: part2Essay,
-            wordCount: part2Words,
-            evaluation: {
-              overallBand: part2Result.overallBand,
-              criteria: {
-                taskResponse: {
-                  band: part2Result.criteria.taskResponse.score,
-                  feedbackVi: part2Result.criteria.taskResponse.comment,
-                  feedbackEn: "",
-                },
-                coherenceCohesion: {
-                  band: part2Result.criteria.coherenceCohesion.score,
-                  feedbackVi: part2Result.criteria.coherenceCohesion.comment,
-                  feedbackEn: "",
-                },
-                lexicalResource: {
-                  band: part2Result.criteria.lexicalResource.score,
-                  feedbackVi: part2Result.criteria.lexicalResource.comment,
-                  feedbackEn: "",
-                },
-                grammaticalRange: {
-                  band: part2Result.criteria.grammaticalRangeAccuracy.score,
-                  feedbackVi: part2Result.criteria.grammaticalRangeAccuracy.comment,
-                  feedbackEn: "",
-                },
-              },
-              inlineErrors: [],
-              vocabUpgrades: [],
-              band8Rewrite: task2Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
-              summaryVi: part2Result.criteria.taskResponse.comment,
-            },
-          }).catch(() => {})
-        );
-      }
+    if (mocked) {
+      await releaseAiQuotaRecord(reservation.reservationId);
+    } else if (reservation.reservationId) {
+      // Task rows already contain the provider fees. This row counts one submission only.
+      await finalizeAiQuotaRecord({
+        reservationId: reservation.reservationId,
+        model: getActiveAiModel(),
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        cached: false,
+        latencyMs: Date.now() - startedAt,
+      });
     }
 
-    const [usage] = await Promise.all([
-      checkUsageLimit(user, "writing_eval", clientKey),
-      ...saveTasks,
+    const submissions: WritingSubmissionInput[] = [];
+    if (hasPart1) {
+      submissions.push({
+        userId: user.id,
+        taskType: test.module === "general" ? "general_t1" : "academic_t1",
+        promptText: `${test.title} — Task 1: ${task1Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
+        chartImageName: task1Meta.imageAlt ?? null,
+        essayText: part1Essay,
+        wordCount: part1Words,
+        evaluation: {
+          overallBand: part1Result.overallBand,
+          criteria: {
+            taskResponse: {
+              band: part1Result.criteria.taskResponse.score,
+              feedbackVi: part1Result.criteria.taskResponse.comment,
+              feedbackEn: "",
+            },
+            coherenceCohesion: {
+              band: part1Result.criteria.coherenceCohesion.score,
+              feedbackVi: part1Result.criteria.coherenceCohesion.comment,
+              feedbackEn: "",
+            },
+            lexicalResource: {
+              band: part1Result.criteria.lexicalResource.score,
+              feedbackVi: part1Result.criteria.lexicalResource.comment,
+              feedbackEn: "",
+            },
+            grammaticalRange: {
+              band: part1Result.criteria.grammaticalRangeAccuracy.score,
+              feedbackVi: part1Result.criteria.grammaticalRangeAccuracy.comment,
+              feedbackEn: "",
+            },
+          },
+          inlineErrors: [],
+          vocabUpgrades: [],
+          band8Rewrite: task1Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
+          summaryVi: part1Result.criteria.taskResponse.comment,
+        },
+      });
+    }
+    if (hasPart2) {
+      submissions.push({
+        userId: user.id,
+        taskType: "task_2",
+        promptText: `${test.title} — Task 2: ${task2Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
+        essayText: part2Essay,
+        wordCount: part2Words,
+        evaluation: {
+          overallBand: part2Result.overallBand,
+          criteria: {
+            taskResponse: {
+              band: part2Result.criteria.taskResponse.score,
+              feedbackVi: part2Result.criteria.taskResponse.comment,
+              feedbackEn: "",
+            },
+            coherenceCohesion: {
+              band: part2Result.criteria.coherenceCohesion.score,
+              feedbackVi: part2Result.criteria.coherenceCohesion.comment,
+              feedbackEn: "",
+            },
+            lexicalResource: {
+              band: part2Result.criteria.lexicalResource.score,
+              feedbackVi: part2Result.criteria.lexicalResource.comment,
+              feedbackEn: "",
+            },
+            grammaticalRange: {
+              band: part2Result.criteria.grammaticalRangeAccuracy.score,
+              feedbackVi: part2Result.criteria.grammaticalRangeAccuracy.comment,
+              feedbackEn: "",
+            },
+          },
+          inlineErrors: [],
+          vocabUpgrades: [],
+          band8Rewrite: task2Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
+          summaryVi: part2Result.criteria.taskResponse.comment,
+        },
+      });
+    }
+
+    const [usage, receipt] = await Promise.all([
+      checkUsageLimit(user, "writing_eval", clientKey).catch(err => {
+        logError("writing.usage_refresh_failed", err);
+        return null;
+      }),
+      persistGradedSubmission("writing", mocked, () => saveWritingSubmissions(submissions)),
     ]);
 
     return NextResponse.json(
       {
         ok: true,
         grading,
+        ...receipt,
         usage,
         mocked,
       },
       { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (err) {
-    await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
+    await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
     return buildAiErrorResponse(
       err,
       "Không thể chấm bài Writing AI lúc này. Bài viết của bạn vẫn được giữ nguyên."
