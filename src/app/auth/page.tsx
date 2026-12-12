@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Crown, Loader2, Mail, Shield, User } from "lucide-react";
@@ -16,6 +17,39 @@ import {
 import { isExamRoomPath } from "@/lib/exam-auth-shared";
 import { sanitizeCallbackNextPath } from "@/lib/domain-redirect";
 import { drainVerifiedAuthAnalytics, trackEvent } from "@/lib/analytics";
+
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GoogleAccountsId {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    ux_mode?: "popup" | "redirect";
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      theme?: "outline" | "filled_blue" | "filled_black";
+      size?: "large" | "medium" | "small";
+      text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+      shape?: "rectangular" | "pill" | "circle" | "square";
+      width?: number;
+      locale?: string;
+    }
+  ) => void;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: GoogleAccountsId;
+      };
+    };
+  }
+}
 
 function getReadableAuthError(code: string, isEn: boolean): string {
   switch (code) {
@@ -54,13 +88,22 @@ function sanitizeNextPath(raw: string | null): string {
   return sanitizeCallbackNextPath(raw);
 }
 
+function getNextPath(): string {
+  if (typeof window === "undefined") return "/";
+  const params = new URLSearchParams(window.location.search);
+  return sanitizeNextPath(params.get("next"));
+}
+
 export default function AuthPage() {
   const t = useTranslations("auth");
   const locale = useLocale();
   const isEn = locale === "en";
   const router = useRouter();
   const supabaseReady = isSupabaseClientConfigured();
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const useGoogleIdToken = supabaseReady && Boolean(googleClientId);
 
+  const googleBtnRef = useRef<HTMLDivElement>(null);
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [email, setEmail] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -108,18 +151,89 @@ export default function AuthPage() {
     };
   }, [isEn]);
 
-  const getNextPath = () => {
-    if (typeof window === "undefined") return "/";
-    const params = new URLSearchParams(window.location.search);
-    return sanitizeNextPath(params.get("next"));
-  };
-
   const buildCallbackUrl = () => {
     const nextPath = getNextPath();
     return nextPath === "/"
       ? `${window.location.origin}/auth/callback?next=/`
       : `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
   };
+
+  const handleGoogleCredential = useCallback(
+    async (response: GoogleCredentialResponse) => {
+      if (!response.credential) {
+        setErrorMsg(
+          isEn
+            ? "Did not receive a valid Google credential. Please try again."
+            : "Không nhận được mã xác thực từ Google. Vui lòng thử lại."
+        );
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        setErrorMsg(getReadableAuthError("supabase_unconfigured", isEn));
+        return;
+      }
+
+      setLoading(true);
+      setErrorMsg("");
+      try {
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: "google",
+          token: response.credential,
+        });
+
+        if (error) {
+          setErrorMsg(
+            error.message ||
+              (isEn
+                ? "Could not sign in with Google. Please try again."
+                : "Không thể đăng nhập bằng Google. Vui lòng thử lại.")
+          );
+          return;
+        }
+
+        trackSignUp("google");
+        router.push(getNextPath());
+        router.refresh();
+      } catch {
+        setErrorMsg(isEn ? "Server connection error." : "Lỗi kết nối máy chủ.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [isEn, router]
+  );
+
+  const initGoogleButton = useCallback(() => {
+    if (!useGoogleIdToken || !googleClientId) return;
+    const googleId = window.google?.accounts?.id;
+    const container = googleBtnRef.current;
+    if (!googleId || !container) return;
+
+    googleId.initialize({
+      client_id: googleClientId,
+      callback: handleGoogleCredential,
+      ux_mode: "popup",
+    });
+
+    container.innerHTML = "";
+    const containerWidth = container.offsetWidth || 320;
+    const width = Math.min(Math.max(containerWidth, 240), 384);
+
+    googleId.renderButton(container, {
+      theme: "outline",
+      size: "large",
+      text: "continue_with",
+      shape: "rectangular",
+      width,
+      locale: isEn ? "en" : "vi",
+    });
+  }, [useGoogleIdToken, googleClientId, handleGoogleCredential, isEn]);
+
+  useEffect(() => {
+    initGoogleButton();
+  }, [initGoogleButton]);
 
   const handleGoogleLogin = async () => {
     setErrorMsg("");
@@ -269,6 +383,13 @@ export default function AuthPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
+      {useGoogleIdToken && (
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+          onLoad={initGoogleButton}
+        />
+      )}
       <div className="mb-6 flex justify-center">
         <BrandLogo />
       </div>
@@ -288,34 +409,40 @@ export default function AuthPage() {
           </p>
         )}
 
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          onClick={handleGoogleLogin}
-          disabled={loading}
-          className="mt-6 w-full"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-            />
-            <path
-              fill="#34A853"
-              d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-            />
-          </svg>
-          {t("googleButton")}
-        </Button>
+        {useGoogleIdToken ? (
+          <div className="mt-6 flex min-h-[44px] w-full items-center justify-center">
+            <div ref={googleBtnRef} className="flex w-full justify-center" />
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            className="mt-6 w-full"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+              />
+              <path
+                fill="#34A853"
+                d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+              />
+            </svg>
+            {t("googleButton")}
+          </Button>
+        )}
 
         <div className="my-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
