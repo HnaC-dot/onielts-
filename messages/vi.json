@@ -16,7 +16,7 @@
     "tools": "Công cụ",
     "searchPlaceholder": "Tìm đề thi, bài luyện nghe, âm IPA, blog...",
     "login": "Đăng nhập",
-    "tryPremium": "Dùng thử Premium",
+    "tryPremium": "Giá Premium",
     "profile": "Hồ sơ",
     "progress": "Tiến độ",
     "referral": "Mời bạn bè",
@@ -49,7 +49,7 @@
   "home": {
     "heroTitle": "Ôn luyện IELTS thông minh cùng AI",
     "heroSubtitle": "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì bằng AI, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.",
-    "ctaPrimary": "Dùng thử Premium",
+    "ctaPrimary": "Xem giá Premium",
     "ctaSecondary": "Làm đề miễn phí ngay",
     "stats": {
       "tests": "Đề thi luyện tập chuẩn máy tính (4 kỹ năng)",

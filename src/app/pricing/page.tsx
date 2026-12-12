@@ -1,7 +1,9 @@
 import React from "react";
 import { getLocale } from "next-intl/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getPricingPlans, getPromoBanner } from "@/lib/db";
+import { FREE_LIMITS, getPremiumDailyAiLimit } from "@/lib/usage-limits";
+import { availablePlans } from "@/lib/premium-offer";
+import { getStorefrontPlans, getPromoBanner } from "@/lib/db";
 import { getPublicFaqs, getServerNowMs } from "@/lib/site-content";
 import { buildFaqPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -11,26 +13,31 @@ import { Card } from "@/components/ui/card";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  const plans = await getPricingPlans(false);
-  const planCount = plans.length;
+  const planCount = availablePlans(await getStorefrontPlans()).length;
   return buildPublicPageMetadata({
     title: "Bảng giá gói Ôn IELTS Premium (Thanh toán 1 lần qua VietQR)",
-    description: `Nâng cấp Ôn IELTS Premium với ${planCount} gói linh hoạt thanh toán 1 lần qua PayOS VietQR, không tự động gia hạn. Không giới hạn chấm AI Writing, Speaking và tạo bài mẫu Band 9.`,
+    description: `So sánh ${planCount ? planCount + " " : ""}gói Ôn IELTS Premium. Chấm Writing và Speaking bằng AI theo hạn mức mỗi ngày. Thanh toán một lần qua VietQR, không tự động gia hạn.`,
     pathname: "/pricing",
     type: "website",
   });
 }
 
-export default async function PricingPage() {
+export default async function PricingPage({ searchParams }: {
+  searchParams: Promise<{ plan?: string | string[] }>;
+}) {
   const serverNowMs = getServerNowMs();
-  const [locale, user, activePlans, banner, allFaqs] = await Promise.all([
+  const [locale, user, activePlans, banner, allFaqs, params] = await Promise.all([
     getLocale(),
     getCurrentUser(),
-    getPricingPlans(false),
+    getStorefrontPlans(),
     getPromoBanner(),
     getPublicFaqs(),
+    searchParams,
   ]);
   const isEn = locale === "en";
+  const plans = availablePlans(activePlans);
+  const requested = typeof params.plan === "string" ? params.plan : undefined;
+  const daily = getPremiumDailyAiLimit();
   const pricingFaqs = allFaqs.filter(
     (f) => f.category === "pricing" || f.category === "general"
   );
@@ -46,7 +53,7 @@ export default async function PricingPage() {
       : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 space-y-12">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10 space-y-6 sm:space-y-9">
       {faqJsonLd && (
         <script
           type="application/ld+json"
@@ -55,25 +62,27 @@ export default async function PricingPage() {
       )}
 
       <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+        <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
           {isEn
-            ? "Simple One-Time Pricing in VND"
-            : "Đầu tư một lần — Bứt phá Band IELTS không giới hạn"}
+            ? "Choose your Premium plan"
+            : "Chọn gói Ôn IELTS Premium"}
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "Choose a plan that fits your exam date with instant VietQR activation and zero automatic renewals."
-            : "Chọn gói học phù hợp với ngày thi của bạn. Thanh toán một lần, kích hoạt tức thì qua mã VietQR."}
+            ? `${daily} AI evaluations for Writing and ${daily} for Speaking each day. Choose how long you want to practise.`
+            : `Mỗi ngày bạn có ${daily} lượt chấm Writing và ${daily} lượt chấm Speaking bằng AI. Chọn thời hạn phù hợp với ngày thi.`}
         </p>
       </div>
 
       <PricingClient
-        plans={activePlans}
+        key={requested ?? "default"}
+        plans={plans}
+        requestedPlan={requested}
         banner={banner}
         user={user && { id: user.id, isPremium: user.isPremium, premium_expires_at: user.premium_expires_at }}
         serverNowMs={serverNowMs}
       >
-        <PricingComparison isEn={isEn} />
+        <PricingComparison isEn={isEn} daily={daily} />
       </PricingClient>
 
       {shownFaqs.length > 0 && (
@@ -99,36 +108,39 @@ export default async function PricingPage() {
   );
 }
 
-function PricingComparison({ isEn }: { isEn: boolean }) {
+function PricingComparison({ isEn, daily }: { isEn: boolean; daily: number }) {
+  const perDay = (n: number) => isEn ? `${n} / day` : `${n} lượt/ngày`;
+  const perMonth = (n: number) => isEn ? `${n} / month` : `${n} lượt/tháng`;
+  const included = isEn ? "Included" : "Có";
   return (
-    <Card className="overflow-hidden">
+    <Card id="compare" className="scroll-mt-24 overflow-hidden">
       <div className="border-b border-slate-100 bg-slate-50 px-6 py-4 dark:border-slate-800 dark:bg-slate-900">
         <h3 className="text-base font-bold text-slate-900 dark:text-white">
           {isEn ? "Compare Free vs Premium" : "So sánh chi tiết Free và Premium"}
         </h3>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full table-fixed text-left text-xs sm:text-sm">
           <thead className="border-b border-slate-100 text-slate-500 dark:border-slate-800">
             <tr>
-              <th className="px-6 py-3">{isEn ? "Feature" : "Tính năng"}</th>
-              <th className="px-6 py-3">Free</th>
-              <th className="px-6 py-3 text-emerald-700 dark:text-emerald-400">Premium</th>
+              <th className="px-2.5 sm:px-6 py-3">{isEn ? "Feature" : "Tính năng"}</th>
+              <th className="px-2.5 sm:px-6 py-3">Free</th>
+              <th className="px-2.5 sm:px-6 py-3 text-emerald-700 dark:text-emerald-400">Premium</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {[
-              [isEn ? "All IELTS Reading & Listening Tests" : "Kho đề Reading & Listening chuẩn máy tính", "Đầy đủ", "Đầy đủ"],
-              [isEn ? "AI Writing Evaluations" : "Chấm điểm Writing AI (4 tiêu chí + viết lại Band 8+)", "2 lượt / tháng", "Không giới hạn"],
-              [isEn ? "AI Speaking Evaluations" : "Chấm điểm Speaking AI (ghi âm Parts 1–3)", "2 lượt / tháng", "Không giới hạn"],
-              [isEn ? "General AI Tools & Generators" : "8 Công cụ AI & Tạo bài mẫu Band 9", "Giới hạn theo ngày", "Không giới hạn"],
-              [isEn ? "AI Role-play Conversations" : "Hội thoại AI đa chủ đề", "5 lượt / ngày", "Không giới hạn"],
-              [isEn ? "Private Essays & Mistake Analytics" : "Bài nộp riêng tư & Phân tích lỗi chuyên sâu", "Cơ bản", "Toàn diện"],
+              [isEn ? "Reading & Listening tests" : "Đề Reading và Listening", included, included],
+              [isEn ? "Writing feedback" : "Chấm Writing", perMonth(FREE_LIMITS.writing_eval.limit), perDay(daily)],
+              [isEn ? "Speaking feedback" : "Chấm Speaking", perMonth(FREE_LIMITS.speaking_eval.limit), perDay(daily)],
+              [isEn ? "AI tools" : "Công cụ AI", perDay(FREE_LIMITS.general_tool.limit), perDay(daily)],
+              [isEn ? "AI samples" : "Tạo bài mẫu AI", perDay(FREE_LIMITS.generator.limit), perDay(daily)],
+              [isEn ? "AI conversations" : "Hội thoại AI", perDay(FREE_LIMITS.conversation.limit), perDay(daily)],
             ].map(([feat, freeVal, premVal]) => (
               <tr key={feat}>
-                <td className="px-6 py-3.5 font-medium text-slate-800 dark:text-slate-200">{feat}</td>
-                <td className="px-6 py-3.5 text-slate-500">{freeVal}</td>
-                <td className="px-6 py-3.5 font-bold text-emerald-700 dark:text-emerald-400">{premVal}</td>
+                <td className="px-2.5 sm:px-6 py-3.5 font-medium text-slate-800 dark:text-slate-200">{feat}</td>
+                <td className="px-2.5 sm:px-6 py-3.5 text-slate-500">{freeVal}</td>
+                <td className="px-2.5 sm:px-6 py-3.5 font-bold text-emerald-700 dark:text-emerald-400">{premVal}</td>
               </tr>
             ))}
           </tbody>

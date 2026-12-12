@@ -12,6 +12,7 @@ export interface ActiveCheckout {
   orderCode: number;
   planName: string;
   amountVnd: number;
+  expectedVnd: number;
   discountVnd: number;
   promoCode?: string | null;
   checkoutUrl: string;
@@ -67,7 +68,7 @@ export function PricingCheckoutDialog({
       aria-modal="true"
       aria-labelledby="checkout-qr-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between">
           <div>
             <Badge>{checkout.sandboxMocked ? "PayOS Sandbox (VietQR)" : "PayOS VietQR"}</Badge>
@@ -108,34 +109,14 @@ export function PricingCheckoutDialog({
               </Link>
               {isEn ? " before completing your transfer." : " trước khi chuyển khoản."}
             </p>
+            {checkout.expectedVnd !== checkout.amountVnd && (
+              <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-950">
+                {isEn ? `This order differs from the displayed total of ${formatVnd(checkout.expectedVnd)}. Review the order amount before paying.`
+                  : `Số tiền của đơn khác với mức ${formatVnd(checkout.expectedVnd)} vừa hiển thị. Vui lòng kiểm tra lại trước khi thanh toán.`}
+              </p>
+            )}
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center dark:border-slate-800 dark:bg-slate-950">
-              {/* Visual VietQR representation */}
-              <svg
-                viewBox="0 0 140 140"
-                className="mx-auto h-40 w-40 rounded-xl bg-white p-2 shadow-xs"
-                aria-label="VietQR code"
-              >
-                <rect x="8" y="8" width="32" height="32" rx="4" fill="#0f172a" />
-                <rect x="14" y="14" width="20" height="20" rx="2" fill="#ffffff" />
-                <rect x="19" y="19" width="10" height="10" fill="#059669" />
-                <rect x="100" y="8" width="32" height="32" rx="4" fill="#0f172a" />
-                <rect x="106" y="14" width="20" height="20" rx="2" fill="#ffffff" />
-                <rect x="111" y="19" width="10" height="10" fill="#059669" />
-                <rect x="8" y="100" width="32" height="32" rx="4" fill="#0f172a" />
-                <rect x="14" y="106" width="20" height="20" rx="2" fill="#ffffff" />
-                <rect x="19" y="111" width="10" height="10" fill="#059669" />
-                <rect x="52" y="16" width="10" height="10" fill="#0f172a" />
-                <rect x="70" y="16" width="18" height="10" fill="#0f172a" />
-                <rect x="52" y="34" width="36" height="8" fill="#059669" />
-                <rect x="16" y="54" width="108" height="10" fill="#0f172a" />
-                <rect x="52" y="72" width="16" height="16" fill="#059669" />
-                <rect x="76" y="72" width="48" height="10" fill="#0f172a" />
-                <rect x="52" y="98" width="32" height="12" fill="#0f172a" />
-                <rect x="94" y="98" width="30" height="30" fill="#0f172a" />
-                <rect x="102" y="106" width="14" height="14" fill="#ffffff" />
-                <rect x="52" y="118" width="28" height="12" fill="#059669" />
-              </svg>
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="text-xs text-slate-500">
                 {isEn ? "Order Code" : "Mã đơn hàng"}: <strong>#{checkout.orderCode}</strong>
               </p>
               <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
@@ -143,18 +124,23 @@ export function PricingCheckoutDialog({
               </p>
               {checkout.discountVnd > 0 && (
                 <p className="text-xs text-emerald-600">
-                  Đã giảm {formatVnd(checkout.discountVnd)} ({checkout.promoCode})
+                  {isEn ? "Saved" : "Đã giảm"} {formatVnd(checkout.discountVnd)} ({checkout.promoCode})
                 </p>
               )}
             </div>
 
             {!checkout.sandboxMocked ? (
-              <a href={checkout.checkoutUrl} target="_blank" rel="noopener noreferrer" className="block">
-                <Button size="lg" className="w-full">
-                  <ExternalLink className="h-4 w-4" />
-                  {isEn ? "Open PayOS Payment Page" : "Mở trang thanh toán PayOS"}
-                </Button>
-              </a>
+              <div className="space-y-2">
+                <p className="text-sm text-slate-700 dark:text-slate-200">
+                  {isEn ? "Open PayOS to scan the QR code for this order. Check the amount before confirming in your banking app."
+                    : "Mở PayOS để lấy mã QR của đơn này. Kiểm tra số tiền trước khi xác nhận trên ứng dụng ngân hàng."}
+                </p>
+                <a href={checkout.checkoutUrl} target="_blank" rel="noopener noreferrer"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-center text-sm font-bold text-white hover:bg-emerald-800">
+                  <ExternalLink aria-hidden className="size-4 shrink-0" />
+                  {isEn ? "Get payment QR on PayOS" : "Mở mã QR trên PayOS"}
+                </a>
+              </div>
             ) : (
               <div className="space-y-2.5">
                 <p className="flex items-center gap-1.5 text-[11px] text-slate-500">

@@ -409,7 +409,14 @@ export async function adminUpdateBandRow(
 // =============================================================================
 // 2. PRICING PLANS, PROMO BANNER, PROMO CODES
 // =============================================================================
+// Pricing metadata and page share one read per request. Never advertise seed prices on DB failure.
+export const getStorefrontPlans = cache(() => readPricingPlans(false, []));
+
 export async function getPricingPlans(includeInactive = false): Promise<PricingPlan[]> {
+  return readPricingPlans(includeInactive, DEFAULT_PRICING_PLANS);
+}
+
+async function readPricingPlans(includeInactive: boolean, fallback: PricingPlan[]): Promise<PricingPlan[]> {
   if (!isSupabaseConfigured()) {
     const list = readStore().pricing_plans;
     return (includeInactive ? list : list.filter((p) => p.is_active)).sort(
@@ -418,14 +425,14 @@ export async function getPricingPlans(includeInactive = false): Promise<PricingP
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_PRICING_PLANS;
+  if (!sb) return fallback;
 
   let query = sb.from("pricing_plans").select("*").order("sort_order", { ascending: true });
   if (!includeInactive) {
     query = query.eq("is_active", true);
   }
   const { data, error } = await query;
-  if (error || !data || data.length === 0) return DEFAULT_PRICING_PLANS;
+  if (error || !data || data.length === 0) return fallback;
 
   return data.map((p) => ({
     id: String(p.id),

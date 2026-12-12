@@ -24,13 +24,15 @@ import {
 } from "@/lib/db";
 import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
-import { isSafeNavHref, type HomeSectionConfig } from "@/lib/appearance-shared";
+import { DEFAULT_HOME_SECTIONS, isSafeNavHref, type HomeSectionConfig } from "@/lib/appearance-shared";
 import { dictationLessonHref, hideFromPublicNavigation, listeningHubHref } from "@/lib/public-navigation";
-import { cn, getVietnamDateString, formatDuration } from "@/lib/utils";
+import { getVietnamDateString, formatDuration } from "@/lib/utils";
 import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { HomeActions } from "@/components/home-actions";
+import { FREE_LIMITS, getPremiumDailyAiLimit } from "@/lib/usage-limits";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HorizontalCarouselSection } from "@/components/horizontal-carousel";
@@ -136,6 +138,17 @@ export default async function HomePage() {
           t("ctaSecondary")
         );
         const secondaryHref = safeHref(sec.ctaSecondaryHref, "/tests");
+        const defaults = DEFAULT_HOME_SECTIONS.find(section => section.id === "hero");
+        const standardActions = primaryHref === "/pricing" && secondaryHref === "/tests"
+          && ["Dùng thử Premium", "Try Premium", "Xem giá Premium", "Compare Premium plans"].includes(primaryLabel)
+          && ["Làm đề miễn phí ngay", "Start a Free Test"].includes(secondaryLabel);
+        const defaultIntro = subtitle === (isEn ? defaults?.subtitleEn : defaults?.subtitleVi);
+        const member = authState.user?.isPremium;
+        const freeAction = { label: secondaryLabel, href: secondaryHref };
+        const upgradeAction = member
+          ? { label: isEn ? "Practise Writing" : "Luyện Writing với AI", href: "/writing" }
+          : { label: isEn ? "Compare Premium plans" : "Xem giá Premium", href: "/pricing" };
+        const daily = getPremiumDailyAiLimit();
 
         return (
           <section
@@ -152,28 +165,25 @@ export default async function HomePage() {
                     {title || t("heroTitle")}
                   </h1>
                   <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
-                    {subtitle || t("heroSubtitle")}
+                    {defaultIntro
+                      ? isEn
+                        ? "Practise Reading and Listening for free. Get AI feedback on your essays and speaking recordings."
+                        : "Làm đề Reading và Listening miễn phí. Nhận điểm và góp ý từ AI cho bài viết và bản ghi âm Speaking."
+                      : subtitle || t("heroSubtitle")}
                   </p>
-                  <div className="grid gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                    {primaryLabel && (
-                      <Link href={primaryHref} id="hero-premium-cta"
-                        className={cn(buttonVariants({ size: "lg" }), "h-auto min-h-12 whitespace-normal py-2 text-center")}>
-                        {primaryLabel}
-                        <ArrowRight aria-hidden className="size-4 shrink-0" />
-                      </Link>
-                    )}
-                    {secondaryLabel && (
-                      <Link href={secondaryHref} id="hero-free-test-cta"
-                        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-auto min-h-12 whitespace-normal py-2 text-center")}>
-                        {secondaryLabel}
-                      </Link>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isEn
-                      ? "Tip: Highlight any English word on this platform to save it instantly to your Flashcards."
-                      : "Mẹo hay: Bôi đen bất kỳ từ tiếng Anh nào trên trang để lưu nhanh vào bộ Flashcard có IPA & nghĩa tiếng Việt."}
-                  </p>
+                  <HomeActions
+                    primary={standardActions ? freeAction : { label: primaryLabel, href: primaryHref }}
+                    secondary={standardActions ? upgradeAction : freeAction}
+                  />
+                  {standardActions && (
+                    <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                      <strong className="text-emerald-700 dark:text-emerald-400">Premium</strong>{" "}
+                      {isEn
+                        ? `includes ${daily} Writing and ${daily} Speaking evaluations per day.`
+                        : `có ${daily} lượt chấm Writing và ${daily} lượt chấm Speaking mỗi ngày.`}
+                      {!member && (isEn ? " One payment, no auto-renewal." : " Trả một lần, không tự gia hạn.")}
+                    </p>
+                  )}
                 </div>
 
                 {/* Honest, dynamically computed platform metrics */}
@@ -215,23 +225,23 @@ export default async function HomePage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-emerald-600 px-3 py-3 sm:mt-4 sm:px-4 text-white">
-                      <div>
-                        <p className="text-xs font-medium text-emerald-100">
-                          {isEn ? "Quick Practice Entry" : "Bắt đầu nhanh trong 1 phút"}
-                        </p>
-                        <p className="text-sm font-bold">
-                          {isEn
-                            ? "AI Writing & Speaking Scoring"
-                            : "Chấm thử Writing & Speaking bằng AI"}
-                        </p>
+                    <div className="mt-3 rounded-2xl bg-emerald-800 p-3 text-white sm:mt-4 sm:p-4">
+                      <p className="text-sm font-bold">
+                        {member ? (isEn ? "Get AI feedback" : "Chấm bài với AI")
+                          : (isEn ? "Free AI feedback each month" : "Chấm AI miễn phí mỗi tháng")}
+                      </p>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        {(["Writing", "Speaking"] as const).map(skill => {
+                          const count = FREE_LIMITS[skill === "Writing" ? "writing_eval" : "speaking_eval"].limit;
+                          return (
+                            <Link key={skill} href={skill === "Writing" ? "/writing" : "/speaking"}
+                              className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white px-1 text-center text-xs font-bold text-emerald-800 hover:bg-emerald-50">
+                              {skill}{!member && (isEn ? ` · ${count} free` : ` · ${count} lượt`)}
+                              <ArrowRight aria-hidden className="size-3.5 shrink-0" />
+                            </Link>
+                          );
+                        })}
                       </div>
-                      <Link
-                        href="/writing"
-                        className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 sm:min-h-0 hover:bg-emerald-50"
-                      >
-                        {isEn ? "Try now" : "Thử ngay"}
-                      </Link>
                     </div>
                   </div>
                 </div>

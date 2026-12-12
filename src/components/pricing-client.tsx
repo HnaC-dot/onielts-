@@ -14,12 +14,12 @@ import {
   Tag,
 } from "lucide-react";
 import type { PricingPlan, PromoBanner, SessionUser } from "@/lib/types";
-import { BEST_VALUE_PLAN_SLUG } from "@/lib/pricing-plans";
+import { initialPlan, pricingSignInHref, quotePlan, type AppliedPromo } from "@/lib/premium-offer";
+import { trackEvent } from "@/lib/analytics";
 import { formatVnd } from "@/lib/utils";
 import { BestValuePlanBadge } from "./best-value-plan-badge";
 import { Card } from "./ui/card";
-import { Button } from "./ui/button";
-import { Badge } from "./ui/badge";
+import { Button, buttonVariants } from "./ui/button";
 import type { ActiveCheckout } from "./pricing-checkout-dialog";
 
 const PricingCheckoutDialog = dynamic(
@@ -35,6 +35,7 @@ const PricingCheckoutDialog = dynamic(
 
 interface PricingClientProps {
   plans: PricingPlan[];
+  requestedPlan?: string;
   banner: PromoBanner;
   user: Pick<SessionUser, "id" | "isPremium" | "premium_expires_at"> | null;
   serverNowMs: number;
@@ -50,11 +51,13 @@ function getCountdownParts(targetIso: string, nowMs: number) {
   if (diff <= 0) {
     return { days: 0, hours: 0, mins: 0, secs: 0, expired: true };
   }
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const mins = Math.floor((diff / (1000 * 60)) % 60);
-  const secs = Math.floor((diff / 1000) % 60);
-  return { days, hours, mins, secs, expired: false };
+  return {
+    days: Math.floor(diff / 86400000),
+    hours: Math.floor(diff / 3600000) % 24,
+    mins: Math.floor(diff / 60000) % 60,
+    secs: Math.floor(diff / 1000) % 60,
+    expired: false,
+  };
 }
 
 function PricingCountdownBanner({ banner, isEn, serverNowMs }: {
@@ -62,52 +65,30 @@ function PricingCountdownBanner({ banner, isEn, serverNowMs }: {
   isEn: boolean;
   serverNowMs: number;
 }) {
-  const [countdown, setCountdown] = useState(() => getCountdownParts(banner.ends_at, serverNowMs));
-
+  const [now, setNow] = useState(serverNowMs);
+  const remaining = getCountdownParts(banner.ends_at, now);
   useEffect(() => {
-    const sync = () => setCountdown(getCountdownParts(banner.ends_at, Date.now()));
-    const raf = requestAnimationFrame(sync);
-    const id = setInterval(sync, 1000);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearInterval(id);
-    };
-  }, [banner.ends_at]);
-
-  if (countdown.expired) return null;
+    if (remaining.expired) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [remaining.expired]);
+  if (remaining.expired) return null;
+  const time = [remaining.hours, remaining.mins, remaining.secs].map(n => String(n).padStart(2, "0")).join(":");
   return (
-    <div className="rounded-3xl bg-emerald-900 p-5 text-white shadow-sm sm:px-8 sm:py-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <span className="inline-block rounded-full bg-amber-300/20 px-3 py-0.5 text-[11px] font-bold text-amber-200">
-            {isEn ? banner.badge_en : banner.badge_vi}
-          </span>
-          <p className="text-base font-bold sm:text-lg">
-            {isEn ? banner.title_en : banner.title_vi}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-center">
-          {[
-            { val: countdown.days, lbl: isEn ? "Days" : "Ngày" },
-            { val: countdown.hours, lbl: isEn ? "Hrs" : "Giờ" },
-            { val: countdown.mins, lbl: isEn ? "Min" : "Phút" },
-            { val: countdown.secs, lbl: isEn ? "Sec" : "Giây" },
-          ].map((u) => (
-            <div key={u.lbl} className="min-w-[54px] rounded-xl bg-white/10 px-2.5 py-2">
-              <p className="font-mono text-lg font-bold leading-none">
-                {String(u.val).padStart(2, "0")}
-              </p>
-              <p className="mt-1 text-[10px] text-emerald-100">{u.lbl}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+      <p>{isEn ? banner.title_en : banner.title_vi}</p>
+      <span className="tabular-nums" role="timer">
+        {isEn ? "Ends in " : "Còn "}{remaining.days > 0 && (isEn ? `${remaining.days}d ` : `${remaining.days} ngày `)}{time}
+      </span>
     </div>
   );
 }
 
+const PROMO_RESUME_KEY = "onielts_pricing_promo";
+
 export function PricingClient({
   plans,
+  requestedPlan,
   banner,
   user,
   serverNowMs,
@@ -117,68 +98,80 @@ export function PricingClient({
   const isEn = locale === "en";
   const router = useRouter();
 
+  const [slug, setSlug] = useState(() => initialPlan(plans, requestedPlan)?.slug);
+  const selected = plans.find(p => p.slug === slug);
   const [promoInput, setPromoInput] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState<{
-    code: string;
-    discount_percent: number;
-    max_discount_vnd: number | null;
-  } | null>(null);
-  const [promoMsg, setPromoMsg] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
   const [promoErr, setPromoErr] = useState("");
-
+  const [checking, setChecking] = useState(Boolean(user && requestedPlan));
+  const checkingRef = useRef(false);
   const creationInFlight = useRef(false);
   const checkoutIntents = useRef(new Map<string, string>());
   const [creatingSlug, setCreatingSlug] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<ActiveCheckout | null>(null);
   const [checkoutErr, setCheckoutErr] = useState("");
 
-  const computeFinalPrice = (priceVnd: number) => {
-    if (!appliedPromo) return priceVnd;
-    const raw = Math.round((priceVnd * appliedPromo.discount_percent) / 100);
-    const discount = appliedPromo.max_discount_vnd
-      ? Math.min(raw, appliedPromo.max_discount_vnd)
-      : raw;
-    return Math.max(1000, priceVnd - discount);
-  };
-
-  const handleApplyPromo = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const applyPromo = React.useCallback(async (code: string) => {
+    if (!code || checkingRef.current || creationInFlight.current) return;
+    checkingRef.current = true;
+    setChecking(true);
+    setPromoInput(code);
     setPromoErr("");
-    setPromoMsg("");
-    if (!promoInput.trim()) return;
+    setCheckoutErr("");
+    setAppliedPromo(null);
     try {
       const res = await fetch("/api/promo/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: promoInput.trim() }),
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ code }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setAppliedPromo(null);
-        setPromoErr(data?.error || "Mã không hợp lệ");
+      if (!res.ok || !data.promo?.code || !Number.isFinite(data.promo.discount_percent)) {
+        setPromoErr(data?.error || (isEn ? "Invalid code" : "Mã không hợp lệ"));
         return;
       }
       setAppliedPromo(data.promo);
-      setPromoMsg(
-        isEn
-          ? `Code ${data.promo.code} applied (-${data.promo.discount_percent}%)!`
-          : `Đã áp dụng mã ${data.promo.code} — giảm thêm ${data.promo.discount_percent}%!`
-      );
     } catch {
-      setAppliedPromo(null);
-      setPromoErr(
-        isEn
-          ? "Network error while checking promo code."
-          : "Lỗi kết nối máy chủ khi kiểm tra mã giảm giá."
-      );
+      setPromoErr(isEn ? "Could not verify the code. Try again." : "Chưa kiểm tra được mã. Vui lòng thử lại.");
+    } finally {
+      checkingRef.current = false;
+      setChecking(false);
     }
-  };
+  }, [isEn]);
 
+  // Store only the applied code in this tab. Always ask the server for a fresh quote after login.
+  const resuming = Boolean(user && requestedPlan);
+  useEffect(() => {
+    if (!resuming) return;
+    const id = window.setTimeout(() => {
+      let code = "";
+      try {
+        const raw = sessionStorage.getItem(PROMO_RESUME_KEY);
+        sessionStorage.removeItem(PROMO_RESUME_KEY);
+        const saved = raw && JSON.parse(raw);
+        if (saved?.slug === requestedPlan && saved.expires > Date.now() &&
+          typeof saved.code === "string" && saved.code.length <= 40) code = saved.code;
+      } catch { /* Storage is optional. */ }
+      if (code) void applyPromo(code);
+      else setChecking(false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [resuming, requestedPlan, applyPromo]);
+
+  const unapplied = Boolean(promoInput.trim()) && !appliedPromo;
   const handleStartCheckout = async (plan: PricingPlan) => {
-    if (creationInFlight.current) return;
+    if (creationInFlight.current || checking || checkingRef.current || unapplied) return;
     setCheckoutErr("");
     if (!user) {
-      router.push("/auth");
+      try {
+        if (appliedPromo) sessionStorage.setItem(PROMO_RESUME_KEY, JSON.stringify({
+          slug: plan.slug, code: appliedPromo.code, expires: Date.now() + 30 * 60_000,
+        }));
+        else sessionStorage.removeItem(PROMO_RESUME_KEY);
+      } catch { /* Continue sign-in even when storage is disabled. */ }
+      trackEvent("premium_login_start", { plan_months: plan.duration_months });
+      router.push(pricingSignInHref(plan.slug));
       return;
     }
     creationInFlight.current = true;
@@ -220,10 +213,18 @@ export function PricingClient({
         return;
       }
       if (data.order.checkout_intent_id) rememberIntent(data.order.checkout_intent_id);
+      if (!data.checkout.sandboxMocked && !data.checkout.checkoutUrl) {
+        setCheckoutErr(isEn ? "Payment link unavailable. Please retry." : "Chưa nhận được liên kết thanh toán. Vui lòng thử lại.");
+        return;
+      }
+      if (!data.checkout.sandboxMocked) {
+        trackEvent("begin_checkout", { plan_months: plan.duration_months, currency: "VND", value: data.order.amount_vnd });
+      }
       setCheckout({
         orderCode: data.order.order_code,
         planName: isEn ? plan.name_en : plan.name_vi,
         amountVnd: data.order.amount_vnd,
+        expectedVnd: quotePlan(plan, appliedPromo).total,
         discountVnd: data.order.discount_vnd,
         promoCode: data.order.promo_code,
         checkoutUrl: data.checkout.checkoutUrl,
@@ -242,167 +243,162 @@ export function PricingClient({
     }
   };
 
+  const options = plans.map(plan => ({ plan, ...quotePlan(plan, appliedPromo) }));
+  const lowestMonthly = Math.min(...options.map(option => option.perMonth));
+  const quote = options.find(option => option.plan.slug === slug);
+  const busy = creatingSlug !== null || checking;
+  const clearPromo = (value: string) => {
+    setPromoInput(value);
+    setAppliedPromo(null);
+    setPromoErr("");
+    setCheckoutErr("");
+  };
   return (
-    <div className="space-y-10">
-      {banner.is_active && <PricingCountdownBanner banner={banner} isEn={isEn} serverNowMs={serverNowMs} />}
-
-      {/* Active Premium Status Banner */}
+    <div className="space-y-5 sm:space-y-7">
       {user?.isPremium && (
-        <Card className="border-emerald-300 bg-emerald-50/50 p-5 dark:border-emerald-800 dark:bg-emerald-950/30">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Crown className="h-6 w-6 text-amber-500" />
-              <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  {isEn ? "Your account has active Premium access!" : "Tài khoản của bạn đang sử dụng gói Premium!"}
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-emerald-300 bg-emerald-50/50 p-4 dark:border-emerald-800 dark:bg-emerald-950/30">
+          <div className="flex items-center gap-3">
+            <Crown className="size-5 shrink-0 text-amber-500" />
+            <div className="text-sm">
+              <strong>{isEn ? "Premium is active" : "Bạn đang dùng Premium"}</strong>
+              {user.premium_expires_at && (
+                <p className="text-xs">
+                  {isEn ? "Valid through " : "Hạn dùng đến "}
+                  {new Date(user.premium_expires_at).toLocaleDateString(isEn ? "en-GB" : "vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}.
+                  {isEn ? " Extensions add to your current plan." : " Mua thêm sẽ cộng dồn thời hạn."}
                 </p>
-                {user.premium_expires_at && (
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    {isEn ? "Valid until: " : "Hạn sử dụng đến: "}
-                    <strong>
-                      {new Date(user.premium_expires_at).toLocaleDateString("vi-VN")}
-                    </strong>
-                    {" — "}
-                    {isEn ? "New purchases stack automatically." : "Mua thêm sẽ tự động cộng dồn thời hạn."}
-                  </p>
-                )}
-              </div>
+              )}
             </div>
-            <Link href="/writing">
-              <Button size="sm">{isEn ? "Use Unlimited AI" : "Dùng AI không giới hạn"}</Button>
-            </Link>
           </div>
+          <Link href="/writing" className={buttonVariants()}>{isEn ? "Practise Writing" : "Luyện Writing"}</Link>
         </Card>
       )}
 
-      {/* Promo Code Input */}
-      <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span>
-            {isEn
-              ? "One-time VND payment via VietQR (PayOS) · No automatic renewal"
-              : "Thanh toán 1 lần qua VietQR (PayOS) · Không tự động gia hạn"}
-          </span>
-          <Link href="/legal/refund-policy" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-            {isEn ? "Payment policy" : "Chính sách thanh toán"}
-          </Link>
-        </div>
+      {plans.length === 0 ? (
+        <Card className="space-y-3 p-5 text-center" role="status">
+          <p>{isEn ? "Plans are temporarily unavailable. Please try again later." : "Chưa có bảng giá khả dụng. Bạn vui lòng thử lại sau."}</p>
+          <Link className={buttonVariants()} href="/tests">{isEn ? "Practise for free" : "Làm đề miễn phí"}</Link>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          <fieldset disabled={creatingSlug !== null} className="min-w-0">
+            <legend className="sr-only">{isEn ? "Choose a plan" : "Chọn gói học"}</legend>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+              {options.map(({ plan, total, perMonth }) => {
+                const chosen = plan.slug === slug;
+                const best = perMonth === lowestMonthly && options.some(o => o.perMonth > perMonth);
+                return (
+                  <label key={plan.id} className={`relative flex min-w-0 cursor-pointer flex-col gap-1 rounded-2xl border-2 p-3 transition focus-within:ring-2 focus-within:ring-emerald-500 focus-within:ring-offset-2 sm:p-5 ${
+                    chosen ? "border-emerald-700 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950"
+                      : "border-slate-200 bg-white hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900"
+                  }`}>
+                    <span className="flex items-center justify-between gap-1">
+                      <span className="text-[13px] min-[360px]:text-sm font-bold sm:text-lg">{isEn ? plan.name_en : plan.name_vi}</span>
+                      <input type="radio" name="premium-plan" value={plan.slug} checked={chosen}
+                        className="size-4 shrink-0 accent-emerald-700"
+                        onChange={() => {
+                          setSlug(plan.slug);
+                          setCheckoutErr("");
+                          trackEvent("premium_plan_select", { plan_months: plan.duration_months });
+                        }} />
+                    </span>
+                    <span className="text-xl font-bold tracking-tight tabular-nums sm:text-2xl">{formatVnd(total)}</span>
+                    <span className="text-xs text-slate-600 dark:text-slate-300">
+                      ≈ {formatVnd(perMonth)}/{isEn ? "mo" : "tháng"}
+                    </span>
+                    <span className="mt-1 flex min-h-5 flex-wrap items-center gap-1">
+                      {best ? <BestValuePlanBadge isEn={isEn} /> : plan.is_popular ?
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">{isEn ? "Popular" : "Phổ biến"}</span>
+                        : plan.original_price_vnd > total ?
+                        <span className="text-xs text-slate-500 line-through dark:text-slate-400">{formatVnd(plan.original_price_vnd)}</span> : null}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
 
-        <form onSubmit={handleApplyPromo} className="flex items-center gap-2">
-          <div className="relative">
-            <Tag className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              id="promo-code-input"
-              type="text"
-              value={promoInput}
-              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
-              placeholder="ONIELTS15"
-              className="w-40 rounded-xl border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs font-bold uppercase dark:border-slate-700 dark:bg-slate-950"
-            />
-          </div>
-          <Button type="submit" id="apply-promo-btn" variant="outline" size="sm">
-            {isEn ? "Apply Code" : "Áp mã"}
-          </Button>
-        </form>
-      </div>
-
-      {promoMsg && (
-        <p className="text-right text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-          ✓ {promoMsg}
-        </p>
-      )}
-      {promoErr && <p className="text-right text-xs font-semibold text-red-600">{promoErr}</p>}
-      {checkoutErr && (
-        <p className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{checkoutErr}</p>
-      )}
-
-      {/* 4 Plan Cards (1 / 3 / 6 / 12 months) */}
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-        {plans.map((plan) => {
-          const finalPrice = computeFinalPrice(plan.price_vnd);
-          const perMonth = Math.round(finalPrice / plan.duration_months);
-          const savePct = plan.original_price_vnd > plan.price_vnd
-            ? Math.round(((plan.original_price_vnd - finalPrice) / plan.original_price_vnd) * 100)
-            : 0;
-          const features = isEn ? plan.features_en : plan.features_vi;
-          const isBestValue = plan.slug === BEST_VALUE_PLAN_SLUG;
-
-          return (
-            <Card
-              key={plan.id}
-              className={`relative flex flex-col justify-between p-6 transition ${
-                isBestValue
-                  ? "border-2 border-red-500 shadow-lg shadow-red-950/5 dark:border-red-500"
-                  : plan.is_popular
-                    ? "border-2 border-emerald-600 shadow-lg"
-                    : "hover:border-emerald-300 hover:shadow-md"
-              }`}
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                    {isEn ? plan.name_en : plan.name_vi}
-                  </h2>
-                  {isBestValue ? (
-                    <BestValuePlanBadge isEn={isEn} />
-                  ) : plan.is_popular && (
-                    <Badge className="bg-emerald-600 text-white border-emerald-600">
-                      {isEn ? "Most Popular" : "Phổ biến nhất"}
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="mt-4">
-                  {savePct > 0 && (
-                    <div className="flex items-center gap-2 text-xs text-slate-400">
-                      <span className="line-through">{formatVnd(plan.original_price_vnd)}</span>
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
-                        -{savePct}%
-                      </span>
-                    </div>
-                  )}
-                  <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                    {formatVnd(finalPrice)}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    ≈ {formatVnd(perMonth)} / {isEn ? "month · One-time" : "tháng · Trả 1 lần"}
-                  </p>
-                </div>
-
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
-                  {features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
+          <Card className="space-y-3 p-3 sm:p-5">
+            {banner.is_active && <PricingCountdownBanner banner={banner} isEn={isEn} serverNowMs={serverNowMs} />}
+            <form onSubmit={e => { e.preventDefault(); void applyPromo(promoInput.trim()); }} className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Tag aria-hidden className="absolute left-3 top-3.5 size-4 text-slate-500" />
+                <input id="promo-code-input" type="text" value={promoInput} disabled={busy}
+                  maxLength={40} autoComplete="off"
+                  onChange={e => clearPromo(e.target.value.toUpperCase())}
+                  aria-label={isEn ? "Promo code" : "Mã giảm giá"}
+                  placeholder={isEn ? "Promo code" : "Mã giảm giá"}
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-2 text-base placeholder:text-sm dark:border-slate-700 dark:bg-slate-950" />
               </div>
-
-              <Button
-                type="button"
-                id={`buy-plan-${plan.slug}`}
-                size="lg"
-                variant={isBestValue || plan.is_popular ? "default" : "outline"}
-                disabled={creatingSlug !== null}
-                onClick={() => handleStartCheckout(plan)}
-                className="mt-6 w-full"
-              >
-                {creatingSlug === plan.slug ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <QrCode className="h-4 w-4" />
-                )}
-                {isEn ? "Pay via VietQR" : "Thanh toán VietQR"}
-              </Button>
-            </Card>
-          );
-        })}
-      </div>
-
+              {appliedPromo ? (
+                <Button type="button" disabled={busy} variant="outline" className="min-h-11" onClick={() => clearPromo("")}>
+                  {isEn ? "Remove" : "Bỏ mã"}
+                </Button>
+              ) : (
+                <Button type="submit" id="apply-promo-btn" className="min-h-11" variant="outline" disabled={busy || !promoInput.trim()}>
+                  {checking && <Loader2 className="size-4 animate-spin" />}
+                  {isEn ? "Apply" : "Áp mã"}
+                </Button>
+              )}
+            </form>
+            {unapplied && !busy && (
+              <p className="text-xs text-slate-600 dark:text-slate-300" role="status">
+                {isEn ? "Apply the code or " : "Hãy áp mã hoặc "}
+                <button type="button" className="font-semibold underline" onClick={() => clearPromo("")}>
+                  {isEn ? "continue without a code" : "tiếp tục không dùng mã"}
+                </button>
+              </p>
+            )}
+            {promoErr && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{promoErr}</p>}
+            {checkoutErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{checkoutErr}</p>}
+            {selected && quote ? (
+              <div className="flex flex-col gap-3 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
+                <div aria-live="polite">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4">
+                    <span className="text-sm font-medium">{isEn ? selected.name_en : selected.name_vi}</span>
+                    <strong className="text-xl tabular-nums">{formatVnd(quote.total)}</strong>
+                  </div>
+                  {appliedPromo && <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                    {isEn ? "You save " : "Đã giảm "}{formatVnd(quote.saved)}
+                  </p>}
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <ShieldCheck className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                    {isEn ? "One VietQR payment · No auto-renewal" : "Trả một lần qua VietQR · Không tự gia hạn"}
+                  </p>
+                </div>
+                <Button type="button" id={`buy-plan-${selected.slug}`} size="lg" disabled={busy || unapplied}
+                  onClick={() => handleStartCheckout(selected)} className="w-full whitespace-normal px-3 text-sm sm:w-auto sm:px-6">
+                  {creatingSlug ? <Loader2 className="size-4 animate-spin" /> : user ? <QrCode className="size-4" /> : <Crown className="size-4" />}
+                  {!user ? (isEn ? "Sign in to continue" : "Đăng nhập để tiếp tục")
+                    : user.isPremium ? (isEn ? "Extend via VietQR" : "Gia hạn qua VietQR")
+                    : (isEn ? "Pay via VietQR" : "Thanh toán VietQR")}
+                </Button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm">{isEn ? "This plan is no longer available. Please choose another." : "Gói đã chọn không còn bán. Vui lòng chọn gói khác."}</p>
+            )}
+          </Card>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">
+            <a href="#compare" className="hover:underline">{isEn ? "Compare with Free" : "So sánh với Free"}</a>
+            <Link href="/legal/refund-policy" className="hover:underline">{isEn ? "Payment policy" : "Chính sách thanh toán"}</Link>
+          </div>
+          {selected && (
+            <details className="rounded-xl border border-slate-200 px-4 dark:border-slate-800">
+              <summary className="cursor-pointer py-3 text-sm font-semibold">{isEn ? "Plan details" : "Quyền lợi của gói đã chọn"}</summary>
+              <ul className="space-y-2 pb-4 text-sm">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                  {isEn ? "Daily AI feedback on Writing and Speaking. See the limits below." : "Chấm Writing và Speaking bằng AI hằng ngày theo hạn mức trong bảng bên dưới."}
+                </li>
+                {(isEn ? selected.features_en : selected.features_vi).filter(text => !/không giới hạn|unlimited|\d+\s*%/i.test(text)).map(feat => (
+                  <li key={feat} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{feat}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
       {children}
-
       {checkout && (
         <PricingCheckoutDialog checkout={checkout} isEn={isEn} onClose={() => setCheckout(null)} onError={setCheckoutErr} />
       )}

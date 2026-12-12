@@ -16,7 +16,7 @@
     "tools": "Tools",
     "searchPlaceholder": "Search tests, listening practice, IPA sounds, blog...",
     "login": "Sign in",
-    "tryPremium": "Try Premium",
+    "tryPremium": "Premium plans",
     "profile": "Profile",
     "progress": "Progress",
     "referral": "Refer Friends",
@@ -49,7 +49,7 @@
   "home": {
     "heroTitle": "Smarter IELTS prep with AI",
     "heroSubtitle": "Take computer-delivered mock tests, get instant AI feedback on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards.",
-    "ctaPrimary": "Try Premium",
+    "ctaPrimary": "Compare Premium plans",
     "ctaSecondary": "Start a Free Test",
     "stats": {
       "tests": "Computer-delivered practice tests (4 skills)",

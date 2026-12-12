@@ -6,6 +6,9 @@ export type AnalyticsEventName =
   | "sign_up"
   | "login"
   | "login_start"
+  | "home_cta_click"
+  | "premium_plan_select"
+  | "premium_login_start"
   | "begin_checkout"
   | "share_score";
 
