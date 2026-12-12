@@ -76,8 +76,9 @@ export function PageSkeleton({
   columns?: string;
 }) {
   return (
+    // Keep the shared footer below the viewport while the route streams.
     <div
-      className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6 animate-pulse"
+      className="mx-auto min-h-[calc(100svh-4rem)] max-w-6xl space-y-6 px-4 py-10 animate-pulse sm:px-6 motion-reduce:animate-none"
       aria-busy="true"
       aria-label="Đang tải nội dung"
     >

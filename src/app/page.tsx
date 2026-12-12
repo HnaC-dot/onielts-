@@ -672,5 +672,9 @@ export default async function HomePage() {
     }
   };
 
-  return <div className="pb-12">{enabledSections.map((sec) => renderSection(sec))}</div>;
+  return (
+    <div className="min-h-[calc(100svh-4rem)] pb-12">
+      {enabledSections.map((sec) => renderSection(sec))}
+    </div>
+  );
 }
