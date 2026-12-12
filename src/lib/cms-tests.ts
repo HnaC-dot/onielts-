@@ -21,6 +21,7 @@ import {
   addDeletedSeedTestSlugs,
   isSeedTestSlug,
 } from "./seed-test-tombstones";
+import { readTestIndex } from "./test-index";
 import { sortIeltsTestsForCatalog } from "./test-ordering";
 import type { IeltsTest, SeoMeta, SessionUser, TestSection } from "./types";
 
@@ -73,6 +74,18 @@ function revalidateTestRoutes(slugs: string[]) {
   }
 }
 
+// The list needs publication diagnostics, not entire audio transcripts,
+// answer keys or question bodies in the browser.
+export function adminTestCard(test: IeltsTest) {
+  const { id, slug, title_vi, skill, module, duration_minutes, difficulty,
+    is_published, is_premium, is_daily_eligible } = test;
+  const { canPublish, errors, questionCount } = validateTestForPublish(test);
+  return { id, slug, title_vi, skill, module, duration_minutes, difficulty,
+    is_published, is_premium, is_daily_eligible, check: { canPublish, errors, questionCount } };
+}
+
+export type AdminTestCard = ReturnType<typeof adminTestCard>;
+
 export async function listAdminTests(options?: {
   q?: string;
   skill?: "" | "reading" | "listening" | "writing" | "speaking";
@@ -93,30 +106,48 @@ export async function listAdminTests(options?: {
   /** Total built-in sample tests currently in the database (ignores filters). */
   sampleTotal: number;
 }> {
-  const page = Math.max(1, options?.page ?? 1);
-  const pageSize = Math.min(50, Math.max(5, options?.pageSize ?? 15));
+  const page = Number.isSafeInteger(options?.page) ? Math.max(1, options!.page!) : 1;
+  const pageSize = Number.isSafeInteger(options?.pageSize)
+    ? Math.min(50, Math.max(5, options!.pageSize!)) : 15;
   const q = (options?.q ?? "").trim().toLowerCase();
-  const skill = options?.skill ?? "";
-  const mod = options?.module ?? "";
-  const published = options?.published ?? "";
-  const premium = options?.premium ?? "";
-  const source = options?.source ?? "";
+  const { skill, module: mod, published, premium, source } = options ?? {};
 
-  let all: IeltsTest[] = [];
-  if (!isSupabaseConfigured()) {
-    all = readStore().ielts_tests;
-  } else {
-    const admin = createSupabaseAdminClient();
-    if (admin) {
-      const { data } = await admin
-        .from("ielts_tests")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(500);
-      all = (data ?? []).map((r) => mapAdminTestRow(r as Record<string, unknown>));
+  // Cambridge order depends on multilingual title parsing. Sort the narrow
+  // index globally, then load validation content only for this page's IDs.
+  if (isSupabaseConfigured()) {
+    const db = createSupabaseAdminClient();
+    if (!db) throw new Error("Admin database unavailable");
+    const bool = (v?: string) => v === "true" ? true : v === "false" ? false : undefined;
+    type Entry = Pick<IeltsTest, "id" | "slug" | "skill" | "title_vi" | "title_en" | "module" | "description_vi">;
+    const [index, samples] = await Promise.all([
+      readTestIndex<Entry>(db, "id,slug,title_vi,title_en,skill,module" + (q ? ",description_vi" : ""), {
+        skill, module: mod, published: bool(published), premium: bool(premium), descending: true, search: q,
+      }),
+      db.from("ielts_tests").select("id", { head: true, count: "exact" }).in("slug", [...SEED_TEST_SLUGS]),
+    ]);
+    if (samples.error || samples.count == null) throw new Error("Sample count unavailable");
+    const ordered = sortIeltsTestsForCatalog(index.filter(t => {
+      if (source === "sample" && !isSeedTestSlug(t.slug)) return false;
+      if (source === "own" && isSeedTestSlug(t.slug)) return false;
+      return !q || [t.title_vi, t.title_en ?? t.title_vi, t.slug, t.skill, t.module, t.description_vi]
+        .join(" ").toLowerCase().includes(q);
+    }));
+    const start = (page - 1) * pageSize;
+    const ids = ordered.slice(start, start + pageSize).map(t => t.id);
+    let items: IeltsTest[] = [];
+    if (ids.length) {
+      const { data, error } = await db.from("ielts_tests")
+        .select("id,slug,skill,module,title_vi,title_en,description_vi,description_en,duration_minutes,difficulty,is_published,is_daily_eligible,is_premium,seo_meta,created_at,test_data")
+        .in("id", ids).limit(ids.length);
+      if (error || !data) throw new Error("Test page unavailable");
+      const byId = new Map(data.map(row => [row.id, mapAdminTestRow(row)]));
+      items = ids.flatMap(id => byId.get(id) ?? []);
     }
+    return { items, total: ordered.length, page, pageSize, sampleTotal: samples.count,
+      sampleIds: items.filter(t => isSeedTestSlug(t.slug)).map(t => t.id) };
   }
 
+  const all = readStore().ielts_tests;
   const filtered = all.filter((t) => {
     if (skill && t.skill !== skill) return false;
     if (mod && t.module !== mod) return false;

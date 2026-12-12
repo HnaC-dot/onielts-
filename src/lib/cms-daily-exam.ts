@@ -5,7 +5,10 @@ import {
   isSupabaseConfigured,
 } from "./supabase/server";
 import { recordAuditLog } from "./admin-auth";
-import { getIeltsTests } from "./db";
+import { getIeltsTests, isHiddenIncompleteDemoTest } from "./db";
+import { sortIeltsTestsForCatalog } from "./test-ordering";
+import { readTestIndex } from "./test-index";
+import type { IeltsTest } from "./types";
 import { getVietnamDateString } from "./utils";
 import type { SessionUser } from "./types";
 
@@ -86,19 +89,59 @@ function revalidateDailyRoutes() {
   }
 }
 
+type DailyEntry = Pick<IeltsTest, "id" | "slug" | "skill" | "module" | "title_vi" | "title_en" | "is_published">;
+type DailyIndex = DailyEntry & {
+  first: string | null; last: string | null; next: string | null; question_count: string | null;
+};
+
+async function dailyIndex(onlyPublished: boolean) {
+  if (!isSupabaseConfigured()) {
+    return (await getIeltsTests(!onlyPublished)).map(t => ({
+      ...t, firstSectionCount: t.sections[0]?.questions.length ?? 0,
+    }));
+  }
+  const db = createSupabaseAdminClient();
+  if (!db) throw new Error("Daily database unavailable");
+  const rows = await readTestIndex<DailyIndex>(db,
+    "id,slug,skill,module,title_vi,title_en,is_published,question_count:test_data->>questionCount," +
+    "first:test_data->sections->0->questions->0->>number,last:test_data->sections->0->questions->-1->>number," +
+    "next:test_data->sections->1->questions->0->>number",
+    { published: onlyPublished || undefined });
+
+  // CMS numbers questions consecutively from 1. Read only the first array for
+  // legacy entries with missing or inconsistent numbering, never the full exam.
+  const counts = new Map<string, number>();
+  const uncertain: string[] = [];
+  for (const row of rows) {
+    if (row.skill !== "reading" && row.skill !== "listening") continue;
+    const last = Number(row.last);
+    if (Number(row.first) === 1 && Number.isInteger(last) && last > 0 &&
+      (row.next != null ? Number(row.next) === last + 1 : last === Number(row.question_count))) {
+      counts.set(row.id, last);
+    } else {
+      uncertain.push(row.id);
+    }
+  }
+  for (let i = 0; i < uncertain.length; i += 50) {
+    const { data, error } = await db.from("ielts_tests")
+      .select("id,questions:test_data->sections->0->questions").in("id", uncertain.slice(i, i + 50));
+    if (error || !data) throw new Error("Daily question counts unavailable");
+    for (const t of data) counts.set(t.id, Array.isArray(t.questions) ? t.questions.length : 0);
+  }
+  return sortIeltsTestsForCatalog(rows.filter(t => !onlyPublished || !isHiddenIncompleteDemoTest({
+    ...t, questionCount: Number(t.question_count), sections: [],
+  }))).map(t => ({ ...t, firstSectionCount: counts.get(t.id) ?? 0 }));
+}
+
 export async function getDailyExamCalendarMonth(year: number, month: number) {
   const vnToday = getVietnamDateString();
   const dates = getMonthDates(year, month);
   const startDate = dates[0];
   const endDate = dates[dates.length - 1];
 
-  const allTests = await getIeltsTests(true);
-  const eligibleTests = allTests.filter(
-    (t) =>
-      (t.skill === "reading" || t.skill === "listening") &&
-      t.sections.length > 0 &&
-      t.sections[0].questions.length > 0
-  );
+  const allTests = await dailyIndex(false);
+  const eligibleTests = allTests.filter(t =>
+    (t.skill === "reading" || t.skill === "listening") && t.firstSectionCount > 0);
   const testMap = new Map(allTests.map((t) => [t.id, t]));
 
   const scheduleByDate: Record<string, DailyExamScheduleEntry> = {};
@@ -192,7 +235,7 @@ export async function getDailyExamCalendarMonth(year: number, month: number) {
       title_vi: t.title_vi,
       title_en: t.title_en,
       is_published: t.is_published,
-      firstSectionCount: t.sections[0]?.questions.length ?? 0,
+      firstSectionCount: t.firstSectionCount,
     })),
   };
 }
@@ -259,8 +302,15 @@ export async function upsertDailyExamSchedule(
     return { ok: false, status: 400, error: "Định dạng ngày phải là YYYY-MM-DD." };
   }
 
-  const tests = await getIeltsTests(true);
-  const chosen = tests.find((t) => t.id === params.test_id);
+  let chosen: Pick<DailyEntry, "id" | "slug" | "title_vi" | "title_en"> | undefined;
+  if (isSupabaseConfigured()) {
+    const db = createSupabaseAdminClient();
+    const result = await db?.from("ielts_tests").select("id,slug,title_vi,title_en").eq("id", params.test_id).maybeSingle();
+    if (!result || result.error) return { ok: false, status: 503, error: "Không thể tải đề thi." };
+    chosen = result.data ?? undefined;
+  } else {
+    chosen = (await getIeltsTests(true)).find(t => t.id === params.test_id);
+  }
   if (!chosen) {
     return { ok: false, status: 404, error: "Không tìm thấy đề thi đã chọn." };
   }
@@ -330,12 +380,8 @@ export async function autoFillDailyExamSchedule(
   actor: Pick<SessionUser, "id" | "email" | "role">
 ): Promise<{ ok: true; filledCount: number } | { ok: false; status: number; error: string }> {
   const vnToday = getVietnamDateString();
-  const tests = (await getIeltsTests(false)).filter(
-    (t) =>
-      (t.skill === "reading" || t.skill === "listening") &&
-      t.sections.length > 0 &&
-      t.sections[0].questions.length > 0
-  );
+  const tests = (await dailyIndex(true)).filter(t =>
+    (t.skill === "reading" || t.skill === "listening") && t.firstSectionCount > 0);
   if (tests.length === 0) {
     return {
       ok: false,

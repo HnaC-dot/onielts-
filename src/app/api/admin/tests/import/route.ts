@@ -9,6 +9,8 @@ import {
   type BulkImportIssue,
 } from "@/lib/content-production-shared";
 import { getIeltsTests } from "@/lib/db";
+import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { readTestIndex } from "@/lib/test-index";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,11 @@ export async function POST(req: Request) {
   const result =
     format === "csv" ? parseBulkTestCsv(content) : parseBulkTestJson(content);
 
-  const existingTests = await getIeltsTests(true);
+  const db = isSupabaseConfigured() ? createSupabaseAdminClient() : null;
+  if (isSupabaseConfigured() && !db) {
+    return NextResponse.json({ error: "Không thể kiểm tra slug." }, { status: 503 });
+  }
+  const existingTests = db ? await readTestIndex<{ slug: string }>(db, "slug") : await getIeltsTests(true);
   const existingSlugs = new Set(existingTests.map((t) => t.slug.toLowerCase()));
 
   const errors: BulkImportIssue[] = [...result.errors];

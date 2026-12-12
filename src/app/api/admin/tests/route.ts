@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireStaff, verifySameOrigin } from "@/lib/admin-auth";
-import { createCmsTest, listAdminTests } from "@/lib/cms-tests";
+import { createCmsTest, adminTestCard, listAdminTests } from "@/lib/cms-tests";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,10 @@ export async function GET(req: Request) {
     pageSize,
   });
 
-  return NextResponse.json(result, {
+  // Existing tabs can still request the original response shape.
+  const payload = searchParams.get("compact") === "1"
+    ? { ...result, items: result.items.map(adminTestCard) } : result;
+  return NextResponse.json(payload, {
     headers: { "Cache-Control": "no-store" },
   });
 }

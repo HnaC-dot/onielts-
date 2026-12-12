@@ -1527,8 +1527,9 @@ export async function clearUserLearningHistory(
 // 5. ADMIN ANONYMOUS AGGREGATE ANALYTICS (Zero PII — never returns user_id/email)
 // =============================================================================
 export async function getAdminAnonymousAnalytics(): Promise<AdminAnonymousAnalyticsPayload> {
-  const allTests = await getIeltsTests(true);
-  const testMap = new Map(allTests.map((t) => [t.id, t]));
+  const allTests = isSupabaseConfigured() ? [] : await getIeltsTests(true);
+  type AnalyticsTest = Pick<(typeof allTests)[number], "id" | "slug" | "title_vi" | "skill" | "sections">;
+  const testMap = new Map<string, AnalyticsTest>(allTests.map((t) => [t.id, t]));
   const testSlugMap = new Map(allTests.map((t) => [t.slug, t]));
 
   const testAgg = new Map<
@@ -1712,13 +1713,38 @@ export async function getAdminAnonymousAnalytics(): Promise<AdminAnonymousAnalyt
     }
   }
 
-  const topTests = Array.from(testAgg.values())
+  const top = Array.from(testAgg.values())
     .sort((a, b) => b.attemptCount - a.attemptCount)
-    .slice(0, 15)
-    .map((t) => ({
+    .slice(0, 15);
+  const hardest = Array.from(questionAgg.values())
+    .filter(q => q.total >= 1 && q.wrong > 0)
+    .map(q => ({ ...q, wrongRatePercent: Math.round((q.wrong / q.total) * 100) }))
+    .sort((a, b) => b.wrongRatePercent - a.wrongRatePercent || b.wrong - a.wrong)
+    .slice(0, 20);
+
+  if (isSupabaseConfigured()) {
+    const db = createSupabaseAdminClient();
+    if (!db) throw new Error("Analytics unavailable");
+    const withQuestions = new Set(hardest.map(q => q.testId));
+    const labels = top.map(t => t.testId).filter(id => !withQuestions.has(id));
+    async function hydrate(ids: string[], questions: boolean) {
+      if (!ids.length) return;
+      const { data, error } = await db!.from("ielts_tests")
+        .select<string>(questions ? "id,slug,title_vi,skill,sections:test_data->sections" : "id,slug,title_vi,skill")
+        .in("id", ids).overrideTypes<AnalyticsTest[], { merge: false }>();
+      if (error || !data) throw new Error("Analytics test metadata unavailable");
+      for (const row of data) testMap.set(row.id, {
+        id: row.id, slug: row.slug, title_vi: row.title_vi, skill: row.skill,
+        sections: "sections" in row && Array.isArray(row.sections) ? row.sections : [],
+      });
+    }
+    await Promise.all([hydrate(labels, false), hydrate([...withQuestions], true)]);
+  }
+
+  const topTests = top.map((t) => ({
       testId: t.testId,
-      testSlug: t.testSlug,
-      testTitle: t.testTitle,
+      testSlug: testMap.get(t.testId)?.slug ?? t.testSlug,
+      testTitle: testMap.get(t.testId)?.title_vi ?? t.testTitle,
       skill: t.skill,
       attemptCount: t.attemptCount,
       avgAccuracyPercent: Math.round(t.accuracySum / Math.max(1, t.attemptCount)),
@@ -1726,9 +1752,7 @@ export async function getAdminAnonymousAnalytics(): Promise<AdminAnonymousAnalyt
         t.bandCount > 0 ? Math.round((t.bandSum / t.bandCount) * 10) / 10 : null,
     }));
 
-  const hardestQuestions = Array.from(questionAgg.values())
-    .filter((q) => q.total >= 1 && q.wrong > 0)
-    .map((q) => {
+  const hardestQuestions = hardest.map((q) => {
       const test = testMap.get(q.testId);
       const qObj = test?.sections
         .flatMap((s) => s.questions)
@@ -1743,14 +1767,9 @@ export async function getAdminAnonymousAnalytics(): Promise<AdminAnonymousAnalyt
         promptSnippet: (qObj?.prompt ?? "").slice(0, 110),
         totalAnswers: q.total,
         wrongAnswers: q.wrong,
-        wrongRatePercent: Math.round((q.wrong / q.total) * 100),
+        wrongRatePercent: q.wrongRatePercent,
       };
-    })
-    .sort(
-      (a, b) =>
-        b.wrongRatePercent - a.wrongRatePercent || b.wrongAnswers - a.wrongAnswers
-    )
-    .slice(0, 20);
+    });
 
   const questionTypeOverview = Array.from(typeAgg.entries())
     .filter(([, st]) => st.total > 0)

@@ -638,7 +638,7 @@ export async function adminTogglePromoCode(id: string, is_active: boolean): Prom
 // =============================================================================
 const HIDDEN_LEGACY_DEMO_SLUGS = new Set(["custom-reading-demo-04"]);
 
-export function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
+export function isHiddenIncompleteDemoTest(test: Pick<IeltsTest, "slug" | "skill" | "sections" | "questionCount">): boolean {
   if (!HIDDEN_LEGACY_DEMO_SLUGS.has(test.slug)) return false;
   if (test.skill === "reading" || test.skill === "listening") {
     const actualQ =
@@ -4176,19 +4176,19 @@ const getLearnVideosCached = cache(
       const list = readStore().learn_videos;
       return includeUnpublished ? list : list.filter((v) => v.is_published !== false);
     }
-    await ensureSupabaseCatalogSeeded();
     const sb = await getReadSupabase();
-    if (!sb) return [];
+    if (!sb) throw new Error("Video catalog unavailable");
     let query = sb
       .from("learn_videos")
-      .select("*")
+      .select<string>(includeUnpublished ? "*" :
+        "id,slug,youtube_id,title_vi,title_en,description_vi,description_en,level,duration_label,is_published,is_premium,seo_meta")
       .order("created_at", { ascending: false });
     if (!includeUnpublished) {
       query = query.eq("is_published", true);
     }
-    const { data } = await query;
-    if (!data || data.length === 0) return [];
-    return data.map((v) => mapVideoRow(v as Record<string, unknown>));
+    const { data, error } = await query.overrideTypes<Record<string, unknown>[], { merge: false }>();
+    if (error || !data) throw new Error("Video catalog unavailable");
+    return data.map(mapVideoRow);
   }
 );
 
@@ -4198,7 +4198,10 @@ export async function getLearnVideos(includeUnpublished = false): Promise<LearnV
       "catalog:videos:published",
       () => getLearnVideosCached(false),
       60_000
-    );
+    ).catch(error => {
+      logError("videos.list_failed", error);
+      return [];
+    });
   }
   return getLearnVideosCached(Boolean(includeUnpublished));
 }
@@ -4213,7 +4216,6 @@ export async function getLearnVideoBySlug(
     if (!includeUnpublished && found.is_published === false) return null;
     return found;
   }
-  await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
   if (!sb) return null;
 

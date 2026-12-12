@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -22,7 +22,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import type { IeltsTest } from "@/lib/types";
+import type { AdminTestCard } from "@/lib/cms-tests";
 import { validateTestForPublish } from "@/lib/test-cms-shared";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -31,7 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 interface TestsListClientProps {
-  initialItems: IeltsTest[];
+  initialItems: AdminTestCard[];
   initialTotal: number;
   initialSampleIds?: string[];
   initialSampleTotal?: number;
@@ -52,7 +52,7 @@ export function TestsListClient({
 }: TestsListClientProps) {
   const router = useRouter();
   const toast = useAdminToast();
-  const [items, setItems] = useState<IeltsTest[]>(initialItems);
+  const [items, setItems] = useState<AdminTestCard[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [sampleIds, setSampleIds] = useState<Set<string>>(() => new Set(initialSampleIds));
   const [sampleTotal, setSampleTotal] = useState(initialSampleTotal);
@@ -65,17 +65,18 @@ export function TestsListClient({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<IeltsTest | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminTestCard | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [bulkAction, setBulkAction] = useState<"unpublish" | "delete" | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [under40Warning, setUnder40Warning] = useState<{
-    test: IeltsTest;
+    test: AdminTestCard;
     count: number;
   } | null>(null);
 
   const pageSize = 15;
 
+  const latestRequest = useRef(0);
   const fetchTests = useCallback(
     async (
       nextPage: number,
@@ -86,9 +87,11 @@ export function TestsListClient({
       nextPrem: string,
       nextSource: string
     ) => {
+      const request = ++latestRequest.current;
       setLoading(true);
       try {
         const params = new URLSearchParams({
+          compact: "1",
           page: String(nextPage),
           pageSize: String(pageSize),
         });
@@ -99,19 +102,23 @@ export function TestsListClient({
         if (nextPrem) params.set("premium", nextPrem);
         if (nextSource) params.set("source", nextSource);
         const res = await fetch(`/api/admin/tests?${params.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setItems(data.items ?? []);
+        if (!res.ok) throw new Error("Test list unavailable");
+        const data = await res.json();
+        if (request === latestRequest.current) {
+          setItems((data.items ?? []).map((item: AdminTestCard | import("@/lib/types").IeltsTest) =>
+            "check" in item ? item : { ...item, check: validateTestForPublish(item) }));
           setTotal(data.total ?? 0);
           setPage(data.page ?? nextPage);
           setSampleIds(new Set<string>(Array.isArray(data.sampleIds) ? data.sampleIds : []));
           setSampleTotal(Number(data.sampleTotal ?? 0));
         }
+      } catch {
+        if (request === latestRequest.current) toast.error("Không thể tải danh sách đề. Vui lòng thử lại.");
       } finally {
-        setLoading(false);
+        if (request === latestRequest.current) setLoading(false);
       }
     },
-    []
+    [toast]
   );
 
   const handleBulkSamples = async () => {
@@ -141,10 +148,10 @@ export function TestsListClient({
     }
   };
 
-  const handleTogglePublish = async (test: IeltsTest) => {
+  const handleTogglePublish = async (test: AdminTestCard) => {
     const nextPub = !test.is_published;
     const isObj = test.skill === "reading" || test.skill === "listening";
-    const check = validateTestForPublish(test);
+    const check = test.check;
 
     if (nextPub && isObj && check.questionCount < 40) {
       setUnder40Warning({ test, count: check.questionCount });
@@ -182,7 +189,7 @@ export function TestsListClient({
     }
   };
 
-  const handleDuplicate = async (test: IeltsTest) => {
+  const handleDuplicate = async (test: AdminTestCard) => {
     setBusyId(test.id);
     try {
       const res = await fetch(`/api/admin/tests/${test.id}`, { method: "POST" });
@@ -380,7 +387,7 @@ export function TestsListClient({
               ) : (
                 items.map((test) => {
                   const Icon = SKILL_ICON[test.skill];
-                  const check = validateTestForPublish(test);
+                  const check = test.check;
                   const isObj =
                     test.skill === "reading" || test.skill === "listening";
                   const previewUrl = test.is_published

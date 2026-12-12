@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireStaffPage } from "@/lib/admin-auth";
-import { listAdminTests } from "@/lib/cms-tests";
+import { adminTestCard, listAdminTests } from "@/lib/cms-tests";
 import { TestsListClient } from "@/components/admin/tests-list-client";
 
 export const metadata = {
@@ -34,7 +34,7 @@ export default async function AdminTestsPage() {
 
       <Link className="text-sm font-semibold underline" href="/admin/tests/listening">Quản lý và nhập IELTS Listening</Link>
       <TestsListClient
-        initialItems={initial.items}
+        initialItems={initial.items.map(adminTestCard)}
         initialTotal={initial.total}
         initialSampleIds={initial.sampleIds}
         initialSampleTotal={initial.sampleTotal}
