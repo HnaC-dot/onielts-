@@ -28,7 +28,7 @@ export default async function AdminUsersPage() {
     );
   }
 
-  const data = await listAdminUsers({ page: 1, pageSize: 100 });
+  const data = await listAdminUsers({ page: 1, pageSize: 25 });
   return (
     <UsersCmsClient
       currentAdminId={authState.user.id}

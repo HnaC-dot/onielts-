@@ -1,3 +1,4 @@
+import { readBoundedBody } from "@/lib/request-json";
 import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -122,7 +123,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const form = await req.formData().catch(() => null);
+  const upload = await readBoundedBody(req, MAX_SPEAKING_AUDIO_BYTES + 64_000);
+  if (!upload.ok) return upload.response;
+  const form = await upload.body.formData().catch(() => null);
   const audioFile = form?.get("audio");
   const testSlug = String(form?.get("testSlug") ?? "").trim();
   const questionNumber = Number.parseInt(String(form?.get("questionNumber") ?? ""), 10);

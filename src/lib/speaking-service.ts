@@ -125,6 +125,9 @@ export async function submitSpeakingAnswer(
     body: form,
   });
 
+  if (res.status === 413) {
+    throw new SpeakingAiServiceError('Bản ghi tối đa 3,5 MB. Hãy rút ngắn đoạn ghi âm.', { status: 413 });
+  }
   if (!res.ok) {
     throw await parseJsonError(
       res,

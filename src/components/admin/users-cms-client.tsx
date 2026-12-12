@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CreditCard,
   Crown,
@@ -61,31 +61,49 @@ export function UsersCmsClient({
     payload: Record<string, unknown>;
   } | null>(null);
 
-  const reloadData = async () => {
-    const res = await fetch("/api/admin/users?pageSize=100");
-    if (res.ok) {
-      const data = await res.json();
-      setUsers(data.items ?? []);
-      setOrders(data.orders ?? []);
-      if (data.stats) setStats(data.stats);
-    }
-  };
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(initialStats.totalUsers);
+  const [reload, setReload] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const initialPage = useRef(true);
+  const pageSize = 25;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
 
-  const filteredUsers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return users.filter((u) => {
-      if (roleFilter && u.role !== roleFilter) return false;
-      if (premiumFilter === "active" && !u.isPremiumActive) return false;
-      if (premiumFilter === "free" && u.isPremiumActive) return false;
-      if (lockedFilter === "true" && !u.is_locked) return false;
-      if (lockedFilter === "false" && u.is_locked) return false;
-      if (q) {
-        const hay = `${u.email} ${u.full_name} ${u.referral_code} ${u.role}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+  useEffect(() => {
+    if (initialPage.current && !search && !roleFilter && !premiumFilter && !lockedFilter && page === 1 && reload === 0) return;
+    initialPage.current = false;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setLoadError(false);
+      try {
+        const params = new URLSearchParams({
+          q: search.trim(), role: roleFilter, premium: premiumFilter, locked: lockedFilter,
+          page: String(page), pageSize: String(pageSize),
+        });
+        const res = await fetch("/api/admin/users?" + params, { signal });
+        if (!res.ok) throw new Error("Users unavailable");
+        const data = await res.json();
+        if (signal.aborted) return;
+        const last = Math.max(1, Math.ceil(data.total / pageSize));
+        if (page > last) {
+          setPage(last);
+          return;
+        }
+        setUsers(data.items);
+        setOrders(data.orders);
+        setTotal(data.total);
+        setStats(data.stats);
+      } catch {
+        if (!signal.aborted) setLoadError(true);
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-      return true;
-    });
-  }, [users, search, roleFilter, premiumFilter, lockedFilter]);
+    }, 250);
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [search, roleFilter, premiumFilter, lockedFilter, page, reload]);
 
   const patchUser = async (
     userId: string,
@@ -105,7 +123,7 @@ export function UsersCmsClient({
         return;
       }
       toast.success(successMsg);
-      await reloadData();
+      setReload(value => value + 1);
     } finally {
       setBusyId(null);
     }
@@ -154,7 +172,7 @@ export function UsersCmsClient({
           <p className="text-2xl font-bold text-slate-900 dark:text-white">
             {stats.paidOrders}
           </p>
-          <p className="text-[11px] text-slate-500">Trên tổng {orders.length} đơn gần nhất</p>
+          <p className="text-[11px] text-slate-500">Tính trên toàn bộ lịch sử</p>
         </Card>
         <Card className="p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-slate-500">
@@ -179,7 +197,7 @@ export function UsersCmsClient({
               : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
           }`}
         >
-          Danh sách tài khoản ({users.length})
+          Danh sách tài khoản ({total})
         </button>
         <button
           type="button"
@@ -202,14 +220,14 @@ export function UsersCmsClient({
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Tìm theo email, họ tên, mã giới thiệu..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
               />
             </div>
             <select
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
+              onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
               aria-label="Lọc vai trò"
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950"
             >
@@ -220,7 +238,7 @@ export function UsersCmsClient({
             </select>
             <select
               value={premiumFilter}
-              onChange={(e) => setPremiumFilter(e.target.value)}
+              onChange={(e) => { setPremiumFilter(e.target.value); setPage(1); }}
               aria-label="Lọc Premium"
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950"
             >
@@ -230,7 +248,7 @@ export function UsersCmsClient({
             </select>
             <select
               value={lockedFilter}
-              onChange={(e) => setLockedFilter(e.target.value)}
+              onChange={(e) => { setLockedFilter(e.target.value); setPage(1); }}
               aria-label="Lọc trạng thái khóa"
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950"
             >
@@ -252,7 +270,7 @@ export function UsersCmsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredUsers.map((u) => {
+                {!loadError && !loading && users.map((u) => {
                   const isSelf = u.id === currentAdminId;
                   const isBusy = busyId === u.id;
                   return (
@@ -411,6 +429,15 @@ export function UsersCmsClient({
                 })}
               </tbody>
             </table>
+            <div className="flex items-center justify-between gap-3 p-4 text-xs">
+              {loadError ? (
+                <button role="alert" onClick={() => setReload(v => v + 1)}>Không tải được tài khoản. Thử lại</button>
+              ) : <span aria-live="polite">{loading ? "Đang tải..." : total ? "Trang " + page + "/" + pages : "Không tìm thấy tài khoản."}</span>}
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
+                <Button size="sm" variant="outline" disabled={loading || page >= pages} onClick={() => setPage(page + 1)}>Sau</Button>
+              </div>
+            </div>
           </Card>
         </div>
       ) : (

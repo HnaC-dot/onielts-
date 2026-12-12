@@ -1,4 +1,7 @@
 import "server-only";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { logError } from "./logger";
 import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
@@ -384,7 +387,7 @@ export async function uploadMediaAsset(params: {
 > {
   const mimeType = (params.file.type || "").toLowerCase().trim();
   const rule = ALLOWED_MEDIA_MIME_TYPES[mimeType];
-  if (!rule) {
+  if (!rule || !Object.hasOwn(ALLOWED_MEDIA_MIME_TYPES, mimeType)) {
     return {
       ok: false,
       status: 400,
@@ -499,6 +502,21 @@ export async function uploadMediaAsset(params: {
     };
   }
 
+  return registerMedia(admin, { storagePath, cleanFilename, folder, mimeType, altText,
+    width: params.width, height: params.height, size: uploadBuffer.length }, params.actor);
+}
+
+type MediaActor = Pick<SessionUser, "id" | "email" | "role">;
+type UploadInfo = {
+  storagePath: string; cleanFilename: string; folder: string; mimeType: string;
+  altText: string; width?: number | null; height?: number | null; size: number;
+};
+
+async function registerMedia(
+  admin: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  info: UploadInfo, actor: MediaActor
+): Promise<{ ok: true; asset: MediaAsset } | { ok: false; status: number; error: string }> {
+  const { storagePath, cleanFilename, folder, mimeType, altText, width, height, size } = info;
   const {
     data: { publicUrl },
   } = admin.storage.from(MEDIA_BUCKET).getPublicUrl(storagePath);
@@ -511,31 +529,32 @@ export async function uploadMediaAsset(params: {
       public_url: publicUrl,
       filename: cleanFilename,
       mime_type: mimeType,
-      size_bytes: uploadBuffer.length,
-      width: params.width ?? null,
-      height: params.height ?? null,
+      size_bytes: size,
+      width: width ?? null,
+      height: height ?? null,
       alt_text: altText,
       folder,
-      uploaded_by: params.actor.id,
+      uploaded_by: actor.id,
     })
     .select("*")
     .single();
 
   if (insertErr || !inserted) {
-    // Best-effort cleanup orphaned object
-    await admin.storage.from(MEDIA_BUCKET).remove([storagePath]).catch(() => {});
-    return {
-      ok: false,
-      status: 500,
-      error: `Lưu metadata thất bại: ${insertErr?.message ?? "unknown"}`,
-    };
+    // Never delete a registered object on a duplicate finalize.
+    if (insertErr?.code === "23505") {
+      const { data } = await admin.from("media_assets").select("*")
+        .eq("storage_path", storagePath).eq("uploaded_by", actor.id).maybeSingle();
+      if (data) return { ok: true, asset: mapMediaRow(data) };
+    }
+    logError("cms.media_metadata_failed", undefined, { code: insertErr?.code });
+    return { ok: false, status: 500, error: "Không thể lưu thông tin tệp." };
   }
 
   const asset = mapMediaRow(inserted as Record<string, unknown>);
   asset.usages = [];
 
   await recordAuditLog({
-    actor: params.actor,
+    actor: actor,
     action: "upload_media",
     entityType: "media_asset",
     entityId: asset.id,
@@ -545,6 +564,89 @@ export async function uploadMediaAsset(params: {
   });
 
   return { ok: true, asset };
+}
+
+const mediaRequest = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("sign"), name: z.string().trim().min(1).max(255),
+    mimeType: z.string().trim().toLowerCase().max(80), size: z.number().int().positive(),
+    folder: z.string().default("general"), altText: z.string().trim().max(200).default(""),
+    width: z.number().int().positive().max(100000).nullish(),
+    height: z.number().int().positive().max(100000).nullish(),
+  }),
+  z.object({ action: z.literal("complete"), ticket: z.string().max(4096) }),
+]);
+
+// Storage tokens have their own TTL. Bind registration to the issuing staff account
+// and the declared object for 15 minutes across serverless instances.
+export async function handleSignedMedia(body: unknown, actor: MediaActor) {
+  const parsed = mediaRequest.safeParse(body);
+  const invalid = { ok: false as const, status: 400, error: "Thông tin tải tệp không hợp lệ hoặc đã hết hạn." };
+  if (!parsed.success) return invalid;
+  const input = parsed.data;
+  const admin = createSupabaseAdminClient();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!admin || !key) return { ok: false as const, status: 503, error: "Storage chưa sẵn sàng." };
+  const storage = admin.storage.from(MEDIA_BUCKET);
+  const sign = (encoded: string) => createHmac("sha256", key).update("cms-media:" + encoded).digest("base64url");
+  if (input.action === "sign") {
+    const rule = Object.hasOwn(ALLOWED_MEDIA_MIME_TYPES, input.mimeType) && ALLOWED_MEDIA_MIME_TYPES[input.mimeType];
+    const ext = input.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+    // SVG must pass the sanitizer in the small-file handler.
+    if (!rule || rule.kind === "svg" || !ALLOWED_FOLDERS.has(input.folder) ||
+        (ext !== rule.ext && !(rule.ext === "jpg" && ext === "jpeg"))) {
+      return { ...invalid, error: "Tên file, định dạng hoặc thư mục không hợp lệ." };
+    }
+    if (input.size > rule.maxBytes) return { ...invalid, status: 413, error: "Tối đa 5 MB ảnh, 10 MB PDF và 25 MB âm thanh." };
+    const storagePath = input.folder + "/" + randomUUID() + "." + rule.ext;
+    const cleanFilename = (slugifyVi(input.name.replace(/\.[^.]+$/, "")).slice(0, 50) || "media") + "." + rule.ext;
+    const { data, error } = await storage.createSignedUploadUrl(storagePath, { upsert: false });
+    if (error || !data) return { ok: false as const, status: 503, error: "Chưa thể cấp quyền tải tệp." };
+    const ticket = Buffer.from(JSON.stringify({
+      actorId: actor.id, expires: Date.now() + 15 * 60_000,
+      info: { ...input, cleanFilename, storagePath },
+    })).toString("base64url");
+    return { ok: true as const, signedUrl: data.signedUrl, path: storagePath, token: data.token, ticket: ticket + "." + sign(ticket) };
+  }
+
+  const [encoded, signature, extra] = input.ticket.split(".");
+  if (!encoded || !signature || extra !== undefined) return invalid;
+  const expected = Buffer.from(sign(encoded));
+  const provided = Buffer.from(signature);
+  if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) return invalid;
+  const { actorId, expires, info } = JSON.parse(Buffer.from(encoded, "base64url").toString()) as {
+    actorId: string; expires: number; info: UploadInfo;
+  };
+  if (actor.id !== actorId || Date.now() >= expires) return invalid;
+
+  // Read only the header, never proxy the whole storage object through Vercel.
+  const { data } = storage.getPublicUrl(info.storagePath);
+  const res = await fetch(data.publicUrl, {
+    headers: { Range: "bytes=0-15" }, cache: "no-store", signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok || !res.body) return { ...invalid, status: 503, error: "Không thể xác minh tệp trên Storage." };
+  const size = res.status === 206 ? res.headers.get("content-range")?.split("/")[1] : res.headers.get("content-length");
+  const mime = res.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  const reader = res.body.getReader();
+  let head = Buffer.alloc(0);
+  try {
+    while (head.length < 16) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      head = Buffer.concat([head, value.subarray(0, 16 - head.length)]);
+    }
+  } finally {
+    await reader.cancel();
+  }
+  if (!size || !mime) {
+    return { ...invalid, status: 503, error: "Storage chưa trả đủ thông tin xác minh tệp." };
+  }
+  if (Number(size) !== info.size || mime !== info.mimeType || !verifyMediaMagicBytes(head, info.mimeType)) {
+    const { error } = await storage.remove([info.storagePath]);
+    if (error) logError("cms.invalid_upload_cleanup_failed", error);
+    return { ...invalid, error: "Nội dung, loại hoặc kích thước tệp không khớp khai báo." };
+  }
+  return registerMedia(admin, info, actor);
 }
 
 export async function updateMediaAssetMeta(params: {

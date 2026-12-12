@@ -139,13 +139,14 @@ describe("GD3 Production Reliability, Security Headers, JSON-LD XSS & Health Pro
       expect(testEngine).toContain("submitError");
     });
 
-    it("hardens sitemap.ts with fallback catches and uses updated_at for blog posts", () => {
+    it("protects the cached sitemap against partial reads and uses updated_at for blog posts", () => {
       const sitemap = fs.readFileSync(
         path.resolve(process.cwd(), "src/app/sitemap.ts"),
         "utf-8"
       );
       expect(sitemap).toContain("post.updated_at || post.published_at");
-      expect(sitemap).toContain(".catch(() => [])");
+      expect(sitemap).not.toContain(".catch(() => [])");
+      expect(sitemap).toContain("sitemap.source_failed");
     });
   });
 

@@ -15,7 +15,7 @@ import {
 } from "./db";
 import { getVietnamDateString } from "./utils";
 import { readStore, updateStore } from "./store";
-import { gradeObjectiveTest } from "./test-grader";
+import { gradeObjectiveTest, type GradedTestResult } from "./test-grader";
 import { calculateOverallBand } from "./band-calculator";
 import {
   getQuestionTypeLabel,
@@ -1056,6 +1056,14 @@ export async function getUserProgressHistory(
 // =============================================================================
 // 3. OWN-ONLY ATTEMPT REVIEW (Answers + Correct Keys + Explanations)
 // =============================================================================
+function readGradeSnapshot(value: unknown): GradedTestResult | null {
+  const grade = value as Partial<GradedTestResult> | null;
+  if (!Array.isArray(grade?.details) || !grade.details.length ||
+      !grade.details.every(d => typeof d?.questionId === "string" && typeof d.type === "string"
+        && Array.isArray(d.acceptedAnswers) && typeof d.isCorrect === "boolean")) return null;
+  return grade as GradedTestResult;
+}
+
 export async function getUserAttemptReview(
   userId: string,
   kind: "test" | "daily" | "writing" | "speaking",
@@ -1071,9 +1079,9 @@ export async function getUserAttemptReview(
       const test = store.ielts_tests.find(
         (t) => t.id === att.test_id || t.slug === att.test_slug
       );
-      const graded = test
+      const graded = readGradeSnapshot(att.submission_result) ?? (test
         ? gradeObjectiveTest(test, att.answers ?? {}, store.band_conversion_tables)
-        : null;
+        : null);
       const qPromptMap = new Map(
         (test?.sections ?? [])
           .flatMap((s) => s.questions)
@@ -1224,19 +1232,20 @@ export async function getUserAttemptReview(
   if (kind === "test") {
     const { data } = await sb
       .from("test_attempts")
-      .select("id, test_id, skill, answers, breakdown_by_type, completed_at, duration_seconds, raw_score, max_score, band_score")
+      .select("id, test_id, skill, answers, submission_result, breakdown_by_type, completed_at, duration_seconds, raw_score, max_score, band_score")
       .eq("id", id)
       .eq("user_id", userId)
       .maybeSingle();
     if (!data) return null;
+    const snapshot = readGradeSnapshot(data.submission_result);
     const [test, conversionTable] = await Promise.all([
       getAttemptTestById(data.test_id),
-      getBandConversionTables({ skipSeed: true }),
+      snapshot ? [] : getBandConversionTables({ skipSeed: true }),
     ]);
     const answers = (data.answers as Record<string, string>) ?? {};
-    const graded = test
+    const graded = snapshot ?? (test
       ? gradeObjectiveTest(test, answers, conversionTable)
-      : null;
+      : null);
     const qPromptMap = new Map(
       (test?.sections ?? [])
         .flatMap((s) => s.questions)

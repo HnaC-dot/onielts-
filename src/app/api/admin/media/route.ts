@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireStaff, verifySameOrigin } from "@/lib/admin-auth";
-import { listMediaAssets, uploadMediaAsset } from "@/lib/cms-media";
+import { readJsonBody, readBoundedBody } from "@/lib/request-json";
+import { logError } from "@/lib/logger";
+import { handleSignedMedia, listMediaAssets, uploadMediaAsset } from "@/lib/cms-media";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +47,17 @@ export async function POST(req: Request) {
   if (!guard.ok) return guard.response;
 
   try {
-    const formData = await req.formData();
+    if (req.headers.get("content-type")?.includes("application/json")) {
+      const body = await readJsonBody(req, 16_384);
+      if (!body.ok) return body.response;
+      const result = await handleSignedMedia(body.data, guard.user);
+      return NextResponse.json(result, {
+        status: result.ok ? 200 : result.status, headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+    const bounded = await readBoundedBody(req);
+    if (!bounded.ok) return bounded.response;
+    const formData = await bounded.body.formData();
     const file = formData.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json(
@@ -54,6 +66,9 @@ export async function POST(req: Request) {
       );
     }
 
+    if (file.size > 3_500_000) {
+      return NextResponse.json({ error: "Tệp trên 3,5 MB cần tải trực tiếp lên Storage. Hãy tải lại trang." }, { status: 413 });
+    }
     const folder = String(formData.get("folder") ?? "general");
     const altText = String(formData.get("altText") ?? "");
     const rawW = formData.get("width");
@@ -82,14 +97,7 @@ export async function POST(req: Request) {
       { status: 201, headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
-    return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Lỗi không xác định khi tải tệp lên.",
-      },
-      { status: 500 }
-    );
+    logError("cms.media_upload_failed", undefined, { reason: err instanceof Error ? err.name : "unknown" });
+    return NextResponse.json({ error: "Không thể tải tệp. Vui lòng thử lại." }, { status: 500 });
   }
 }

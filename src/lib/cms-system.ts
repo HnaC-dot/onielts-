@@ -10,6 +10,8 @@ import {
 import { recordAuditLog } from "./admin-auth";
 import {
   adminUpdateUser,
+  getAdminTotals,
+  getAdminProfilePage,
   getPricingPlans,
   getPromoBanner,
   getPromoCodes,
@@ -98,17 +100,27 @@ export async function listAdminUsers(options?: {
     totalRevenueVnd: number;
   };
 }> {
-  const [profiles, orders] = await Promise.all([
-    listAllProfiles(),
-    listOrders(),
-  ]);
+  const q = (options?.q ?? "").trim().toLowerCase();
+  const role = options?.role ?? "";
+  const premium = options?.premium ?? "";
+  const locked = options?.locked ?? "";
+  const page = Math.max(1, Math.trunc(options?.page || 1));
+  const pageSize = Math.min(100, Math.max(5, Math.trunc(options?.pageSize || 25)));
 
+  const start = (page - 1) * pageSize;
+  const remote = isSupabaseConfigured();
+  const [pageData, orders, totals] = await Promise.all([
+    remote ? getAdminProfilePage({ q, role, premium, locked, start, pageSize }) : null,
+    listOrders(100),
+    remote ? getAdminTotals() : null,
+  ]);
+  const profiles = pageData?.profiles ?? await listAllProfiles();
   const now = Date.now();
   const orderStatsByUser = new Map<string, { paidCount: number; totalVnd: number }>();
   let paidOrders = 0;
   let totalRevenueVnd = 0;
 
-  for (const o of orders) {
+  for (const o of pageData?.paid ?? orders) {
     if (o.status === "paid") {
       paidOrders += 1;
       totalRevenueVnd += o.amount_vnd;
@@ -132,7 +144,7 @@ export async function listAdminUsers(options?: {
     };
   });
 
-  const stats = {
+  const stats = totals ?? {
     totalUsers: enriched.length,
     premiumUsers: enriched.filter((u) => u.isPremiumActive).length,
     staffUsers: enriched.filter((u) => u.role === "admin" || u.role === "editor").length,
@@ -141,14 +153,7 @@ export async function listAdminUsers(options?: {
     totalRevenueVnd,
   };
 
-  const q = (options?.q ?? "").trim().toLowerCase();
-  const role = options?.role ?? "";
-  const premium = options?.premium ?? "";
-  const locked = options?.locked ?? "";
-  const page = Math.max(1, options?.page ?? 1);
-  const pageSize = Math.min(100, Math.max(5, options?.pageSize ?? 25));
-
-  const filtered = enriched.filter((u) => {
+  const filtered = pageData ? enriched : enriched.filter((u) => {
     if (role && u.role !== role) return false;
     if (premium === "active" && !u.isPremiumActive) return false;
     if (premium === "free" && u.isPremiumActive) return false;
@@ -161,11 +166,10 @@ export async function listAdminUsers(options?: {
     return true;
   });
 
-  const start = (page - 1) * pageSize;
   return {
-    items: filtered.slice(start, start + pageSize),
+    items: pageData ? enriched : filtered.slice(start, start + pageSize),
     orders: orders.slice(0, 100),
-    total: filtered.length,
+    total: pageData?.total ?? filtered.length,
     page,
     pageSize,
     stats,

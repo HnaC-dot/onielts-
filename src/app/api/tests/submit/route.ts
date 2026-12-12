@@ -105,7 +105,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       attempt: savedAttempt,
-      graded: result,
+      graded: result ?? graded,
       savedToAccount: true,
     });
   } catch {

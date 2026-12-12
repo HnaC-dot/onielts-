@@ -1,4 +1,4 @@
-import { Buffer } from "node:buffer";
+import { readBoundedBody } from "@/lib/request-json";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaff, verifySameOrigin } from "@/lib/admin-auth";
@@ -33,24 +33,10 @@ export async function POST(req: Request) {
   if (!verifySameOrigin(req)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const guard = await requireStaff("editor");
   if (!guard.ok) return guard.response;
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_LISTENING_UPLOAD + 100_000)
-    return NextResponse.json({ error: "Upload exceeds 4 MB" }, { status: 413 });
   try {
-    const reader = req.body?.getReader();
-    if (!reader) return NextResponse.json({ error: "Missing upload" }, { status: 400 });
-    const chunks: Uint8Array[] = [];
-    let length = 0;
-    for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      length += next.value.byteLength;
-      if (length > MAX_LISTENING_UPLOAD + 100_000) {
-        await reader.cancel();
-        return NextResponse.json({ error: "Upload exceeds 4 MB" }, { status: 413 });
-      }
-      chunks.push(next.value);
-    }
-    const form = await new Response(Buffer.concat(chunks), { headers: { "Content-Type": req.headers.get("content-type") ?? "" } }).formData();
+    const result = await readBoundedBody(req, MAX_LISTENING_UPLOAD);
+    if (!result.ok) return result.response;
+    const form = await result.body.formData();
     const mode = form.get("mode");
     const duplicate = form.get("duplicate");
     const files = form.getAll("files").filter((f): f is File => typeof f !== "string");

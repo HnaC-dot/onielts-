@@ -69,6 +69,7 @@ export interface SendEmailInput {
   replyTo?: string;
   headers?: Record<string, string>;
   tag?: string;
+  idempotencyKey?: string;
 }
 
 export async function sendTransactionalEmail(
@@ -94,6 +95,7 @@ export async function sendTransactionalEmail(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,
@@ -246,6 +248,7 @@ export async function sendPremiumExpiryReminderEmail(params: {
   fullName?: string;
   daysLeft: number;
   expiresAtIso: string;
+  idempotencyKey?: string;
 }) {
   const baseUrl = getAppBaseUrl();
   const expiryLabel = formatVnDate(params.expiresAtIso);
@@ -264,5 +267,6 @@ export async function sendPremiumExpiryReminderEmail(params: {
     subject: `[Ôn IELTS] Gói Premium của bạn còn ${params.daysLeft} ngày hiệu lực`,
     html: wrapEmailLayout("Nhắc nhở gia hạn Ôn IELTS Premium", body),
     tag: "premium_expiry_reminder",
+    idempotencyKey: params.idempotencyKey,
   });
 }

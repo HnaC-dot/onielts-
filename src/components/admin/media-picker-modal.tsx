@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { MediaAsset } from "@/lib/types";
+import { uploadCmsFile } from "@/lib/media-upload-client";
 import { compressImageIfNeeded } from "@/lib/image-compress";
 import { useAdminToast } from "./toast-provider";
 import { Button } from "@/components/ui/button";
@@ -105,19 +106,7 @@ export function MediaPickerModal({
     setUploading(true);
     try {
       const processed = await compressImageIfNeeded(file);
-      const fd = new FormData();
-      fd.append("file", processed.file);
-      fd.append("folder", defaultFolder);
-      if (processed.width) fd.append("width", String(processed.width));
-      if (processed.height) fd.append("height", String(processed.height));
-
-      const res = await fetch("/api/admin/media", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Tải lên thất bại.");
-        return;
-      }
-      const asset = data.asset as MediaAsset;
+      const asset = await uploadCmsFile(processed, defaultFolder);
       setItems((prev) => [asset, ...prev]);
       setSelected(asset);
       toast.success(
@@ -125,6 +114,8 @@ export function MediaPickerModal({
           ? `Đã nén & tải lên ${asset.filename} (${formatBytes(processed.originalSize)} → ${formatBytes(processed.compressedSize)})`
           : `Đã tải lên ${asset.filename}`
       );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Tải lên thất bại.");
     } finally {
       setUploading(false);
     }
@@ -210,6 +201,7 @@ export function MediaPickerModal({
           </label>
         </div>
 
+        <p className="px-5 py-2 text-xs text-slate-500">Ảnh ≤ 5 MB · SVG ≤ 2 MB · PDF ≤ 10 MB · Âm thanh ≤ 25 MB</p>
         {/* Grid */}
         <div className="flex-1 overflow-y-auto p-5">
           {items.length === 0 ? (

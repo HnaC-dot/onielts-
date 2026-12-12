@@ -232,7 +232,7 @@ export default async function AdminDashboardPage() {
               {formatVnd(counts.totalRevenueVnd)}
             </p>
             <p className="text-[11px] text-slate-500">
-              {counts.paidOrders} đơn đã thanh toán · AI: ${counts.totalAiCostUsd.toFixed(4)} (
+              {counts.paidOrders}/{counts.totalOrders} đơn đã thanh toán · AI: ${counts.totalAiCostUsd.toFixed(4)} (
               {counts.aiCalls} lượt)
             </p>
           </Card>
@@ -246,7 +246,7 @@ export default async function AdminDashboardPage() {
               {counts.aiCalls}
             </p>
             <p className="text-[11px] text-slate-500">
-              {counts.totalAiTokens.toLocaleString("vi-VN")} token AI
+              {counts.totalAiTokens?.toLocaleString("vi-VN")} token AI
             </p>
           </Card>
         )}

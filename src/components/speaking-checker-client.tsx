@@ -183,24 +183,38 @@ export function SpeakingCheckerClient({
       let audioBase64: string | undefined;
       let resolvedMime: string | undefined;
       if (audioBlob && !overrideTranscript) {
-        const wavBlob = await convertAudioBlobToWav(audioBlob, 3_400_000);
+        const wavBlob = await convertAudioBlobToWav(audioBlob, 2_950_000);
         const targetBlob = wavBlob ?? audioBlob;
+        if (targetBlob.size > 2_950_000) {
+          setRecordError("Bản ghi sau chuyển đổi vượt 2,95 MB. Hãy ghi ngắn hơn để gửi được dưới 4 MB.");
+          return;
+        }
         resolvedMime = wavBlob ? "audio/wav" : audioMime;
         audioBase64 = await blobToBase64(targetBlob);
       }
 
+      const body = JSON.stringify({
+        part,
+        promptText,
+        durationSec: Math.max(10, Math.min(MAX_AUDIO_DURATION_SEC, elapsedSec || 35)),
+        audioBase64,
+        audioMimeType: audioBase64 ? resolvedMime : undefined,
+        transcriptHint: overrideTranscript ?? (transcriptHint.trim() || undefined),
+      });
+      const tooLarge = "Bài nói vượt giới hạn gửi 4 MB. Hãy rút ngắn bản ghi và thử lại.";
+      if (new Blob([body]).size > 4_000_000) {
+        setRecordError(tooLarge);
+        return;
+      }
       const res = await fetch("/api/speaking/evaluate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          part,
-          promptText,
-          durationSec: Math.max(10, Math.min(MAX_AUDIO_DURATION_SEC, elapsedSec || 35)),
-          audioBase64,
-          audioMimeType: audioBase64 ? resolvedMime : undefined,
-          transcriptHint: overrideTranscript ?? (transcriptHint.trim() || undefined),
-        }),
+        body,
       });
+      if (res.status === 413) {
+        setRecordError(tooLarge);
+        return;
+      }
       const data = await res.json().catch(() => ({}));
       if (res.status === 402 || data.limitReached) {
         if (data.usage) setUsage(data.usage);
@@ -332,7 +346,7 @@ export function SpeakingCheckerClient({
 
               <label className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
                 <Upload className="h-4 w-4 text-emerald-600" />
-                {isEn ? "Upload Audio (≤10MB)" : "Tải file ghi âm (≤10MB)"}
+                {isEn ? "Audio (≤10 MB input, ≤2.95 MB encoded WAV)" : "Tải âm thanh (≤10 MB gốc, ≤2,95 MB sau chuyển đổi)"}
                 <input
                   type="file"
                   accept="audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/ogg,.m4a,.mp3,.wav,.webm"

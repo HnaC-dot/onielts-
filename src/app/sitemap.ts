@@ -1,5 +1,11 @@
+import { unstable_cache } from "next/cache";
+import { logError } from "@/lib/logger";
+import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { DEFAULT_SITE_SEO_SETTINGS } from "@/lib/seo-cms-shared";
+import { publicFeaturesWithDefaults } from "@/lib/public-navigation";
 import type { MetadataRoute } from "next";
 import {
+  mapTestSummaryRow, isHiddenIncompleteDemoTest,
   getBlogPosts,
   getConversationTopics,
   getCourses,
@@ -28,33 +34,73 @@ function safeDate(raw?: string | null, fallback = STATIC_FALLBACK_DATE): Date {
   return Number.isNaN(parsed.getTime()) ? fallback : parsed;
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = getAppBaseUrl();
+// The general catalog loaders intentionally use demos or empty lists during outages.
+// Sitemap generation needs strict reads to avoid caching a partial success.
+async function source<T>(name: string, load: () => Promise<T>) {
+  try {
+    return await load();
+  } catch (err) {
+    logError("sitemap.source_failed", err, { source: name });
+    throw err;
+  }
+}
+
+async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
   const staticLastMod = STATIC_FALLBACK_DATE;
-  const features = await getPublishedPublicFeatures();
-  const [
-    seo,
-    tests,
-    courses,
-    sounds,
-    dictations,
-    videos,
-    posts,
-    conversations,
-    writingExercises,
-    staticPages,
-  ] = await Promise.all([
-    getSiteSeoSettings(),
-    getIeltsTestSummaries(false).catch(() => []),
-    features.courses ? getCourses(false).catch(() => []) : [],
-    getPronunciationSounds(false).catch(() => []),
-    getDictationLessons(false).catch(() => []),
-    getLearnVideos(false).catch(() => []),
-    getBlogPosts(false).catch(() => []),
-    features.conversations ? getConversationTopics(false).catch(() => []) : [],
-    getWritingExercises(false).catch(() => []),
-    listPublicStaticPages().catch(() => []),
-  ]);
+  const db = isSupabaseConfigured() ? createSupabaseAdminClient() : null;
+  if (!db && (isSupabaseConfigured() || process.env.NODE_ENV === "production")) {
+    logError("sitemap.database_unavailable");
+    throw new Error("Sitemap database unavailable");
+  }
+  const settings = db ? await source("site_settings", async () => {
+    const { data, error } = await db.from("site_settings").select("key,value")
+      .in("key", ["seo", "appearance_published"]);
+    if (error || !data) throw new Error("Sitemap settings unavailable");
+    return Object.fromEntries(data.map(row => [row.key, row.value]));
+  }) : null;
+  const seo = settings ? { ...DEFAULT_SITE_SEO_SETTINGS, ...settings.seo } : await getSiteSeoSettings();
+  const features = settings ? publicFeaturesWithDefaults(settings.appearance_published?.features)
+    : await getPublishedPublicFeatures();
+
+  type LinkRow = {
+    slug: string; seo_meta?: { robotsIndex?: boolean }; updated_at?: string; published_at?: string;
+    lessons?: { id?: string }[]; sentences?: unknown[]; first_sentence?: unknown;
+  };
+  async function rows(table: string, fields: string, local: () => Promise<LinkRow[]>) {
+    return source(table, async () => {
+      if (!db) return local();
+      const all: LinkRow[] = [];
+      for (let offset = 0; ; offset += 500) {
+        let query = db.from(table).select(fields).order("slug").range(offset, offset + 499);
+        if (table === "blog_posts") {
+          query = query.or("status.eq.published,and(status.eq.scheduled,scheduled_at.lte." + new Date().toISOString() + ")");
+        } else if (["static_pages", "conversation_topics", "writing_exercises"].includes(table)) {
+          query = query.eq("status", "published");
+        } else {
+          query = query.eq("is_published", true);
+        }
+        const { data, error } = await query;
+        if (error || !data) throw new Error("Failed to load " + table);
+        all.push(...(data as unknown as LinkRow[]));
+        if (data.length < 500) return all;
+      }
+    });
+  }
+  const [tests, courses, sounds, dictations, videos, posts, conversations, writingExercises, staticPages] =
+    await Promise.all([
+      db ? rows("ielts_tests",
+        "id,slug,skill,seo_meta,updated_at,created_at,question_count:test_data->>questionCount,writing_source:test_data->writingExam->>source,speaking_source:test_data->speakingExam->>source",
+        async () => []).then(list => list.map(mapTestSummaryRow).filter(t => !isHiddenIncompleteDemoTest(t)))
+        : source("ielts_tests", () => getIeltsTestSummaries(false)),
+      features.courses ? rows("courses", "slug,seo_meta,lessons", () => getCourses(false)) : [],
+      rows("pronunciation_sounds", "slug,seo_meta", () => getPronunciationSounds(false)),
+      rows("dictation_lessons", "slug,seo_meta,first_sentence:sentences->0", () => getDictationLessons(false)),
+      rows("learn_videos", "slug,seo_meta", () => getLearnVideos(false)),
+      rows("blog_posts", "slug,seo_meta,updated_at,published_at", () => getBlogPosts(false)),
+      features.conversations ? rows("conversation_topics", "slug", () => getConversationTopics(false)) : [],
+      rows("writing_exercises", "slug", () => getWritingExercises(false)),
+      rows("static_pages", "slug,seo_meta,updated_at", () => listPublicStaticPages()),
+    ]);
 
   const staticPageMap = new Map(staticPages.map((p) => [`/${p.slug}`, p]));
 
@@ -193,7 +239,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Published Dictation & Shadowing lessons
   for (const d of dictations) {
-    if (d.seo_meta?.robotsIndex === false || !d.sentences.length) continue;
+    if (d.seo_meta?.robotsIndex === false || !(d.sentences?.length || ("first_sentence" in d && d.first_sentence))) continue;
     entries.push({
       url: `${baseUrl}${dictationLessonHref(d.slug)}`,
       lastModified: staticLastMod,
@@ -255,4 +301,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
   return Array.from(deduped.values());
+}
+
+// Only successful, complete snapshots enter Next's data cache. Failed refreshes
+// retain the previous result; on a cold miss propagate an error instead of a partial XML.
+const cachedSitemap = unstable_cache(buildSitemap, ["sitemap-v3", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"], {
+  revalidate: 900,
+});
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = getAppBaseUrl();
+  return isSupabaseConfigured() ? cachedSitemap(baseUrl) : buildSitemap(baseUrl);
 }

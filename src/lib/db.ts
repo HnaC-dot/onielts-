@@ -638,7 +638,7 @@ export async function adminTogglePromoCode(id: string, is_active: boolean): Prom
 // =============================================================================
 const HIDDEN_LEGACY_DEMO_SLUGS = new Set(["custom-reading-demo-04"]);
 
-function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
+export function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
   if (!HIDDEN_LEGACY_DEMO_SLUGS.has(test.slug)) return false;
   if (test.skill === "reading" || test.skill === "listening") {
     const actualQ =
@@ -650,7 +650,7 @@ function isHiddenIncompleteDemoTest(test: IeltsTest): boolean {
   return false;
 }
 
-function mapTestSummaryRow(row: Record<string, unknown>): IeltsTest {
+export function mapTestSummaryRow(row: Record<string, unknown>): IeltsTest {
   const rawSeo = row.seo_meta;
   return {
     writingSource: (row.writing_source as IeltsTest["writingSource"]) ?? undefined,
@@ -1784,7 +1784,11 @@ export async function listAllProfiles(): Promise<UserProfile[]> {
     .order("created_at", { ascending: false })
     .limit(500);
   if (!data) return [];
-  return data.map((p) => ({
+  return data.map(mapAdminProfile);
+}
+
+function mapAdminProfile(p: Record<string, unknown>): UserProfile {
+  return {
     id: String(p.id),
     email: String(p.email),
     full_name: String(p.full_name || "Học viên Ôn IELTS"),
@@ -1801,7 +1805,88 @@ export async function listAllProfiles(): Promise<UserProfile[]> {
     streak_count: Number(p.streak_count ?? 0),
     last_active_date: p.last_active_date ? String(p.last_active_date) : null,
     created_at: String(p.created_at),
-  }));
+  };
+}
+
+// The installed 0014 dashboard RPC intentionally omits AI metrics.
+export async function getAdminTotals() {
+  const db = createSupabaseAdminClient();
+  if (!db) throw new Error("Admin reporting unavailable");
+  const [totals, staff, locked] = await Promise.all([
+    db.rpc("get_admin_dashboard_aggregates"),
+    db.from("profiles").select("id", { head: true, count: "exact" }).in("role", ["admin", "editor"]),
+    db.from("profiles").select("id", { head: true, count: "exact" }).eq("is_locked", true),
+  ]);
+  if (totals.error || !totals.data || staff.error || locked.error || staff.count == null || locked.count == null) {
+    throw new Error("Unable to load admin totals");
+  }
+  const value = (name: string) => {
+    const n = Number(totals.data[name]);
+    if (!Number.isFinite(n)) throw new Error("Invalid dashboard aggregate");
+    return n;
+  };
+  return {
+    totalUsers: value("totalUsers"), premiumUsers: value("activePremiumUsers"),
+    staffUsers: staff.count, lockedUsers: locked.count, totalOrders: value("totalOrders"),
+    paidOrders: value("paidOrders"), totalRevenueVnd: value("totalRevenueVnd"),
+    totalTests: value("totalTests"), publishedTests: value("publishedTests"),
+    totalBlogPosts: value("totalBlogPosts"), publishedBlogPosts: value("publishedBlogPosts"),
+  };
+}
+
+export async function getAdminAiTotals() {
+  const db = createSupabaseAdminClient();
+  if (!db) throw new Error("AI reporting unavailable");
+  // Billable provider calls exclude cache hits and zero-token Writing reservation rows.
+  const [cost, calls] = await Promise.all([
+    db.rpc("get_daily_ai_spend_usd", { p_since: "1970-01-01T00:00:00Z" }),
+    db.from("ai_usage_logs").select("id", { head: true, count: "exact" })
+      .eq("status", "completed").eq("cached", false).gt("total_tokens", 0),
+  ]);
+  if (cost.error || cost.data == null || !Number.isFinite(Number(cost.data)) || calls.error || calls.count == null) {
+    throw new Error("Unable to load AI totals");
+  }
+  return { aiCalls: calls.count, totalAiCostUsd: Number(cost.data) };
+}
+
+export async function getAdminProfilePage(filters: {
+  q: string; role: string; premium: string; locked: string; start: number; pageSize: number;
+}) {
+  const db = createSupabaseAdminClient();
+  if (!db) throw new Error("Admin profiles unavailable");
+  const now = new Date().toISOString();
+  let query = db.from("profiles").select(
+    "id,email,full_name,avatar_url,role,is_locked,target_band,current_band,locale,premium_expires_at,referral_code,referred_by,email_verified,streak_count,last_active_date,created_at",
+    { count: "exact" }
+  );
+  if (filters.role) query = query.eq("role", filters.role);
+  if (filters.locked) query = query.eq("is_locked", filters.locked === "true");
+  if (filters.premium === "active") query = query.or("role.eq.admin,premium_expires_at.gt." + now);
+  if (filters.premium === "free") query = query.neq("role", "admin")
+    .or("premium_expires_at.is.null,premium_expires_at.lte." + now);
+  if (filters.q) {
+    // Only interpolate quoted literal text into PostgREST's OR expression.
+    const text = filters.q.slice(0, 128).replace(/[\\%_*]/g, c => "\\" + c)
+      .replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    query = query.or(["email", "full_name", "referral_code", "role"]
+      .map(column => column + '.ilike."*' + text + '*"').join(","));
+  }
+  const { data, count, error } = await query.order("created_at", { ascending: false }).order("id")
+    .range(filters.start, filters.start + filters.pageSize - 1);
+  if (error || !data || count === null) throw new Error("Unable to load user page");
+  const ids = data.map(row => row.id);
+  const paid: { user_id: string; amount_vnd: number; status: "paid" }[] = [];
+  // Only read payment totals for the selected page, independent of the recent-orders tab.
+  if (ids.length) {
+    for (let offset = 0; ; offset += 500) {
+      const orders = await db.from("orders").select("user_id,amount_vnd")
+        .in("user_id", ids).eq("status", "paid").order("id").range(offset, offset + 499);
+      if (orders.error || !orders.data) throw new Error("Unable to load page spending");
+      for (const row of orders.data) paid.push({ user_id: row.user_id, amount_vnd: Number(row.amount_vnd), status: "paid" });
+      if (orders.data.length < 500) break;
+    }
+  }
+  return { profiles: data.map(mapAdminProfile), total: count, paid };
 }
 
 export async function updateOwnProfile(
@@ -2258,7 +2343,7 @@ export async function cancelPendingOrder(orderId: string, status: "cancelled" | 
   return !error && Boolean(data);
 }
 
-export async function listOrders(): Promise<OrderRecord[]> {
+export async function listOrders(limit = 200): Promise<OrderRecord[]> {
   if (!isSupabaseConfigured()) {
     return readStore().orders;
   }
@@ -2268,7 +2353,7 @@ export async function listOrders(): Promise<OrderRecord[]> {
     .from("orders")
     .select("*, pricing_plans(slug, duration_months)")
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(limit);
   if (!data) return [];
   return data.map((o) => mapRawOrderRow(o as Record<string, unknown>));
 }

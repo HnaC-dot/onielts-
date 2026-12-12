@@ -22,6 +22,7 @@ import {
   Upload,
 } from "lucide-react";
 import type { MediaAsset } from "@/lib/types";
+import { uploadCmsFile } from "@/lib/media-upload-client";
 import { compressImageIfNeeded } from "@/lib/image-compress";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -111,23 +112,16 @@ export function MediaLibraryClient({
     try {
       for (const rawFile of files) {
         const processed = await compressImageIfNeeded(rawFile);
-        const fd = new FormData();
-        fd.append("file", processed.file);
-        fd.append("folder", uploadFolder);
-        if (processed.width) fd.append("width", String(processed.width));
-        if (processed.height) fd.append("height", String(processed.height));
-
-        const res = await fetch("/api/admin/media", { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) {
-          toast.error(`${rawFile.name}: ${data.error || "Tải lên thất bại"}`);
-        } else {
+        try {
+          await uploadCmsFile(processed, uploadFolder);
           okCount += 1;
           if (processed.wasCompressed) {
             toast.info(
               `Đã tự nén ${rawFile.name}: ${formatBytes(processed.originalSize)} → ${formatBytes(processed.compressedSize)}`
             );
           }
+        } catch (err) {
+          toast.error(rawFile.name + ": " + (err instanceof Error ? err.message : "Tải lên thất bại."));
         }
       }
       if (okCount > 0) {

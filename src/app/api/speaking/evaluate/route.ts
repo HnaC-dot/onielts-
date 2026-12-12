@@ -1,3 +1,4 @@
+import { readJsonBody, MAX_FUNCTION_BODY } from "@/lib/request-json";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -58,7 +59,7 @@ const evaluateSpeakingSchema = z.object({
   part: z.enum(["part_1", "part_2", "part_3"]),
   promptText: z.string().trim().min(5).max(1500),
   durationSec: z.number().min(1).max(180),
-  audioBase64: z.string().max(14_000_000).optional(),
+  audioBase64: z.string().max(3_940_000).optional(),
   audioMimeType: z
     .enum(["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"])
     .optional(),
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
   const contentLength = Number(req.headers.get("content-length") ?? "0");
-  if (Number.isFinite(contentLength) && contentLength > 14_500_000) {
+  if (Number.isFinite(contentLength) && contentLength > MAX_FUNCTION_BODY) {
     return NextResponse.json(
       { error: "Tệp ghi âm vượt quá giới hạn dung lượng cho phép." },
       { status: 413 }
@@ -169,7 +170,9 @@ export async function POST(req: Request) {
 
   let parsedData: z.infer<typeof evaluateSpeakingSchema>;
   try {
-    const body = await req.json();
+    const result = await readJsonBody(req, MAX_FUNCTION_BODY);
+    if (!result.ok) return result.response;
+    const body = result.data;
     const parsed = evaluateSpeakingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

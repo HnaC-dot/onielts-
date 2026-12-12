@@ -260,17 +260,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ description: null });
   }
 
-  const description = await withServerTtlCache(
-    `writing:image_desc:v2:${test.slug}`,
+  const result = await withServerTtlCache(
+    `writing:image_desc:v3:${test.slug}`,
     async () => {
       const aiDesc = await generateVisionDescription(task1, user.id);
-      return aiDesc || buildFallbackDescription(task1);
+      return aiDesc?.trim()
+        ? { description: aiDesc, source: "generated" }
+        : { description: buildFallbackDescription(task1), source: "fallback" };
     },
     DESCRIPTION_CACHE_TTL_MS
   );
 
-  return NextResponse.json({
-    description,
-    source: "generated",
-  });
+  return NextResponse.json(result);
 }

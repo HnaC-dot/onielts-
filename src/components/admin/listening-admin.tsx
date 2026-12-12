@@ -53,11 +53,17 @@ export function ListeningAdmin({ initialItems, initialSource }: { initialItems: 
     setBusy(true);
     setError("");
     try {
+      const selected = sourceText.trim() ? [new File([sourceText], "listening.json")] : files;
+      const tooLarge = "Tổng dung lượng gửi tối đa 4 MB, gồm cả dữ liệu biểu mẫu. Vui lòng chia nhỏ các file JSON/ZIP.";
+      if (selected.reduce((bytes, file) => bytes + file.size, 0) > 4_000_000) throw new Error(tooLarge);
       const form = new FormData();
-      for (const file of sourceText.trim() ? [new File([sourceText], "listening.json")] : files) form.append("files", file);
+      for (const file of selected) form.append("files", file);
       form.set("mode", mode);
       form.set("duplicate", duplicate);
-      const response = await fetch(api, { method: "POST", body: form });
+      const request = new Request(new URL(api, window.location.origin), { method: "POST", body: form });
+      if ((await request.clone().blob()).size > 4_000_000) throw new Error(tooLarge);
+      const response = await fetch(request);
+      if (response.status === 413) throw new Error(tooLarge);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setReport(data);
