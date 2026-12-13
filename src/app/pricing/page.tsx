@@ -7,6 +7,8 @@ import { getStorefrontPlans, getPromoBanner } from "@/lib/db";
 import { getPublicFaqs, getServerNowMs } from "@/lib/site-content";
 import { buildFaqPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { demoEnabled } from "@/content/demo/writing";
+import { PricingDemoLink } from "@/components/demo/writing-preview";
 import { PricingClient } from "@/components/pricing-client";
 import { Card } from "@/components/ui/card";
 
@@ -83,6 +85,7 @@ export default async function PricingPage({ searchParams }: {
         serverNowMs={serverNowMs}
       >
         <PricingComparison isEn={isEn} daily={daily} />
+        {demoEnabled() && <PricingDemoLink en={isEn} />}
       </PricingClient>
 
       {shownFaqs.length > 0 && (

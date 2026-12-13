@@ -26,11 +26,13 @@ import { getAuthState } from "@/lib/auth";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import { DEFAULT_HOME_SECTIONS, isSafeNavHref, type HomeSectionConfig } from "@/lib/appearance-shared";
 import { dictationLessonHref, hideFromPublicNavigation, listeningHubHref } from "@/lib/public-navigation";
-import { getVietnamDateString, formatDuration } from "@/lib/utils";
+import { cn, getVietnamDateString, formatDuration } from "@/lib/utils";
 import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
-import { HomeActions } from "@/components/home-actions";
+import { demoEnabled } from "@/content/demo/writing";
+import { WritingPreview } from "@/components/demo/writing-preview";
+import { HomeActions, PremiumTextLink } from "@/components/home-actions";
 import { FREE_LIMITS, getPremiumDailyAiLimit } from "@/lib/usage-limits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -149,15 +151,20 @@ export default async function HomePage() {
           ? { label: isEn ? "Practise Writing" : "Luyện Writing với AI", href: "/writing" }
           : { label: isEn ? "Compare Premium plans" : "Xem giá Premium", href: "/pricing" };
         const daily = getPremiumDailyAiLimit();
+        const showDemo = demoEnabled();
+        const sampleAction = { href: "/demo/writing?from=home", label: isEn ? "See a sample assessment" : "Xem bài chấm mẫu" };
 
         return (
           <section
             key={sec.id}
             className="border-b border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950"
           >
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14 lg:py-20">
+            <div className={cn("mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-14", !showDemo && "lg:py-20")}>
               <div className="grid items-center gap-6 sm:gap-12 lg:grid-cols-12">
                 <div className="min-w-0 lg:col-span-7 space-y-4 sm:space-y-6">
+                  {showDemo && <p className="hidden text-sm font-semibold text-emerald-800 sm:block dark:text-emerald-300">
+                    {isEn ? "IELTS Writing · See what to improve" : "IELTS Writing · Hiểu điểm số, biết cách sửa bài"}
+                  </p>}
                   <h1
                     className="ht-home-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12] dark:text-white"
                     data-title-size={sec.titleSize || undefined}
@@ -173,7 +180,7 @@ export default async function HomePage() {
                   </p>
                   <HomeActions
                     primary={standardActions ? freeAction : { label: primaryLabel, href: primaryHref }}
-                    secondary={standardActions ? upgradeAction : freeAction}
+                    secondary={standardActions ? (showDemo ? sampleAction : upgradeAction) : freeAction}
                   />
                   {standardActions && (
                     <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -182,14 +189,19 @@ export default async function HomePage() {
                         ? `includes ${daily} Writing and ${daily} Speaking evaluations per day.`
                         : `có ${daily} lượt chấm Writing và ${daily} lượt chấm Speaking mỗi ngày.`}
                       {!member && (isEn ? " One payment, no auto-renewal." : " Trả một lần, không tự gia hạn.")}
+                      {showDemo && !member && (
+                        <PremiumTextLink label={upgradeAction.label} />
+                      )}
                     </p>
                   )}
                 </div>
 
-                {/* Honest, dynamically computed platform metrics */}
-                <div className="min-w-0 lg:col-span-5">
-                  <div className="rounded-3xl border border-slate-200 bg-slate-50/90 p-3 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                {showDemo && <WritingPreview en={isEn} />}
+                {/* Keep live platform counts and free practice links available below the sample. */}
+                <div className={cn("min-w-0", showDemo ? "lg:col-span-12" : "lg:col-span-5")}>
+                  <div className={cn("rounded-3xl border border-slate-200 bg-slate-50/90 p-3 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900",
+                    showDemo && "lg:grid lg:grid-cols-[2fr_1fr] lg:gap-4 lg:p-4")}>
+                    <div className={cn("grid grid-cols-2 gap-2.5 sm:gap-4", showDemo && "lg:grid-cols-4")}>
                       <div className="min-w-0 rounded-2xl bg-white p-3 sm:p-4 shadow-xs dark:bg-slate-950">
                         <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
                           {testStats.publishedTestCount} <span className="whitespace-nowrap text-sm sm:text-[1em]">{isEn ? "tests" : "đề thi"}</span>
@@ -225,7 +237,7 @@ export default async function HomePage() {
                       </div>
                     </div>
 
-                    <div className="mt-3 rounded-2xl bg-emerald-800 p-3 text-white sm:mt-4 sm:p-4">
+                    <div className={cn("mt-3 rounded-2xl bg-emerald-800 p-3 text-white sm:mt-4 sm:p-4", showDemo && "lg:mt-0")}>
                       <p className="text-sm font-bold">
                         {member ? (isEn ? "Get AI feedback" : "Chấm bài với AI")
                           : (isEn ? "Free AI feedback each month" : "Chấm AI miễn phí mỗi tháng")}
