@@ -4510,19 +4510,23 @@ export async function createContactMessage(input: {
   email: string;
   subject: string;
   message: string;
+  onie_category?: ContactMessageItem["onie_category"];
+  onie_image?: string;
 }): Promise<ContactMessageItem> {
   if (!isSupabaseConfigured()) {
     return updateStore((store) => {
       const msg: ContactMessageItem = {
-        id: `msg-${Date.now()}`,
+        id: crypto.randomUUID(),
         name: input.name,
         email: input.email,
         subject: input.subject,
         message: input.message,
+        onie_category: input.onie_category,
+        has_image: Boolean(input.onie_image),
         status: "new",
         created_at: new Date().toISOString(),
       };
-      store.contact_messages.unshift(msg);
+      store.contact_messages.unshift({ ...msg, onie_image: input.onie_image });
       return msg;
     });
   }
@@ -4536,6 +4540,8 @@ export async function createContactMessage(input: {
       email: input.email,
       subject: input.subject,
       message: input.message,
+      onie_category: input.onie_category,
+      onie_image: input.onie_image,
       status: "new",
     })
     .select("id, name, email, subject, message, status, created_at")

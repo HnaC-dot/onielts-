@@ -107,7 +107,7 @@ export interface LocalStoreData {
   conversation_topics: ConversationTopic[];
   referrals: ReferralRecord[];
   feature_requests: FeatureRequestItem[];
-  contact_messages: ContactMessageItem[];
+  contact_messages: (ContactMessageItem & { onie_image?: string })[];
   static_pages: StaticPageItem[];
   faqs: FaqItem[];
   seo_redirects: SeoRedirectItem[];

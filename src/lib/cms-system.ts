@@ -617,19 +617,22 @@ export async function listInboxBundle(): Promise<{
   if (!isSupabaseConfigured()) {
     const store = readStore();
     return {
-      contacts: store.contact_messages,
+      contacts: store.contact_messages.map((row) => {
+        const contact = { ...row };
+        delete contact.onie_image;
+        return contact;
+      }),
       featureRequests: store.feature_requests,
     };
   }
   const admin = createSupabaseAdminClient();
   if (!admin) return { contacts: [], featureRequests: [] };
 
+  const fields = "id,name,email,subject,message,status,is_read,admin_note,created_at";
   const [contactsRes, frRes] = await Promise.all([
-    admin
-      .from("contact_messages")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200),
+    admin.from("contact_messages")
+      .select(`${fields},onie_category,has_image`)
+      .order("created_at", { ascending: false }).limit(200),
     admin
       .from("feature_requests")
       .select("*")
@@ -638,13 +641,21 @@ export async function listInboxBundle(): Promise<{
       .limit(200),
   ]);
 
-  const contacts: ContactMessageItem[] = (contactsRes.data ?? []).map((r) => ({
+  // Keep earlier contact messages available while migration 0025 is rolling out.
+  const rows = contactsRes.error?.code === "42703"
+    ? (await admin.from("contact_messages").select(fields)
+        .order("created_at", { ascending: false }).limit(200)).data
+        ?.map((row) => ({ ...row, onie_category: null, has_image: false }))
+    : contactsRes.data;
+  const contacts: ContactMessageItem[] = (rows ?? []).map((r) => ({
     id: String(r.id),
     name: String(r.name),
     email: String(r.email),
     subject: String(r.subject),
     message: String(r.message),
-    status: (r.status === "replied" ? "replied" : "new") as ContactMessageItem["status"],
+    status: r.status === "replied" || r.status === "processing" ? r.status : "new",
+    onie_category: r.onie_category ?? undefined,
+    has_image: Boolean(r.has_image),
     is_read: Boolean(r.is_read),
     admin_note: r.admin_note ? String(r.admin_note) : "",
     created_at: String(r.created_at),

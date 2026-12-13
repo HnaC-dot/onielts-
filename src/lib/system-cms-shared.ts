@@ -351,7 +351,7 @@ export const referralConfigSchema = z.object({
 
 export const contactMessageUpdateSchema = z.object({
   id: z.string().min(1),
-  status: z.enum(["new", "replied"]).optional(),
+  status: z.enum(["new", "processing", "replied"]).optional(),
   is_read: z.boolean().optional(),
   admin_note: z.string().max(2000).optional(),
 });

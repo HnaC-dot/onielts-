@@ -801,7 +801,9 @@ export interface ContactMessageItem {
   email: string;
   subject: string;
   message: string;
-  status: "new" | "replied";
+  status: "new" | "processing" | "replied";
+  onie_category?: import("./onie-feedback").FeedbackTopic;
+  has_image?: boolean;
   is_read?: boolean;
   admin_note?: string | null;
   created_at: string;

@@ -186,6 +186,7 @@ export async function sendPaymentReceiptEmail(params: {
 }
 
 export async function sendContactSupportAlertEmail(params: {
+  fromOnie?: boolean;
   name: string;
   email: string;
   subject: string;
@@ -198,18 +199,18 @@ export async function sendContactSupportAlertEmail(params: {
   }
 
   const body = `
-    <p>Hệ thống vừa nhận được liên hệ mới từ trang <strong>/contact</strong>:</p>
+    <p>Hệ thống vừa nhận được liên hệ mới từ <strong>${params.fromOnie ? "Nhắn Onie" : "/contact"}</strong>.</p>
     <ul style="padding-left:18px;">
       <li><strong>Mã yêu cầu:</strong> ${escapeHtml(params.ticketId)}</li>
-      <li><strong>Người gửi:</strong> ${escapeHtml(params.name)} (${escapeHtml(params.email)})</li>
+      <li><strong>Người gửi:</strong> ${escapeHtml(params.name)}${params.email ? ` (${escapeHtml(params.email)})` : ""}</li>
       <li><strong>Tiêu đề:</strong> ${escapeHtml(params.subject)}</li>
     </ul>
     <div style="margin-top:12px;padding:12px;border-radius:10px;background:#f1f5f9;white-space:pre-wrap;">${escapeHtml(params.message)}</div>`;
 
   return sendTransactionalEmail({
     to: supportEmail,
-    replyTo: params.email,
-    subject: `[Liên hệ mới] ${params.subject}`,
+    replyTo: params.email || undefined,
+    subject: `[${params.fromOnie ? "Onie" : "Liên hệ mới"}] ${params.subject}`,
     html: wrapEmailLayout("Tin nhắn liên hệ mới từ học viên", body),
     tag: "contact_alert",
   });

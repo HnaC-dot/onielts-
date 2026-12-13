@@ -290,6 +290,22 @@ describe.skipIf(!DB_URL)(
       }
     });
 
+    it("keeps Onie feedback and attachments private from visitors and learners", async () => {
+      const { rows: [ticket] } = await client.query(
+        `INSERT INTO public.contact_messages (name, email, subject, message, onie_category, onie_image)
+         VALUES ('Anonymous', '', 'Onie', 'Test report', 'bug', 'YQ==') RETURNING id, has_image`
+      );
+      try {
+        expect(ticket.has_image).toBe(true);
+        const read = () => client.query("SELECT onie_image FROM public.contact_messages WHERE id = $1", [ticket.id]);
+        expect((await withSessionRole(client, "anon", null, read)).rows).toHaveLength(0);
+        expect((await withSessionRole(client, "authenticated", LEARNER_A, read)).rows).toHaveLength(0);
+        expect((await withSessionRole(client, "authenticated", ADMIN_ID, read)).rows).toEqual([{ onie_image: "YQ==" }]);
+      } finally {
+        await client.query("DELETE FROM public.contact_messages WHERE id = $1", [ticket.id]);
+      }
+    });
+
     it("blocks anon from reading profiles, orders, private writing, and draft tests", async () => {
       await withSessionRole(client, "anon", null, async () => {
         const profiles = await client.query("SELECT id FROM public.profiles");

@@ -6,6 +6,7 @@ import {
   Lightbulb,
   Mail,
   MailOpen,
+  Paperclip,
   Search,
   ThumbsUp,
   Trash2,
@@ -63,7 +64,7 @@ export function InboxCmsClient({
 
   const updateContact = async (
     id: string,
-    patch: { status?: "new" | "replied"; is_read?: boolean; admin_note?: string },
+    patch: { status?: ContactMessageItem["status"]; is_read?: boolean; admin_note?: string },
     msg: string
   ) => {
     const res = await fetch("/api/admin/inbox", {
@@ -107,7 +108,7 @@ export function InboxCmsClient({
           Hộp thư Liên hệ &amp; Đề xuất tính năng
         </h1>
         <p className="mt-0.5 text-xs text-slate-500">
-          Đọc và phản hồi tin nhắn từ trang /contact, đồng thời duyệt trạng thái các ý tưởng từ /feature-requests.
+          Quản lý liên hệ, góp ý riêng từ Onie và đề xuất công khai.
         </p>
       </div>
 
@@ -123,7 +124,7 @@ export function InboxCmsClient({
             }`}
           >
             <Mail className="h-3.5 w-3.5" />
-            Liên hệ /contact ({contacts.length})
+            Liên hệ &amp; Onie ({contacts.length})
             {unreadCount > 0 && (
               <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] text-slate-950">
                 {unreadCount} mới
@@ -185,24 +186,28 @@ export function InboxCmsClient({
                         <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                           {c.subject}
                         </h2>
-                        <Badge variant={c.status === "replied" ? "default" : "amber"}>
-                          {c.status === "replied" ? "Đã phản hồi" : "Mới"}
-                        </Badge>
+                        {c.onie_category ? (
+                          <Badge>Onie</Badge>
+                        ) : (
+                          <Badge variant={c.status === "replied" ? "default" : "amber"}>
+                            {c.status === "replied" ? "Đã phản hồi" : "Mới"}
+                          </Badge>
+                        )}
                         {c.is_read && <Badge variant="secondary">Đã đọc</Badge>}
                       </div>
                       <p className="mt-1 text-xs text-slate-500">
-                        Từ: <strong>{c.name}</strong> ({c.email}) ·{" "}
+                        Từ <strong>{c.name}</strong>{c.email && ` (${c.email})`} ·{" "}
                         {new Date(c.created_at).toLocaleString("vi-VN")}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <a
+                      {c.email && <a
                         href={`mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(`Re: ${c.subject}`)}`}
                         className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400"
                       >
                         <Mail className="h-3.5 w-3.5" />
                         Trả lời Email
-                      </a>
+                      </a>}
                       <Button
                         type="button"
                         size="sm"
@@ -218,7 +223,21 @@ export function InboxCmsClient({
                         <MailOpen className="h-3.5 w-3.5" />
                         {c.is_read ? "Chưa đọc" : "Đã đọc"}
                       </Button>
-                      <Button
+                      {c.onie_category ? (
+                        <select
+                          aria-label={`Trạng thái góp ý ${c.subject}`}
+                          value={c.status}
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-950"
+                          onChange={(event) => updateContact(c.id, {
+                            status: event.target.value as ContactMessageItem["status"],
+                            is_read: event.target.value !== "new",
+                          }, "Đã cập nhật trạng thái góp ý.")}
+                        >
+                          <option value="new">Mới</option>
+                          <option value="processing">Đang xử lý</option>
+                          <option value="replied">Đã giải quyết</option>
+                        </select>
+                      ) : <Button
                         type="button"
                         size="sm"
                         variant={c.status === "replied" ? "secondary" : "default"}
@@ -235,7 +254,7 @@ export function InboxCmsClient({
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {c.status === "replied" ? "Mở lại" : "Đã xử lý"}
-                      </Button>
+                      </Button>}
                       <Button
                         type="button"
                         size="sm"
@@ -254,9 +273,16 @@ export function InboxCmsClient({
                     </div>
                   </div>
 
-                  <p className="rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 whitespace-pre-line dark:bg-slate-900 dark:text-slate-300">
+                  <p className="rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 whitespace-pre-line break-words dark:bg-slate-900 dark:text-slate-300">
                     {c.message}
                   </p>
+                  {c.has_image && (
+                    <a href={`/api/admin/inbox/image?id=${encodeURIComponent(c.id)}`}
+                      target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                      <Paperclip className="size-4" /> Xem ảnh đính kèm
+                    </a>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2">
                     <input
