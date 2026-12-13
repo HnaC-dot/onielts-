@@ -11,15 +11,20 @@ export type AnalyticsEventName =
   | "demo_open"
   | "demo_interact"
   | "demo_cta_click"
+  | "first_evaluation"
+  | "free_quota_exhausted"
+  | "study_upgrade_click"
+  | "plan_recommendation"
+  | "purchase"
   | "premium_plan_select"
   | "premium_login_start"
   | "begin_checkout"
   | "share_score";
 
-export type AnalyticsEventParams = Record<
-  string,
-  string | number | boolean | undefined
->;
+type EventValue = string | number | boolean | {
+  item_id: string; item_name: string; price: number; quantity: number;
+}[];
+export type AnalyticsEventParams = Record<string, EventValue | undefined>;
 
 declare global {
   interface Window {
@@ -43,7 +48,7 @@ export function trackEvent(
   if (typeof window === "undefined") return;
   try {
     if (typeof window.gtag !== "function") return;
-    const cleanParams: Record<string, string | number | boolean> = {};
+    const cleanParams: Record<string, EventValue> = {};
     if (params) {
       for (const [k, v] of Object.entries(params)) {
         if (v !== undefined) cleanParams[k] = v;

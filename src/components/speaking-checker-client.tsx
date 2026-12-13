@@ -1,5 +1,6 @@
 "use client";
 
+import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { onieLabel } from "@/lib/onie-copy";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useEffect, useRef, useState } from "react";
@@ -69,6 +70,7 @@ export function SpeakingCheckerClient({
   const [active, setActive] = useState<SpeakingSubmission | null>(initialSubmissions[0] ?? null);
   const [loading, setLoading] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [justGraded, setJustGraded] = useState<string | null>(null);
   const [playingAudio, setPlayingAudio] = useState<"prompt" | "improved" | null>(null);
   const [selectedWordIdx, setSelectedWordIdx] = useState<number | null>(null);
 
@@ -227,6 +229,8 @@ export function SpeakingCheckerClient({
         return;
       }
       const created: SpeakingSubmission = data.submission;
+      setJustGraded(data.mocked || !data.usage ? null : created.id);
+      recordEvaluation("speaking", data.usage, data.mocked);
       setActive(created);
       setSubmissions((prev) => [created, ...prev]);
       if (data.usage) setUsage(data.usage);
@@ -610,6 +614,7 @@ export function SpeakingCheckerClient({
                 })()}
             </div>
           </Card>
+          {justGraded === active.id && <StudyUpgrade skill="speaking" usage={usage} />}
 
           {/* Block 2: Key Mistakes (original -> improved) */}
           <Card className="p-6 space-y-4">
@@ -833,13 +838,8 @@ export function SpeakingCheckerClient({
         </Card>
       )}
 
-      <PaywallModal
-        open={paywallOpen}
-        onClose={() => setPaywallOpen(false)}
-        used={usage.used}
-        limit={usage.limit ?? 2}
-        period="monthly"
-      />
+      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
+        skill="speaking" usage={usage} />
     </div>
   );
 }

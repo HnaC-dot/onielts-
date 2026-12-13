@@ -1,3 +1,4 @@
+import { studyUsage } from "./study-offer";
 import "server-only";
 import { isSupabaseConfigured } from "./supabase/server";
 import { logError } from "./logger";
@@ -17,17 +18,17 @@ export function buildAuthRequiredResponse(
   );
 }
 
-export function buildQuotaDeniedResponse(
+export async function buildQuotaDeniedResponse(
   reservation: UsageReservationResult
-): NextResponse {
+): Promise<NextResponse> {
   return NextResponse.json(
     {
       error: reservation.error || "Bạn đã hết lượt sử dụng Onie trong kỳ hiện tại.",
       limitReached: reservation.limitReached,
       premiumCapReached: reservation.premiumCapReached,
-      usage: reservation.usage,
+      usage: reservation.limitReached ? await studyUsage(reservation.usage) : reservation.usage,
     },
-    { status: reservation.httpStatus }
+    { status: reservation.httpStatus, headers: { "Cache-Control": "private, no-store" } }
   );
 }
 

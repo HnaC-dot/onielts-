@@ -1,5 +1,7 @@
 'use client';
 
+import type { UsageCheckResult } from "@/lib/usage-limits";
+import { recordEvaluation } from "@/components/study-upgrade";
 import { scopeExamStorageKey } from "@/lib/exam-session";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
@@ -86,6 +88,8 @@ export function WritingTestWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [blockedUsage, setBlockedUsage] = useState<UsageCheckResult | null>(null);
+  const [gradeUsage, setGradeUsage] = useState<UsageCheckResult | null>(null);
   const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [grading, setGrading] = useState<GradingResult | null>(null);
   const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
@@ -339,6 +343,8 @@ export function WritingTestWorkspace({
 
       setIsFocusLocked(false);
       setGrading(result);
+      setGradeUsage(receipt.mocked ? null : receipt.usage ?? null);
+      recordEvaluation("writing", receipt.usage, receipt.mocked);
       setIsPaused(true);
       setMobilePaneTab('right');
       trackSubmitTest({
@@ -351,8 +357,10 @@ export function WritingTestWorkspace({
       if (!receipt.persisted) setSubmitError(receipt.warning ?? null);
     } catch (err) {
       if (err instanceof WritingAiServiceError && err.limitReached) {
+        setBlockedUsage(err.usage ?? null);
         setPaywallReason('quota');
         setPaywallOpen(true);
+        return;
       }
       setSubmitError(
         err instanceof Error && err.message
@@ -536,6 +544,7 @@ export function WritingTestWorkspace({
                 partNumber={activePart}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
+                usage={gradeUsage}
                 submittedEssay={answers[activePart]}
                 hasTask1Image={Boolean(activePart === 1 && currentTask.imageUrl)}
                 activeRevisionMode={activeRevisionMode}
@@ -805,23 +814,8 @@ export function WritingTestWorkspace({
           );
         })}
       </div>
-      <PaywallModal
-        open={paywallOpen}
-        onClose={() => setPaywallOpen(false)}
-        title={
-          paywallReason === 'premium_feature'
-            ? 'Tính năng nâng cấp bài Writing chỉ dành cho Premium'
-            : 'Bạn đã dùng hết lượt chấm Writing với Onie miễn phí tháng này'
-        }
-        description={
-          paywallReason === 'premium_feature'
-            ? 'Nâng cấp gói Premium để mở khóa tính năng sửa lỗi chuẩn, diễn đạt tự nhiên và nâng cấp bài viết lên Band 8.0+.'
-            : undefined
-        }
-        used={2}
-        limit={2}
-        period="monthly"
-      />
+      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
+        skill="writing" usage={blockedUsage} reason={paywallReason} />
     </>
   );
 }

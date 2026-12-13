@@ -1,3 +1,4 @@
+import { studyUsage } from "@/lib/study-offer";
 import { readJsonBody, MAX_FUNCTION_BODY } from "@/lib/request-json";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -442,7 +443,7 @@ export async function POST(req: Request) {
           },
         },
       },
-      usage,
+      usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked: aiRes.mocked }),
       mocked: aiRes.mocked,
     });
   } catch (err) {

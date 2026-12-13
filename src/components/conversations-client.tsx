@@ -1,5 +1,6 @@
 "use client";
 
+import type { UsageCheckResult } from "@/lib/usage-limits";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -64,6 +65,7 @@ export function ConversationsClient({
   const [errorMsg, setErrorMsg] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [blockedUsage, setBlockedUsage] = useState<UsageCheckResult | null>(null);
 
   const activeTopic = topics.find((t) => t.slug === selectedSlug) ?? topics[0];
 
@@ -103,6 +105,7 @@ export function ConversationsClient({
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 402 || data.limitReached) {
+        setBlockedUsage(data.usage ?? null);
         setPaywallOpen(true);
         return;
       }
@@ -364,7 +367,8 @@ export function ConversationsClient({
         </form>
       </Card>
 
-      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)} limit={5} used={5} period="daily" />
+      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
+        skill="conversation" usage={blockedUsage} />
     </div>
   );
 }

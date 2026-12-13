@@ -1,5 +1,7 @@
 "use client";
 
+import { rememberPayment, usePurchaseConfirmation } from "./use-purchase-confirmation";
+import { PlanAdvisor } from "./plan-advisor";
 import { onieLabel } from "@/lib/onie-copy";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -15,7 +17,7 @@ import {
   Tag,
 } from "lucide-react";
 import type { PricingPlan, PromoBanner, SessionUser } from "@/lib/types";
-import { initialPlan, pricingSignInHref, quotePlan, type AppliedPromo } from "@/lib/premium-offer";
+import { planGoal, initialPlan, pricingSignInHref, quotePlan, type AppliedPromo } from "@/lib/premium-offer";
 import { trackEvent } from "@/lib/analytics";
 import { formatVnd } from "@/lib/utils";
 import { BestValuePlanBadge } from "./best-value-plan-badge";
@@ -111,6 +113,13 @@ export function PricingClient({
   const [creatingSlug, setCreatingSlug] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<ActiveCheckout | null>(null);
   const [checkoutErr, setCheckoutErr] = useState("");
+  const [paid, setPaid] = useState(false);
+  usePurchaseConfirmation(Boolean(user), checkout?.sandboxMocked ? undefined : checkout?.orderCode, code => {
+    setPaid(true);
+    setCheckout(current => current?.orderCode === code ? null : current);
+    setCheckoutErr("");
+    router.refresh();
+  });
 
   const applyPromo = React.useCallback(async (code: string) => {
     if (!code || checkingRef.current || creationInFlight.current) return;
@@ -219,8 +228,10 @@ export function PricingClient({
         return;
       }
       if (!data.checkout.sandboxMocked) {
+        rememberPayment(data.order.order_code);
         trackEvent("begin_checkout", { plan_months: plan.duration_months, currency: "VND", value: data.order.amount_vnd });
       }
+      setPaid(false);
       setCheckout({
         orderCode: data.order.order_code,
         planName: isEn ? plan.name_en : plan.name_vi,
@@ -244,6 +255,11 @@ export function PricingClient({
     }
   };
 
+  const selectPlan = (plan: PricingPlan, source: "advisor" | "catalog") => {
+    setSlug(plan.slug);
+    setCheckoutErr("");
+    trackEvent("premium_plan_select", { plan_months: plan.duration_months, source });
+  };
   const options = plans.map(plan => ({ plan, ...quotePlan(plan, appliedPromo) }));
   const lowestMonthly = Math.min(...options.map(option => option.perMonth));
   const quote = options.find(option => option.plan.slug === slug);
@@ -256,6 +272,9 @@ export function PricingClient({
   };
   return (
     <div className="space-y-5 sm:space-y-7">
+      {paid && <p role="status" className="rounded-xl bg-emerald-50 p-4 font-semibold text-emerald-900">
+        {isEn ? "Payment confirmed. Thank you!" : "Đã xác nhận thanh toán. Cảm ơn bạn!"}
+      </p>}
       {user?.isPremium && (
         <Card className="flex flex-wrap items-center justify-between gap-3 border-emerald-300 bg-emerald-50/50 p-4 dark:border-emerald-800 dark:bg-emerald-950/30">
           <div className="flex items-center gap-3">
@@ -282,6 +301,9 @@ export function PricingClient({
         </Card>
       ) : (
         <div className="space-y-4">
+          <PlanAdvisor plans={plans} promo={appliedPromo} now={serverNowMs} en={isEn}
+            expiry={user?.isPremium ? user.premium_expires_at : null} disabled={busy}
+            slug={slug ?? ""} onSelect={plan => selectPlan(plan, "advisor")} />
           <fieldset disabled={creatingSlug !== null} className="min-w-0">
             <legend className="sr-only">{isEn ? "Choose a plan" : "Chọn gói học"}</legend>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
@@ -297,12 +319,9 @@ export function PricingClient({
                       <span className="text-[13px] min-[360px]:text-sm font-bold sm:text-lg">{isEn ? plan.name_en : plan.name_vi}</span>
                       <input type="radio" name="premium-plan" value={plan.slug} checked={chosen}
                         className="size-4 shrink-0 accent-emerald-700"
-                        onChange={() => {
-                          setSlug(plan.slug);
-                          setCheckoutErr("");
-                          trackEvent("premium_plan_select", { plan_months: plan.duration_months });
-                        }} />
+                        onChange={() => selectPlan(plan, "catalog")} />
                     </span>
+                    <span className="min-h-8 text-xs text-slate-600 dark:text-slate-300 sm:min-h-5">{planGoal(plan.duration_months, isEn)}</span>
                     <span className="text-xl font-bold tracking-tight tabular-nums sm:text-2xl">{formatVnd(total)}</span>
                     <span className="text-xs text-slate-600 dark:text-slate-300">
                       ≈ {formatVnd(perMonth)}/{isEn ? "mo" : "tháng"}

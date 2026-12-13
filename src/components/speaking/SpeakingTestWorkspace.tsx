@@ -1,5 +1,7 @@
 'use client';
 
+import type { UsageCheckResult } from "@/lib/usage-limits";
+import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { scopeExamStorageKey } from "@/lib/exam-session";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
@@ -244,6 +246,8 @@ export function SpeakingTestWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [blockedUsage, setBlockedUsage] = useState<UsageCheckResult | null>(null);
+  const [gradeUsage, setGradeUsage] = useState<UsageCheckResult | null>(null);
   const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [listeningQuestion, setListeningQuestion] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -616,14 +620,21 @@ export function SpeakingTestWorkspace({
         const response = await fetch("/api/speaking/pilot-feedback", { method: "POST", body: form });
         const data = await response.json();
         if (response.status === 402 || data.limitReached) {
+          setBlockedUsage(data.usage ?? null);
           setPaywallReason('quota');
           setPaywallOpen(true);
+          return;
         }
         if (!response.ok) {
           setSubmitError(typeof data.error === "string" ? data.error : "Chưa nhận được phản hồi. Bạn có thể thử lại.");
           return;
         }
         const feedback = speakingPilotFeedbackSchema.parse(data);
+        const metadata = response.headers.get("X-Onie-Usage");
+        let usage: UsageCheckResult | null = null;
+        try { if (metadata) usage = JSON.parse(metadata); } catch { /* Keep the feedback. */ }
+        setGradeUsage(usage);
+        recordEvaluation("speaking", usage);
         setPilotFeedback((previous) => ({ ...previous, [currentQuestion.questionNumber]: feedback }));
         trackSubmitTest({
           testSlug: test.slug,
@@ -633,13 +644,15 @@ export function SpeakingTestWorkspace({
         return;
       }
       persistSpeakingDraftNow();
-      const { result, warning } = await submitSpeakingAnswer({
+      const { result, warning, usage, mocked } = await submitSpeakingAnswer({
         testSlug: test.slug,
         questionNumber: currentQuestion.questionNumber,
         audioBlob,
         speakingTimeSeconds: durationSeconds,
       }, test);
 
+      setGradeUsage(mocked ? null : usage ?? null);
+      recordEvaluation("speaking", usage, mocked);
       setGradedByQuestion((prev) => ({
         ...prev,
         [currentQuestion.questionNumber]: { ...result, storageWarning: warning },
@@ -652,8 +665,10 @@ export function SpeakingTestWorkspace({
       });
     } catch (err) {
       if (err instanceof SpeakingAiServiceError && err.limitReached) {
+        setBlockedUsage(err.usage ?? null);
         setPaywallReason('quota');
         setPaywallOpen(true);
+        return;
       }
       setSubmitError(
         err instanceof Error && err.message
@@ -822,6 +837,7 @@ export function SpeakingTestWorkspace({
           {currentResult.storageWarning}
         </p>
       )}
+      {currentPilotFeedback && <StudyUpgrade skill="speaking" usage={gradeUsage} />}
       {/* Grading Results Stack (Shown after Submit) */}
       {currentResult && (
         <p className="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
@@ -842,6 +858,8 @@ export function SpeakingTestWorkspace({
               exportSpeakingResultDocx(test, currentQuestion, currentResult)
             }
           />
+
+          <StudyUpgrade skill="speaking" usage={gradeUsage} />
 
           <SpeechDiffCompare
             key={`diff-${currentQuestion.questionNumber}`}
@@ -1124,23 +1142,8 @@ export function SpeakingTestWorkspace({
           </section>
         ))}
       </div>
-      <PaywallModal
-        open={paywallOpen}
-        onClose={() => setPaywallOpen(false)}
-        title={
-          paywallReason === 'premium_feature'
-            ? 'Tính năng nâng cấp bài nói chỉ dành cho Premium'
-            : 'Bạn đã dùng hết lượt chấm Speaking với Onie miễn phí tháng này'
-        }
-        description={
-          paywallReason === 'premium_feature'
-            ? 'Nâng cấp gói Premium để mở khóa tính năng sửa diễn đạt tự nhiên và nâng cấp bài nói lên Band 8.0+.'
-            : undefined
-        }
-        used={2}
-        limit={2}
-        period="monthly"
-      />
+      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
+        skill="speaking" usage={blockedUsage} reason={paywallReason} />
     </>
   );
 }

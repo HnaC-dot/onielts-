@@ -1,5 +1,7 @@
 'use client';
 
+import type { UsageCheckResult } from "@/lib/usage-limits";
+import { StudyUpgrade } from "@/components/study-upgrade";
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -35,6 +37,7 @@ export interface BandScorePanelProps {
   partNumber: 1 | 2;
   taskResult: TaskGradingResult;
   overallTestBand: number;
+  usage?: UsageCheckResult | null;
   submittedEssay: string;
   hasTask1Image?: boolean;
   activeRevisionMode: RevisionMode | null;
@@ -67,6 +70,7 @@ export function BandScorePanel({
   partNumber,
   taskResult,
   overallTestBand,
+  usage,
   submittedEssay,
   hasTask1Image = false,
   activeRevisionMode,
@@ -400,6 +404,7 @@ export function BandScorePanel({
           </div>
         </div>
       </Card>
+      <StudyUpgrade skill="writing" usage={usage} />
 
       {/* 2. 4 IELTS Criteria Accordion */}
       <div className="space-y-2.5">

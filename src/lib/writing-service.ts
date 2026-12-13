@@ -1,3 +1,4 @@
+import type { UsageCheckResult } from "./usage-limits";
 import { readSubmissionReceipt, type SubmissionReceipt } from './submission-receipt';
 import type {
   GradingResult,
@@ -9,15 +10,17 @@ import type {
 
 export class WritingAiServiceError extends Error {
   status: number;
+  usage?: UsageCheckResult;
   limitReached: boolean;
   loginRequired: boolean;
 
   constructor(
     message: string,
-    opts: { status: number; limitReached?: boolean; loginRequired?: boolean }
+    opts: { usage?: UsageCheckResult; status: number; limitReached?: boolean; loginRequired?: boolean }
   ) {
     super(message);
     this.name = 'WritingAiServiceError';
+    this.usage = opts.usage;
     this.status = opts.status;
     this.limitReached = Boolean(opts.limitReached);
     this.loginRequired = Boolean(opts.loginRequired);
@@ -30,10 +33,12 @@ async function parseJsonError(
 ): Promise<WritingAiServiceError> {
   const data = (await res.json().catch(() => ({}))) as {
     error?: string;
+    usage?: UsageCheckResult;
     limitReached?: boolean;
     loginRequired?: boolean;
   };
   return new WritingAiServiceError(data.error || fallbackMessage, {
+    usage: data.usage,
     status: res.status,
     limitReached: res.status === 402 || Boolean(data.limitReached),
     loginRequired: res.status === 401 || Boolean(data.loginRequired),
@@ -47,7 +52,7 @@ export async function submitWritingTest(
   payload: WritingSubmitPayload,
   test: WritingTest,
   task1ImageDescription?: string | null
-): Promise<{ grading: GradingResult } & SubmissionReceipt> {
+): Promise<{ grading: GradingResult; usage?: UsageCheckResult; mocked?: boolean } & SubmissionReceipt> {
   if (payload.testSlug !== test.slug) {
     throw new WritingAiServiceError('Đề bài Writing không khớp với phiên làm bài.', {
       status: 400,
@@ -70,13 +75,13 @@ export async function submitWritingTest(
     );
   }
 
-  const data = (await res.json()) as { grading?: GradingResult } & Partial<SubmissionReceipt>;
+  const data = (await res.json()) as { grading?: GradingResult; usage?: UsageCheckResult; mocked?: boolean } & Partial<SubmissionReceipt>;
   if (!data.grading) {
     throw new WritingAiServiceError('Phản hồi chấm bài từ máy chủ không đầy đủ.', {
       status: 502,
     });
   }
-  return { grading: data.grading, ...readSubmissionReceipt(data) };
+  return { grading: data.grading, usage: data.usage, mocked: data.mocked, ...readSubmissionReceipt(data) };
 }
 
 export function clearConfirmedWritingDraft(receipt: SubmissionReceipt, key: string) {

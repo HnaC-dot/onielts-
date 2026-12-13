@@ -1,3 +1,4 @@
+import { studyUsage } from "@/lib/study-offer";
 import { readBoundedBody } from "@/lib/request-json";
 import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
@@ -411,7 +412,7 @@ Rules (BE CONCISE AND SHARP to respond fast):
         ok: true,
         result,
         ...receipt,
-        usage,
+        usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked: aiRes.mocked }),
         mocked: aiRes.mocked,
       },
       { headers: { "Cache-Control": "private, no-store" } }

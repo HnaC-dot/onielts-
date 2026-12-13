@@ -1,5 +1,6 @@
 "use client";
 
+import type { UsageCheckResult } from "@/lib/usage-limits";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export default function SpeakingGeneratorPage() {
   const [error, setError] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [blockedUsage, setBlockedUsage] = useState<UsageCheckResult | null>(null);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +53,7 @@ export default function SpeakingGeneratorPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 402 || data.limitReached) {
+        setBlockedUsage(data.usage ?? null);
         setPaywallOpen(true);
         return;
       }
@@ -262,7 +265,8 @@ export default function SpeakingGeneratorPage() {
         </div>
       )}
 
-      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)} limit={3} used={3} period="daily" />
+      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
+        skill="generator" usage={blockedUsage} />
     </div>
   );
 }

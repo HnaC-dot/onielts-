@@ -1,3 +1,4 @@
+import { studyUsage } from "@/lib/study-offer";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -310,7 +311,7 @@ IMPORTANT BAND 8.0+ RULE:
     return NextResponse.json({
       ok: true,
       submission,
-      usage: updatedUsage,
+      usage: await studyUsage(updatedUsage, { userId: user.id, reservationId: reservation.reservationId, mocked: aiRes.mocked }),
       mocked: aiRes.mocked,
     });
   } catch (err) {

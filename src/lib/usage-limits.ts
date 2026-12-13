@@ -21,6 +21,10 @@ export type MeteredFeature =
 
 export interface UsageCheckResult {
   allowed: boolean;
+  resetsAt?: string;
+  premiumDaily?: number;
+  firstEvaluation?: boolean;
+  offer?: { slug: string; months: number; price: number };
   used: number;
   limit: number | null; // null = unlimited (Admin)
   remaining: number | null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -74,6 +75,7 @@ export function WritingCheckerClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [justGraded, setJustGraded] = useState<string | null>(null);
   const [copiedRewrite, setCopiedRewrite] = useState(false);
 
   const wordCount = useMemo(
@@ -144,6 +146,8 @@ export function WritingCheckerClient({
         return;
       }
       const created: WritingSubmission = data.submission;
+      setJustGraded(data.mocked || !data.usage ? null : created.id);
+      recordEvaluation("writing", data.usage, data.mocked);
       setActiveSubmission(created);
       setSubmissions((prev) => [created, ...prev]);
       setSelectedErrorIdx(0);
@@ -528,6 +532,7 @@ export function WritingCheckerClient({
               ))}
             </div>
           </Card>
+          {justGraded === activeSubmission.id && <StudyUpgrade skill="writing" usage={usage} />}
 
           {/* Inline Error Highlights + Inspector */}
           <div className="grid gap-6 lg:grid-cols-12">
@@ -701,13 +706,8 @@ export function WritingCheckerClient({
         </Card>
       )}
 
-      <PaywallModal
-        open={paywallOpen}
-        onClose={() => setPaywallOpen(false)}
-        used={usage.used}
-        limit={usage.limit ?? 2}
-        period="monthly"
-      />
+      <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
+        skill="writing" usage={usage} />
     </div>
   );
 }

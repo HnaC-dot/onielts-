@@ -1,3 +1,4 @@
+import { studyUsage } from "@/lib/study-offer";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
@@ -145,7 +146,15 @@ export async function POST(req: Request) {
       ...aiRes.data,
       transcript,
     });
-    return NextResponse.json(result);
+    // Preserve the strict feedback-only JSON contract for older clients.
+    const response = NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
+    if (!aiRes.mocked && !aiRes.cached && reservation.usage) {
+      const usage = await studyUsage(reservation.usage, {
+        userId: user.id, reservationId: reservation.reservationId, mocked: false,
+      });
+      response.headers.set("X-Onie-Usage", JSON.stringify(usage));
+    }
+    return response;
   } catch (err) {
     await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
     return buildAiErrorResponse(

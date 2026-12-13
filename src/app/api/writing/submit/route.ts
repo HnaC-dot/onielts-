@@ -1,3 +1,4 @@
+import { studyUsage } from "@/lib/study-offer";
 import { logError } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -456,7 +457,7 @@ Rules:
         ok: true,
         grading,
         ...receipt,
-        usage,
+        usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked }),
         mocked,
       },
       { headers: { "Cache-Control": "private, no-store" } }

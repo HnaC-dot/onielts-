@@ -1,3 +1,4 @@
+import type { UsageCheckResult } from "./usage-limits";
 import { readSubmissionReceipt, type SubmissionReceipt } from './submission-receipt';
 import { convertAudioBlobToWav } from './audio-wav';
 import type {
@@ -36,15 +37,17 @@ let activePlaybackToken = 0;
 
 export class SpeakingAiServiceError extends Error {
   status: number;
+  usage?: UsageCheckResult;
   limitReached: boolean;
   loginRequired: boolean;
 
   constructor(
     message: string,
-    opts: { status: number; limitReached?: boolean; loginRequired?: boolean }
+    opts: { usage?: UsageCheckResult; status: number; limitReached?: boolean; loginRequired?: boolean }
   ) {
     super(message);
     this.name = 'SpeakingAiServiceError';
+    this.usage = opts.usage;
     this.status = opts.status;
     this.limitReached = Boolean(opts.limitReached);
     this.loginRequired = Boolean(opts.loginRequired);
@@ -57,10 +60,12 @@ async function parseJsonError(
 ): Promise<SpeakingAiServiceError> {
   const data = (await res.json().catch(() => ({}))) as {
     error?: string;
+    usage?: UsageCheckResult;
     limitReached?: boolean;
     loginRequired?: boolean;
   };
   return new SpeakingAiServiceError(data.error || fallbackMessage, {
+    usage: data.usage,
     status: res.status,
     limitReached: res.status === 402 || Boolean(data.limitReached),
     loginRequired: res.status === 401 || Boolean(data.loginRequired),
@@ -92,7 +97,7 @@ export async function submitSpeakingAnswer(
     speakingTimeSeconds: number;
   },
   test: SpeakingTest
-): Promise<{ result: SpeakingQuestionGradingResult } & SubmissionReceipt> {
+): Promise<{ result: SpeakingQuestionGradingResult; usage?: UsageCheckResult; mocked?: boolean } & SubmissionReceipt> {
   if (test.slug !== payload.testSlug) {
     throw new SpeakingAiServiceError('Đề bài Speaking không khớp với phiên làm bài.', {
       status: 400,
@@ -135,13 +140,13 @@ export async function submitSpeakingAnswer(
     );
   }
 
-  const data = (await res.json()) as { result?: SpeakingQuestionGradingResult } & Partial<SubmissionReceipt>;
+  const data = (await res.json()) as { result?: SpeakingQuestionGradingResult; usage?: UsageCheckResult; mocked?: boolean } & Partial<SubmissionReceipt>;
   if (!data.result) {
     throw new SpeakingAiServiceError('Phản hồi chấm bài nói từ máy chủ không đầy đủ.', {
       status: 502,
     });
   }
-  return { result: data.result, ...readSubmissionReceipt(data) };
+  return { result: data.result, usage: data.usage, mocked: data.mocked, ...readSubmissionReceipt(data) };
 }
 
 async function requestSpeechRevision(
