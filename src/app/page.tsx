@@ -31,6 +31,7 @@ import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
 import { demoEnabled } from "@/content/demo/writing";
+import { SpeakingPreview } from "@/components/demo/speaking-preview";
 import { WritingPreview } from "@/components/demo/writing-preview";
 import { HomeActions, PremiumTextLink } from "@/components/home-actions";
 import { FREE_LIMITS, getPremiumDailyAiLimit } from "@/lib/usage-limits";
@@ -194,6 +195,7 @@ export default async function HomePage() {
                       )}
                     </p>
                   )}
+                  <SpeakingPreview en={isEn} placement="home" />
                 </div>
 
                 {showDemo && <WritingPreview en={isEn} />}

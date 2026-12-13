@@ -3,13 +3,16 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { trackEvent } from "@/lib/analytics";
 
-type Placement = "home" | "pricing" | "direct";
-export const demoParams = (placement: Placement) => ({
-  placement, skill: "writing", sample_version: "exercise_v1", variant: "sample",
+export type Placement = "home" | "pricing" | "direct";
+type Skill = "writing" | "speaking";
+export const demoParams = (placement: Placement, skill: Skill = "writing") => ({
+  placement, skill, sample_version: skill === "writing" ? "exercise_v1" : "study_v1", variant: "sample",
 });
 
 // Count at most one view after a continuous second at least half visible.
-export function DemoImpression({ placement, children }: { placement: Placement; children: ReactNode }) {
+export function DemoImpression({ placement, children, skill = "writing" }: {
+  placement: Placement; children: ReactNode; skill?: Skill;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = ref.current;
@@ -20,7 +23,7 @@ export function DemoImpression({ placement, children }: { placement: Placement; 
       window.clearTimeout(timer);
       if (visible && !document.hidden) {
         timer = window.setTimeout(() => {
-          trackEvent("demo_impression", demoParams(placement));
+          trackEvent("demo_impression", demoParams(placement, skill));
           cleanup();
         }, 1000);
       }
@@ -37,6 +40,6 @@ export function DemoImpression({ placement, children }: { placement: Placement; 
     document.addEventListener("visibilitychange", sync);
     observer.observe(node);
     return cleanup;
-  }, [placement]);
+  }, [placement, skill]);
   return <div ref={ref}>{children}</div>;
 }

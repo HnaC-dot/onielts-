@@ -1,0 +1,63 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getSpeakingSample, validateSample, type SpeakingSample } from "@/content/demo/speaking";
+import { SpeakingDemo } from "@/components/demo/speaking-demo";
+import { SpeakingPreview } from "@/components/demo/speaking-preview";
+import { demoParams } from "@/components/demo/demo-events";
+
+vi.mock("server-only", () => ({}));
+afterEach(() => vi.unstubAllEnvs());
+
+// Test-only fixture. No recording or scores ship with this example.
+const fixture: SpeakingSample = {
+  question: "Do you prefer studying alone or with other people?",
+  audio: "/audio/demo/test.mp3",
+  azure: { accuracyScore: 80, fluencyScore: 75, prosodyScore: null },
+  segments: [
+    { text: "I prefer studying " },
+    { text: "on my own", note: { vi: "Một mình", en: "By myself" } },
+    { text: "." },
+  ],
+  nextStep: { vi: "Thêm lý do.", en: "Add a reason." },
+};
+const render = (member = false) => renderToStaticMarkup(createElement(SpeakingDemo, {
+  sample: fixture, member, placement: "direct", en: member, daily: 9, free: 2,
+}));
+
+describe("Speaking demo", () => {
+  it("hides both entry points and the sample when switched off", () => {
+    vi.stubEnv("SPEAKING_DEMO_ENABLED", "off");
+    expect(getSpeakingSample()).toBeNull();
+    for (const placement of ["home", "pricing"] as const) {
+      expect(renderToStaticMarkup(createElement(SpeakingPreview, { en: false, placement }))).toBe("");
+    }
+  });
+  it("requires a local recording, a note and valid scores", () => {
+    expect(validateSample(fixture)).toBe(fixture);
+    expect(validateSample(null)).toBeNull();
+    expect(validateSample({ ...fixture, audio: "/audio/demo/../private.wav" })).toBeNull();
+    expect(validateSample({ ...fixture, segments: [] })).toBeNull();
+    expect(validateSample({ ...fixture, azure: { ...fixture.azure, accuracyScore: 105 } })).toBeNull();
+  });
+  it("renders the full transcript before playback and omits unreported prosody", () => {
+    const html = render();
+    expect(html).toContain('preload="none"');
+    expect(html).not.toMatch(/autoplay|<form|\/api\/|Ngữ điệu|IELTS Band/i);
+    expect(html.replace(/<[^>]+>/g, "")).toContain("I prefer studying on my own.");
+    expect(html).toContain("80 / 100");
+    expect(html).toContain("Một mình");
+  });
+  it("keeps practice available to members without an upgrade link", () => {
+    expect(render()).toContain('href="/pricing#compare"');
+    const html = render(true);
+    expect(html).toContain("By myself");
+    expect(html).toContain('href="/speaking"');
+    expect(html).not.toContain('href="/pricing');
+  });
+  it("tracks only the sample identifier and placement", () => {
+    expect(demoParams("pricing", "speaking")).toEqual({
+      placement: "pricing", skill: "speaking", sample_version: "study_v1", variant: "sample",
+    });
+  });
+});

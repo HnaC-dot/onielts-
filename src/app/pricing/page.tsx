@@ -8,6 +8,7 @@ import { getPublicFaqs, getServerNowMs } from "@/lib/site-content";
 import { buildFaqPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { demoEnabled } from "@/content/demo/writing";
+import { SpeakingPreview } from "@/components/demo/speaking-preview";
 import { PricingDemoLink } from "@/components/demo/writing-preview";
 import { PricingClient } from "@/components/pricing-client";
 import { Card } from "@/components/ui/card";
@@ -86,6 +87,7 @@ export default async function PricingPage({ searchParams }: {
       >
         <PricingComparison isEn={isEn} daily={daily} />
         {demoEnabled() && <PricingDemoLink en={isEn} />}
+        <SpeakingPreview en={isEn} placement="pricing" />
       </PricingClient>
 
       {shownFaqs.length > 0 && (
