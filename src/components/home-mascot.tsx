@@ -11,7 +11,7 @@ import { Button } from "./ui/button";
 
 const HIDDEN_KEY = "onielts_mascot_hidden";
 const INVITED_KEY = "onielts_mascot_invited";
-const IDLE_MS = 3 * 60 * 1000;
+const IDLE_MS = 60 * 1000;
 const actions = [
   { id: "reading", vi: "Đọc sách", en: "Reading" },
   { id: "football", vi: "Tâng bóng", en: "Playing football" },
@@ -21,6 +21,16 @@ const actions = [
   { id: "sleep", vi: "Ngủ gật", en: "Sleeping" },
 ] as const;
 type Action = (typeof actions)[number]["id"];
+const ambientSequence: ReadonlyArray<{ action: Action; ms: number }> = [
+  { action: "reading", ms: 8000 },
+  { action: "milk-tea", ms: 5000 },
+  { action: "reading", ms: 8000 },
+  { action: "football", ms: 5000 },
+  { action: "reading", ms: 8000 },
+  { action: "blush", ms: 5000 },
+  { action: "reading", ms: 8000 },
+  { action: "celebrate", ms: 5000 },
+];
 type Screen = "menu" | "play" | "sent" | FeedbackTopic;
 
 const icons = { bug: Bug, idea: Lightbulb, test: FileQuestion, experience: MessageCircle, praise: Heart };
@@ -30,11 +40,14 @@ function OniePicture({ action }: { action: Action }) {
   return (
     <>
       <Image
-        src={`/images/mascot/${action}.webp`}
+        src={`/images/mascot/${action}.webp?v=2`}
         width={384} height={384} loading="eager" unoptimized alt="" draggable={false}
-        className="size-full motion-reduce:hidden"
+        className="size-full object-contain motion-reduce:hidden"
         onLoad={({ currentTarget }) => {
-          still.current?.getContext("2d")?.drawImage(currentTarget, 0, 0, 192, 192);
+          const ctx = still.current?.getContext("2d");
+          if (!ctx) return;
+          ctx.clearRect(0, 0, 192, 192);
+          ctx.drawImage(currentTarget, 0, 0, 192, 192);
         }}
       />
       <canvas ref={still} width={192} height={192} aria-hidden className="hidden size-full motion-reduce:block" />
@@ -58,6 +71,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState<Screen>("menu");
   const [index, setIndex] = useState(0);
+  const [ambientStep, setAmbientStep] = useState(0);
   const [sending, setSending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -67,7 +81,10 @@ export default function HomeMascot({ en }: { en: boolean }) {
     let timer: number | undefined;
     function onActivity() {
       if (timer !== undefined) window.clearTimeout(timer);
-      else setIdle(false);
+      else {
+        setIdle(false);
+        setAmbientStep(0);
+      }
       timer = window.setTimeout(() => {
         timer = undefined;
         setIdle(true);
@@ -102,6 +119,15 @@ export default function HomeMascot({ en }: { en: boolean }) {
   }, [tea]);
 
   useEffect(() => {
+    if (hidden || open || idle || tea) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => {
+      setAmbientStep((step) => (step + 1) % ambientSequence.length);
+    }, ambientSequence[ambientStep].ms);
+    return () => window.clearTimeout(timer);
+  }, [hidden, open, idle, tea, ambientStep]);
+
+  useEffect(() => {
     if (!open) return;
     dialog.current?.showModal();
     heading.current?.focus();
@@ -132,7 +158,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
     : feedbackTopics[screen][lang];
   const action = idle ? "sleep" : tea ? "milk-tea" : sending ? "football"
     : screen === "play" ? actions[index].id : screen === "sent" ? "celebrate"
-    : screen === "praise" ? "blush" : "reading";
+    : screen === "praise" ? "blush" : open ? "reading" : ambientSequence[ambientStep].action;
 
   return (
     <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 sm:right-6 sm:bottom-6">
@@ -144,13 +170,13 @@ export default function HomeMascot({ en }: { en: boolean }) {
       )}
       <button type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open}
         title={label} onClick={launch}
-        className="block size-[72px] cursor-pointer overflow-hidden rounded-3xl bg-white p-1 shadow-lg ring-1 ring-emerald-900/10 focus-visible:outline-2 focus-visible:outline-emerald-600 sm:size-[108px] sm:rounded-[32px]">
+        className="block size-[84px] cursor-pointer bg-transparent p-0 drop-shadow-[0_6px_14px_rgba(15,23,42,0.18)] transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:size-[116px]">
         <OniePicture action={action} />
       </button>
       <button type="button" aria-label={hideLabel} title={hideLabel}
         onClick={() => { remember(HIDDEN_KEY); setHidden(true); }}
-        className="absolute -top-2 -right-2 grid size-7 cursor-pointer place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
-        <X aria-hidden className="size-4" />
+        className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs hover:bg-white hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
+        <X aria-hidden className="size-3.5" />
       </button>
       {open && (
         <dialog ref={dialog} aria-labelledby="onie-heading"
@@ -168,7 +194,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
                   <ArrowLeft className="size-5" />
                 </Button>
               )}
-              <div className="size-11 shrink-0 overflow-hidden rounded-2xl bg-white p-0.5">
+              <div className="size-11 shrink-0">
                 <OniePicture action={action} />
               </div>
               <h2 id="onie-heading" ref={heading} tabIndex={-1} className="flex-1 text-base font-bold outline-none">{title}</h2>
@@ -199,7 +225,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
               </div>
             ) : screen === "play" || screen === "sent" ? (
               <div className="space-y-4 p-5 text-center">
-                <div className="mx-auto size-36 overflow-hidden rounded-3xl bg-white"><OniePicture action={action} /></div>
+                <div className="mx-auto size-36 drop-shadow-[0_6px_12px_rgba(15,23,42,0.12)]"><OniePicture action={action} /></div>
                 {screen === "play" ? (
                   <>
                     <p aria-live="polite" className="text-sm font-semibold">{actions[index][lang]} · {index + 1}/{actions.length}</p>
