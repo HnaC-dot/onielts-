@@ -1,6 +1,7 @@
 "use client";
 
 export type AnalyticsEventName =
+  | "resume_study"
   | "start_test"
   | "submit_test"
   | "sign_up"

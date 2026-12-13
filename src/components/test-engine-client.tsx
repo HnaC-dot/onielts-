@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberStudy } from "@/lib/study-resume";
 import { ListeningPlayer } from "./exam/listening-player";
 import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
@@ -888,9 +889,17 @@ function ExamSession({
     if (!hasMeaningfulDraftContent(payload) && payload.timerSeconds === (isCountdown ? totalSeconds : 0) && !payload.activeQuestionId && !readLocalDraft(key)) return false;
     const revision = revisionRef.current;
     if (!writeLocalDraft(key, { ...payload, revision: revision?.key === payload.modeKey ? revision.value : undefined })) return false;
+    if (!isDaily && isAuthenticated && hasMeaningfulDraftContent(payload)) {
+      rememberStudy(draftOwnerId, {
+        skill: isListening ? "listening" : "reading", slug: test.slug, title: (isEn ? test.title_en : test.title_vi) || test.slug,
+        mode: practiceMode, section: effectiveSectionIdx, group: activeGroupEntry?.group.id,
+      });
+    }
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, draftKey, isDaily, isPreview, graded, buildCurrentDraftPayload, test.slug]);
+  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, draftKey, isDaily, isPreview, graded, buildCurrentDraftPayload,
+    test.slug, test.title_en, test.title_vi, isAuthenticated, draftOwnerId, isListening, isEn, practiceMode,
+    effectiveSectionIdx, activeGroupEntry?.group.id]);
 
   const saveLocal = useEffectEvent(() => {
     if (persistCurrentLocalDraft()) setSaveStatus((prev) => prev === "idle" ? "local" : prev);

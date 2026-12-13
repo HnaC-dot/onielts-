@@ -1,3 +1,4 @@
+import { isNoindexRoutePath } from "@/lib/domain-redirect";
 import { unstable_cache } from "next/cache";
 import { logError } from "@/lib/logger";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -7,13 +8,11 @@ import type { MetadataRoute } from "next";
 import {
   mapTestSummaryRow, isHiddenIncompleteDemoTest,
   getBlogPosts,
-  getConversationTopics,
   getCourses,
   getDictationLessons,
   getIeltsTestSummaries,
   getLearnVideos,
   getPronunciationSounds,
-  getWritingExercises,
 } from "@/lib/db";
 import {
   getSiteSeoSettings,
@@ -64,7 +63,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
 
   type LinkRow = {
     slug: string; seo_meta?: { robotsIndex?: boolean }; updated_at?: string; published_at?: string;
-    lessons?: { id?: string }[]; sentences?: unknown[]; first_sentence?: unknown;
+    sentences?: unknown[]; first_sentence?: unknown;
   };
   async function rows(table: string, fields: string, local: () => Promise<LinkRow[]>) {
     return source(table, async () => {
@@ -74,7 +73,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
         let query = db.from(table).select(fields).order("slug").range(offset, offset + 499);
         if (table === "blog_posts") {
           query = query.or("status.eq.published,and(status.eq.scheduled,scheduled_at.lte." + new Date().toISOString() + ")");
-        } else if (["static_pages", "conversation_topics", "writing_exercises"].includes(table)) {
+        } else if (table === "static_pages") {
           query = query.eq("status", "published");
         } else {
           query = query.eq("is_published", true);
@@ -86,20 +85,18 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
       }
     });
   }
-  const [tests, courses, sounds, dictations, videos, posts, conversations, writingExercises, staticPages] =
+  const [tests, courses, sounds, dictations, videos, posts, staticPages] =
     await Promise.all([
-      db ? rows("ielts_tests",
+      !seo.sitemapIncludeTests ? [] : db ? rows("ielts_tests",
         "id,slug,skill,seo_meta,updated_at,created_at,question_count:test_data->>questionCount,writing_source:test_data->writingExam->>source,speaking_source:test_data->speakingExam->>source",
         async () => []).then(list => list.map(mapTestSummaryRow).filter(t => !isHiddenIncompleteDemoTest(t)))
         : source("ielts_tests", () => getIeltsTestSummaries(false)),
-      features.courses ? rows("courses", "slug,seo_meta,lessons", () => getCourses(false)) : [],
-      rows("pronunciation_sounds", "slug,seo_meta", () => getPronunciationSounds(false)),
+      features.courses && seo.sitemapIncludeCourses ? rows("courses", "slug,seo_meta", () => getCourses(false)) : [],
+      seo.sitemapIncludePronunciation ? rows("pronunciation_sounds", "slug,seo_meta", () => getPronunciationSounds(false)) : [],
       rows("dictation_lessons", "slug,seo_meta,first_sentence:sentences->0", () => getDictationLessons(false)),
-      rows("learn_videos", "slug,seo_meta", () => getLearnVideos(false)),
-      rows("blog_posts", "slug,seo_meta,updated_at,published_at", () => getBlogPosts(false)),
-      features.conversations ? rows("conversation_topics", "slug", () => getConversationTopics(false)) : [],
-      rows("writing_exercises", "slug", () => getWritingExercises(false)),
-      rows("static_pages", "slug,seo_meta,updated_at", () => listPublicStaticPages()),
+      seo.sitemapIncludeVideos ? rows("learn_videos", "slug,seo_meta", () => getLearnVideos(false)) : [],
+      seo.sitemapIncludeBlog ? rows("blog_posts", "slug,seo_meta,updated_at,published_at", () => getBlogPosts(false)) : [],
+      seo.sitemapIncludeStaticPages ? rows("static_pages", "slug,seo_meta,updated_at", () => listPublicStaticPages()) : [],
     ]);
 
   const staticPageMap = new Map(staticPages.map((p) => [`/${p.slug}`, p]));
@@ -202,7 +199,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Published courses & their individual lessons
+  // Lesson, conversation and exercise selectors share their parent canonical URL.
   if (seo.sitemapIncludeCourses) {
     for (const c of courses) {
       if (c.seo_meta?.robotsIndex === false) continue;
@@ -212,15 +209,6 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.8,
       });
-      for (const lesson of c.lessons ?? []) {
-        if (!lesson.id) continue;
-        entries.push({
-          url: `${baseUrl}/courses/${c.slug}?lesson=${encodeURIComponent(lesson.id)}`,
-          lastModified: staticLastMod,
-          changeFrequency: "monthly",
-          priority: 0.7,
-        });
-      }
     }
   }
 
@@ -245,24 +233,6 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
       lastModified: staticLastMod,
       changeFrequency: "monthly",
       priority: 0.7,
-    });
-  }
-
-  // Published AI Conversation topics & Writing Improvement exercises
-  for (const conv of conversations) {
-    entries.push({
-      url: `${baseUrl}/conversations?topic=${encodeURIComponent(conv.slug)}`,
-      lastModified: staticLastMod,
-      changeFrequency: "monthly",
-      priority: 0.65,
-    });
-  }
-  for (const ex of writingExercises) {
-    entries.push({
-      url: `${baseUrl}/writing/exercises?slug=${encodeURIComponent(ex.slug)}`,
-      lastModified: staticLastMod,
-      changeFrequency: "monthly",
-      priority: 0.65,
     });
   }
 
@@ -293,8 +263,13 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
   }
 
   const deduped = new Map<string, MetadataRoute.Sitemap[number]>();
+  const blocked = (seo.robotsDisallowPaths ?? []).map((path: string) => path.trim())
+    .filter((path: string) => path.startsWith("/") && path !== "/" && !/[*$]/.test(path));
   for (const entry of entries) {
-    const feature = publicFeatureForPath(new URL(entry.url).pathname);
+    const { pathname, search } = new URL(entry.url);
+    if (isNoindexRoutePath(pathname) || pathname.startsWith("/demo/") ||
+        blocked.some((path: string) => (pathname + search).startsWith(path))) continue;
+    const feature = publicFeatureForPath(pathname);
     if (feature && !features[feature]) continue;
     if (!deduped.has(entry.url)) {
       deduped.set(entry.url, entry);
@@ -305,7 +280,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
 
 // Only successful, complete snapshots enter Next's data cache. Failed refreshes
 // retain the previous result; on a cold miss propagate an error instead of a partial XML.
-const cachedSitemap = unstable_cache(buildSitemap, ["sitemap-v3", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"], {
+const cachedSitemap = unstable_cache(buildSitemap, ["sitemap-v4", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"], {
   revalidate: 900,
 });
 

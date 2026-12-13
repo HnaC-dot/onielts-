@@ -129,7 +129,7 @@ function activeAttemptStorageKey(testSlug: string, modeKey: string): string {
   return `onielts_exam_attempt_v2:${testSlug}:${modeKey}`;
 }
 
-export function readActiveExamAttempt(storage: ExamAttemptStorage, testSlug: string, modeKey: string): string | null {
+export function readActiveExamAttempt(storage: Pick<ExamAttemptStorage, "getItem">, testSlug: string, modeKey: string): string | null {
   try {
     const id = storage.getItem(activeAttemptStorageKey(testSlug, modeKey));
     return id && /^[0-9a-f]{32}$/.test(id) ? id : null;

@@ -22,8 +22,10 @@ export interface PersistedSpeakingState {
 export function saveSpeakingDraft(key: string, draft: Omit<PersistedSpeakingState, 'updatedAt'>) {
   try {
     window.localStorage.setItem(key, JSON.stringify({ ...draft, updatedAt: new Date().toISOString() }));
+    return true;
   } catch {
     // Storage may be disabled or full. Keep the in-memory draft available.
+    return false;
   }
 }
 

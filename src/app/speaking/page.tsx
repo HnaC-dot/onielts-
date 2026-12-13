@@ -1,3 +1,4 @@
+import { catalogMetadata, catalogSelection } from "@/lib/catalog-seo";
 import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import React from "react";
 import Link from "next/link";
@@ -6,7 +7,7 @@ import { ArrowRight, Clock, Mic } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { getCatalogCards } from "@/lib/catalog-cards";
-import { buildPaginatedHref, CatalogPagination, paginateItems, parsePageParam } from "@/components/exam/catalog-pagination";
+import { CatalogPagination } from "@/components/exam/catalog-pagination";
 import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,18 +15,9 @@ import { Badge } from "@/components/ui/badge";
 export async function generateMetadata({ searchParams }: {
   searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
 }) {
-  const params = await searchParams;
-  const tests = await getCatalogCards("speaking");
-  const source = typeof params.source === "string" && tests.some((test) => test.source === params.source) ? params.source : "all";
-  const matching = source === "all" ? tests : tests.filter((test) => test.source === source);
-  const { currentPage } = paginateItems(matching, parsePageParam(params.page), process.env.IELTS_CATALOG_PAGINATION === "off" ? Math.max(1, matching.length) : undefined);
-  return buildPublicPageMetadata({
-    title: `Kho ${tests.length} đề luyện thi IELTS Speaking chuẩn máy tính (Parts 1–3)`,
-    description:
-      "Chọn đề thi IELTS Speaking (Part 1, Part 2, Part 3) để luyện nói trực tuyến: nghe câu hỏi TTS, thu âm trực tiếp, chấm phát âm IPA từng từ và nâng cấp bài nói Band 8+.",
-    pathname: buildPaginatedHref("/speaking", { source }, currentPage),
-    type: "website",
-  });
+  const [params, tests, locale] = await Promise.all([searchParams, getCatalogCards("speaking"), getLocale()]);
+  const selected = catalogSelection(tests, t => t.source, params, "source", "/speaking", process.env.IELTS_CATALOG_PAGINATION === "off");
+  return buildPublicPageMetadata(catalogMetadata("Speaking", selected, locale === "en"));
 }
 
 export default async function SpeakingCatalogPage({
@@ -39,10 +31,8 @@ export default async function SpeakingCatalogPage({
     getCatalogCards("speaking"),
   ]);
   const isEn = locale === "en";
-  const selectedSource =
-    typeof params.source === "string" && params.source.trim()
-      ? params.source.trim()
-      : "all";
+  const { filter: selectedSource, canonical, pagination } = catalogSelection(tests, t => t.source, params, "source", "/speaking", process.env.IELTS_CATALOG_PAGINATION === "off");
+  const cards = pagination.pageItems;
 
   const sourceCounts = new Map<string, number>();
   for (const t of tests) {
@@ -52,15 +42,6 @@ export default async function SpeakingCatalogPage({
     source,
     count,
   }));
-
-  const filtered =
-    selectedSource === "all"
-      ? tests
-      : tests.filter((t) => t.source === selectedSource);
-
-  const { pageItems: cards, ...pagination } = paginateItems(
-    filtered, parsePageParam(params.page), process.env.IELTS_CATALOG_PAGINATION === "off" ? Math.max(1, filtered.length) : undefined
-  );
 
   const collectionLinkClass = (active: boolean) =>
     `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
@@ -79,7 +60,7 @@ export default async function SpeakingCatalogPage({
     description: isEn
       ? "IELTS Speaking Parts 1–3 practice tests with examiner TTS and Onie scoring."
       : "Kho đề thi IELTS Speaking Part 1–3 kèm giọng đọc giám khảo và chấm điểm phát âm với Onie.",
-    pathname: buildPaginatedHref("/speaking", { source: selectedSource }, pagination.currentPage),
+    pathname: canonical,
     items: cards.map((t) => ({ name: t.title, pathname: `/speaking/${t.slug}` })),
     maxItems: 80,
   });
@@ -133,7 +114,7 @@ export default async function SpeakingCatalogPage({
             {isEn ? "Test collections" : "Bộ đề"}
           </h2>
           <span className="text-xs text-slate-600 dark:text-slate-300">
-            {isEn ? `${filtered.length} tests` : `${filtered.length} đề`}
+            {isEn ? `${pagination.totalItems} tests` : `${pagination.totalItems} đề`}
           </span>
         </div>
 
@@ -167,7 +148,7 @@ export default async function SpeakingCatalogPage({
         </CatalogDisclosure>
       </section>
 
-      {filtered.length === 0 && (
+      {pagination.totalItems === 0 && (
         <p className="rounded-xl border border-dashed border-slate-300 p-6 text-sm dark:border-slate-700">
           {isEn
             ? "No Speaking tests match this filter."

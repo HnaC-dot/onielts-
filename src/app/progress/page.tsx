@@ -59,6 +59,7 @@ export default async function ProgressPage() {
 
   return (
     <ProgressDashboardClient
+      ownerId={user.id}
       userName={user.full_name || user.email}
       locale={locale}
       initialSummary={initialSummary}

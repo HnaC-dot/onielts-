@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberStudy } from "@/lib/study-resume";
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { scopeExamStorageKey } from "@/lib/exam-session";
@@ -327,11 +328,18 @@ export function SpeakingTestWorkspace({
     return () => window.cancelAnimationFrame(rafId);
   }, [storageKey, allQuestions, initialPracticePart]);
 
+  const saveProgress = useCallback(() => {
+    const saved = saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
+    if (saved && (part2Notes.trim() || Object.keys(gradedByQuestion).length)) {
+      rememberStudy(draftOwnerId, { skill: "speaking", title: test.title, slug: test.slug });
+    }
+  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, storageKey, draftOwnerId, test.title, test.slug]);
+
   const persistSpeakingDraftNow = useCallback(() => {
     if (!hydratedRef.current || typeof window === 'undefined') return;
     if (!part2Notes.trim() && Object.keys(gradedByQuestion).length === 0) return;
-    saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
-  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, storageKey]);
+    saveProgress();
+  }, [saveProgress, part2Notes, gradedByQuestion]);
 
   const flushGrade = useEffectEvent(persistSpeakingDraftNow);
   // Flush a new grade immediately, even if the user reloads before the timer below.
@@ -343,10 +351,10 @@ export function SpeakingTestWorkspace({
   useEffect(() => {
     if (!hydratedRef.current || restoreDialogOpen || typeof window === 'undefined') return;
     const timer = window.setTimeout(() => {
-      saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
+      saveProgress();
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, restoreDialogOpen, storageKey]);
+  }, [saveProgress, restoreDialogOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

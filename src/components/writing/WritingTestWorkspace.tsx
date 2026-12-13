@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberStudy } from "@/lib/study-resume";
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { recordEvaluation } from "@/components/study-upgrade";
 import { scopeExamStorageKey } from "@/lib/exam-session";
@@ -176,10 +177,11 @@ export function WritingTestWorkspace({
     };
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(payload));
+      rememberStudy(draftOwnerId, { skill: "writing", title: test.title, slug: test.slug });
     } catch {
       // Ignore quota errors
     }
-  }, [answers, elapsedSeconds, activePart, grading, storageKey]);
+  }, [answers, elapsedSeconds, activePart, grading, storageKey, draftOwnerId, test.title, test.slug]);
 
   // Persist answers, timer, and activePart to localStorage
   useEffect(() => {
@@ -193,12 +195,15 @@ export function WritingTestWorkspace({
     const timer = window.setTimeout(() => {
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(payload));
+        if (answers[1].trim() || answers[2].trim()) {
+          rememberStudy(draftOwnerId, { skill: "writing", title: test.title, slug: test.slug });
+        }
       } catch {
         // Ignore quota errors
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [answers, elapsedSeconds, activePart, grading, restoreDialogOpen, storageKey]);
+  }, [answers, elapsedSeconds, activePart, grading, restoreDialogOpen, storageKey, draftOwnerId, test.title, test.slug]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

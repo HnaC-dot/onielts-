@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { getSpeakingTestCatalog } from "./speaking-catalog";
 import { getWritingTestCatalog } from "./writing-catalog";
-import { createSupabaseServerClient } from "./supabase/server";
+import { createClient } from "@supabase/supabase-js";
+import { withServerTtlCache } from "./server-ttl-cache";
 import { sortTestsByCollection } from "./test-ordering";
 import { getTestSource } from "./test-sources";
 
@@ -38,25 +39,32 @@ async function readFullCatalog(skill: "writing" | "speaking"): Promise<CatalogCa
 }
 
 export const getCatalogCards = cache(async (skill: "writing" | "speaking"): Promise<CatalogCard[]> => {
-  const db = await createSupabaseServerClient();
-  if (!db) return readFullCatalog(skill);
-
-  const { data, error } = await db.from("ielts_catalog_cards")
-    .select("slug,skill,module,title_en,title_vi,duration_minutes,created_at,source,task_count,preview_prompt,parts")
-    .eq("skill", skill)
-    .order("title_en")
-    .order("slug");
-  if (error) return readFullCatalog(skill);
-
-  return sortTestsByCollection((data ?? []).map((test) => ({ test, source: getTestSource(test) })))
-    .map(({ test }) => ({
-      slug: test.slug,
-      title: test.title_en || test.title_vi,
-      source: test.source ?? "",
-      module: test.module,
-      durationMinutes: test.duration_minutes,
-      previewPrompt: test.preview_prompt ?? undefined,
-      taskCount: test.task_count,
-      parts: (test.parts ?? []) as CatalogCard["parts"],
-    }));
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return readFullCatalog(skill);
+  try {
+    // Migration 0021 exposes only public card fields. Never share a client's session or cache the fallback.
+    return await withServerTtlCache("catalog:tests:cards:" + skill, async () => {
+      const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data, error } = await db.from("ielts_catalog_cards")
+        .select("slug,skill,module,title_en,title_vi,duration_minutes,created_at,source,task_count,preview_prompt,parts")
+        .eq("skill", skill)
+        .order("title_en")
+        .order("slug");
+      if (error || !data) throw new Error("Catalog cards unavailable");
+      return sortTestsByCollection(data.map((test) => ({ test, source: getTestSource(test) })))
+        .map(({ test }) => ({
+          slug: test.slug,
+          title: test.title_en || test.title_vi,
+          source: test.source ?? "",
+          module: test.module,
+          durationMinutes: test.duration_minutes,
+          previewPrompt: test.preview_prompt ?? undefined,
+          taskCount: test.task_count,
+          parts: (test.parts ?? []) as CatalogCard["parts"],
+        }));
+    }, 60_000);
+  } catch {
+    return readFullCatalog(skill);
+  }
 });

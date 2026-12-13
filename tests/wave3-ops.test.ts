@@ -179,6 +179,21 @@ describe("Server-side admin reporting", () => {
 });
 
 describe("Sitemap integrity", () => {
+  it("omits disallowed, private, noindex and duplicate lesson selectors without reading unused tables", async () => {
+    reply = url => {
+      const table = url.pathname.split("/").pop();
+      if (table === "site_settings") return Response.json([{ key: "seo", value: { robotsDisallowPaths: ["/mentor"] } }]);
+      if (table === "static_pages") return Response.json([{ slug: "progress" }, { slug: "demo/writing" }, { slug: "admin/hidden" }]);
+      if (table === "courses") return Response.json([{ slug: "basic", lessons: [{ id: "a" }] }]);
+      if (table === "blog_posts") return Response.json([{ slug: "hidden", seo_meta: { robotsIndex: false } }]);
+      return Response.json([]);
+    };
+    const paths = (await sitemap()).map(entry => new URL(entry.url).pathname + new URL(entry.url).search);
+    expect(paths).toContain("/courses/basic");
+    expect(paths.filter(path => /^\/(admin|progress|mentor|demo|blog\/hidden)|\?lesson=/.test(path))).toEqual([]);
+    expect(requests.some(url => /\/(conversation_topics|writing_exercises)$/.test(url.pathname))).toBe(false);
+    expect(requests.find(url => url.pathname.endsWith("/courses"))?.searchParams.get("select")).toBe("slug,seo_meta");
+  });
   it.each(["ielts_tests", "blog_posts", "courses"])("rejects partial %s data and logs the source", async table => {
     reply = url => url.pathname.endsWith("/" + table)
       ? Response.json({ message: "Temporary error" }, { status: 400 }) : Response.json([]);

@@ -968,6 +968,7 @@ export async function adminCreateTest(
     is_daily_eligible: Boolean(parsedTest.is_daily_eligible),
     created_by: isValidUuid(createdBy) ? createdBy : null,
   });
+  invalidateServerCache("catalog:tests");
   return { is_published: shouldPublish, questionCount: qCount };
 }
 

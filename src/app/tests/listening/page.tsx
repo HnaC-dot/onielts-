@@ -1,3 +1,4 @@
+import { catalogMetadata, catalogSelection } from "@/lib/catalog-seo";
 import { cache } from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -8,8 +9,6 @@ import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation"
 import {
   CATALOG_PAGE_SIZE,
   CatalogPagination,
-  paginateItems,
-  parsePageParam,
 } from "@/components/exam/catalog-pagination";
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
@@ -22,13 +21,13 @@ const publishedListening = cache(async () =>
   (await getIeltsTestSummaries(false)).filter(test => test.skill === "listening")
 );
 
-export async function generateMetadata() {
-  const count = (await publishedListening()).length;
-  return buildPublicPageMetadata({
-    title: count ? `${count} đề luyện thi IELTS Listening có đáp án` : "Đề luyện thi IELTS Listening có đáp án",
-    description: "Luyện IELTS Listening theo đề Cambridge IELTS, IELTS Trainer, Practice Test Plus và các bộ đề khác. Làm bài trực tuyến, xem điểm và giải thích đáp án.",
-    pathname,
-  });
+export async function generateMetadata({ searchParams }: {
+  searchParams?: Promise<{ collection?: string | string[]; page?: string | string[] }>;
+} = {}) {
+  const [tests, locale, query] = await Promise.all([publishedListening(), getLocale(), searchParams]);
+  const en = locale === "en";
+  const selected = catalogSelection(tests, test => getListeningCollectionLabel(test, en), query ?? {}, "collection", pathname);
+  return buildPublicPageMetadata(catalogMetadata("Listening", selected, en));
 }
 
 function getListeningCollectionLabel(test: IeltsTest, isEn: boolean): string {
@@ -49,11 +48,6 @@ export default async function ListeningTestsPage({
     searchParams ?? Promise.resolve({} as { collection?: string | string[]; page?: string | string[] }),
   ]);
   const isEn = locale === "en";
-  const selectedCollection =
-    typeof query.collection === "string" && query.collection.trim()
-      ? query.collection.trim()
-      : "all";
-  const requestedPage = parsePageParam(query.page);
   const title = isEn ? "IELTS Listening Practice Tests" : "Đề luyện thi IELTS Listening";
   const description = isEn
     ? `Choose from ${tests.length} IELTS Listening tests. Practice a full test or a question type, then review your score and explanations.`
@@ -75,18 +69,14 @@ export default async function ListeningTestsPage({
     count,
   }));
 
-  const filteredTests =
-    selectedCollection === "all"
-      ? taggedTests
-      : taggedTests.filter(({ label }) => label === selectedCollection);
-  const pagination = paginateItems(filteredTests, requestedPage, CATALOG_PAGE_SIZE);
+  const { filter: selectedCollection, canonical, pagination } = catalogSelection(taggedTests, item => item.label, query, "collection", pathname);
 
   const itemList = buildCollectionItemListJsonLd({
     name: title,
     description: isEn
       ? `Choose from ${tests.length} IELTS Listening tests with audio, transcript, and explanations.`
       : `Chọn trong ${tests.length} đề IELTS Listening có audio, transcript và giải thích đáp án.`,
-    pathname,
+    pathname: canonical,
     items: pagination.pageItems.map(({ test }) => ({
       name: isEn ? test.title_en : test.title_vi,
       pathname: `/tests/${test.slug}`,

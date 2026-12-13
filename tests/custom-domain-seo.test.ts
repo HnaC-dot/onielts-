@@ -224,7 +224,9 @@ describe("Custom Domain Readiness & Technical SEO", () => {
     );
     expect(sitemapSrc).toContain("getIeltsTestSummaries(false)");
     expect(sitemapSrc).toContain("getCourses(false)");
-    expect(sitemapSrc).toContain("?lesson=");
+    expect(sitemapSrc).not.toContain("?lesson=");
+    expect(sitemapSrc).not.toContain("?topic=");
+    expect(sitemapSrc).not.toContain("exercises?slug=");
     expect(sitemapSrc).toContain("getDictationLessons(false)");
     expect(sitemapSrc).toContain("getPronunciationSounds(false)");
     expect(sitemapSrc).toContain("getLearnVideos(false)");

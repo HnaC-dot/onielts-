@@ -1,3 +1,4 @@
+import { catalogMetadata, catalogSelection } from "@/lib/catalog-seo";
 import { cache } from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -15,8 +16,6 @@ import { sortTestsByCollection } from "@/lib/test-ordering";
 import {
   CATALOG_PAGE_SIZE,
   CatalogPagination,
-  paginateItems,
-  parsePageParam,
 } from "@/components/exam/catalog-pagination";
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
@@ -27,14 +26,16 @@ const publishedReading = cache(async () =>
   (await getIeltsTestSummaries(false)).filter((test) => test.skill === "reading")
 );
 
-export async function generateMetadata() {
-  const count = (await publishedReading()).length;
+export async function generateMetadata({ searchParams }: {
+  searchParams?: Promise<{ source?: string | string[]; page?: string | string[] }>;
+} = {}) {
+  const [tests, locale, query] = await Promise.all([publishedReading(), getLocale(), searchParams]);
+  const en = locale === "en";
+  const selected = catalogSelection(tests, getTestSource, query ?? {}, "source", pathname);
+  const source = parseTestSource(selected.filter);
+  const collection = source === "all" ? "" : TEST_SOURCE_LABELS[source][en ? "en" : "vi"];
   return buildPublicPageMetadata({
-    title: count
-      ? `${count} đề luyện thi IELTS Reading có đáp án & giải thích chi tiết`
-      : "Đề luyện thi IELTS Reading có đáp án & giải thích chi tiết",
-    description: `Tổng hợp ${count || 250}+ đề thi IELTS Reading chuẩn máy tính: Cambridge IELTS 10–21, Forecast 2026, IELTS Trainer, Collins, Practice Test Plus, Recent Actual và IELTS Vol 1–9. Chấm điểm Band tự động, giải thích Việt–Anh chi tiết.`,
-    pathname,
+    ...catalogMetadata("Reading", selected, en, collection),
     keywords: [
       "đề thi IELTS Reading có đáp án",
       "luyện đề IELTS Reading online",
@@ -71,8 +72,6 @@ export default async function ReadingTestsPage({
     searchParams ?? Promise.resolve({} as { source?: string | string[]; page?: string | string[] }),
   ]);
   const isEn = locale === "en";
-  const selectedSource = parseTestSource(query.source);
-  const requestedPage = parsePageParam(query.page);
   const title = isEn
     ? "IELTS Reading Practice Tests with Answers"
     : "Kho đề luyện thi IELTS Reading có đáp án";
@@ -102,16 +101,12 @@ export default async function ReadingTestsPage({
     count: countBySource.get(source) ?? 0,
   }));
 
-  const filteredItems =
-    selectedSource === "all"
-      ? sortedItems
-      : sortedItems.filter(({ source }) => source === selectedSource);
-  const pagination = paginateItems(filteredItems, requestedPage, CATALOG_PAGE_SIZE);
+  const { filter: selectedSource, canonical, pagination } = catalogSelection(sortedItems, item => item.source, query, "source", pathname);
 
   const itemListJsonLd = buildCollectionItemListJsonLd({
     name: title,
     description,
-    pathname,
+    pathname: canonical,
     items: pagination.pageItems.map(({ test }) => ({
       name: isEn ? test.title_en : test.title_vi,
       pathname: `/tests/${test.slug}`,

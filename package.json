@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:load:local": "node scripts/load-public.mjs",
     "test:rls": "vitest run tests/rls.test.ts tests/rls.integration.test.ts",
     "test:rls:docker": "bash scripts/test-rls-docker.sh",
     "seed": "tsx scripts/seed-supabase.ts",

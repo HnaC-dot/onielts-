@@ -1,5 +1,6 @@
 "use client";
 
+import { ResumeStudy } from "@/components/resume-study";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { useAnnotationStorage, AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -44,10 +45,11 @@ import {
 import type { IeltsSkill } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 interface ProgressDashboardClientProps {
   showCourseProgress: boolean;
+  ownerId: string;
   userName: string;
   locale: string;
   initialSummary: ProgressSummaryPayload;
@@ -242,6 +244,7 @@ function progressLoadError(status: number, isEn: boolean) {
 }
 
 export function ProgressDashboardClient({
+  ownerId,
   userName,
   locale,
   initialSummary,
@@ -253,6 +256,9 @@ export function ProgressDashboardClient({
 
   const [summary, setSummary] = useState<ProgressSummaryPayload>(initialSummary);
   const [history, setHistory] = useState<ProgressHistoryPage>(initialHistory);
+  const latest = initialHistory.items[0];
+  const nextSkill = latest?.skill ?? "reading";
+  const practiceHref = nextSkill === "reading" || nextSkill === "listening" ? "/tests/" + nextSkill : "/" + nextSkill;
   const [skillFilter, setSkillFilter] = useState<HistorySkillFilter>("all");
   const [historyLoading, setHistoryLoading] = useState(false);
 
@@ -605,6 +611,30 @@ export function ProgressDashboardClient({
           </Button>
         </div>
       </div>
+
+      <section aria-label={isEn ? "Next practice" : "Buổi học tiếp theo"} className="space-y-3">
+        <ResumeStudy key={ownerId} owner={ownerId} en={isEn} placement="progress" />
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="font-bold">{latest
+              ? (isEn ? "Review your latest attempt" : "Ôn lại bài vừa làm")
+              : (isEn ? "Start with a Reading passage" : "Bắt đầu với một đoạn Reading")}</h2>
+            <p className="mt-1 break-words text-sm text-slate-600 dark:text-slate-300">
+              {latest?.title || (isEn ? "Choose a test, practise a passage and come back to review your answers."
+                : "Chọn đề, luyện một đoạn rồi quay lại đây để xem đáp án và giải thích.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {latest && <Button type="button" className="min-h-11" disabled={reviewLoading || clearing}
+              onClick={() => void handleOpenReview(latest.kind, latest.id)}>
+              <Eye className="size-4" />{isEn ? "Review" : "Xem lại bài"}
+            </Button>}
+            <Link href={practiceHref} prefetch={false} className={buttonVariants({ variant: latest ? "outline" : "default", className: "min-h-11" })}>
+              {isEn ? "Practise " : "Luyện "}{nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}
+            </Link>
+          </div>
+        </Card>
+      </section>
 
       {/* KPI Row: Streak, Weekly Study Time, Tests Done, Flashcards Learned */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

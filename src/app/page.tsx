@@ -1,3 +1,4 @@
+import { ResumeStudy } from "@/components/resume-study";
 import { onieFeatureText, onieLabel, oniePost } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
@@ -178,6 +179,7 @@ export default async function HomePage() {
                         : "Làm đề Reading và Listening miễn phí. Nhận điểm và góp ý từ Onie cho bài viết và bản ghi âm Speaking."
                       : subtitle || t("heroSubtitle")}
                   </p>
+                  {authState.user && <ResumeStudy key={authState.user.id} owner={authState.user.id} en={isEn} placement="home" />}
                   <HomeActions
                     primary={standardActions ? freeAction : { label: primaryLabel, href: primaryHref }}
                     secondary={standardActions ? (showDemo ? sampleAction : upgradeAction) : freeAction}
