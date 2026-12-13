@@ -161,10 +161,10 @@ export default function HomeMascot({ en }: { en: boolean }) {
     : screen === "praise" ? "blush" : open ? "reading" : ambientSequence[ambientStep].action;
 
   return (
-    <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 sm:right-6 sm:bottom-6">
+    <div className="group fixed right-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-5 sm:bottom-3">
       {invite && (
         <button type="button" onClick={launch}
-          className="absolute right-full bottom-1 mr-3 w-44 cursor-pointer rounded-2xl rounded-br-sm border border-emerald-200 bg-white p-3 text-left text-xs font-semibold leading-relaxed text-emerald-900 shadow-lg dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200">
+          className="absolute right-full bottom-2 mr-2.5 w-44 cursor-pointer rounded-2xl rounded-br-sm border border-emerald-200 bg-white p-3 text-left text-xs font-semibold leading-relaxed text-emerald-900 shadow-lg sm:mr-3 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200">
           {en ? "How’s Ôn IELTS? Share your thoughts with me!" : "Ôn IELTS có thể làm gì tốt hơn? Góp ý cho mình nhé!"}
         </button>
       )}
@@ -175,7 +175,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
       </button>
       <button type="button" aria-label={hideLabel} title={hideLabel}
         onClick={() => { remember(HIDDEN_KEY); setHidden(true); }}
-        className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs hover:bg-white hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
+        className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs transition-opacity duration-150 hover:bg-white hover:text-emerald-700 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-emerald-600 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
         <X aria-hidden className="size-3.5" />
       </button>
       {open && (
@@ -185,7 +185,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
           onClick={(event) => {
             if (!sending && event.target === event.currentTarget) dialog.current?.close();
           }}
-          className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-slate-900 shadow-2xl ring-1 ring-slate-900/10 backdrop:bg-slate-950/30 motion-safe:transition-transform motion-safe:duration-200 starting:translate-y-6 sm:right-6 sm:bottom-36 sm:left-auto sm:max-h-[calc(100dvh-10rem)] sm:w-[380px] sm:rounded-3xl sm:backdrop:bg-slate-950/10 dark:bg-slate-900 dark:text-white">
+          className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-slate-900 shadow-2xl ring-1 ring-slate-900/10 backdrop:bg-slate-950/30 motion-safe:transition-transform motion-safe:duration-200 starting:translate-y-6 sm:right-5 sm:bottom-32 sm:left-auto sm:max-h-[calc(100dvh-9rem)] sm:w-[380px] sm:rounded-3xl sm:backdrop:bg-slate-950/10 [@media(max-height:540px)]:bottom-3 [@media(max-height:540px)]:max-h-[calc(100dvh-1.5rem)] dark:bg-slate-900 dark:text-white">
           <div className="pb-[env(safe-area-inset-bottom)]">
             <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-emerald-100 bg-emerald-50 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950">
               {screen !== "menu" && screen !== "sent" && (
