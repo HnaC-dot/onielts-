@@ -1,4 +1,4 @@
-import { onieFeatureText, onieLabel } from "@/lib/onie-copy";
+import { onieFeatureText, onieLabel, oniePost } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -628,7 +628,7 @@ export default async function HomePage() {
             viewAllLabel={viewAllLabel}
             titleSize={sec.titleSize}
           >
-            {items.map((post) => (
+            {items.map(oniePost).map((post) => (
               <Link
                 key={post.id}
                 href={`/blog/${post.slug}`}
@@ -673,7 +673,7 @@ export default async function HomePage() {
                         {isEn ? post.title_en : post.title_vi}
                       </h3>
                       <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
-                        {onieFeatureText(isEn ? post.excerpt_en : post.excerpt_vi)}
+                        {isEn ? post.excerpt_en : post.excerpt_vi}
                       </p>
                     </div>
                   </div>

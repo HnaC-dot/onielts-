@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { onieFeatureText } from "@/lib/onie-copy";
+import { oniePost } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -112,7 +112,7 @@ export default async function BlogIndexPage({
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
-          {posts.map((post, idx) => (
+          {posts.map(oniePost).map((post, idx) => (
             <Link key={post.id} href={`/blog/${post.slug}`}>
               <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-400 hover:shadow-md">
                 <div>
@@ -158,7 +158,7 @@ export default async function BlogIndexPage({
                       {isEn ? post.title_en : post.title_vi}
                     </h2>
                     <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {onieFeatureText(isEn ? post.excerpt_en : post.excerpt_vi)}
+                      {isEn ? post.excerpt_en : post.excerpt_vi}
                     </p>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import type { BlogPost, SeoFaqItem, SeoMeta } from "./types";
 import type { SiteAppearanceConfig } from "./appearance-shared";
 
 // Compatibility for pre-Onie labels stored in the CMS. Only apply to product copy,
@@ -28,15 +29,52 @@ export function onieLabel(text = ""): string {
 export function onieFeatureText(text = ""): string {
   if (!text || !text.includes("AI")) return text || "";
   return text
-    .replace(/([Cc]hấm(?: điểm| bài| phát âm| Writing| Speaking)?) AI 4 tiêu chí/g, "$1 theo 4 tiêu chí với Onie")
-    .replace(/([Cc]hấm(?: điểm| bài| phát âm| Writing| Speaking)?) AI\b/g, "$1 với Onie")
+    .replace(/([Cc]hấm(?: điểm| chữa| bài| phát âm| Writing| Speaking)?) AI 4 tiêu chí/g, "$1 theo 4 tiêu chí với Onie")
+    .replace(/([Cc]hấm(?: điểm| chữa| bài| phát âm| Writing| Speaking)?) AI\b/g, "$1 với Onie")
     .replace(/([Pp]hản hồi|[Gg]ợi ý) AI\b/g, "$1 từ Onie")
     .replace(/([Hh]ội thoại) AI\b/g, "$1 với Onie")
     .replace(/([Ll]uyện thu âm với|[Ll]uyện nói cùng) AI\b/g, "$1 Onie")
     .replace(/([Cc]ông cụ) AI(?= (?:của Ôn IELTS|·))/g, "$1 Onie")
+    .replace(/([Cc]ùng) AI(?= trên Ôn IELTS|\s*\| Ôn IELTS|$)/g, "$1 Onie")
+    .replace(/([Nn]hận xét từng câu từ|[Pp]hản hồi từ|hệ thống) AI\b/g, "$1 Onie")
+    .replace(/([Cc]hấm bài Writing|[Pp]hòng thi Speaking|[Kk]ho đề (?:Writing|Speaking)) AI\b/g, "$1 với Onie")
+    .replace(/\bAI (chấm|examiner|evaluation|pronunciation|fluency|speaking assessment)\b/g, "Onie $1")
     .replace(/([Pp]araphraser|Grammar Checker|IELTS Writing|IELTS Speaking) AI\b/g, "$1 của Onie")
-    .replace(/\bAI (chấm điểm|coaching|feedback|reference feedback|grading|scoring|Band scoring|4-criterion scoring|pronunciation scoring|Writing Checker|Speaking Checker)\b/g, "Onie $1")
+    .replace(/\bAI (coaching|feedback|reference feedback|grading|scoring|Band scoring|4-criterion scoring|Writing Checker|Speaking Checker)\b/g, "Onie $1")
     .replace(/\bAI study tools\b/g, "Onie study tools");
+}
+
+export function onieSeo(meta?: SeoMeta): SeoMeta | undefined {
+  if (!meta) return meta;
+  const optional = (text?: string) => text && onieFeatureText(text);
+  const faq = ({ question, answer }: SeoFaqItem) => ({
+    question: onieFeatureText(question), answer: onieFeatureText(answer),
+  });
+  return {
+    ...meta,
+    metaTitle: optional(meta.metaTitle),
+    metaDescription: optional(meta.metaDescription),
+    primaryKeyword: optional(meta.primaryKeyword),
+    secondaryKeywords: meta.secondaryKeywords?.map(onieFeatureText),
+    ogTitle: optional(meta.ogTitle),
+    ogDescription: optional(meta.ogDescription),
+    ogImageAlt: optional(meta.ogImageAlt),
+    coverImageAlt: optional(meta.coverImageAlt),
+    faq: meta.faq?.map(faq),
+    faqEn: meta.faqEn?.map(faq),
+  };
+}
+
+export function oniePost(post: BlogPost): BlogPost {
+  return {
+    ...post,
+    title_vi: onieFeatureText(post.title_vi),
+    title_en: onieFeatureText(post.title_en),
+    excerpt_vi: onieFeatureText(post.excerpt_vi),
+    excerpt_en: onieFeatureText(post.excerpt_en),
+    tags: post.tags?.map(onieFeatureText),
+    seo_meta: onieSeo(post.seo_meta),
+  };
 }
 
 // Presentation only. CMS editors, saved versions and URL fields retain their original values.

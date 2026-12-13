@@ -1,4 +1,4 @@
-import { onieFeatureText } from "@/lib/onie-copy";
+import { onieFeatureText, onieSeo } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import Link from "next/link";
@@ -16,10 +16,10 @@ export async function generateMetadata() {
   return buildPublicPageMetadata({
     title: page?.title_vi || "Giới thiệu về Ôn IELTS",
     description:
-      page?.seo_meta?.metaDescription ||
+      onieFeatureText(page?.seo_meta?.metaDescription) ||
       "Ôn IELTS (onielts.vn) — Nền tảng luyện thi IELTS chuẩn máy tính cho người học Việt Nam với giải thích song ngữ Việt–Anh, kiểm duyệt học thuật và bảo mật minh bạch.",
     pathname: "/about",
-    seoMeta: page?.seo_meta,
+    seoMeta: onieSeo(page?.seo_meta),
     type: "website",
   });
 }

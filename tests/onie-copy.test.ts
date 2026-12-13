@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_APPEARANCE_CONFIG } from "@/lib/appearance-shared";
-import { onieAppearance, onieFeatureText, onieLabel } from "@/lib/onie-copy";
+import { onieAppearance, onieFeatureText, onieLabel, onieSeo } from "@/lib/onie-copy";
 import vi from "../messages/vi.json";
 import en from "../messages/en.json";
 
@@ -34,6 +34,22 @@ describe("Onie learner-facing copy", () => {
       .toBe("Chấm phát âm thật bằng Onie (Accuracy 78%)");
     expect(onieLabel("DeepSeek")).toBe("Onie");
     expect(onieLabel("Bạn học với ai?")).toBe("Bạn học với ai?");
+  });
+
+  it("updates saved metadata and related article labels without touching keywords about AI or URLs", () => {
+    const meta = onieSeo({
+      metaTitle: "Ôn luyện IELTS thông minh cùng AI | Ôn IELTS",
+      secondaryKeywords: ["AI in schools", "chấm Writing AI"],
+      canonicalUrl: "https://onielts.vn/blog/AI",
+      ogImageAlt: "Tự học tại nhà cùng AI trên Ôn IELTS",
+      faqEn: [{ question: "AI and employment?", answer: "Get AI examiner feedback." }],
+    });
+    expect(meta?.metaTitle).toContain("cùng Onie");
+    expect(meta?.secondaryKeywords).toEqual(["AI in schools", "chấm Writing với Onie"]);
+    expect(meta?.canonicalUrl).toBe("https://onielts.vn/blog/AI");
+    expect(meta?.ogImageAlt).toContain("cùng Onie");
+    expect(meta?.faqEn?.[0]).toEqual({ question: "AI and employment?", answer: "Get Onie examiner feedback." });
+    expect(onieFeatureText("AI pronunciation and fluency feedback")).toBe("Onie pronunciation and fluency feedback");
   });
 
   it("leaves exam topics alone while updating catalog feature descriptions", () => {

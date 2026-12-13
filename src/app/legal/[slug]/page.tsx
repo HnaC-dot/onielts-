@@ -1,4 +1,4 @@
-import { onieFeatureText } from "@/lib/onie-copy";
+import { onieFeatureText, onieSeo } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import Link from "next/link";
@@ -26,10 +26,10 @@ export async function generateMetadata({
   return buildPublicPageMetadata({
     title: page.title_vi,
     description:
-      page.seo_meta?.metaDescription ||
+      (slug === "faqs" ? onieFeatureText(page.seo_meta?.metaDescription) : page.seo_meta?.metaDescription) ||
       `${page.title_vi} — Quy định và thông tin chính thức của nền tảng luyện thi IELTS Ôn IELTS (onielts.vn).`,
     pathname: `/legal/${slug}`,
-    seoMeta: page.seo_meta,
+    seoMeta: slug === "faqs" ? onieSeo(page.seo_meta) : page.seo_meta,
     type: "article",
   });
 }

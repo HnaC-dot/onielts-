@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { onieFeatureText } from "@/lib/onie-copy";
+import { onieFeatureText, oniePost } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
@@ -47,12 +47,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug, false);
+  const raw = await getBlogPostBySlug(slug, false);
+  const post = raw && oniePost(raw);
   if (!post) return { robots: { index: false, follow: false } };
 
   return buildPublicPageMetadata({
     title: post.title_vi,
-    description: onieFeatureText(post.excerpt_vi),
+    description: post.excerpt_vi,
     pathname: `/blog/${post.slug}`,
     imageUrl: post.cover_image_url,
     imageAlt: post.seo_meta?.coverImageAlt || post.title_vi,
@@ -117,11 +118,12 @@ export default async function BlogDetailPage({
     }
   }
 
-  const [post, allPublished] = await Promise.all([
+  const [raw, allPublished] = await Promise.all([
     getBlogPostBySlug(slug, allowPreview),
     getBlogPosts(false),
   ]);
-  if (!post) notFound();
+  if (!raw) notFound();
+  const post = oniePost(raw);
 
   const isUnpublishedPreview = allowPreview && !isBlogPostPubliclyVisible(post);
   const rawContent = isEn ? post.content_en : post.content_vi;
@@ -129,7 +131,7 @@ export default async function BlogDetailPage({
   const { htmlWithAnchors, items: tocItems } =
     extractTocAndInjectAnchors(safeHtml);
 
-  const relatedPosts = selectRelatedPosts(post, allPublished, 3);
+  const relatedPosts = selectRelatedPosts(raw, allPublished, 3).map(oniePost);
   const articleTitle = isEn ? post.title_en : post.title_vi;
   const articlePath = `/blog/${post.slug}`;
   const canonicalShareUrl = `${getAppBaseUrl()}${articlePath}`;
@@ -260,7 +262,7 @@ export default async function BlogDetailPage({
               {articleTitle}
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              {onieFeatureText(isEn ? post.excerpt_en : post.excerpt_vi)}
+              {isEn ? post.excerpt_en : post.excerpt_vi}
             </p>
 
             <div className="pt-1">

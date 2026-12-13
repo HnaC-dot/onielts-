@@ -147,7 +147,7 @@ export default async function RootLayout({
   );
 
   const syncedSiteDescription = syncDynamicTestCountDescription(
-    seoSettings.defaultMetaDescription,
+    onieLabel(seoSettings.defaultMetaDescription),
     platformCounts.publishedTestCount
   );
   const orgJsonLd = {
