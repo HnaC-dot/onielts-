@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getSpeakingSample, validateSample, type SpeakingSample } from "@/content/demo/speaking";
@@ -26,6 +27,27 @@ const render = (member = false) => renderToStaticMarkup(createElement(SpeakingDe
 }));
 
 describe("Speaking demo", () => {
+  it("pairs the approved audio with the verified Azure scores and transcript", () => {
+    vi.stubEnv("SPEAKING_DEMO_ENABLED", undefined);
+    const sample = getSpeakingSample();
+    if (!sample) throw new Error("Missing approved recording");
+    expect(existsSync("public" + sample.audio)).toBe(true);
+    expect(sample.azure).toEqual({ accuracyScore: 90, fluencyScore: 68, prosodyScore: 71.5 });
+    expect(sample.segments.filter(s => s.word).map(s => [s.text, s.word?.accuracy]))
+      .toEqual([["learning", 41], ["someone", 57]]);
+    const html = renderToStaticMarkup(createElement(SpeakingDemo, {
+      sample, member: false, placement: "home", en: false, daily: 9, free: 2,
+    }));
+    expect(html).toContain("71,5 / 100");
+    expect(html).toContain("Nghe lại từ cụm này");
+    expect(html).not.toContain("for cousin");
+    for (const placement of ["home", "pricing"] as const) {
+      const link = renderToStaticMarkup(createElement(SpeakingPreview, { en: false, placement }));
+      expect(link).toContain("/demo/speaking?from=" + placement);
+      expect(link.includes('target="_blank"')).toBe(placement === "pricing");
+      expect(link).not.toContain(sample.audio);
+    }
+  });
   it("hides both entry points and the sample when switched off", () => {
     vi.stubEnv("SPEAKING_DEMO_ENABLED", "off");
     expect(getSpeakingSample()).toBeNull();

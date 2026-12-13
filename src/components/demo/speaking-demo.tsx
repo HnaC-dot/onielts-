@@ -17,8 +17,12 @@ type Props = {
 export function SpeakingDemo({ sample, placement, en, member, free, daily }: Props) {
   const player = useRef<HTMLAudioElement>(null);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState(() => sample.segments.findIndex(s => s.note));
+  const [selected, setSelected] = useState(() => {
+    const word = sample.segments.findIndex(s => s.word);
+    return word >= 0 ? word : sample.segments.findIndex(s => s.note);
+  });
   const active = sample.segments[selected];
+  const word = active?.word;
   const lang = en ? "en" : "vi";
   const scores = [
     { label: en ? "Accuracy" : "Độ chính xác", value: sample.azure.accuracyScore },
@@ -44,7 +48,16 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
     };
   }, [placement]);
 
-  function record(action: "play" | "annotation") {
+  function replay(from: number) {
+    const audio = player.current;
+    if (!audio) return;
+    audio.currentTime = from;
+    void audio.play().catch(error => {
+      if (error.name !== "AbortError" && error.name !== "NotAllowedError") setFailed(true);
+    });
+    record("replay");
+  }
+  function record(action: "play" | "annotation" | "replay") {
     if (seen.current.has(action)) return;
     seen.current.add(action);
     trackEvent("demo_interact", { ...demoParams(placement, "speaking"), action });
@@ -55,7 +68,7 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[1.45fr_1fr]">
+    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
       <Card className="min-w-0 overflow-hidden">
         <div className="bg-sky-950 p-5 text-white sm:p-6">
           <h2 className="mb-3 flex items-center gap-2 font-bold">
@@ -64,7 +77,7 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
           </h2>
           <audio ref={player} controls preload="none" src={sample.audio} className="block w-full"
             aria-label={en ? "Sample answer" : "Câu trả lời mẫu"} aria-describedby="transcript"
-            onPlaying={() => record("play")} onError={() => setFailed(true)} />
+            onPlaying={() => { setFailed(false); record("play"); }} onError={() => setFailed(true)} />
           {failed && <p role="status" className="mt-3 text-sm text-sky-100">
             {en ? "Audio unavailable. Read the transcript below." : "Không tải được âm thanh. Bạn vẫn có thể đọc lời thoại bên dưới."}
           </p>}
@@ -72,7 +85,8 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
         <div className="p-5 sm:p-6">
           <h2 className="text-lg font-bold">{en ? "Transcript" : "Lời thoại"}</h2>
           <p className="mb-4 mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {en ? "Select a highlighted phrase to explore it." : "Chọn cụm từ được tô màu để đọc nhận xét."}
+            {en ? "Select a highlighted phrase for feedback. Brackets mark uncertain words in the reviewed transcript."
+              : "Chọn phần tô màu để xem nhận xét. Từ trong ngoặc vuông là phần chưa nghe rõ khi đối chiếu bản ghi."}
           </p>
           <p id="transcript" lang="en" className="text-lg leading-9">
             {sample.segments.map(({ text, note }, i) => note ? (
@@ -86,14 +100,14 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
           </p>
         </div>
       </Card>
-      <Card className="min-w-0 space-y-5 p-5 sm:p-6">
+      <Card className="min-w-0 space-y-4 p-5 sm:p-6">
         <div>
           <h2 className="font-bold">{en ? "Speech analysis" : "Phân tích giọng nói"} · Azure Speech</h2>
           <dl className="mt-3 space-y-3">
             {scores.map(({ label, value }) => value === null ? null : (
               <div key={label} className="grid grid-cols-[1fr_auto] items-baseline gap-1 text-sm">
                 <dt>{label}</dt>
-                <dd className="font-bold tabular-nums">{value} / 100</dd>
+                <dd className="font-bold tabular-nums">{value.toLocaleString(en ? "en-US" : "vi-VN")} / 100</dd>
                 <div aria-hidden className="col-span-2 h-1.5 overflow-hidden rounded-full bg-sky-100 dark:bg-slate-700">
                   <div className="h-full rounded-full bg-sky-600 dark:bg-sky-400" style={{ width: value + "%" }} />
                 </div>
@@ -103,11 +117,23 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
         </div>
         <div id="speaking-note" aria-live="polite" aria-atomic="true">
           <h2 className="flex items-center gap-2 font-bold text-sky-900 dark:text-sky-200">
-            <MessageCircle aria-hidden className="size-5" />{en ? "Language notes" : "Nhận xét cách diễn đạt"}
+            <MessageCircle aria-hidden className="size-5" />{active?.word ? (en ? "Word accuracy" : "Độ chính xác của từ") : (en ? "Language notes" : "Nhận xét cách diễn đạt")}
           </h2>
-          <blockquote lang="en" className="my-3 border-l-4 border-sky-500 pl-3 text-lg font-semibold">{active?.text}</blockquote>
-          <p className="leading-relaxed">{active?.note?.[lang]}</p>
+          <div className="my-3 flex flex-wrap items-center gap-2">
+            <blockquote lang="en" className="border-l-4 border-sky-500 pl-3 text-lg font-semibold">{active?.text}</blockquote>
+            {active?.word && <span className="rounded-md bg-sky-100 px-2 py-1 text-sm font-bold text-sky-950">
+              {active.word.accuracy} / 100
+            </span>}
+          </div>
+          <p className="text-sm leading-relaxed">{active?.note?.[lang]}</p>
         </div>
+        {word && !failed && (
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-800 px-4 text-sm font-semibold text-white hover:bg-sky-900"
+            onClick={() => replay(word.replayFrom)}>
+            <Headphones className="size-4" aria-hidden />
+            {en ? "Replay from the phrase" : "Nghe lại từ cụm này"}
+          </button>
+        )}
         <div className="rounded-xl bg-amber-50 p-4 text-amber-950">
           <h2 className="flex items-center gap-2 text-sm font-bold">
             <Lightbulb className="size-4" aria-hidden />{en ? "Try it yourself" : "Thử trả lời theo cách của bạn"}
