@@ -6,7 +6,7 @@ type WordReview = { accuracy: number; replayFrom: number };
 export type SpeakingSample = {
   question: string;
   audio: `/audio/demo/${string}`;
-  azure: Pick<AzurePronunciationAssessment, "accuracyScore" | "fluencyScore" | "prosodyScore">;
+  scores: Pick<AzurePronunciationAssessment, "accuracyScore" | "fluencyScore" | "prosodyScore">;
   segments: { text: string; note?: Feedback; word?: WordReview }[];
   nextStep: Feedback;
 };
@@ -18,7 +18,7 @@ export type SpeakingSample = {
 const reviewedSample: SpeakingSample = {
   question: "Do you prefer studying alone or with other people?",
   audio: "/audio/demo/study-v1.mp3",
-  azure: { accuracyScore: 90, fluencyScore: 68, prosodyScore: 71.5 },
+  scores: { accuracyScore: 90, fluencyScore: 68, prosodyScore: 71.5 },
   segments: [
     { text: "Well, for me, I love " },
     { text: "studying alone", note: {
@@ -61,7 +61,7 @@ export function getSpeakingSample(): SpeakingSample | null {
 export function validateSample(sample: SpeakingSample | null) {
   if (!sample || !/^\/audio\/demo\/[a-zA-Z0-9_-]+\.(mp3|m4a|wav)$/.test(sample.audio)) return null;
   if (!sample.segments.some(s => s.text.trim() && s.note?.vi.trim() && s.note?.en.trim())) return null;
-  const { accuracyScore, fluencyScore, prosodyScore } = sample.azure;
+  const { accuracyScore, fluencyScore, prosodyScore } = sample.scores;
   for (const { word, note } of sample.segments) {
     if (word && (!note || !Number.isFinite(word.replayFrom) || word.replayFrom < 0 ||
       !Number.isFinite(word.accuracy) || word.accuracy < 0 || word.accuracy > 100)) return null;

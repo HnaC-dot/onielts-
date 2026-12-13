@@ -1,3 +1,5 @@
+import SpeakingDemoPage from "@/app/demo/speaking/page";
+import { getLocale } from "next-intl/server";
 import { createElement } from "react";
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -7,6 +9,11 @@ import { SpeakingDemo } from "@/components/demo/speaking-demo";
 import { SpeakingPreview } from "@/components/demo/speaking-preview";
 import { demoParams } from "@/components/demo/demo-events";
 
+vi.mock("next-intl/server", () => ({ getLocale: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => null }));
+vi.mock("@/lib/usage-limits", () => ({
+  FREE_LIMITS: { speaking_eval: { limit: 2 } }, getPremiumDailyAiLimit: () => 9,
+}));
 vi.mock("server-only", () => ({}));
 afterEach(() => vi.unstubAllEnvs());
 
@@ -14,7 +21,7 @@ afterEach(() => vi.unstubAllEnvs());
 const fixture: SpeakingSample = {
   question: "Do you prefer studying alone or with other people?",
   audio: "/audio/demo/test.mp3",
-  azure: { accuracyScore: 80, fluencyScore: 75, prosodyScore: null },
+  scores: { accuracyScore: 80, fluencyScore: 75, prosodyScore: null },
   segments: [
     { text: "I prefer studying " },
     { text: "on my own", note: { vi: "Một mình", en: "By myself" } },
@@ -27,12 +34,23 @@ const render = (member = false) => renderToStaticMarkup(createElement(SpeakingDe
 }));
 
 describe("Speaking demo", () => {
+  it.each(["vi", "en"] as const)("uses Onie throughout the %s demo", async locale => {
+    vi.stubEnv("SPEAKING_DEMO_ENABLED", "on");
+    vi.mocked(getLocale).mockResolvedValueOnce(locale);
+    const html = renderToStaticMarkup(await SpeakingDemoPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain(locale === "vi" ? "Onie phân tích" : "Onie analysed");
+    expect(html).toContain(locale === "vi" ? "Phân tích giọng nói · Onie" : "Speech analysis · Onie");
+    expect(html).not.toMatch(/azure|deepseek/i);
+    expect(JSON.stringify(getSpeakingSample())).not.toMatch(/azure|deepseek/i);
+  });
+
+
   it("pairs the approved audio with the verified Azure scores and transcript", () => {
     vi.stubEnv("SPEAKING_DEMO_ENABLED", undefined);
     const sample = getSpeakingSample();
     if (!sample) throw new Error("Missing approved recording");
     expect(existsSync("public" + sample.audio)).toBe(true);
-    expect(sample.azure).toEqual({ accuracyScore: 90, fluencyScore: 68, prosodyScore: 71.5 });
+    expect(sample.scores).toEqual({ accuracyScore: 90, fluencyScore: 68, prosodyScore: 71.5 });
     expect(sample.segments.filter(s => s.word).map(s => [s.text, s.word?.accuracy]))
       .toEqual([["learning", 41], ["someone", 57]]);
     const html = renderToStaticMarkup(createElement(SpeakingDemo, {
@@ -60,7 +78,7 @@ describe("Speaking demo", () => {
     expect(validateSample(null)).toBeNull();
     expect(validateSample({ ...fixture, audio: "/audio/demo/../private.wav" })).toBeNull();
     expect(validateSample({ ...fixture, segments: [] })).toBeNull();
-    expect(validateSample({ ...fixture, azure: { ...fixture.azure, accuracyScore: 105 } })).toBeNull();
+    expect(validateSample({ ...fixture, scores: { ...fixture.scores, accuracyScore: 105 } })).toBeNull();
   });
   it("renders the full transcript before playback and omits unreported prosody", () => {
     const html = render();

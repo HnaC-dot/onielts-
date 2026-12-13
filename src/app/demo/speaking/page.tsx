@@ -31,8 +31,8 @@ export default async function SpeakingDemoPage({ searchParams }: {
       </div>
       <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-4xl" lang="en">{sample.question}</h1>
       <p className="mb-6 mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-        {en ? "Azure Speech analysed this recording. Scores out of 100 describe this answer only and do not predict an IELTS band."
-          : "Azure Speech phân tích bản ghi này theo thang 100. Điểm chỉ áp dụng cho câu trả lời mẫu và không quy đổi sang band IELTS."}
+        {en ? "Onie analysed this recording. Scores out of 100 describe this answer only and do not predict an IELTS band."
+          : "Onie phân tích bản ghi này theo thang 100. Điểm chỉ áp dụng cho câu trả lời mẫu và không quy đổi sang band IELTS."}
       </p>
       <SpeakingDemo sample={sample} en={en} member={!!user?.isPremium}
         placement={from === "home" || from === "pricing" ? from : "direct"}

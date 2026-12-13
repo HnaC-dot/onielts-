@@ -25,9 +25,9 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
   const word = active?.word;
   const lang = en ? "en" : "vi";
   const scores = [
-    { label: en ? "Accuracy" : "Độ chính xác", value: sample.azure.accuracyScore },
-    { label: en ? "Fluency" : "Độ trôi chảy", value: sample.azure.fluencyScore },
-    { label: en ? "Prosody" : "Ngữ điệu và nhịp điệu", value: sample.azure.prosodyScore },
+    { label: en ? "Accuracy" : "Độ chính xác", value: sample.scores.accuracyScore },
+    { label: en ? "Fluency" : "Độ trôi chảy", value: sample.scores.fluencyScore },
+    { label: en ? "Prosody" : "Ngữ điệu và nhịp điệu", value: sample.scores.prosodyScore },
   ];
   const seen = useRef(new Set<string>());
   useEffect(() => {
@@ -102,7 +102,7 @@ export function SpeakingDemo({ sample, placement, en, member, free, daily }: Pro
       </Card>
       <Card className="min-w-0 space-y-4 p-5 sm:p-6">
         <div>
-          <h2 className="font-bold">{en ? "Speech analysis" : "Phân tích giọng nói"} · Azure Speech</h2>
+          <h2 className="font-bold">{en ? "Speech analysis" : "Phân tích giọng nói"} · Onie</h2>
           <dl className="mt-3 space-y-3">
             {scores.map(({ label, value }) => value === null ? null : (
               <div key={label} className="grid grid-cols-[1fr_auto] items-baseline gap-1 text-sm">
