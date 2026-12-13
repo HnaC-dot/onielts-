@@ -46,8 +46,8 @@ export function StudyUpgrade({ skill, usage }: { skill: StudySkill; usage?: Usag
         <p className="font-semibold">{en ? count + " free " + name + " checks left this month"
           : "Bạn còn " + count + " lượt chấm " + name + " miễn phí tháng này"}</p>
         {usage.remaining === 0 && <ResetTime at={usage.resetsAt} />}
-        {usage.premiumDaily && <p>{en ? "Premium includes up to " + usage.premiumDaily + " " + name + " checks a day with Onie."
-          : "Với Premium, Onie chấm tối đa " + usage.premiumDaily + " bài " + name + " mỗi ngày."}</p>}
+        <p>{en ? "Premium gives you fresh " + name + " credits every day."
+          : "Với Premium, bạn được cấp thêm lượt chấm " + name + " mỗi ngày."}</p>
       </div>
       <Link href="/pricing" prefetch={false} target="_blank" rel="noopener"
         className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"

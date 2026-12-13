@@ -1,14 +1,13 @@
 import React from "react";
 import { getLocale } from "next-intl/server";
 import { getCurrentUser } from "@/lib/auth";
-import { FREE_LIMITS, getPremiumDailyAiLimit } from "@/lib/usage-limits";
-import { availablePlans } from "@/lib/premium-offer";
+import { FREE_LIMITS } from "@/lib/usage-limits";
+import { availablePlans, hasDailyCount } from "@/lib/premium-offer";
 import { getStorefrontPlans, getPromoBanner } from "@/lib/db";
 import { getPublicFaqs, getServerNowMs } from "@/lib/site-content";
 import { buildFaqPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { demoEnabled } from "@/content/demo/writing";
-import { SpeakingPreview } from "@/components/demo/speaking-preview";
 import { PricingDemoLink } from "@/components/demo/writing-preview";
 import { PricingClient } from "@/components/pricing-client";
 import { Card } from "@/components/ui/card";
@@ -38,9 +37,12 @@ export default async function PricingPage({ searchParams }: {
     searchParams,
   ]);
   const isEn = locale === "en";
-  const plans = availablePlans(activePlans);
+  const plans = availablePlans(activePlans).map(plan => ({
+    ...plan,
+    features_vi: plan.features_vi.filter(text => !hasDailyCount(text)),
+    features_en: plan.features_en.filter(text => !hasDailyCount(text)),
+  }));
   const requested = typeof params.plan === "string" ? params.plan : undefined;
-  const daily = getPremiumDailyAiLimit();
   const pricingFaqs = allFaqs.filter(
     (f) => f.category === "pricing" || f.category === "general"
   );
@@ -72,8 +74,8 @@ export default async function PricingPage({ searchParams }: {
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? `${daily} Onie evaluations for Writing and ${daily} for Speaking each day. Choose how long you want to practise.`
-            : `Mỗi ngày bạn có ${daily} lượt chấm Writing và ${daily} lượt chấm Speaking với Onie. Chọn thời hạn phù hợp với ngày thi.`}
+            ? "Get daily feedback from Onie on your writing and speaking. Choose a plan that fits your exam date."
+            : "Luyện Writing và Speaking mỗi ngày với góp ý từ Onie. Chọn gói phù hợp với ngày thi của bạn."}
         </p>
       </div>
 
@@ -85,9 +87,8 @@ export default async function PricingPage({ searchParams }: {
         user={user && { id: user.id, isPremium: user.isPremium, premium_expires_at: user.premium_expires_at }}
         serverNowMs={serverNowMs}
       >
-        <PricingComparison isEn={isEn} daily={daily} />
+        <PricingComparison isEn={isEn} />
         {demoEnabled() && <PricingDemoLink en={isEn} />}
-        <SpeakingPreview en={isEn} placement="pricing" />
       </PricingClient>
 
       {shownFaqs.length > 0 && (
@@ -113,8 +114,10 @@ export default async function PricingPage({ searchParams }: {
   );
 }
 
-function PricingComparison({ isEn, daily }: { isEn: boolean; daily: number }) {
-  const perDay = (n: number) => isEn ? `${n} / day` : `${n} lượt/ngày`;
+function PricingComparison({ isEn }: { isEn: boolean }) {
+  const basic = isEn ? "Basic access" : "Cơ bản";
+  const more = isEn ? "Higher daily limit" : "Thêm lượt mỗi ngày";
+  const refreshed = isEn ? "Resets daily" : "Cấp lượt mỗi ngày";
   const perMonth = (n: number) => isEn ? `${n} / month` : `${n} lượt/tháng`;
   const included = isEn ? "Included" : "Có";
   return (
@@ -136,11 +139,11 @@ function PricingComparison({ isEn, daily }: { isEn: boolean; daily: number }) {
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {[
               [isEn ? "Reading & Listening tests" : "Đề Reading và Listening", included, included],
-              [isEn ? "Writing feedback" : "Chấm Writing", perMonth(FREE_LIMITS.writing_eval.limit), perDay(daily)],
-              [isEn ? "Speaking feedback" : "Chấm Speaking", perMonth(FREE_LIMITS.speaking_eval.limit), perDay(daily)],
-              [isEn ? "Onie tools" : "Công cụ Onie", perDay(FREE_LIMITS.general_tool.limit), perDay(daily)],
-              [isEn ? "Onie sample answers" : "Onie tạo bài mẫu", perDay(FREE_LIMITS.generator.limit), perDay(daily)],
-              [isEn ? "Conversations with Onie" : "Hội thoại với Onie", perDay(FREE_LIMITS.conversation.limit), perDay(daily)],
+              [isEn ? "Writing feedback" : "Chấm Writing", perMonth(FREE_LIMITS.writing_eval.limit), refreshed],
+              [isEn ? "Speaking feedback" : "Chấm Speaking", perMonth(FREE_LIMITS.speaking_eval.limit), refreshed],
+              [isEn ? "Onie tools" : "Công cụ Onie", basic, more],
+              [isEn ? "Onie sample answers" : "Onie tạo bài mẫu", basic, more],
+              [isEn ? "Conversations with Onie" : "Hội thoại với Onie", basic, more],
             ].map(([feat, freeVal, premVal]) => (
               <tr key={feat}>
                 <td className="px-2.5 sm:px-6 py-3.5 font-medium text-slate-800 dark:text-slate-200">{feat}</td>
@@ -151,6 +154,10 @@ function PricingComparison({ isEn, daily }: { isEn: boolean; daily: number }) {
           </tbody>
         </table>
       </div>
+      <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300 sm:px-6">
+        {isEn ? "Each Onie feature has its own usage limit. Premium allowances reset daily."
+          : "Mỗi tính năng của Onie có hạn mức riêng. Lượt dùng Premium được cấp lại hằng ngày."}
+      </p>
     </Card>
   );
 }

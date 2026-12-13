@@ -408,7 +408,7 @@ export function PricingClient({
               <ul className="space-y-2 pb-4 text-sm">
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                  {isEn ? "Daily feedback from Onie on Writing and Speaking. See the limits below." : "Chấm Writing và Speaking với Onie hằng ngày theo hạn mức trong bảng bên dưới."}
+                  {isEn ? "Get Writing and Speaking feedback from Onie with a daily allowance for each skill." : "Onie chấm Writing và Speaking theo hạn mức hằng ngày của từng kỹ năng."}
                 </li>
                 {(isEn ? selected.features_en : selected.features_vi).filter(text => !/không giới hạn|unlimited|\d+\s*%/i.test(text)).map(feat => (
                   <li key={onieLabel(feat)} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{onieLabel(feat)}</li>

@@ -31,7 +31,8 @@ describe("Onie results and quota", () => {
     const show = (entry: unknown) => renderToStaticMarkup(jsx(StudyUpgrade, { skill: "writing", usage: entry }));
     expect(show(usage)).toContain("0/4");
     expect(show(usage)).toContain("07:00");
-    expect(show(usage)).toContain("17 bài Writing");
+    expect(show(usage)).not.toContain("17 bài Writing");
+    expect(show(usage)).toContain("mỗi ngày");
     expect(show({ ...usage, isPremium: true })).toBe("");
     expect(show(null)).toBe("");
   });
@@ -48,6 +49,13 @@ describe("Onie results and quota", () => {
     expect(modal("premium_feature")).not.toContain("4/4");
     vi.mocked(getStorefrontPlans).mockRejectedValueOnce(new Error("offline"));
     expect((await studyUsage(usage))?.offer).toBeUndefined();
+  });
+  it("shows the daily reset time without disclosing daily counts, even for older API responses", () => {
+    const html = renderToStaticMarkup(jsx(PaywallModal, {
+      open: true, usage: { ...usage, period: "daily" }, skill: "generator", onClose: vi.fn(),
+    }));
+    expect(html).toContain("07:00");
+    expect(html).not.toMatch(/4\/4|17 lượt/);
   });
   it("only marks the earliest completed real submission, not the first each month", async () => {
     const chain = { from: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),

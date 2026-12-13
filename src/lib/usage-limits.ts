@@ -22,7 +22,6 @@ export type MeteredFeature =
 export interface UsageCheckResult {
   allowed: boolean;
   resetsAt?: string;
-  premiumDaily?: number;
   firstEvaluation?: boolean;
   offer?: { slug: string; months: number; price: number };
   used: number;
@@ -250,7 +249,7 @@ export async function reserveUsageLimit(params: {
       httpStatus: 402,
       limitReached: true,
       premiumCapReached: false,
-      error: `Bạn đã dùng hết ${policy.limit} lượt ${FREE_LIMIT_LABELS_VI[params.feature]}. Nâng cấp Premium để tăng lên ${getPremiumDailyAiLimit()} lượt/ngày.`,
+      error: `Bạn đã dùng hết lượt ${FREE_LIMIT_LABELS_VI[params.feature]}. Nâng cấp Premium để có thêm lượt mỗi ngày.`,
     };
   }
 

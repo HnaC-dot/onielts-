@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.r2.dev" },
     ],
   },
+  async redirects() {
+    return [{ source: "/demo/speaking", destination: "/demo/writing", permanent: false }];
+  },
   async rewrites() {
     return [{
       source: `${LEGACY_SPEAKING_AUDIO}/:file`,

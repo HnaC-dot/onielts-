@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { FREE_LIMITS, getPremiumDailyAiLimit } from "@/lib/usage-limits";
+import { FREE_LIMITS } from "@/lib/usage-limits";
 import { demoEnabled, essay, getFeedback, getNotes, prompt, revisions, wordCount } from "@/content/demo/writing";
 import { WritingDemo } from "@/components/demo/writing-demo";
 
@@ -38,7 +38,7 @@ export default async function WritingDemoPage({ searchParams }: {
       </p>
       <WritingDemo en={en} placement={placement} prompt={prompt} essay={essay} feedback={getFeedback(en)}
         notes={getNotes(en)} revisions={revisions} member={!!user?.isPremium}
-        free={FREE_LIMITS.writing_eval.limit} daily={getPremiumDailyAiLimit()} />
+        free={FREE_LIMITS.writing_eval.limit} />
     </div>
   );
 }

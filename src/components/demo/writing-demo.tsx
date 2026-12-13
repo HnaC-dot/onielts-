@@ -20,7 +20,6 @@ interface Props {
   feedback: DemoFeedback;
   revisions: Record<RevisionMode, string[]>;
   member: boolean;
-  daily: number;
   free: number;
 }
 
@@ -100,7 +99,7 @@ function AnnotatedParagraph({ text, notes, en, selected, select }: {
   );
 }
 
-export function WritingDemo({ en, placement, prompt, essay, notes, revisions, feedback, free, daily, member }: Props) {
+export function WritingDemo({ en, placement, prompt, essay, notes, revisions, feedback, free, member }: Props) {
   const [mode, setMode] = useState<Mode>("original");
   const [selected, setSelected] = useState<DemoNote | null>(null);
   const [mark, setMark] = useState(true);
@@ -214,7 +213,7 @@ export function WritingDemo({ en, placement, prompt, essay, notes, revisions, fe
         <h2 className="text-xl font-bold">{en ? "Ready to write your own answer?" : "Bạn muốn thử với bài viết của mình?"}</h2>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           {!member && (en ? `Free includes ${free} Writing evaluations a month. ` : `Free có ${free} lượt chấm Writing mỗi tháng. `)}
-          {en ? `Premium includes ${daily} Writing evaluations a day.` : `Premium có ${daily} lượt chấm Writing mỗi ngày.`}
+          {en ? "Premium Writing credits refresh daily." : "Lượt chấm Writing của gói Premium được cấp lại mỗi ngày."}
         </p>
         <div className="flex flex-wrap gap-3">
           <Link href="/writing" prefetch={false}

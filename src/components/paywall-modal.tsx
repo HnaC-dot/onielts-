@@ -48,14 +48,15 @@ export function PaywallModal({ open, onClose, skill, usage, reason = "quota" }: 
         <button type="button" className="grid size-11 shrink-0 place-items-center" onClick={onClose} aria-label={en ? "Close" : "Đóng"}><X /></button>
       </div>
       {quota && usage?.limit && <div className="space-y-1 text-sm leading-6">
-        <p>{en ? "Used " : "Đã dùng "}{usage.used}/{usage.limit}
-          {usage.period === "daily" ? (en ? " today." : " lượt hôm nay.") : (en ? " this month." : " lượt tháng này.")}</p>
+        {usage.period === "monthly" && (
+          <p>{en ? "Used " : "Đã dùng "}{usage.used}/{usage.limit}{en ? " this month." : " lượt tháng này."}</p>
+        )}
         <ResetTime at={usage.resetsAt} />
       </div>}
       <div className="space-y-2 rounded-xl bg-emerald-50 p-4 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100">
-        <p>{quota && usage?.premiumDaily
-          ? (en ? "Premium gives you up to " + usage.premiumDaily + " uses of this Onie feature per day."
-            : "Premium cho phép bạn dùng tính năng này của Onie tối đa " + usage.premiumDaily + " lượt mỗi ngày.")
+        <p>{quota
+          ? (en ? "Premium gives you more Onie credits, refreshed every day."
+            : "Nâng cấp Premium để có thêm lượt dùng Onie. Lượt được cấp lại mỗi ngày.")
           : (en ? "Get suggestions from Onie for more natural phrasing with Premium."
             : "Với Premium, Onie gợi ý cách diễn đạt tự nhiên hơn cho bài của bạn.")}</p>
         {offer && <p className="font-bold">{formatVnd(offer.price)} / {offer.months}

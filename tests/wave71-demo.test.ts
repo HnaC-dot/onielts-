@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 function renderDemo(en: boolean, member: boolean) {
   return renderToStaticMarkup(createElement(WritingDemo, {
-    en, member, free: 2, daily: 17, placement: "direct", essay, prompt, notes: getNotes(en),
+    en, member, free: 2, placement: "direct", essay, prompt, notes: getNotes(en),
     feedback: getFeedback(en), revisions,
   }));
 }
@@ -58,7 +58,9 @@ describe("Writing demo", () => {
     const guest = renderDemo(true, false);
     expect(guest).toContain('href="/writing"');
     expect(guest).toContain('href="/pricing#compare"');
-    expect(guest).toContain("17 Writing evaluations");
+    expect(guest).toContain("2 Writing evaluations a month");
+    expect(guest).not.toMatch(/\d+ Writing evaluations a day/);
+    expect(renderDemo(false, false)).not.toMatch(/\d+ lượt chấm Writing mỗi ngày/);
     expect(renderDemo(false, true)).not.toContain('href="/pricing');
     expect(guest).not.toMatch(/<form|<textarea|<input/);
   });

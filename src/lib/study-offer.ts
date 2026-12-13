@@ -1,6 +1,6 @@
 import "server-only";
 import { getStorefrontPlans } from "./db";
-import { getPremiumDailyAiLimit, getQuotaWindowStartIso, type UsageCheckResult } from "./usage-limits";
+import { getQuotaWindowStartIso, type UsageCheckResult } from "./usage-limits";
 import { initialPlan } from "./premium-offer";
 import { createSupabaseAdminClient } from "./supabase/server";
 
@@ -32,7 +32,7 @@ export async function studyUsage(
   evaluation?: { userId: string; reservationId: string | null; mocked: boolean }
 ): Promise<UsageCheckResult | null> {
   if (!usage || usage.limit === null || evaluation?.mocked) return usage;
-  const snapshot: UsageCheckResult = { ...usage, resetsAt: nextReset(usage.period), premiumDaily: getPremiumDailyAiLimit() };
+  const snapshot: UsageCheckResult = { ...usage, resetsAt: nextReset(usage.period) };
   if (evaluation) {
     if (usage.used === 1 && evaluation.reservationId) {
       snapshot.firstEvaluation = await isFirstEvaluation(evaluation.userId, evaluation.reservationId);

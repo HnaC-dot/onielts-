@@ -1,6 +1,12 @@
 import { getVietnamDateString } from "./utils";
 import type { PricingPlan } from "./types";
 
+// Legacy plan descriptions can contain old daily allowances in either locale.
+export function hasDailyCount(text: string) {
+  const period = /(?:mỗi ngày|hằng ngày|hàng ngày|\/\s*ngày|daily|(?:\/|per|each|every|a)\s*day\b)/i;
+  return period.test(text) && /\d+\s*(?:lượt|lần|bài|chấm|\/|Onie|Writing|Speaking|daily|uses?|checks?|credits?|evaluations?|requests?)/i.test(text);
+}
+
 export interface AppliedPromo {
   code: string;
   discount_percent: number;
