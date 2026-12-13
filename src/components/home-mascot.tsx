@@ -40,7 +40,7 @@ function OniePicture({ action }: { action: Action }) {
   return (
     <>
       <Image
-        src={`/images/mascot/${action}.webp?v=2`}
+        src={`/images/mascot/${action}.webp?v=3`}
         width={384} height={384} loading="eager" unoptimized alt="" draggable={false}
         className="size-full object-contain motion-reduce:hidden"
         onLoad={({ currentTarget }) => {
