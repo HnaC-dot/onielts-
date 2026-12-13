@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
-      { error: "Vui lòng đăng nhập để nghe giọng đọc AI.", loginRequired: true },
+      { error: "Vui lòng đăng nhập để nghe giọng đọc của Onie.", loginRequired: true },
       { status: 401, headers: { "Cache-Control": "private, no-store" } }
     );
   }

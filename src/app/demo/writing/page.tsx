@@ -33,8 +33,8 @@ export default async function WritingDemoPage({ searchParams }: {
         {en ? "Sample assessment: Young people and exercise" : "Bài chấm mẫu về thói quen vận động của giới trẻ"}
       </h1>
       <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-        {en ? "Prewritten AI feedback on one essay. The estimated band applies to Task 2 only. The revised versions have not been scored."
-          : "Nhận xét do AI soạn sẵn cho bài viết này. Điểm tham khảo chỉ áp dụng cho Task 2. Các bản viết lại chưa được chấm điểm."}
+        {en ? "This Onie demo uses prewritten feedback. The estimated band applies to Task 2 only. The revised versions have not been scored."
+          : "Bản minh họa Onie dùng nhận xét soạn sẵn cho bài viết này. Điểm tham khảo chỉ áp dụng cho Task 2. Các bản viết lại chưa được chấm điểm."}
       </p>
       <WritingDemo en={en} placement={placement} prompt={prompt} essay={essay} feedback={getFeedback(en)}
         notes={getNotes(en)} revisions={revisions} member={!!user?.isPremium}

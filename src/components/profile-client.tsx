@@ -182,7 +182,7 @@ export function ProfileClient({
 
           {user.isPremium ? (
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {isEn ? "Unlimited AI scoring active until: " : "Bạn đang mở khóa toàn bộ AI không giới hạn đến ngày: "}
+              {isEn ? "Premium access to Onie until: " : "Bạn có thể dùng Onie theo hạn mức Premium đến ngày "}
               <strong className="text-emerald-700 dark:text-emerald-400">
                 {user.premium_expires_at
                   ? new Date(user.premium_expires_at).toLocaleDateString("vi-VN")
@@ -192,8 +192,8 @@ export function ProfileClient({
           ) : (
             <p className="text-sm text-slate-600 dark:text-slate-400">
               {isEn
-                ? "Upgrade to Premium for unlimited AI Writing & Speaking evaluations and Band 9 generators."
-                : "Nâng cấp Premium để chấm Writing/Speaking không giới hạn, tạo bài mẫu Band 9 và xem phân tích lỗi chuyên sâu."}
+                ? "Upgrade to Premium for more daily Writing and Speaking feedback from Onie and access to sample answers."
+                : "Nâng cấp Premium để nhận thêm lượt chấm Writing và Speaking mỗi ngày từ Onie, tạo bài mẫu và xem phân tích lỗi."}
             </p>
           )}
         </div>

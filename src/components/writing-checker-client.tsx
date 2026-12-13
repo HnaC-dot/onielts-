@@ -246,7 +246,7 @@ export function WritingCheckerClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Link href="/writing" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
-            {isEn ? "AI Writing Checker" : "Chấm bài Writing AI"}
+            {isEn ? "Onie Writing Checker" : "Chấm Writing với Onie"}
           </Link>
           <Link
             href="/writing/generator"
@@ -419,12 +419,12 @@ export function WritingCheckerClient({
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {isEn ? "Evaluating 4 criteria..." : "AI đang chấm 4 tiêu chí..."}
+                  {isEn ? "Evaluating 4 criteria..." : "Onie đang chấm 4 tiêu chí..."}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {isEn ? "Score Essay with AI" : "Chấm điểm Writing bằng AI"}
+                  {isEn ? "Score Essay with Onie" : "Chấm điểm Writing với Onie"}
                 </>
               )}
             </Button>
@@ -448,7 +448,7 @@ export function WritingCheckerClient({
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                      {isEn ? "AI Writing Evaluation Report" : "Báo cáo chấm điểm Writing AI"}
+                      {isEn ? "Onie Writing Evaluation Report" : "Báo cáo chấm điểm Writing với Onie"}
                     </h2>
                     <Badge variant="secondary">{activeSubmission.word_count} words</Badge>
                   </div>

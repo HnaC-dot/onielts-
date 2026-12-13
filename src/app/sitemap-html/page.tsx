@@ -53,7 +53,7 @@ export default async function HtmlSitemapPage() {
       ],
     },
     {
-      title: isEn ? "AI Writing & Speaking" : "Luyện viết & Luyện nói cùng AI",
+      title: isEn ? "Onie Writing & Speaking" : "Luyện viết & Luyện nói cùng Onie",
       links: [
         { href: "/writing", label: isEn ? "IELTS Writing Practice" : "Kho đề IELTS Writing" },
         { href: "/writing/generator", label: isEn ? "Band 9 Writing Generator" : "Tạo bài mẫu Writing Band 9" },

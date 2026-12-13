@@ -23,7 +23,7 @@ export const maxDuration = 45;
 const reviseRequestSchema = z.object({
   partNumber: z.union([z.literal(1), z.literal(2)]),
   mode: z.enum(["polished", "naturalness", "enhanced"]),
-  essay: z.string().trim().min(20, "Bài viết quá ngắn để sửa bằng AI (tối thiểu 20 ký tự).").max(8_000),
+  essay: z.string().trim().min(20, "Bài viết quá ngắn để sửa với Onie (tối thiểu 20 ký tự).").max(8_000),
 });
 
 const reviseOutputSchema = z.object({
@@ -46,14 +46,14 @@ export async function POST(req: Request) {
 
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để dùng AI sửa và nâng cấp bài viết.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để nhờ Onie sửa và nâng cấp bài viết.");
   }
 
   if (!user.isPremium && user.role !== "admin") {
     return NextResponse.json(
       {
         error:
-          "Tính năng sửa và nâng cấp bài Writing AI chỉ dành cho tài khoản Premium. Vui lòng nâng cấp để sử dụng.",
+          "Tính năng sửa và nâng cấp bài Writing với Onie chỉ dành cho tài khoản Premium. Vui lòng nâng cấp để sử dụng.",
         limitReached: true,
         premiumRequired: true,
       },
@@ -132,6 +132,6 @@ Return ONLY the revised English essay in revisedText (keep paragraph breaks usin
     );
   } catch (err) {
     await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
-    return buildAiErrorResponse(err, "Không thể tạo bản sửa bài Writing AI lúc này.");
+    return buildAiErrorResponse(err, "Không thể tạo bản sửa bài Writing với Onie lúc này.");
   }
 }

@@ -1,13 +1,13 @@
 {
   "brand": {
     "name": "Ôn IELTS",
-    "tagline": "Ôn luyện IELTS thông minh cùng AI",
+    "tagline": "Ôn luyện IELTS thông minh cùng Onie",
     "disclaimer": "Ôn IELTS (onielts.vn) là nền tảng tự học độc lập, KHÔNG liên kết, tài trợ hay được chứng thực bởi British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng."
   },
   "nav": {
     "ielts": "IELTS",
     "courses": "Khóa học",
-    "conversations": "Hội thoại AI",
+    "conversations": "Hội thoại với Onie",
     "writing": "Luyện viết",
     "pronunciation": "Phát âm",
     "dictation": "Chép chính tả/Shadowing",
@@ -27,9 +27,9 @@
       "readingDesc": "Đề luyện tập chuẩn máy tính kèm giải thích song ngữ",
       "listeningTests": "Đề thi Listening",
       "listeningDesc": "Luyện nghe 4 phần có bản ghi & phân tích lỗi",
-      "writingTests": "Đề thi & Chấm AI Writing",
+      "writingTests": "Đề thi & Chấm Writing với Onie",
       "writingDesc": "Chấm Task 1, Task 2 chi tiết 4 tiêu chí",
-      "speakingTests": "Đề thi & Chấm AI Speaking",
+      "speakingTests": "Đề thi & Chấm Speaking với Onie",
       "speakingDesc": "Ghi âm trực tiếp Parts 1–3, nhận điểm tham khảo",
       "dailyExams": "Đề thi mỗi ngày",
       "dailyExamsDesc": "Thử thách 15 phút mỗi ngày theo giờ Việt Nam",
@@ -37,24 +37,24 @@
       "leaderboardDesc": "Đua chuỗi ngày học & tốc độ làm bài",
       "bandCalculator": "Tính điểm Band IELTS",
       "bandCalculatorDesc": "Quy đổi điểm chính xác theo quy tắc làm tròn",
-      "writingChecker": "Chấm bài Writing AI",
+      "writingChecker": "Chấm Writing với Onie",
       "writingGenerator": "Tạo bài mẫu Band 9",
       "writingExercises": "Bài tập nâng cấp câu viết",
       "mentorAi": "Mentor Ôn IELTS",
-      "mentorDesc": "Trợ lý AI lập lộ trình học tiếng Việt",
+      "mentorDesc": "Onie giúp lập lộ trình học bằng tiếng Việt",
       "blog": "Blog & Mẹo thi",
-      "allTools": "Tất cả công cụ AI"
+      "allTools": "Tất cả công cụ Onie"
     }
   },
   "home": {
-    "heroTitle": "Ôn luyện IELTS thông minh cùng AI",
-    "heroSubtitle": "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì bằng AI, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.",
+    "heroTitle": "Ôn luyện IELTS thông minh cùng Onie",
+    "heroSubtitle": "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì với Onie, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.",
     "ctaPrimary": "Xem giá Premium",
     "ctaSecondary": "Làm đề miễn phí ngay",
     "stats": {
       "tests": "Đề thi luyện tập chuẩn máy tính (4 kỹ năng)",
       "questions": "Câu hỏi Reading & Listening tự chấm",
-      "tools": "Công cụ AI & tiện ích học tập",
+      "tools": "Công cụ Onie & tiện ích học tập",
       "fullFormat": "Chuẩn đề Reading & Listening có MP3 thật"
     },
     "testimonialsTitle": "Ví dụ minh họa lộ trình tự học",
@@ -67,12 +67,12 @@
     "dailyCtaSubtitle": "Mỗi ngày 1 đề ngắn tính giờ chuẩn theo múi giờ Việt Nam (UTC+7). Giữ vững chuỗi ngày học (streak) để vươn lên bảng xếp hạng Tuần, Tháng và Năm!",
     "dailyCtaButton": "Tham gia đề hôm nay",
     "leaderboardButton": "Xem bảng xếp hạng",
-    "toolsTitle": "Bộ công cụ AI & Tiện ích học tập",
+    "toolsTitle": "Bộ công cụ Onie & Tiện ích học tập",
     "toolsSubtitle": "Hỗ trợ nâng cấp từ vựng, sửa ngữ pháp, giải thích câu phức và tính điểm Band nhanh chóng",
     "coursesTitle": "Khóa học IELTS bài bản",
     "coursesSubtitle": "Lộ trình từ nền tảng đến mục tiêu 7.5+ kèm tiến độ và bài kiểm tra",
-    "conversationsTitle": "Hội thoại AI theo chủ đề",
-    "conversationsSubtitle": "Luyện phản xạ nói tiếng Anh tự nhiên với giọng đọc AI và gợi ý câu trả lời tức thì",
+    "conversationsTitle": "Hội thoại theo chủ đề cùng Onie",
+    "conversationsSubtitle": "Luyện phản xạ nói tiếng Anh tự nhiên với giọng đọc của Onie và gợi ý câu trả lời tức thì",
     "writingExercisesTitle": "Bài tập nâng cấp câu viết",
     "writingExercisesSubtitle": "Luyện viết lại từng câu từ Band 5.5 lên Band 8.0+ với hướng dẫn trực quan",
     "pronunciationTitle": "Luyện phát âm chuẩn bảng IPA",
@@ -121,7 +121,7 @@
   },
   "auth": {
     "title": "Đăng nhập Ôn IELTS",
-    "subtitle": "Lưu tiến độ học, đồng bộ Flashcard và sử dụng AI chấm bài miễn phí mỗi tháng",
+    "subtitle": "Lưu tiến độ học, đồng bộ Flashcard và nhờ Onie chấm bài miễn phí mỗi tháng",
     "googleButton": "Tiếp tục với Google",
     "orEmail": "Hoặc đăng nhập bằng Email OTP",
     "emailLabel": "Địa chỉ Email",

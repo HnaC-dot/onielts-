@@ -1,3 +1,4 @@
+import { onieLabel } from "@/lib/onie-copy";
 import { AuthCompletionAnalytics } from "@/components/auth-completion-analytics";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
@@ -79,16 +80,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(baseUrl),
     title: {
-      default: seo.defaultMetaTitle,
+      default: onieLabel(seo.defaultMetaTitle),
       template: seo.titleTemplate.includes("%s")
-        ? seo.titleTemplate
+        ? onieLabel(seo.titleTemplate)
         : `%s | ${siteName}`,
     },
     description: syncDynamicTestCountDescription(
-      seo.defaultMetaDescription,
+      onieLabel(seo.defaultMetaDescription),
       platformCounts.publishedTestCount
     ),
-    keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords : undefined,
+    keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords.map(onieLabel) : undefined,
     icons: faviconUrl
       ? { icon: faviconUrl, shortcut: faviconUrl, apple: "/icon-192.png" }
       : { apple: "/icon-192.png" },
@@ -164,10 +165,10 @@ export default async function RootLayout({
     },
     description:
       syncDynamicTestCountDescription(
-        appearance.branding.taglineVi || seoSettings.defaultMetaDescription,
+        appearance.branding.taglineVi || onieLabel(seoSettings.defaultMetaDescription),
         platformCounts.publishedTestCount
       ) ||
-      "Nền tảng tự học và luyện thi IELTS toàn diện tích hợp AI cho người học Việt Nam.",
+      "Nền tảng tự học và luyện thi IELTS toàn diện tích hợp Onie cho người học Việt Nam.",
     sameAs: sameAs.length > 0 ? sameAs : undefined,
   };
   const webSiteJsonLd = buildWebSiteJsonLd(

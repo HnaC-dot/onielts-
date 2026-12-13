@@ -124,7 +124,7 @@ const MIN_RETRY_MS = 12_000;
 export function aiDeadlineError() {
   return new AiServiceUnavailableError(
     "AI_DEADLINE",
-    "Hết thời gian chờ dịch vụ AI. Vui lòng thử lại sau, lượt sử dụng của bạn không bị trừ."
+    "Hết thời gian chờ Onie. Vui lòng thử lại sau, lượt sử dụng của bạn không bị trừ."
   );
 }
 
@@ -427,7 +427,7 @@ export async function generateStructuredAi<T>(
     }
     throw new AiServiceUnavailableError(
       "AI_NOT_CONFIGURED",
-      "Dịch vụ AI tạm thời chưa sẵn sàng (chưa cấu hình khóa AI). Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ."
+      "Onie tạm thời chưa sẵn sàng. Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ."
     );
   }
 
@@ -444,7 +444,7 @@ export async function generateStructuredAi<T>(
       });
       throw new AiServiceUnavailableError(
         "AI_BUDGET_EXCEEDED",
-        "Hệ thống AI đã chạm ngưỡng chi phí an toàn trong ngày. Vui lòng thử lại vào ngày mai — lượt sử dụng của bạn không bị trừ."
+        "Onie đã chạm ngưỡng chi phí an toàn trong ngày. Vui lòng thử lại vào ngày mai — lượt sử dụng của bạn không bị trừ."
       );
     }
   }
@@ -558,7 +558,7 @@ export async function generateStructuredAi<T>(
   });
   throw new AiServiceUnavailableError(
     "AI_PROVIDER_ERROR",
-    "Hệ thống AI đang quá tải hoặc tạm gián đoạn. Vui lòng thử lại sau ít phút — lượt sử dụng của bạn không bị trừ."
+    "Onie đang quá tải hoặc tạm gián đoạn. Vui lòng thử lại sau ít phút — lượt sử dụng của bạn không bị trừ."
   );
 }
 

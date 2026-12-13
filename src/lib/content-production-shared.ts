@@ -209,7 +209,7 @@ export const BLOG_TEMPLATES: ReadonlyArray<BlogArticleTemplate> = [
   <ul>
     <li><a href="/tests/reading">Kho đề thi IELTS Reading chuẩn giao diện máy tính (có giải thích chi tiết)</a></li>
     <li><a href="/daily-exam">Thử sức Đề thi mỗi ngày 15 phút để rèn phản xạ tốc độ</a></li>
-    <li><a href="/tools/complex-sentence-explainer">Dùng công cụ Phân tích câu phức AI khi gặp đoạn đọc khó</a></li>
+    <li><a href="/tools/complex-sentence-explainer">Dùng công cụ Phân tích câu phức của Onie khi gặp đoạn đọc khó</a></li>
   </ul>
 </div>`,
   },
@@ -293,7 +293,7 @@ export const BLOG_TEMPLATES: ReadonlyArray<BlogArticleTemplate> = [
 <h3>Học bao nhiêu từ mới mỗi ngày là hiệu quả nhất?</h3>
 <p>Chỉ nên học sâu 8–12 từ/cụm từ mỗi ngày kèm phát âm, đặt câu riêng và ôn lặp lại ngắt quãng (Spaced Repetition) sau 1 – 3 – 7 ngày.</p>
 <h3>Làm sao tránh lỗi dùng từ "đao to búa lớn" nhưng sai ngữ cảnh?</h3>
-<p>Luôn học từ đi kèm cả cụm động từ/giới từ (collocation) và kiểm tra lại câu viết bằng công cụ chấm ngữ pháp &amp; từ vựng AI.</p>
+<p>Luôn học từ đi kèm cả cụm động từ/giới từ (collocation) và kiểm tra lại câu viết bằng công cụ chấm ngữ pháp &amp; từ vựng Onie.</p>
 
 <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 my-5">
   <h3>Bài tập luyện thêm trên Ôn IELTS</h3>
@@ -301,8 +301,8 @@ export const BLOG_TEMPLATES: ReadonlyArray<BlogArticleTemplate> = [
   <ul>
     <li><a href="/flashcards">Ôn tập Flashcards theo thuật toán lặp lại ngắt quãng (SRS)</a></li>
     <li><a href="/writing/exercises">Luyện Bài tập nâng cấp câu viết từ Band 5.5 lên 8.0</a></li>
-    <li><a href="/tools/paraphraser">Dùng Paraphraser AI để mở rộng cách diễn đạt đồng nghĩa</a></li>
-    <li><a href="/conversations">Thực hành giao tiếp chủ đề này trong Hội thoại AI</a></li>
+    <li><a href="/tools/paraphraser">Dùng Paraphraser của Onie để mở rộng cách diễn đạt đồng nghĩa</a></li>
+    <li><a href="/conversations">Thực hành giao tiếp chủ đề này trong Hội thoại với Onie</a></li>
   </ul>
 </div>`,
   },
@@ -348,8 +348,8 @@ export const BLOG_TEMPLATES: ReadonlyArray<BlogArticleTemplate> = [
   <h3>Bài tập luyện thêm trên Ôn IELTS</h3>
   <p>Kiểm tra và khắc phục lỗi sai ngay bằng các công cụ trên Ôn IELTS:</p>
   <ul>
-    <li><a href="/writing">Chấm bài IELTS Writing AI chi tiết 4 tiêu chí &amp; chỉ rõ lỗi sai</a></li>
-    <li><a href="/tools/grammar-checker">Kiểm tra lỗi ngữ pháp tức thì với Grammar Checker AI</a></li>
+    <li><a href="/writing">Chấm bài IELTS Writing với Onie chi tiết 4 tiêu chí &amp; chỉ rõ lỗi sai</a></li>
+    <li><a href="/tools/grammar-checker">Kiểm tra lỗi ngữ pháp tức thì với Grammar Checker của Onie</a></li>
     <li><a href="/pronunciation">Sửa lỗi phát âm người Việt hay gặp qua bảng phiên âm IPA</a></li>
     <li><a href="/tests">Luyện đề thi thử IELTS có phân tích đáp án &amp; giải thích song ngữ</a></li>
   </ul>

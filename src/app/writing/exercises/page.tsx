@@ -9,7 +9,7 @@ export async function generateMetadata() {
   const totalSentences = exercises.reduce((sum, e) => sum + e.sentences.length, 0);
   return buildPublicPageMetadata({
     title: "Bài tập nâng cấp câu viết IELTS (Band 5.5 → 8.0+)",
-    description: `${exercises.length} bộ bài tập nâng cấp câu viết học thuật (${totalSentences} câu thực hành) kèm gợi ý từ vựng, câu mẫu Band 8+ và chấm điểm bằng AI.`,
+    description: `${exercises.length} bộ bài tập nâng cấp câu viết học thuật (${totalSentences} câu thực hành) kèm gợi ý từ vựng, câu mẫu Band 8+ và chấm điểm với Onie.`,
     pathname: "/writing/exercises",
     type: "website",
   });
@@ -36,7 +36,7 @@ export default async function WritingExercisesPage({
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           {isEn
             ? "Transform plain Band 5.5 sentences into polished Band 8.0+ academic expressions step by step."
-            : "Luyện biến đổi từng câu viết đơn giản từ Band 5.5 lên Band 8.0+ với phân tích lỗi và gợi ý AI."}
+            : "Luyện biến đổi từng câu viết đơn giản từ Band 5.5 lên Band 8.0+ với phân tích lỗi và gợi ý từ Onie."}
         </p>
       </div>
 

@@ -343,7 +343,7 @@ export const DEFAULT_UI_TEXT_KEYS: ReadonlyArray<{
   defaultEn: string;
 }> = [
   { key: "brand.name", group: "Thương hiệu", defaultVi: "Ôn IELTS", defaultEn: "Ôn IELTS" },
-  { key: "brand.tagline", group: "Thương hiệu", defaultVi: "Ôn luyện IELTS thông minh cùng AI", defaultEn: "Smarter IELTS prep with AI" },
+  { key: "brand.tagline", group: "Thương hiệu", defaultVi: "Ôn luyện IELTS thông minh cùng Onie", defaultEn: "Smarter IELTS prep with Onie" },
   { key: "nav.searchPlaceholder", group: "Thanh điều hướng", defaultVi: "Tìm đề thi, bài luyện nghe, âm IPA, blog...", defaultEn: "Search tests, listening practice, IPA sounds, blog..." },
   { key: "nav.login", group: "Thanh điều hướng", defaultVi: "Đăng nhập", defaultEn: "Sign in" },
   { key: "nav.tryPremium", group: "Thanh điều hướng", defaultVi: "Giá Premium", defaultEn: "Premium plans" },
@@ -352,20 +352,20 @@ export const DEFAULT_UI_TEXT_KEYS: ReadonlyArray<{
   { key: "nav.referral", group: "Thanh điều hướng", defaultVi: "Mời bạn bè", defaultEn: "Refer Friends" },
   { key: "nav.admin", group: "Thanh điều hướng", defaultVi: "Quản trị", defaultEn: "Admin" },
   { key: "nav.logout", group: "Thanh điều hướng", defaultVi: "Đăng xuất", defaultEn: "Sign out" },
-  { key: "home.heroTitle", group: "Trang chủ", defaultVi: "Ôn luyện IELTS thông minh cùng AI", defaultEn: "Smarter IELTS prep with AI" },
-  { key: "home.heroSubtitle", group: "Trang chủ", defaultVi: "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì bằng AI, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.", defaultEn: "Take computer-delivered mock tests, get instant AI feedback on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards." },
+  { key: "home.heroTitle", group: "Trang chủ", defaultVi: "Ôn luyện IELTS thông minh cùng Onie", defaultEn: "Smarter IELTS prep with Onie" },
+  { key: "home.heroSubtitle", group: "Trang chủ", defaultVi: "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì với Onie, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.", defaultEn: "Take computer-delivered mock tests, get instant feedback from Onie on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards." },
   { key: "home.ctaPrimary", group: "Trang chủ", defaultVi: "Xem giá Premium", defaultEn: "Compare Premium plans" },
   { key: "home.ctaSecondary", group: "Trang chủ", defaultVi: "Làm đề miễn phí ngay", defaultEn: "Start a Free Test" },
   { key: "home.stats.tests", group: "Trang chủ", defaultVi: "Đề thi luyện tập chuẩn máy tính (4 kỹ năng)", defaultEn: "Computer-delivered practice tests (4 skills)" },
   { key: "home.stats.questions", group: "Trang chủ", defaultVi: "Câu hỏi Reading & Listening tự chấm", defaultEn: "Auto-graded Reading & Listening questions" },
-  { key: "home.stats.tools", group: "Trang chủ", defaultVi: "Công cụ AI & tiện ích học tập", defaultEn: "AI tools & study utilities" },
+  { key: "home.stats.tools", group: "Trang chủ", defaultVi: "Công cụ Onie & tiện ích học tập", defaultEn: "Onie tools & study utilities" },
   { key: "home.stats.fullFormat", group: "Trang chủ", defaultVi: "Chuẩn đề Reading & Listening có MP3 thật", defaultEn: "Full IELTS test format with real MP3 audio" },
   { key: "home.viewAll", group: "Trang chủ", defaultVi: "Xem tất cả", defaultEn: "View all" },
   { key: "home.startTest", group: "Trang chủ", defaultVi: "Làm đề ngay", defaultEn: "Start test" },
   { key: "home.dailyCtaButton", group: "Trang chủ", defaultVi: "Tham gia đề hôm nay", defaultEn: "Take Today's Exam" },
   { key: "home.leaderboardButton", group: "Trang chủ", defaultVi: "Xem bảng xếp hạng", defaultEn: "View Leaderboards" },
   { key: "auth.title", group: "Đăng nhập", defaultVi: "Đăng nhập Ôn IELTS", defaultEn: "Sign in to Ôn IELTS" },
-  { key: "auth.subtitle", group: "Đăng nhập", defaultVi: "Lưu tiến độ học, đồng bộ Flashcard và sử dụng AI chấm bài miễn phí mỗi tháng", defaultEn: "Save test history, sync flashcards, and get free monthly AI evaluations" },
+  { key: "auth.subtitle", group: "Đăng nhập", defaultVi: "Lưu tiến độ học, đồng bộ Flashcard và nhờ Onie chấm bài miễn phí mỗi tháng", defaultEn: "Save test history, sync flashcards, and get free monthly Onie evaluations" },
   { key: "auth.googleButton", group: "Đăng nhập", defaultVi: "Tiếp tục với Google", defaultEn: "Continue with Google" },
   { key: "common.free", group: "Chung", defaultVi: "Miễn phí", defaultEn: "Free" },
   { key: "common.premium", group: "Chung", defaultVi: "Premium", defaultEn: "Premium" },
@@ -380,12 +380,12 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   {
     id: "hero",
     enabled: true,
-    titleVi: "Ôn luyện IELTS thông minh cùng AI",
-    titleEn: "Smarter IELTS prep with AI",
+    titleVi: "Ôn luyện IELTS thông minh cùng Onie",
+    titleEn: "Smarter IELTS prep with Onie",
     subtitleVi:
-      "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì bằng AI, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.",
+      "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì với Onie, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.",
     subtitleEn:
-      "Take computer-delivered mock tests, get instant AI feedback on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards.",
+      "Take computer-delivered mock tests, get instant feedback from Onie on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards.",
     ctaPrimaryVi: "Xem giá Premium",
     ctaPrimaryEn: "Compare Premium plans",
     ctaPrimaryHref: "/pricing",
@@ -440,8 +440,8 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   {
     id: "tools",
     enabled: false,
-    titleVi: "Bộ công cụ AI & Tiện ích học tập",
-    titleEn: "AI Learning Tools & Band Calculators",
+    titleVi: "Bộ công cụ Onie & Tiện ích học tập",
+    titleEn: "Onie Learning Tools & Band Calculators",
     subtitleVi:
       "Hỗ trợ nâng cấp từ vựng, sửa ngữ pháp, giải thích câu phức và tính điểm Band nhanh chóng",
     subtitleEn:
@@ -464,10 +464,10 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   {
     id: "conversations",
     enabled: false,
-    titleVi: "Hội thoại AI theo chủ đề",
-    titleEn: "AI Role-play Conversations",
+    titleVi: "Hội thoại theo chủ đề cùng Onie",
+    titleEn: "Role-play with Onie",
     subtitleVi:
-      "Luyện phản xạ nói tiếng Anh tự nhiên với giọng đọc AI và gợi ý câu trả lời tức thì",
+      "Luyện phản xạ nói tiếng Anh tự nhiên với giọng đọc của Onie và gợi ý câu trả lời tức thì",
     subtitleEn:
       "Practice natural speaking across everyday IELTS topics with voice input/output and smart reply tips",
     viewAllLabelVi: "Xem tất cả",
@@ -494,7 +494,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
     subtitleVi:
       "Chọn từng âm IPA để xem khẩu hình, mẹo sửa lỗi thường gặp của người Việt và chấm phát âm tham khảo",
     subtitleEn:
-      "Tap any IPA sound to explore mouth tips for Vietnamese speakers and practice with AI reference scoring",
+      "Tap any IPA sound to explore mouth tips for Vietnamese speakers and practice with feedback from Onie",
     viewAllLabelVi: "Xem tất cả",
     viewAllLabelEn: "View all",
     limit: 12,
@@ -726,12 +726,12 @@ export const DEFAULT_APPEARANCE_CONFIG: SiteAppearanceConfig = {
     },
     popup: {
       enabled: false,
-      titleVi: "Ưu đãi học IELTS cùng AI",
-      titleEn: "Special AI IELTS Study Offer",
+      titleVi: "Ưu đãi học IELTS cùng Onie",
+      titleEn: "Special Onie IELTS Study Offer",
       bodyVi:
-        "Đăng ký tài khoản miễn phí để lưu lịch sử làm bài, tạo Flashcard tự động và nhận lượt chấm AI Writing/Speaking mỗi tháng.",
+        "Đăng ký tài khoản miễn phí để lưu lịch sử làm bài, tạo Flashcard tự động và nhận lượt chấm Writing/Speaking với Onie mỗi tháng.",
       bodyEn:
-        "Create a free account to save test attempts, build smart flashcards, and get monthly AI Writing & Speaking feedback.",
+        "Create a free account to save test attempts, build smart flashcards, and get monthly Onie Writing & Speaking feedback.",
       imageUrl: "",
       ctaLabelVi: "Khám phá gói Premium",
       ctaLabelEn: "Explore Premium",
@@ -768,7 +768,7 @@ export const DEFAULT_APPEARANCE_CONFIG: SiteAppearanceConfig = {
       buttonLabelEn: "Back to Home",
       quickLinks: [
         { labelVi: "Kho đề thi IELTS", labelEn: "IELTS Practice Tests", href: "/tests" },
-        { labelVi: "Chấm Writing AI", labelEn: "AI Writing Checker", href: "/writing" },
+        { labelVi: "Chấm Writing với Onie", labelEn: "Onie Writing Checker", href: "/writing" },
         { labelVi: "Blog & Mẹo thi", labelEn: "Blog & Tips", href: "/blog" },
         { labelVi: "Liên hệ hỗ trợ", labelEn: "Contact Support", href: "/contact" },
       ],
@@ -778,9 +778,9 @@ export const DEFAULT_APPEARANCE_CONFIG: SiteAppearanceConfig = {
       titleVi: "Ôn IELTS đang bảo trì nâng cấp hệ thống",
       titleEn: "Ôn IELTS is currently under maintenance",
       messageVi:
-        "Chúng tôi đang nâng cấp cơ sở dữ liệu và chất lượng chấm AI để phục vụ bạn mượt mà hơn. Vui lòng quay lại sau ít phút!",
+        "Chúng tôi đang nâng cấp cơ sở dữ liệu và chất lượng chấm bài của Onie để phục vụ bạn mượt mà hơn. Vui lòng quay lại sau ít phút!",
       messageEn:
-        "We are upgrading our platform and AI grading experience. Please check back in a few minutes!",
+        "We are upgrading our platform and grading with Onie. Please check back in a few minutes!",
       expectedReturnText: "",
     },
   },

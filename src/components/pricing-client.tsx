@@ -1,5 +1,6 @@
 "use client";
 
+import { onieLabel } from "@/lib/onie-copy";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -388,10 +389,10 @@ export function PricingClient({
               <ul className="space-y-2 pb-4 text-sm">
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                  {isEn ? "Daily AI feedback on Writing and Speaking. See the limits below." : "Chấm Writing và Speaking bằng AI hằng ngày theo hạn mức trong bảng bên dưới."}
+                  {isEn ? "Daily feedback from Onie on Writing and Speaking. See the limits below." : "Chấm Writing và Speaking với Onie hằng ngày theo hạn mức trong bảng bên dưới."}
                 </li>
                 {(isEn ? selected.features_en : selected.features_vi).filter(text => !/không giới hạn|unlimited|\d+\s*%/i.test(text)).map(feat => (
-                  <li key={feat} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{feat}</li>
+                  <li key={onieLabel(feat)} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{onieLabel(feat)}</li>
                 ))}
               </ul>
             </details>

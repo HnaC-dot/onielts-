@@ -28,21 +28,21 @@ export const RESERVED_REDIRECT_PREFIXES = [
 ] as const;
 
 export const DEFAULT_SITE_SEO_SETTINGS: SiteSeoSettings = {
-  defaultMetaTitle: "Ôn IELTS — Ôn luyện IELTS thông minh cùng AI",
+  defaultMetaTitle: "Ôn IELTS — Ôn luyện IELTS thông minh cùng Onie",
   titleTemplate: "%s | Ôn IELTS",
   defaultMetaDescription:
-    "Nền tảng tự học và luyện thi IELTS toàn diện cho người Việt: làm đề thi chuẩn máy tính, chấm Writing & Speaking bằng AI, luyện phát âm IPA, chép chính tả, Shadowing và Flashcard lặp lại ngắt quãng.",
+    "Nền tảng tự học và luyện thi IELTS toàn diện cho người Việt: làm đề thi chuẩn máy tính, chấm Writing & Speaking với Onie, luyện phát âm IPA, chép chính tả, Shadowing và Flashcard lặp lại ngắt quãng.",
   defaultKeywords: [
     "Ôn IELTS",
     "luyện thi IELTS",
-    "chấm Writing IELTS AI",
-    "luyện Speaking IELTS AI",
+    "chấm Writing IELTS với Onie",
+    "luyện Speaking IELTS với Onie",
     "tính điểm band IELTS",
     "chép chính tả IELTS",
     "phát âm IPA",
   ],
   defaultOgImage: "/og-default.png",
-  defaultOgImageAlt: "Ôn IELTS — Nền tảng ôn luyện IELTS thông minh cùng AI",
+  defaultOgImageAlt: "Ôn IELTS — Nền tảng ôn luyện IELTS thông minh cùng Onie",
   twitterHandle: "",
   googleSiteVerification: "",
   googleAnalyticsId: "",

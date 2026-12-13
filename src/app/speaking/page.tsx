@@ -77,8 +77,8 @@ export default async function SpeakingCatalogPage({
   const itemList = buildCollectionItemListJsonLd({
     name: isEn ? "IELTS Speaking Practice Tests" : "Kho đề luyện thi IELTS Speaking",
     description: isEn
-      ? "IELTS Speaking Parts 1–3 practice tests with examiner TTS and AI scoring."
-      : "Kho đề thi IELTS Speaking Part 1–3 kèm giọng đọc giám khảo và chấm điểm phát âm AI.",
+      ? "IELTS Speaking Parts 1–3 practice tests with examiner TTS and Onie scoring."
+      : "Kho đề thi IELTS Speaking Part 1–3 kèm giọng đọc giám khảo và chấm điểm phát âm với Onie.",
     pathname: buildPaginatedHref("/speaking", { source: selectedSource }, pagination.currentPage),
     items: cards.map((t) => ({ name: t.title, pathname: `/speaking/${t.slug}` })),
     maxItems: 80,

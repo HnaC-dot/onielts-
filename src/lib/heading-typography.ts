@@ -147,7 +147,7 @@ export const HEADING_AREA_METADATA: ReadonlyArray<{
     h1Label: "H1 — Tiêu đề Hero Trang chủ",
     h2Label: "H2 — Tiêu đề các khối Trang chủ",
     h3Label: "H3 — Tiêu đề thẻ nổi bật",
-    sampleH1: "Ôn luyện IELTS thông minh cùng AI",
+    sampleH1: "Ôn luyện IELTS thông minh cùng Onie",
     sampleH2: "Đề thi IELTS mới nhất",
     sampleH3: "Reading Academic 01: Vi khí hậu đô thị",
   },

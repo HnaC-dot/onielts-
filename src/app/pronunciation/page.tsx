@@ -10,7 +10,7 @@ export async function generateMetadata() {
   const sounds = await getPronunciationSounds(false);
   return buildPublicPageMetadata({
     title: `Luyện phát âm tiếng Anh chuẩn bảng IPA (${sounds.length} âm)`,
-    description: `Bảng ký hiệu ngữ âm IPA gồm ${sounds.length} nguyên âm đơn, nguyên âm đôi và phụ âm kèm hướng dẫn khẩu hình, mẹo sửa lỗi người Việt và chấm phát âm AI tham khảo.`,
+    description: `Bảng ký hiệu ngữ âm IPA gồm ${sounds.length} nguyên âm đơn, nguyên âm đôi và phụ âm kèm hướng dẫn khẩu hình, mẹo sửa lỗi người Việt và nhận điểm phát âm tham khảo từ Onie.`,
     pathname: "/pronunciation",
     type: "website",
   });
@@ -37,7 +37,7 @@ export default async function PronunciationIndexPage() {
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "Select any IPA sound to view mouth placement, Vietnamese learner tips, audio examples, and AI reference scoring."
+            ? "Select any IPA sound to view mouth placement, Vietnamese learner tips, audio examples, and feedback from Onie."
             : "Chọn từng âm IPA để xem khẩu hình, mẹo khắc phục lỗi phát âm người Việt, nghe từ mẫu và ghi âm chấm điểm tham khảo."}
         </p>
       </div>

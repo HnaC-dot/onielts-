@@ -1,3 +1,4 @@
+import { onieLabel } from "@/lib/onie-copy";
 import "server-only";
 import type { Metadata } from "next";
 import { buildNextMetadata, DEFAULT_FALLBACK_OG_IMAGE } from "./seo";
@@ -36,7 +37,7 @@ export async function buildPublicPageMetadata(params: {
     imageUrl: params.imageUrl,
     imageAlt: params.imageAlt,
     defaultImageUrl: seo.defaultOgImage || DEFAULT_FALLBACK_OG_IMAGE,
-    defaultImageAlt: seo.defaultOgImageAlt || general.siteName || "Ôn IELTS",
+    defaultImageAlt: onieLabel(seo.defaultOgImageAlt) || general.siteName || "Ôn IELTS",
     seoMeta: params.seoMeta,
     type: params.type ?? "website",
     publishedTime: params.publishedTime,

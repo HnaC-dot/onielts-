@@ -258,12 +258,12 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {isEn ? "Processing with AI..." : "AI đang phân tích..."}
+                  {isEn ? "Processing with Onie..." : "Onie đang phân tích..."}
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  {isEn ? "Run AI Tool" : "Chạy công cụ AI"}
+                  {isEn ? "Run Onie Tool" : "Chạy công cụ Onie"}
                 </>
               )}
             </Button>
@@ -277,8 +277,8 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
               <Sparkles className="h-10 w-10 text-emerald-600/40" />
               <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">
                 {isEn
-                  ? "Your AI result and key language upgrades will appear here."
-                  : "Kết quả xử lý AI và bảng phân tích điểm nâng cấp sẽ hiển thị tại đây."}
+                  ? "Your result from Onie and key language upgrades will appear here."
+                  : "Kết quả của Onie và bảng phân tích điểm nâng cấp sẽ hiển thị tại đây."}
               </p>
               <p className="mt-1 text-xs">
                 {isEn
@@ -291,10 +291,10 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">
-                    {isEn ? "AI Result" : "Kết quả AI"}
+                    {isEn ? "Onie’s feedback" : "Kết quả từ Onie"}
                   </span>
                   {meta.cached && <Badge variant="secondary">Cached</Badge>}
-                  {meta.mocked && <Badge variant="amber">Demo AI</Badge>}
+                  {meta.mocked && <Badge variant="amber">Demo Onie</Badge>}
                 </div>
                 <Button variant="outline" size="sm" onClick={handleCopy}>
                   {copied ? (

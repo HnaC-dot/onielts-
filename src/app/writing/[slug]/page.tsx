@@ -25,10 +25,10 @@ export async function generateMetadata({
   const task1 = test.tasks[0];
 
   return buildPublicPageMetadata({
-    title: `${test.title} — Đề IELTS Writing Task 1 & 2, Chấm AI`,
+    title: `${test.title} — Đề IELTS Writing Task 1 & 2, Onie chấm bài`,
     description:
       rawRow?.description_vi ||
-      `Làm bài ${test.title} (${test.source}) với đủ Task 1, Task 2, ảnh biểu đồ gốc và chấm điểm IELTS Writing AI chi tiết 4 tiêu chí.`,
+      `Làm bài ${test.title} (${test.source}) với đủ Task 1, Task 2, ảnh biểu đồ gốc và nhận điểm IELTS Writing từ Onie theo 4 tiêu chí.`,
     pathname: `/writing/${test.slug}`,
     imageUrl: task1?.imageUrl ?? undefined,
     imageAlt: task1?.imageAlt ?? undefined,
@@ -39,7 +39,7 @@ export async function generateMetadata({
       `${test.title} Task 2`,
       test.source,
       "luyện thi IELTS Writing",
-      "chấm bài IELTS Writing AI",
+      "chấm bài IELTS Writing với Onie",
     ],
     type: "website",
   });
@@ -101,11 +101,11 @@ export default async function WritingTestPage({
         descriptionVi={
           rawRow?.seo_meta?.metaDescription ||
           rawRow?.description_vi ||
-          `Luyện ${test.title} (${test.source}) đầy đủ Task 1 & Task 2 trên giao diện máy tính chuẩn CBT kèm chấm điểm AI 4 tiêu chí.`
+          `Luyện ${test.title} (${test.source}) đầy đủ Task 1 & Task 2 trên giao diện máy tính chuẩn CBT kèm chấm điểm với Onie theo 4 tiêu chí.`
         }
         descriptionEn={
           rawRow?.description_en ||
-          `Practice ${test.title} (${test.source}) Task 1 & Task 2 on a computer-delivered interface with instant 4-criteria AI Band scoring.`
+          `Practice ${test.title} (${test.source}) Task 1 & Task 2 on a computer-delivered interface with instant 4-criteria Onie Band scoring.`
         }
         module={test.module}
         durationMinutes={test.durationMinutes}

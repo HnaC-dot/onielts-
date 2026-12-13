@@ -25,7 +25,7 @@ export function buildSpeakingFaqs(test: SpeakingTest, seo: SeoMeta | undefined, 
       },
       {
         question: "What feedback will I get after submitting my recording?",
-        answer: "The AI provides an indicative Band score and feedback on fluency and coherence, vocabulary, grammar and pronunciation. The number of submissions you can have graded depends on your account allowance.",
+        answer: "Onie provides an indicative Band score and feedback on fluency and coherence, vocabulary, grammar and pronunciation. The number of submissions you can have graded depends on your account allowance.",
       },
     ];
   }
@@ -45,7 +45,7 @@ export function buildSpeakingFaqs(test: SpeakingTest, seo: SeoMeta | undefined, 
     },
     {
       question: "Sau khi nộp bản ghi âm, mình nhận được gì?",
-      answer: "Hệ thống đưa ra Band tham khảo và góp ý về độ trôi chảy và mạch lạc, từ vựng, ngữ pháp và phát âm. Số lượt chấm AI phụ thuộc vào hạn mức của tài khoản.",
+      answer: "Hệ thống đưa ra Band tham khảo và góp ý về độ trôi chảy và mạch lạc, từ vựng, ngữ pháp và phát âm. Số lượt chấm với Onie phụ thuộc vào hạn mức của tài khoản.",
     },
   ];
 }

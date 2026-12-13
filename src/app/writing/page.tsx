@@ -77,8 +77,8 @@ export default async function WritingCatalogPage({
   const itemList = buildCollectionItemListJsonLd({
     name: isEn ? "IELTS Writing Practice Tests" : "Kho đề luyện thi IELTS Writing",
     description: isEn
-      ? "IELTS Academic Writing Task 1 & Task 2 practice tests with AI Band scoring."
-      : "Kho đề thi IELTS Writing Task 1 & Task 2 chuẩn máy tính kèm chấm điểm AI 4 tiêu chí.",
+      ? "IELTS Academic Writing Task 1 & Task 2 practice tests with Onie Band scoring."
+      : "Kho đề thi IELTS Writing Task 1 & Task 2 chuẩn máy tính kèm chấm điểm với Onie theo 4 tiêu chí.",
     pathname: buildPaginatedHref("/writing", { source: selectedSource }, pagination.currentPage),
     items: cards.map((t) => ({ name: t.title, pathname: `/writing/${t.slug}` })),
     maxItems: 80,

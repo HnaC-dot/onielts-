@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { onieFeatureText } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -157,7 +158,7 @@ export default async function BlogIndexPage({
                       {isEn ? post.title_en : post.title_vi}
                     </h2>
                     <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {isEn ? post.excerpt_en : post.excerpt_vi}
+                      {onieFeatureText(isEn ? post.excerpt_en : post.excerpt_vi)}
                     </p>
                   </div>
                 </div>

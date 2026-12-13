@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   }
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để trò chuyện với Mentor AI.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để trò chuyện với Onie.");
   }
   const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
@@ -124,8 +124,8 @@ Always reply in clear, motivating Vietnamese. Build concrete study plans tailore
           },
           {
             phase: "Giai đoạn 2 (Tuần 5–8): Luyện kỹ thuật 4 kỹ năng",
-            focus: "Chấm AI Writing/Speaking & Chiến thuật dạng câu Reading",
-            dailyRoutine: "Mỗi tuần 2 bài Writing chấm AI + 3 buổi Hội thoại AI + làm Đề thi mỗi ngày 15 phút.",
+            focus: "Chấm Writing/Speaking với Onie & Chiến thuật dạng câu Reading",
+            dailyRoutine: "Mỗi tuần 2 bài Writing chấm với Onie + 3 buổi Hội thoại với Onie + làm Đề thi mỗi ngày 15 phút.",
             recommendedLink: "/writing",
           },
           {

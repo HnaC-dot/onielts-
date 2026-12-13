@@ -93,7 +93,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
         }
         setErrorMsg(
           data.error ||
-            (isEn ? "Pronunciation AI is temporarily unavailable." : "Không thể chấm phát âm AI lúc này.")
+            (isEn ? "Onie is temporarily unavailable." : "Không thể chấm phát âm với Onie lúc này.")
         );
         return;
       }
@@ -139,7 +139,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
       <Card className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            {isEn ? "Practice Sentence & AI Feedback" : "Luyện đọc câu & Chấm phát âm AI"}
+            {isEn ? "Practice Sentence & Onie Feedback" : "Luyện đọc câu & Chấm phát âm với Onie"}
           </h2>
           <Badge variant="amber">
             {isEn ? "Reference Score Estimate" : "điểm tham khảo"}
@@ -184,7 +184,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
             onClick={evaluatePronunciation}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {isEn ? "Get AI Pronunciation Feedback" : "Chấm phát âm AI (điểm tham khảo)"}
+            {isEn ? "Get pronunciation feedback from Onie" : "Chấm phát âm với Onie (điểm tham khảo)"}
           </Button>
         </div>
 

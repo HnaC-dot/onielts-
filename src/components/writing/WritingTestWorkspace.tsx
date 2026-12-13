@@ -427,7 +427,7 @@ export function WritingTestWorkspace({
       setSubmitError(
         err instanceof Error && err.message
           ? err.message
-          : 'Không thể tạo bản sửa bài AI lúc này. Vui lòng thử lại sau.'
+          : 'Không thể tạo bản sửa bài với Onie lúc này. Vui lòng thử lại sau.'
       );
     } finally {
       setLoadingRevisionMode(null);
@@ -811,7 +811,7 @@ export function WritingTestWorkspace({
         title={
           paywallReason === 'premium_feature'
             ? 'Tính năng nâng cấp bài Writing chỉ dành cho Premium'
-            : 'Bạn đã dùng hết lượt chấm Writing AI miễn phí tháng này'
+            : 'Bạn đã dùng hết lượt chấm Writing với Onie miễn phí tháng này'
         }
         description={
           paywallReason === 'premium_feature'

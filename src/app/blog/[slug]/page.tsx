@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { onieFeatureText } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React from "react";
@@ -51,7 +52,7 @@ export async function generateMetadata({
 
   return buildPublicPageMetadata({
     title: post.title_vi,
-    description: post.excerpt_vi,
+    description: onieFeatureText(post.excerpt_vi),
     pathname: `/blog/${post.slug}`,
     imageUrl: post.cover_image_url,
     imageAlt: post.seo_meta?.coverImageAlt || post.title_vi,
@@ -124,7 +125,7 @@ export default async function BlogDetailPage({
 
   const isUnpublishedPreview = allowPreview && !isBlogPostPubliclyVisible(post);
   const rawContent = isEn ? post.content_en : post.content_vi;
-  const safeHtml = renderBlogContentToSafeHtml(rawContent, (href) => !hideFromPublicNavigation(href));
+  const safeHtml = renderBlogContentToSafeHtml(onieFeatureText(rawContent), (href) => !hideFromPublicNavigation(href));
   const { htmlWithAnchors, items: tocItems } =
     extractTocAndInjectAnchors(safeHtml);
 
@@ -259,7 +260,7 @@ export default async function BlogDetailPage({
               {articleTitle}
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              {isEn ? post.excerpt_en : post.excerpt_vi}
+              {onieFeatureText(isEn ? post.excerpt_en : post.excerpt_vi)}
             </p>
 
             <div className="pt-1">

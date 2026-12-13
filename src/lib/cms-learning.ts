@@ -75,7 +75,7 @@ const MODULE_CONFIGS: Record<LearningModuleKey, ModuleConfig> = {
   conversations: {
     table: "conversation_topics",
     auditEntity: "conversation_topic",
-    labelVi: "Chủ đề Hội thoại AI",
+    labelVi: "Chủ đề Hội thoại với Onie",
     publicListPath: "/conversations",
     orderBy: "sort_order",
     ascending: true,

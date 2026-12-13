@@ -1,5 +1,6 @@
 "use client";
 
+import { onieLabel } from "@/lib/onie-copy";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -242,7 +243,7 @@ export function SpeakingCheckerClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Link href="/speaking" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
-            {isEn ? "AI Speaking Checker" : "Chấm bài Speaking AI"}
+            {isEn ? "Onie Speaking Checker" : "Chấm Speaking với Onie"}
           </Link>
           <Link
             href="/speaking/generator"
@@ -415,12 +416,12 @@ export function SpeakingCheckerClient({
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {isEn ? "Transcribing & Scoring..." : "Đang chuyển văn bản & chấm AI..."}
+                {isEn ? "Transcribing & Scoring..." : "Đang chuyển văn bản & chấm với Onie..."}
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                {isEn ? "Evaluate Speaking" : "Chấm điểm Speaking AI"}
+                {isEn ? "Evaluate Speaking" : "Chấm điểm Speaking với Onie"}
               </>
             )}
           </Button>
@@ -441,7 +442,7 @@ export function SpeakingCheckerClient({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                      {isEn ? "AI Speaking Evaluation" : "Kết quả chấm điểm Speaking AI"}
+                      {isEn ? "Onie Speaking Evaluation" : "Kết quả chấm điểm Speaking với Onie"}
                     </h2>
                     <Badge variant={active.evaluation.pronunciationDetails ? "default" : "amber"}>
                       {active.evaluation.pronunciationDetails
@@ -454,7 +455,7 @@ export function SpeakingCheckerClient({
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    {active.evaluation.criteria.pronunciation.referenceNoteVi}
+                    {onieLabel(active.evaluation.criteria.pronunciation.referenceNoteVi || "")}
                   </p>
                 </div>
               </div>

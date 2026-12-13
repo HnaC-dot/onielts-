@@ -1,3 +1,4 @@
+import { onieFeatureText } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default async function AboutPage() {
       ? cmsPage.body_en || cmsPage.body_vi
       : cmsPage.body_vi
     : "";
-  const safeHtml = rawBody ? renderBlogContentToSafeHtml(rawBody, (href) => !hideFromPublicNavigation(href)) : "";
+  const safeHtml = rawBody ? renderBlogContentToSafeHtml(onieFeatureText(rawBody), (href) => !hideFromPublicNavigation(href)) : "";
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
@@ -82,6 +83,11 @@ export default async function AboutPage() {
         <h1 className="ht-pages-h1 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
           {title}
         </h1>
+        <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
+          {isEn
+            ? "Onie is the AI study assistant on Ôn IELTS. It gives you feedback on your writing, speaking and pronunciation."
+            : "Onie là trợ lý AI của Ôn IELTS, giúp bạn sửa bài viết, luyện nói và cải thiện phát âm."}
+        </p>
         {safeHtml ? (
           <div
             data-heading-scope="pages"
@@ -91,8 +97,8 @@ export default async function AboutPage() {
         ) : (
           <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
             {isEn
-              ? "Ôn IELTS (onielts.vn) was created to make structured computer-delivered IELTS preparation accessible to every Vietnamese learner, pairing 4-skill practice rooms with bilingual explanations and reference AI study tools."
-              : "Ôn IELTS (onielts.vn) ra đời với sứ mệnh giúp mọi học sinh, sinh viên và người đi làm Việt Nam tiếp cận lộ trình ôn thi IELTS chuẩn máy tính bài bản, giải thích song ngữ chi tiết và công cụ hỗ trợ AI minh bạch."}
+              ? "Ôn IELTS (onielts.vn) was created to make structured computer-delivered IELTS preparation accessible to every Vietnamese learner, pairing 4-skill practice rooms with bilingual explanations and study tools from Onie."
+              : "Ôn IELTS (onielts.vn) ra đời với sứ mệnh giúp mọi học sinh, sinh viên và người đi làm Việt Nam tiếp cận lộ trình ôn thi IELTS chuẩn máy tính bài bản, giải thích song ngữ chi tiết và công cụ hỗ trợ học tập từ Onie."}
           </p>
         )}
       </div>
@@ -116,8 +122,8 @@ export default async function AboutPage() {
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Your essays stay private by default, AI scores are clearly labeled as reference estimates, and Premium plans are one-time VietQR payments with zero hidden auto-renewals."
-              : "Bài viết và bản ghi âm luôn riêng tư mặc định, điểm AI minh bạch là điểm tham khảo, gói Premium thanh toán 1 lần qua VietQR không tự động gia hạn."}
+              ? "Your essays stay private by default, Onie’s scores are clearly labeled as reference estimates, and Premium plans are one-time VietQR payments with zero hidden auto-renewals."
+              : "Bài viết và bản ghi âm luôn riêng tư mặc định, điểm do Onie chấm chỉ để tham khảo, gói Premium thanh toán 1 lần qua VietQR không tự động gia hạn."}
           </p>
         </Card>
         <Card className="p-6 space-y-3">

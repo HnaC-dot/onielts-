@@ -1,3 +1,4 @@
+import { onieFeatureText } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import React from "react";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default async function LegalPage({
   const isEn = locale === "en";
   const title = isEn ? cmsPage.title_en || cmsPage.title_vi : cmsPage.title_vi;
   const rawBody = isEn ? cmsPage.body_en || cmsPage.body_vi : cmsPage.body_vi;
-  const safeHtml = renderBlogContentToSafeHtml(rawBody, (href) => !hideFromPublicNavigation(href));
+  const safeHtml = renderBlogContentToSafeHtml(slug === "faqs" ? onieFeatureText(rawBody) : rawBody, (href) => !hideFromPublicNavigation(href));
   const updatedLabel = new Date(cmsPage.updated_at).toLocaleDateString(
     isEn ? "en-US" : "vi-VN",
     { timeZone: "Asia/Ho_Chi_Minh" }
@@ -111,7 +112,7 @@ export default async function LegalPage({
                   <h2 className="ht-pages-h2 text-base font-bold text-slate-900 dark:text-white">
                     {isEn ? f.question_en || f.question_vi : f.question_vi}
                   </h2>
-                  <Badge variant="secondary">{f.category}</Badge>
+                  <Badge variant="secondary">{f.category === "ai" ? "Onie" : f.category}</Badge>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   {isEn ? f.answer_en || f.answer_vi : f.answer_vi}

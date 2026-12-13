@@ -19,7 +19,7 @@ export async function generateMetadata() {
   const planCount = availablePlans(await getStorefrontPlans()).length;
   return buildPublicPageMetadata({
     title: "Bảng giá gói Ôn IELTS Premium (Thanh toán 1 lần qua VietQR)",
-    description: `So sánh ${planCount ? planCount + " " : ""}gói Ôn IELTS Premium. Chấm Writing và Speaking bằng AI theo hạn mức mỗi ngày. Thanh toán một lần qua VietQR, không tự động gia hạn.`,
+    description: `So sánh ${planCount ? planCount + " " : ""}gói Ôn IELTS Premium. Chấm Writing và Speaking với Onie theo hạn mức mỗi ngày. Thanh toán một lần qua VietQR, không tự động gia hạn.`,
     pathname: "/pricing",
     type: "website",
   });
@@ -72,8 +72,8 @@ export default async function PricingPage({ searchParams }: {
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? `${daily} AI evaluations for Writing and ${daily} for Speaking each day. Choose how long you want to practise.`
-            : `Mỗi ngày bạn có ${daily} lượt chấm Writing và ${daily} lượt chấm Speaking bằng AI. Chọn thời hạn phù hợp với ngày thi.`}
+            ? `${daily} Onie evaluations for Writing and ${daily} for Speaking each day. Choose how long you want to practise.`
+            : `Mỗi ngày bạn có ${daily} lượt chấm Writing và ${daily} lượt chấm Speaking với Onie. Chọn thời hạn phù hợp với ngày thi.`}
         </p>
       </div>
 
@@ -138,9 +138,9 @@ function PricingComparison({ isEn, daily }: { isEn: boolean; daily: number }) {
               [isEn ? "Reading & Listening tests" : "Đề Reading và Listening", included, included],
               [isEn ? "Writing feedback" : "Chấm Writing", perMonth(FREE_LIMITS.writing_eval.limit), perDay(daily)],
               [isEn ? "Speaking feedback" : "Chấm Speaking", perMonth(FREE_LIMITS.speaking_eval.limit), perDay(daily)],
-              [isEn ? "AI tools" : "Công cụ AI", perDay(FREE_LIMITS.general_tool.limit), perDay(daily)],
-              [isEn ? "AI samples" : "Tạo bài mẫu AI", perDay(FREE_LIMITS.generator.limit), perDay(daily)],
-              [isEn ? "AI conversations" : "Hội thoại AI", perDay(FREE_LIMITS.conversation.limit), perDay(daily)],
+              [isEn ? "Onie tools" : "Công cụ Onie", perDay(FREE_LIMITS.general_tool.limit), perDay(daily)],
+              [isEn ? "Onie sample answers" : "Onie tạo bài mẫu", perDay(FREE_LIMITS.generator.limit), perDay(daily)],
+              [isEn ? "Conversations with Onie" : "Hội thoại với Onie", perDay(FREE_LIMITS.conversation.limit), perDay(daily)],
             ].map(([feat, freeVal, premVal]) => (
               <tr key={feat}>
                 <td className="px-2.5 sm:px-6 py-3.5 font-medium text-slate-800 dark:text-slate-200">{feat}</td>

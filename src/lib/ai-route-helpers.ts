@@ -6,7 +6,7 @@ import { AiServiceUnavailableError } from "./ai";
 import type { UsageReservationResult } from "./usage-limits";
 
 export function buildAuthRequiredResponse(
-  message = "Vui lòng đăng nhập để sử dụng tính năng AI này."
+  message = "Vui lòng đăng nhập để sử dụng tính năng này của Onie."
 ): NextResponse {
   return NextResponse.json(
     {
@@ -22,7 +22,7 @@ export function buildQuotaDeniedResponse(
 ): NextResponse {
   return NextResponse.json(
     {
-      error: reservation.error || "Bạn đã hết lượt sử dụng AI trong kỳ hiện tại.",
+      error: reservation.error || "Bạn đã hết lượt sử dụng Onie trong kỳ hiện tại.",
       limitReached: reservation.limitReached,
       premiumCapReached: reservation.premiumCapReached,
       usage: reservation.usage,

@@ -158,12 +158,12 @@ export function ExamSeoLandingGate({
         ? [
             "Official computer-delivered Writing workspace with live word counter & timer",
             "Includes original Task 1 charts/diagrams and Task 2 essay prompts",
-            "AI scoring across all 4 official IELTS criteria (TR, CC, LR, GRA)",
+            "Onie scores your writing across all 4 official IELTS criteria (TR, CC, LR, GRA)",
             "Inline grammar/vocabulary feedback and Band 8+ polished rewrite",
           ]
         : [
             "Phòng thi Writing chuẩn máy tính có bộ đếm từ, đồng hồ 60 phút và ảnh biểu đồ gốc Task 1",
-            "Chấm bài tự động bằng AI theo đủ 4 tiêu chí chính thức (TR, CC, LR, GRA)",
+            "Chấm bài tự động với Onie theo đủ 4 tiêu chí chính thức (TR, CC, LR, GRA)",
             "Gạch chân lỗi ngữ pháp – từ vựng trực tiếp trên bài viết kèm gợi ý nâng cấp Band 8+",
             "Hỗ trợ luyện đủ cả Task 1 & Task 2 hoặc chọn làm riêng từng Task",
           ],
@@ -178,13 +178,13 @@ export function ExamSeoLandingGate({
         ? [
             "Complete Parts 1–3 simulation with examiner audio and Part 2 Cue Card",
             "Direct microphone recording inside the browser",
-            "AI evaluation across Fluency, Lexical Resource, Grammar & Pronunciation",
+            "Onie assesses your speaking across Fluency, Lexical Resource, Grammar & Pronunciation",
             "Practice full speaking mock test or drill individual Parts 1, 2, or 3",
           ]
         : [
             "Mô phỏng trọn vẹn 3 phần thi IELTS Speaking (Part 1, Cue Card Part 2 và Part 3)",
             "Giọng đọc giám khảo Anh–Anh chuẩn xác, thu âm trả lời trực tiếp trên trình duyệt",
-            "Chấm điểm Speaking AI chi tiết 4 tiêu chí kèm gợi ý nâng cấp câu trả lời Band 8+",
+            "Chấm điểm Speaking với Onie chi tiết 4 tiêu chí kèm gợi ý nâng cấp câu trả lời Band 8+",
             "Chọn thi full 3 Part hoặc luyện tập trung từng phần theo nhu cầu",
           ],
     },
@@ -226,8 +226,8 @@ export function ExamSeoLandingGate({
 
   const loginBenefits = skill === "speaking"
     ? isEn
-      ? "Listen to the questions, record your answers, and submit them for an indicative Band score and AI feedback."
-      : "Nghe câu hỏi, thu âm câu trả lời và gửi chấm để nhận điểm Band tham khảo cùng góp ý từ AI."
+      ? "Listen to the questions, record your answers, and submit them for an indicative Band score and feedback from Onie."
+      : "Nghe câu hỏi, thu âm câu trả lời và gửi chấm để nhận điểm Band tham khảo cùng góp ý từ Onie."
     : isEn
       ? "Auto-save your answers, view your Band score immediately, and unlock detailed bilingual explanations."
       : "Tự động lưu bài đang làm, chấm điểm Band ngay khi nộp bài và mở khóa giải thích chi tiết từng câu.";

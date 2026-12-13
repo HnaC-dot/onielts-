@@ -497,17 +497,17 @@ export async function getInternalLinkCatalog(): Promise<InternalLinkCandidate[]>
     {
       id: "tool-writing-ai",
       kind: "tool",
-      title: "Chấm bài IELTS Writing AI (4 tiêu chí)",
+      title: "Chấm bài IELTS Writing với Onie (4 tiêu chí)",
       href: "/writing",
-      subtitle: "Công cụ AI · Chấm Task 1 & Task 2 chi tiết",
+      subtitle: "Công cụ Onie · Chấm Task 1 & Task 2 chi tiết",
       keywords: ["writing", "viet", "task 1", "task 2", "cham bai", "essay", "loi thuong gap"],
     },
     {
       id: "tool-speaking-ai",
       kind: "tool",
-      title: "Luyện & Chấm IELTS Speaking AI",
+      title: "Luyện & Chấm IELTS Speaking với Onie",
       href: "/speaking",
-      subtitle: "Công cụ AI · Ghi âm Parts 1–3 & chấm tham khảo",
+      subtitle: "Công cụ Onie · Ghi âm Parts 1–3 & chấm tham khảo",
       keywords: ["speaking", "noi", "phat am", "part 1", "part 2", "part 3"],
     },
     {
@@ -561,9 +561,9 @@ export async function getInternalLinkCatalog(): Promise<InternalLinkCandidate[]>
     {
       id: "tool-mentor",
       kind: "tool",
-      title: "Mentor Ôn IELTS AI",
+      title: "Onie",
       href: "/mentor",
-      subtitle: "Công cụ AI · Hỏi đáp chiến thuật & lộ trình học",
+      subtitle: "Công cụ Onie · Hỏi đáp chiến thuật & lộ trình học",
       keywords: ["mentor", "lo trinh", "tu hoc", "tips", "chien thuat"],
     },
   ];
@@ -576,7 +576,7 @@ export async function getInternalLinkCatalog(): Promise<InternalLinkCandidate[]>
       kind: "tool",
       title: t.titleVi,
       href: `/tools/${t.slug}`,
-      subtitle: `Công cụ AI · ${t.descriptionVi.slice(0, 70)}`,
+      subtitle: `Công cụ Onie · ${t.descriptionVi.slice(0, 70)}`,
       keywords: [
         t.slug.replace(/-/g, " "),
         t.titleVi,

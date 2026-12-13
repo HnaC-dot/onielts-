@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   }
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để chấm câu nâng cấp với AI.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để chấm câu nâng cấp với Onie.");
   }
   const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 25, 60_000);

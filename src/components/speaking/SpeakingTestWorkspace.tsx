@@ -825,7 +825,7 @@ export function SpeakingTestWorkspace({
       {/* Grading Results Stack (Shown after Submit) */}
       {currentResult && (
         <p className="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
-          Kết quả được AI chép lời &amp; phân tích trực tiếp từ bản ghi âm của bạn (điểm Phát âm là điểm tham khảo ước lượng từ AI, không thay thế giám khảo IELTS chính thức).
+          Onie chép lời và phân tích bản ghi âm của bạn. Điểm phát âm chỉ để tham khảo.
         </p>
       )}
       {currentResult && (
@@ -1130,7 +1130,7 @@ export function SpeakingTestWorkspace({
         title={
           paywallReason === 'premium_feature'
             ? 'Tính năng nâng cấp bài nói chỉ dành cho Premium'
-            : 'Bạn đã dùng hết lượt chấm Speaking AI miễn phí tháng này'
+            : 'Bạn đã dùng hết lượt chấm Speaking với Onie miễn phí tháng này'
         }
         description={
           paywallReason === 'premium_feature'

@@ -131,16 +131,16 @@ export const DEFAULT_PRICING_PLANS: PricingPlan[] = [
     original_price_vnd: 299000,
     is_popular: false,
     features_vi: [
-      "Chấm AI Writing & Speaking không giới hạn",
+      "Thêm lượt chấm Writing và Speaking với Onie mỗi ngày",
       "Toàn bộ trình tạo bài mẫu Band 9",
-      "Hội thoại AI đa chủ đề không giới hạn",
+      "Luyện hội thoại nhiều chủ đề với Onie",
       "Phân tích lỗi sai theo dạng câu hỏi",
       "Bài nộp ở chế độ riêng tư mặc định",
     ],
     features_en: [
-      "Unlimited AI Writing & Speaking evaluations",
+      "More Writing and Speaking feedback from Onie each day",
       "All Band 9 sample generators",
-      "Unlimited AI Role-play Conversations",
+      "Role-play conversations with Onie",
       "Mistake analytics by question type",
       "Private-by-default essay submissions",
     ],
@@ -185,16 +185,16 @@ export const DEFAULT_PRICING_PLANS: PricingPlan[] = [
     features_vi: [
       "Mọi quyền lợi Gói 3 Tháng",
       "Tiết kiệm 55% — Phù hợp mục tiêu tăng 1.0–1.5 Band",
-      "Không giới hạn 8 công cụ AI & Chép chính tả",
+      "Bộ công cụ Onie và bài tập chép chính tả",
       "Báo cáo tiến độ chuyên sâu theo từng kỹ năng",
-      "Ưu tiên trải nghiệm tính năng AI mới nhất",
+      "Ưu tiên trải nghiệm tính năng Onie mới nhất",
     ],
     features_en: [
       "Everything in 3-Month Plan",
       "Save 55% — Ideal for a +1.0 to +1.5 Band jump",
-      "Unlimited AI learning tools & Dictation",
+      "Onie learning tools and dictation",
       "In-depth skill analytics reports",
-      "Early access to new AI features",
+      "Early access to new Onie features",
     ],
     is_active: true,
     sort_order: 3,
@@ -271,9 +271,9 @@ export const DEFAULT_TESTIMONIALS: TestimonialItem[] = [
     previous_band: 6.0,
     new_band: 7.5,
     quote_vi:
-      "Ví dụ cách học: dùng công cụ chấm Writing AI để soi lỗi từng câu, đối chiếu bài viết lại Band 8+ và luyện 3 đề viết mỗi tuần.",
+      "Ví dụ cách học: dùng công cụ chấm Writing với Onie để soi lỗi từng câu, đối chiếu bài viết lại Band 8+ và luyện 3 đề viết mỗi tuần.",
     quote_en:
-      "Example workflow: use the AI Writing Checker for inline error highlights, study the Band 8+ rewrite, and practice 3 essays weekly.",
+      "Example workflow: use the Onie Writing Checker for inline error highlights, study the Band 8+ rewrite, and practice 3 essays weekly.",
     role_vi: "Minh họa lộ trình — Sinh viên đại học tự học Writing",
     role_en: "Illustrative profile — University student focusing on Writing",
     is_published: true,
@@ -301,7 +301,7 @@ export const DEFAULT_TESTIMONIALS: TestimonialItem[] = [
     quote_vi:
       "Ví dụ cách học: luyện từng âm IPA /θ/, /ð/, /ʃ/ thường sai ở người Việt, rồi ghi âm Speaking Parts 1–3 để nhận điểm tham khảo.",
     quote_en:
-      "Example workflow: drill /θ/, /ð/, /ʃ/ IPA sounds and record Speaking Parts 1–3 for structured AI reference feedback.",
+      "Example workflow: drill /θ/, /ð/, /ʃ/ IPA sounds and record Speaking Parts 1–3 for structured feedback from Onie.",
     role_vi: "Minh họa lộ trình — Người mới bắt đầu luyện Speaking",
     role_en: "Illustrative profile — Learner building Speaking confidence",
     is_published: true,
@@ -1116,7 +1116,7 @@ export const DEFAULT_BLOG_POSTS: BlogPost[] = [
 Trong 4 tuần đầu, mục tiêu không phải là giải đề ồ ạt mà là vá lỗ hổng ngữ pháp và phát âm. Hãy dành 30 phút mỗi ngày học phát âm IPA và chép chính tả 1 đoạn ngắn 3–4 câu. Song song đó, đọc các bài Reading ngắn để tích lũy từ vựng học thuật vào bộ Flashcard cá nhân.
 
 ### Tuần 5–8: Luyện kỹ thuật từng dạng câu hỏi
-Chuyển sang làm từng phần riêng lẻ của Reading và Listening (như Matching Headings, T/F/NG, Map Labelling). Với Writing, mỗi tuần viết 2 bài Task 1 và 2 bài Task 2 rồi sử dụng AI chấm lỗi trực tiếp để nhận diện mẫu lỗi lặp lại của bản thân.
+Chuyển sang làm từng phần riêng lẻ của Reading và Listening (như Matching Headings, T/F/NG, Map Labelling). Với Writing, mỗi tuần viết 2 bài Task 1 và 2 bài Task 2 rồi nhờ Onie chấm lỗi trực tiếp để nhận diện mẫu lỗi lặp lại của bản thân.
 
 ### Tuần 9–12: Thi thử bấm giờ chuẩn & tối ưu tốc độ
 Mỗi tuần làm trọn vẹn 2 đề thi chuẩn máy tính dưới áp lực thời gian thật. Ghi lại điểm mạnh và dạng câu hay sai trong bảng Tiến độ để tập trung ôn đúng trọng tâm trước ngày thi.`,
@@ -1124,7 +1124,7 @@ Mỗi tuần làm trọn vẹn 2 đề thi chuẩn máy tính dưới áp lực 
 Focus on fixing recurring pronunciation habits using IPA drills, short daily dictation, and core academic vocabulary saved to spaced-repetition flashcards.
 
 ### Weeks 5–8: Master Individual Question Types
-Drill tricky Reading and Listening formats (True/False/Not Given, Matching Headings, Map Labelling) and write two timed essays per week with structured AI criterion feedback.
+Drill tricky Reading and Listening formats (True/False/Not Given, Matching Headings, Map Labelling) and write two timed essays per week with structured Onie criterion feedback.
 
 ### Weeks 9–12: Full Timed Simulation
 Complete two full computer-delivered mock tests per week, tracking question-type accuracy in your Progress dashboard to close the final gaps before exam day.`,
@@ -1353,8 +1353,8 @@ export const INITIAL_TEST_PREVIEWS: IeltsTest[] = [
     module: "academic",
     title_vi: "Writing Academic 01: Biểu đồ Năng lượng tái tạo & Làm việc từ xa",
     title_en: "Academic Writing 01: Renewable Energy Chart & Remote Work Essay",
-    description_vi: "Đề thi viết Academic trọn bộ Task 1 & Task 2 kèm chấm AI 4 tiêu chí.",
-    description_en: "Full Academic Writing Task 1 & Task 2 prompt with instant AI 4-criterion scoring.",
+    description_vi: "Đề thi viết Academic trọn bộ Task 1 & Task 2 kèm Onie chấm theo 4 tiêu chí.",
+    description_en: "Full Academic Writing Task 1 & Task 2 prompt with instant Onie 4-criterion scoring.",
     duration_minutes: 60,
     difficulty: "band_6_7",
     questionCount: 2,
@@ -1369,8 +1369,8 @@ export const INITIAL_TEST_PREVIEWS: IeltsTest[] = [
     module: "academic",
     title_vi: "Speaking 01: Quê hương, Kỹ năng mới & Học tập suốt đời",
     title_en: "Speaking 01: Hometown, Learning a Skill & Lifelong Education",
-    description_vi: "Bộ đề Speaking đầy đủ Part 1, Cue Card Part 2 và thảo luận Part 3 có ghi âm chấm AI.",
-    description_en: "Complete Speaking Parts 1, 2, and 3 simulation with browser recording and AI scoring.",
+    description_vi: "Bộ đề Speaking đầy đủ Part 1, Cue Card Part 2 và thảo luận Part 3 có ghi âm chấm với Onie.",
+    description_en: "Complete Speaking Parts 1, 2, and 3 simulation with browser recording and Onie scoring.",
     duration_minutes: 15,
     difficulty: "band_6_7",
     questionCount: 3,

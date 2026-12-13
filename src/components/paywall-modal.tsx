@@ -55,20 +55,20 @@ export function PaywallModal({
         <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
           {title ||
             (isEn
-              ? "You've reached your Free AI limit"
-              : "Bạn đã dùng hết lượt AI miễn phí")}
+              ? "You’ve used your free Onie allowance"
+              : "Bạn đã hết lượt miễn phí với Onie")}
         </h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           {description ||
             (isEn
-              ? `Your Free plan includes ${limit} ${period === "monthly" ? "evaluations per skill per month" : "AI uses per day"} (${used}/${limit} used). Upgrade to Premium for unlimited access.`
-              : `Gói Miễn phí bao gồm ${limit} lượt ${period === "monthly" ? "chấm AI mỗi kỹ năng/tháng" : "sử dụng AI mỗi ngày"} (đã dùng ${used}/${limit}). Nâng cấp Premium để mở khóa không giới hạn.`)}
+              ? `Your Free plan includes ${limit} ${period === "monthly" ? "evaluations per skill per month" : "uses of Onie per day"} (${used}/${limit} used). Upgrade to Premium for a higher daily limit.`
+              : `Gói Miễn phí bao gồm ${limit} lượt ${period === "monthly" ? "chấm với Onie mỗi kỹ năng/tháng" : "sử dụng Onie mỗi ngày"} (đã dùng ${used}/${limit}). Nâng cấp Premium để có thêm lượt mỗi ngày.`)}
         </p>
 
         <ul className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-xs text-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
           {[
-            isEn ? "Unlimited AI Writing & Speaking evaluations" : "Chấm AI Writing & Speaking không giới hạn",
-            isEn ? "Unlimited Band 9 Sample Generators & AI Conversations" : "Trình tạo bài mẫu Band 9 & Hội thoại AI không giới hạn",
+            isEn ? "More Writing and Speaking feedback from Onie each day" : "Thêm lượt chấm Writing và Speaking với Onie mỗi ngày",
+            isEn ? "Sample answers and conversation practice with Onie" : "Tạo bài mẫu và luyện hội thoại với Onie",
             isEn ? "Private-by-default essays & detailed mistake analytics" : "Lưu bài riêng tư mặc định & phân tích lỗi theo dạng câu",
             isEn ? "One-time VND payment via VietQR — no auto-renewal" : "Thanh toán 1 lần qua VietQR, không tự động gia hạn",
           ].map((b) => (

@@ -255,7 +255,7 @@ export async function sendPremiumExpiryReminderEmail(params: {
   const body = `
     <p>Xin chào <strong>${escapeHtml(params.fullName || "bạn")}</strong>,</p>
     <p>Gói <strong>Ôn IELTS Premium</strong> của bạn sẽ hết hạn sau <strong>${params.daysLeft} ngày</strong> (vào ngày <strong>${escapeHtml(expiryLabel)}</strong>).</p>
-    <p>Gia hạn sớm giúp bạn tiếp tục chấm Writing/Speaking AI không gián đoạn và bảo toàn chuỗi học tập của mình.</p>
+    <p>Gia hạn sớm giúp bạn tiếp tục chấm Writing/Speaking với Onie không gián đoạn và bảo toàn chuỗi học tập của mình.</p>
     <p style="margin-top:16px;">
       <a href="${escapeHtml(baseUrl)}/pricing" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:600;padding:10px 18px;border-radius:10px;">
         Gia hạn gói Premium

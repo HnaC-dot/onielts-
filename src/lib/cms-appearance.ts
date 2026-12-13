@@ -1,3 +1,4 @@
+import { onieAppearance } from "@/lib/onie-copy";
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
@@ -171,7 +172,7 @@ export const getPublishedPublicFeatures = cache(async () => {
   );
 });
 
-export const getPublishedAppearance = cache(
+const readPublishedAppearance = cache(
   async (): Promise<SiteAppearanceConfig> => {
     if (!isSupabaseConfigured()) {
       const raw = await readSettingValue<Partial<SiteAppearanceConfig>>(KEY_PUBLISHED);
@@ -194,6 +195,10 @@ export const getPublishedAppearance = cache(
   }
 );
 
+export const getPublishedAppearance = cache(async () =>
+  onieAppearance(await readPublishedAppearance())
+);
+
 const getEffectiveAppearanceCached = cache(
   async (
     isAdmin: boolean
@@ -209,7 +214,7 @@ const getEffectiveAppearanceCached = cache(
             await readSettingValue<Partial<SiteAppearanceConfig>>(KEY_DRAFT);
           if (draftRaw) {
             return {
-              config: mergeAppearanceWithDefaults(draftRaw),
+              config: onieAppearance(mergeAppearanceWithDefaults(draftRaw)),
               isPreviewingDraft: true,
             };
           }
@@ -241,7 +246,7 @@ export async function getAdminAppearanceBundle(): Promise<{
   hasUnpublishedChanges: boolean;
 }> {
   const [published, rawDraft, rawHistory] = await Promise.all([
-    getPublishedAppearance(),
+    readPublishedAppearance(),
     readSettingValue<Partial<SiteAppearanceConfig>>(KEY_DRAFT),
     readSettingValue<AppearanceVersionEntry[]>(KEY_HISTORY),
   ]);

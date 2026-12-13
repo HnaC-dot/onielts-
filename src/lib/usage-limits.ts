@@ -56,15 +56,15 @@ export const FREE_LIMITS: Record<
 };
 
 const FREE_LIMIT_LABELS_VI: Record<MeteredFeature, string> = {
-  writing_eval: "chấm Writing AI miễn phí trong tháng này",
-  speaking_eval: "chấm Speaking AI miễn phí trong tháng này",
-  general_tool: "dùng công cụ AI miễn phí hôm nay",
-  generator: "tạo bài mẫu AI miễn phí hôm nay",
-  conversation: "hội thoại AI miễn phí hôm nay",
-  mentor: "hỏi Mentor AI miễn phí hôm nay",
-  pronunciation: "kiểm tra phát âm AI miễn phí hôm nay",
-  writing_exercise: "chấm câu nâng cấp Writing AI miễn phí hôm nay",
-  flashcard_autofill: "tự điền từ vựng Flashcard AI miễn phí hôm nay",
+  writing_eval: "chấm Writing với Onie miễn phí trong tháng này",
+  speaking_eval: "chấm Speaking với Onie miễn phí trong tháng này",
+  general_tool: "dùng công cụ Onie miễn phí hôm nay",
+  generator: "tạo bài mẫu với Onie miễn phí hôm nay",
+  conversation: "hội thoại với Onie miễn phí hôm nay",
+  mentor: "hỏi Onie miễn phí hôm nay",
+  pronunciation: "kiểm tra phát âm với Onie miễn phí hôm nay",
+  writing_exercise: "chấm câu nâng cấp Writing với Onie miễn phí hôm nay",
+  flashcard_autofill: "tự điền từ vựng Flashcard với Onie miễn phí hôm nay",
 };
 
 /**
@@ -205,7 +205,7 @@ export async function reserveUsageLimit(params: {
       httpStatus: 503,
       limitReached: false,
       premiumCapReached: false,
-      error: res.error,
+      error: "Onie chưa thể kiểm tra số lượt còn lại. Vui lòng thử lại sau.",
       usage: {
         allowed: false,
         used: res.used,
@@ -235,7 +235,7 @@ export async function reserveUsageLimit(params: {
         httpStatus: 429,
         limitReached: false,
         premiumCapReached: true,
-        error: `Bạn đã dùng hết hạn mức ${policy.limit} lượt AI trong ngày hôm nay cho gói Premium. Hạn mức sẽ tự động làm mới vào 00:00 ngày mai (giờ Việt Nam).`,
+        error: `Bạn đã dùng hết ${policy.limit} lượt Onie hôm nay theo gói Premium. Hạn mức sẽ tự động làm mới vào 00:00 ngày mai (giờ Việt Nam).`,
       };
     }
 

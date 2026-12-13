@@ -32,12 +32,12 @@ export async function generateMetadata({
   const isEn = locale === "en";
   const descriptionEn = rawRow?.seo_meta?.speaking?.metaDescriptionEn;
   const metadata = await buildPublicPageMetadata({
-    title: `${test.title} — Đề IELTS Speaking Part 1–3, Chấm AI`,
+    title: `${test.title} — Đề IELTS Speaking Part 1–3, Onie chấm bài`,
     description:
       slug === SPEAKING_PILOT_SLUG
         ? `Luyện ${test.title} đầy đủ ba Part với giọng đọc Anh-Anh và phản hồi về cách diễn đạt khi nộp bài.`
         : rawRow?.description_vi ||
-          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1–3${topics.length ? ` (${topics.join(", ")})` : ""}: nghe câu hỏi giám khảo, thu âm trực tiếp và chấm phát âm AI.`,
+          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1–3${topics.length ? ` (${topics.join(", ")})` : ""}: nghe câu hỏi giám khảo, thu âm trực tiếp và chấm phát âm với Onie.`,
     pathname: `/speaking/${test.slug}`,
     seoMeta: isEn && descriptionEn
       ? { ...rawRow?.seo_meta, metaDescription: descriptionEn, ogDescription: descriptionEn }
@@ -47,7 +47,7 @@ export async function generateMetadata({
       ...topics,
       test.source,
       "đề thi IELTS Speaking",
-      "luyện nói IELTS AI",
+      "luyện nói IELTS với Onie",
     ],
     type: "website",
   });
@@ -122,12 +122,12 @@ export default async function SpeakingTestPage({
         descriptionVi={
           rawRow?.seo_meta?.metaDescription ||
           rawRow?.description_vi ||
-          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1, Part 2 Cue Card và Part 3 với giọng đọc giám khảo Anh–Anh và chấm điểm Speaking AI.`
+          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1, Part 2 Cue Card và Part 3 với giọng đọc giám khảo Anh–Anh và chấm điểm Speaking với Onie.`
         }
         descriptionEn={
           rawRow?.seo_meta?.speaking?.metaDescriptionEn ||
           rawRow?.description_en ||
-          `Practice ${test.title} (${test.source}) Parts 1–3 with examiner audio, live recording, and AI Band evaluation.`
+          `Practice ${test.title} (${test.source}) Parts 1–3 with examiner audio, live recording, and Onie Band evaluation.`
         }
         module="academic"
         durationMinutes={14}

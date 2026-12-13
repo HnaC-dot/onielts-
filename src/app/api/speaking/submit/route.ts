@@ -111,7 +111,7 @@ export async function POST(req: Request) {
 
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để nộp bản ghi và chấm Speaking AI.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để nộp bản ghi và chấm Speaking với Onie.");
   }
 
   const clientKey = getRequestClientKey(req, user.id);
@@ -206,7 +206,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp hoặc tải tệp WAV/MP3/M4A hợp lệ (không bị trừ lượt AI).",
+            "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp hoặc tải tệp WAV/MP3/M4A hợp lệ (không bị trừ lượt dùng Onie).",
           quotaDeducted: false,
         },
         { status: 415, headers: { "Cache-Control": "private, no-store" } }
@@ -229,7 +229,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn rồi thu lại nhé (không bị trừ lượt AI).",
+            "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn rồi thu lại nhé (không bị trừ lượt dùng Onie).",
           quotaDeducted: false,
         },
         { status: 422, headers: { "Cache-Control": "private, no-store" } }

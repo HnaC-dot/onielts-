@@ -1,3 +1,4 @@
+import { onieLabel } from "@/lib/onie-copy";
 import "server-only";
 import { cache } from "react";
 import {
@@ -236,6 +237,17 @@ export async function getStaticPageBySlug(
 }
 
 export async function getPublicFaqs(category?: string): Promise<FaqItem[]> {
+  const faqs = await readPublicFaqs(category);
+  return faqs.map(f => ({
+    ...f,
+    question_vi: onieLabel(f.question_vi),
+    question_en: onieLabel(f.question_en),
+    answer_vi: onieLabel(f.answer_vi),
+    answer_en: onieLabel(f.answer_en),
+  }));
+}
+
+async function readPublicFaqs(category?: string): Promise<FaqItem[]> {
   if (!isSupabaseConfigured()) {
     const all = readStore()
       .faqs.filter((f) => f.is_published)

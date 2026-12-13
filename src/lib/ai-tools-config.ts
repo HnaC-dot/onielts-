@@ -64,8 +64,8 @@ export const GENERAL_AI_TOOLS: GeneralAiToolConfig[] = [
   },
   {
     slug: "summarizer",
-    titleVi: "Tóm tắt văn bản AI",
-    titleEn: "AI Text Summarizer",
+    titleVi: "Tóm tắt văn bản với Onie",
+    titleEn: "Onie Text Summarizer",
     descriptionVi:
       "Rút gọn bài đọc IELTS dài thành các ý chính cô đọng kèm danh sách từ khóa quan trọng giúp ôn luyện Reading nhanh hơn.",
     descriptionEn:

@@ -112,7 +112,7 @@ export function ConversationsClient({
         }
         setErrorMsg(
           data.error ||
-            (isEn ? "AI partner is temporarily unavailable." : "Không thể phản hồi hội thoại AI lúc này.")
+            (isEn ? "Onie is temporarily unavailable." : "Onie chưa thể trả lời. Vui lòng thử lại sau.")
         );
         return;
       }
@@ -235,7 +235,7 @@ export function ConversationsClient({
             {autoSpeak ? (
               <>
                 <Volume2 className="h-4 w-4 text-emerald-600" />
-                {isEn ? "Voice On" : "Tự đọc giọng AI"}
+                {isEn ? "Voice On" : "Onie đọc tự động"}
               </>
             ) : (
               <>
@@ -288,7 +288,7 @@ export function ConversationsClient({
           {loading && (
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-              {isEn ? "AI partner is thinking..." : "Bạn luyện nói AI đang phản hồi..."}
+              {isEn ? "Onie is thinking..." : "Onie đang phản hồi..."}
             </div>
           )}
 

@@ -283,7 +283,7 @@ export function QuestionPanel({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  {task2Loading ? 'Đang phân tích...' : 'Xem phân tích & bài mẫu AI'}
+                  {task2Loading ? 'Đang phân tích...' : 'Xem phân tích & bài mẫu với Onie'}
                 </Button>
               )}
             </div>

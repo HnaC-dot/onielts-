@@ -13,13 +13,13 @@ import type {
 export const DEFAULT_SITE_GENERAL_SETTINGS: SiteGeneralSettings = {
   siteName: "Ôn IELTS",
   taglineVi:
-    "Nền tảng tự học và luyện thi IELTS toàn diện tích hợp AI cho người học Việt Nam.",
+    "Nền tảng tự học và luyện thi IELTS toàn diện tích hợp Onie cho người học Việt Nam.",
   taglineEn:
-    "All-in-one AI-powered IELTS self-study platform built for Vietnamese learners.",
+    "Study IELTS with Onie on a platform built for Vietnamese learners.",
   disclaimerVi:
-    "Ôn IELTS (onielts.vn) là nền tảng ôn luyện độc lập, không liên kết hay đại diện cho British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng. Điểm AI là điểm tham khảo phục vụ tự học.",
+    "Ôn IELTS (onielts.vn) là nền tảng ôn luyện độc lập, không liên kết hay đại diện cho British Council, IDP Education, Cambridge Assessment English hay Cambridge University Press. IELTS® là nhãn hiệu đã đăng ký của các tổ chức sở hữu tương ứng. Điểm do Onie chấm là điểm tham khảo phục vụ tự học.",
   disclaimerEn:
-    "Ôn IELTS (onielts.vn) is an independent preparation platform not affiliated with British Council, IDP Education, Cambridge Assessment English, or Cambridge University Press. IELTS® is a registered trademark of its respective owners. AI scores are reference estimates.",
+    "Ôn IELTS (onielts.vn) is an independent preparation platform not affiliated with British Council, IDP Education, Cambridge Assessment English, or Cambridge University Press. IELTS® is a registered trademark of its respective owners. Onie’s scores are reference estimates.",
   logoUrl: "",
   supportEmail: "support@onielts.vn",
   hotline: "",
@@ -94,7 +94,7 @@ export const FAQ_CATEGORIES = [
   { value: "general", label: "Chung về Ôn IELTS" },
   { value: "pricing", label: "Gói Premium & Thanh toán" },
   { value: "tests", label: "Đề thi & Đề mỗi ngày" },
-  { value: "ai", label: "Chấm Writing & Speaking AI" },
+  { value: "ai", label: "Chấm Writing & Speaking với Onie" },
   { value: "account", label: "Tài khoản & Bảo mật" },
 ] as const;
 
@@ -104,9 +104,9 @@ export const DEFAULT_FAQS: FaqItem[] = [
     question_vi: "Gói Miễn phí (Free) dùng được những gì?",
     question_en: "What is included in the Free plan?",
     answer_vi:
-      "Tài khoản Free được làm toàn bộ kho đề thi IELTS Reading/Listening, tham gia Đề thi mỗi ngày, dùng công cụ Tính điểm Band, học Flashcard và nhận 2 lượt chấm AI miễn phí mỗi kỹ năng mỗi tháng cùng giới hạn lượt dùng hàng ngày cho 8 công cụ AI cơ bản.",
+      "Tài khoản Free được làm toàn bộ kho đề thi IELTS Reading/Listening, tham gia Đề thi mỗi ngày, dùng công cụ Tính điểm Band, học Flashcard và nhận 2 lượt chấm với Onie miễn phí mỗi kỹ năng mỗi tháng cùng giới hạn lượt dùng hàng ngày cho 8 công cụ Onie cơ bản.",
     answer_en:
-      "Free accounts get full access to practice tests, Daily Exams, Band Calculators, Flashcards, 2 AI evaluations per skill per month, and daily free allowances on general AI tools.",
+      "Free accounts get full access to practice tests, Daily Exams, Band Calculators, Flashcards, 2 Onie evaluations per skill per month, and daily free allowances on general Onie tools.",
     category: "pricing",
     sort_order: 1,
     is_published: true,
@@ -125,12 +125,12 @@ export const DEFAULT_FAQS: FaqItem[] = [
   },
   {
     id: "faq-3",
-    question_vi: "Điểm Phát âm & Chấm bài AI có chính xác tuyệt đối không?",
-    question_en: "Are AI Writing, Speaking, and Pronunciation scores official?",
+    question_vi: "Điểm do Onie chấm có phải điểm IELTS chính thức không?",
+    question_en: "Are Onie’s Writing, Speaking and Pronunciation scores official?",
     answer_vi:
-      "Điểm AI trên Ôn IELTS được gắn nhãn rõ là 'điểm tham khảo' dựa trên tiêu chí chấm IELTS chính thức. Kết hợp phân tích lỗi từng câu, bài viết lại Band 8+ và luyện IPA/Shadowing giúp bạn cải thiện nhanh trước kỳ thi thật.",
+      "Điểm do Onie chấm trên Ôn IELTS được gắn nhãn rõ là 'điểm tham khảo' dựa trên tiêu chí chấm IELTS chính thức. Kết hợp phân tích lỗi từng câu, bài viết lại Band 8+ và luyện IPA/Shadowing giúp bạn cải thiện nhanh trước kỳ thi thật.",
     answer_en:
-      "AI scores are clearly labeled as reference estimates based on IELTS band descriptors to help you spot weaknesses and improve faster before exam day.",
+      "Onie’s scores are clearly labeled as reference estimates based on IELTS band descriptors to help you spot weaknesses and improve faster before exam day.",
     category: "ai",
     sort_order: 3,
     is_published: true,
@@ -168,9 +168,9 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Giới thiệu về Ôn IELTS",
     title_en: "About Ôn IELTS",
     body_vi:
-      "<p><strong>Ôn IELTS (onielts.vn)</strong> là nền tảng luyện thi IELTS trực tuyến chuẩn máy tính (Computer-Delivered IELTS) dành cho học sinh, sinh viên và người đi làm Việt Nam. Chúng tôi tập trung vào trải nghiệm phòng thi chân thực cho cả 4 kỹ năng Reading, Listening, Writing và Speaking, kết hợp lời giải song ngữ Việt–Anh và công cụ phân tích AI tham khảo.</p><p>Đội ngũ học thuật Ôn IELTS biên soạn hệ thống giải thích đáp án, hướng dẫn chiến thuật theo từng dạng câu hỏi và lộ trình tự học phù hợp với lỗi sai phổ biến của người học Việt Nam.</p>",
+      "<p><strong>Ôn IELTS (onielts.vn)</strong> là nền tảng luyện thi IELTS trực tuyến chuẩn máy tính (Computer-Delivered IELTS) dành cho học sinh, sinh viên và người đi làm Việt Nam. Chúng tôi tập trung vào trải nghiệm phòng thi chân thực cho cả 4 kỹ năng Reading, Listening, Writing và Speaking, kết hợp lời giải song ngữ Việt–Anh và công cụ phân tích của Onie tham khảo.</p><p>Đội ngũ học thuật Ôn IELTS biên soạn hệ thống giải thích đáp án, hướng dẫn chiến thuật theo từng dạng câu hỏi và lộ trình tự học phù hợp với lỗi sai phổ biến của người học Việt Nam.</p>",
     body_en:
-      "<p><strong>Ôn IELTS (onielts.vn)</strong> is a computer-delivered IELTS preparation platform built for Vietnamese learners, combining structured 4-skill exam practice (Reading, Listening, Writing, Speaking), bilingual Vietnamese–English explanations, and reference AI study tools.</p>",
+      "<p><strong>Ôn IELTS (onielts.vn)</strong> is a computer-delivered IELTS preparation platform built for Vietnamese learners, combining structured 4-skill exam practice (Reading, Listening, Writing, Speaking), bilingual Vietnamese–English explanations, and study tools from Onie.</p>",
     sections_vi: [],
     sections_en: [],
     status: "published",
@@ -272,14 +272,14 @@ export const DEFAULT_STATIC_PAGES: StaticPageItem[] = [
     title_vi: "Câu hỏi thường gặp (FAQs)",
     title_en: "Frequently Asked Questions",
     body_vi:
-      "<p>Tổng hợp các câu hỏi phổ biến nhất về tài khoản miễn phí, gói Premium thanh toán một lần qua VietQR, Đề thi mỗi ngày và chấm bài AI.</p>",
+      "<p>Tổng hợp các câu hỏi phổ biến nhất về tài khoản miễn phí, gói Premium thanh toán một lần qua VietQR, Đề thi mỗi ngày và chấm bài Onie.</p>",
     body_en:
-      "<p>Answers to the most common questions about Free access, one-time Premium plans, Daily Exams, and AI feedback.</p>",
+      "<p>Answers to the most common questions about Free access, one-time Premium plans, Daily Exams, and feedback from Onie.</p>",
     status: "published",
     seo_meta: {
       metaTitle: "Câu hỏi thường gặp (FAQs)",
       metaDescription:
-        "Giải đáp mọi thắc mắc về gói học, thanh toán VietQR, Đề thi mỗi ngày UTC+7 và điểm chấm AI tại Ôn IELTS.",
+        "Giải đáp mọi thắc mắc về gói học, thanh toán VietQR, Đề thi mỗi ngày UTC+7 và điểm chấm với Onie tại Ôn IELTS.",
     },
     updated_at: "2026-12-07T08:00:00.000Z",
   },

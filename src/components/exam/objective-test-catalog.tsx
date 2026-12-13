@@ -1,3 +1,4 @@
+import { onieFeatureText } from "@/lib/onie-copy";
 import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Headphones } from "lucide-react";
@@ -133,7 +134,7 @@ export function ObjectiveCatalogGrid({
               </h2>
               {description && (
                 <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {description}
+                  {onieFeatureText(description)}
                 </p>
               )}
             </div>

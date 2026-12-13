@@ -66,7 +66,7 @@ export async function submitWritingTest(
   if (!res.ok) {
     throw await parseJsonError(
       res,
-      'Không thể chấm bài Writing AI lúc này. Bài viết của bạn vẫn được giữ nguyên.'
+      'Không thể chấm bài Writing với Onie lúc này. Bài viết của bạn vẫn được giữ nguyên.'
     );
   }
 
@@ -100,7 +100,7 @@ async function requestWritingRevision(
   });
 
   if (!res.ok) {
-    throw await parseJsonError(res, 'Không thể tạo bản sửa bài Writing AI lúc này.');
+    throw await parseJsonError(res, 'Không thể tạo bản sửa bài Writing với Onie lúc này.');
   }
 
   const data = (await res.json()) as { comparison?: RevisionComparison };

@@ -1,3 +1,4 @@
+import { onieFeatureText } from "@/lib/onie-copy";
 import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import React from "react";
 import Link from "next/link";
@@ -280,7 +281,7 @@ export default async function TestsCatalogPage({
                   {isEn ? test.title_en : test.title_vi}
                 </h2>
                 <p className="mt-2 max-sm:line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {isEn ? test.description_en : test.description_vi}
+                  {onieFeatureText(isEn ? test.description_en : test.description_vi)}
                 </p>
               </div>
 

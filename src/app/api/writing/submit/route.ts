@@ -73,7 +73,7 @@ function buildEmptyTaskResult(
   taskMeta: WritingTask,
   imageDescription: string | null
 ): TaskGradingResult {
-  const unattemptedNote = `Bạn chưa viết nội dung (hoặc dưới 10 từ) cho Task ${partNumber}. Hãy viết đủ bài và nộp lại để AI chấm 4 tiêu chí.`;
+  const unattemptedNote = `Bạn chưa viết nội dung (hoặc dưới 10 từ) cho Task ${partNumber}. Hãy viết đủ bài và nộp lại để Onie chấm 4 tiêu chí.`;
   return {
     partNumber,
     overallBand: 0,
@@ -194,7 +194,7 @@ export async function POST(req: Request) {
 
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để nộp bài và chấm Writing AI.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để nộp bài và chấm Writing với Onie.");
   }
 
   const clientKey = getRequestClientKey(req, user.id);
@@ -235,7 +235,7 @@ export async function POST(req: Request) {
 
   if (!hasPart1 && !hasPart2) {
     return NextResponse.json(
-      { error: "Vui lòng viết tối thiểu 10 từ cho ít nhất một bài (Task 1 hoặc Task 2) trước khi nộp chấm AI." },
+      { error: "Vui lòng viết tối thiểu 10 từ cho ít nhất một bài (Task 1 hoặc Task 2) trước khi gửi Onie chấm." },
       { status: 400 }
     );
   }
@@ -465,7 +465,7 @@ Rules:
     await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
     return buildAiErrorResponse(
       err,
-      "Không thể chấm bài Writing AI lúc này. Bài viết của bạn vẫn được giữ nguyên."
+      "Không thể chấm bài Writing với Onie lúc này. Bài viết của bạn vẫn được giữ nguyên."
     );
   }
 }

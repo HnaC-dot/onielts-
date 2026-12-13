@@ -63,7 +63,7 @@ export default function MentorPage() {
         if (res.status === 401 || data.loginRequired) {
           setLoginRequired(true);
         }
-        setErrorMsg(data.error || "Mentor AI hiện đang tạm gián đoạn. Vui lòng thử lại sau.");
+        setErrorMsg(data.error || "Onie tạm thời chưa thể phản hồi. Vui lòng thử lại sau.");
         return;
       }
       setMessages((prev) => [
@@ -90,7 +90,7 @@ export default function MentorPage() {
         </div>
         <div>
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
-            Mentor Ôn IELTS — Trợ lý lập lộ trình AI
+            Onie giúp bạn lập lộ trình học
           </h1>
           <p className="text-xs text-slate-500">
             Tư vấn hoàn toàn bằng tiếng Việt, thiết kế thời khóa biểu ôn tập cá nhân hóa theo ngày thi

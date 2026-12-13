@@ -141,15 +141,15 @@ function buildRecommendations(
       skill: "writing",
       band: estimatedBands.writing ?? -1,
       href: "/writing",
-      titleVi: "Nộp 1 bài Writing chấm AI 4 tiêu chí",
-      titleEn: "Submit a Writing essay for 4-criterion AI feedback",
+      titleVi: "Nộp 1 bài Writing để Onie chấm theo 4 tiêu chí",
+      titleEn: "Submit a Writing essay for 4-criterion feedback from Onie",
     },
     {
       skill: "speaking",
       band: estimatedBands.speaking ?? -1,
       href: "/speaking",
       titleVi: "Ghi âm Speaking Part 1–3 chấm điểm tham khảo",
-      titleEn: "Record Speaking Parts 1–3 for AI feedback",
+      titleEn: "Record Speaking Parts 1–3 for feedback from Onie",
     },
   ];
   skillEntries.sort((a, b) => a.band - b.band);

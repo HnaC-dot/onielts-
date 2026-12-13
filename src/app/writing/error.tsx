@@ -14,7 +14,7 @@ export default function WritingError({
     <RouteErrorCard
       error={error}
       reset={reset}
-      title="Không thể tải phòng luyện Writing AI"
+      title="Không thể tải phòng luyện Writing với Onie"
       description="Đã có lỗi tạm thời khi tải bài luyện Writing. Vui lòng thử lại."
     />
   );

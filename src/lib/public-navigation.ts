@@ -2,7 +2,7 @@ import { getEffectiveSiteBaseUrl, normalizeBaseUrl } from "./domain-redirect";
 
 export const PUBLIC_FEATURES = [
   { key: "courses", label: "Khóa học", paths: ["/courses"] },
-  { key: "conversations", label: "Hội thoại AI", paths: ["/conversations"] },
+  { key: "conversations", label: "Hội thoại với Onie", paths: ["/conversations"] },
   { key: "tools", label: "Công cụ", paths: ["/tools", "/mentor"] },
 ] as const;
 

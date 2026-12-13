@@ -104,7 +104,7 @@ export default function WritingGeneratorPage() {
           href="/writing"
           className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
         >
-          {isEn ? "AI Writing Checker" : "Chấm bài Writing AI"}
+          {isEn ? "Onie Writing Checker" : "Chấm Writing với Onie"}
         </Link>
         <Link href="/writing/generator" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
           {isEn ? "Band 9 Generator" : "Tạo bài mẫu Band 9"}

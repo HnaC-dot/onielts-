@@ -87,8 +87,8 @@ function SkillBandChartSvg({
         <TrendingUp className="mb-2 h-5 w-5 opacity-40" />
         <p>
           {isEn
-            ? `No graded ${skillLabel} Band scores yet. Complete a full test or AI evaluation to plot your trend.`
-            : `Chưa có điểm Band ${skillLabel} nào. Hoàn thành 1 đề đủ 40 câu (hoặc bài chấm AI) để vẽ biểu đồ xu hướng.`}
+            ? `No graded ${skillLabel} Band scores yet. Complete a full test or evaluation by Onie to plot your trend.`
+            : `Chưa có điểm Band ${skillLabel} nào. Hoàn thành 1 đề đủ 40 câu (hoặc bài do Onie chấm) để vẽ biểu đồ xu hướng.`}
         </p>
       </div>
     );
@@ -460,7 +460,7 @@ export function ProgressDashboardClient({
     },
     {
       key: "writing",
-      label: "Writing AI",
+      label: "Writing · Onie",
       band: summary.estimatedBands.writing,
       latestText: summary.latestScores.writing
         ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.writing.band.toFixed(1)}`
@@ -472,7 +472,7 @@ export function ProgressDashboardClient({
     },
     {
       key: "speaking",
-      label: "Speaking AI",
+      label: "Speaking · Onie",
       band: summary.estimatedBands.speaking,
       latestText: summary.latestScores.speaking
         ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.speaking.band.toFixed(1)}`
@@ -645,7 +645,7 @@ export function ProgressDashboardClient({
           <p className="mt-1 text-[11px] text-slate-500">
             {summary.counts.testsCompleted} {isEn ? "full/practice" : "đề luyện"} ·{" "}
             {summary.counts.dailyExamsCompleted} {isEn ? "daily" : "đề mỗi ngày"} ·{" "}
-            {summary.counts.writingCount + summary.counts.speakingCount} AI
+            {summary.counts.writingCount + summary.counts.speakingCount} {isEn ? "Onie reviews" : "bài Onie chấm"}
           </p>
         </Card>
 
@@ -737,8 +737,8 @@ export function ProgressDashboardClient({
                   </h2>
                   <p className="text-xs text-slate-500">
                     {isEn
-                      ? "Tracks full 40Q tests and AI Writing/Speaking evaluations against your target."
-                      : "Theo dõi tiến bộ từng lần làm đề 40 câu và chấm AI so với đường mục tiêu."}
+                      ? "Tracks full 40Q tests and Onie Writing/Speaking evaluations against your target."
+                      : "Theo dõi tiến bộ từng lần làm đề 40 câu và kết quả Onie chấm so với đường mục tiêu."}
                   </p>
                 </div>
               </div>
@@ -894,7 +894,7 @@ export function ProgressDashboardClient({
                       {
                         reasonVi: "Nâng điểm tiêu chí Lexical Resource & Coherence",
                         reasonEn: "Improve Lexical Resource & Coherence",
-                        titleVi: "Nộp 1 bài Writing Task 2 chấm AI",
+                        titleVi: "Nộp 1 bài Writing Task 2 để Onie chấm",
                         titleEn: "Submit a Writing Task 2 essay",
                         skill: "writing" as IeltsSkill,
                         href: "/writing",

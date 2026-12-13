@@ -44,12 +44,12 @@ export async function POST(
   const { slug } = await context.params;
   const tool = getGeneralAiTool(slug);
   if (!tool) {
-    return NextResponse.json({ error: "Không tìm thấy công cụ AI." }, { status: 404 });
+    return NextResponse.json({ error: "Không tìm thấy công cụ Onie." }, { status: 404 });
   }
 
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để sử dụng công cụ AI này.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để sử dụng công cụ Onie này.");
   }
   const clientKey = getRequestClientKey(req, user.id);
   const rate = await checkRateLimit(clientKey, 20, 60_000);
@@ -139,6 +139,6 @@ export async function POST(
     });
   } catch (err) {
     await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
-    return buildAiErrorResponse(err, "Đã xảy ra lỗi khi xử lý yêu cầu AI.");
+    return buildAiErrorResponse(err, "Đã xảy ra lỗi khi xử lý yêu cầu gửi Onie.");
   }
 }

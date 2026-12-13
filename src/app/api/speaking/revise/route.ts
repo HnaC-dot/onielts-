@@ -38,14 +38,14 @@ export async function POST(req: Request) {
 
   const user = await getCurrentUser();
   if (!user) {
-    return buildAuthRequiredResponse("Vui lòng đăng nhập để nâng cấp bài nói cùng AI.");
+    return buildAuthRequiredResponse("Vui lòng đăng nhập để nâng cấp bài nói cùng Onie.");
   }
 
   if (!user.isPremium && user.role !== "admin") {
     return NextResponse.json(
       {
         error:
-          "Tính năng nâng cấp bài nói Speaking AI chỉ dành cho tài khoản Premium. Vui lòng nâng cấp để sử dụng.",
+          "Tính năng nâng cấp bài nói Speaking với Onie chỉ dành cho tài khoản Premium. Vui lòng nâng cấp để sử dụng.",
         limitReached: true,
         premiumRequired: true,
       },

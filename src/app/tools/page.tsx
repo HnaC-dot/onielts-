@@ -12,7 +12,7 @@ const TOTAL_TOOLS_HUB_COUNT = GENERAL_AI_TOOLS.length + 2; // AI tools + Text-to
 export async function generateMetadata() {
   const names = GENERAL_AI_TOOLS.map((t) => t.titleVi).join(", ");
   return buildPublicPageMetadata({
-    title: `Bộ ${TOTAL_TOOLS_HUB_COUNT} công cụ AI & tiện ích học IELTS`,
+    title: `Bộ ${TOTAL_TOOLS_HUB_COUNT} công cụ Onie & tiện ích học IELTS`,
     description: `Tập hợp ${TOTAL_TOOLS_HUB_COUNT} công cụ học IELTS gồm ${names}, Chuyển văn bản thành giọng nói và Tính điểm Band IELTS.`,
     pathname: "/tools",
     type: "website",
@@ -27,12 +27,12 @@ export default async function ToolsHubPage() {
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "AI Learning Tools for IELTS" : "Bộ công cụ AI luyện thi IELTS"}
+          {isEn ? "Onie Learning Tools for IELTS" : "Bộ công cụ Onie luyện thi IELTS"}
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? `Explore ${TOTAL_TOOLS_HUB_COUNT} focused AI & study utilities powered by Onie to accelerate reading, writing, grammar, and listening practice.`
-            : `Tập hợp ${TOTAL_TOOLS_HUB_COUNT} công cụ AI & tiện ích chuyên sâu (gồm ${GENERAL_AI_TOOLS.length} trợ lý AI văn bản, Text-to-Speech và Tính điểm Band) giúp bạn học nhanh, hiểu sâu và viết chuẩn học thuật.`}
+            ? `Practise with ${GENERAL_AI_TOOLS.length} language tools from Onie, listen to text aloud and calculate your IELTS band.`
+            : `Luyện tập với ${GENERAL_AI_TOOLS.length} công cụ xử lý văn bản của Onie, nghe đọc văn bản và tính điểm IELTS.`}
         </p>
       </div>
 
@@ -44,7 +44,7 @@ export default async function ToolsHubPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-950 dark:text-emerald-300">
                   <Sparkles className="h-5 w-5" />
                 </div>
-                <Badge variant="secondary">AI</Badge>
+                <Badge variant="secondary">Onie</Badge>
               </div>
               <h2 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
                 {isEn ? tool.titleEn : tool.titleVi}

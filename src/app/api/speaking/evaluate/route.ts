@@ -223,7 +223,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error:
-                "Dịch vụ chấm phát âm Onie tạm thời chưa sẵn sàng. Vui lòng nhập transcript hoặc thử lại sau (không bị trừ lượt AI).",
+                "Dịch vụ chấm phát âm Onie tạm thời chưa sẵn sàng. Vui lòng nhập transcript hoặc thử lại sau (không bị trừ lượt dùng Onie).",
               quotaDeducted: false,
             },
             { status: 503, headers: { "Cache-Control": "private, no-store" } }
@@ -235,7 +235,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error:
-                "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn hoặc nhập transcript để chấm (không bị trừ lượt AI).",
+                "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn hoặc nhập transcript để chấm (không bị trừ lượt dùng Onie).",
               quotaDeducted: false,
             },
             { status: 422, headers: { "Cache-Control": "private, no-store" } }
@@ -246,7 +246,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp, tải tệp WAV/MP3/M4A hợp lệ hoặc nhập transcript (không bị trừ lượt AI).",
+              "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp, tải tệp WAV/MP3/M4A hợp lệ hoặc nhập transcript (không bị trừ lượt dùng Onie).",
             quotaDeducted: false,
           },
           { status: 415, headers: { "Cache-Control": "private, no-store" } }

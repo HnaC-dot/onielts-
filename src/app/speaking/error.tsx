@@ -14,7 +14,7 @@ export default function SpeakingError({
     <RouteErrorCard
       error={error}
       reset={reset}
-      title="Không thể tải phòng luyện Speaking AI"
+      title="Không thể tải phòng luyện Speaking với Onie"
       description="Đã có lỗi tạm thời khi tải bài luyện Speaking. Vui lòng thử lại."
     />
   );

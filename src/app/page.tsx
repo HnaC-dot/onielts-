@@ -1,3 +1,4 @@
+import { onieFeatureText, onieLabel } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -47,15 +48,15 @@ export async function generateMetadata() {
   ]);
   const ipaClause =
     counts.ipaSoundCount > 0
-      ? `${counts.ipaSoundCount} âm IPA, chấm Writing & Speaking AI`
-      : "chấm Writing & Speaking AI 4 tiêu chí";
+      ? `${counts.ipaSoundCount} âm IPA, chấm Writing & Speaking với Onie`
+      : "chấm Writing & Speaking với Onie theo 4 tiêu chí";
   const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS chuẩn máy tính (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${ipaClause} cùng bài luyện nghe và video IELTS — nền tảng ôn thi IELTS thông minh cho người Việt.`;
 
   return buildPublicPageMetadata({
-    title: seo.defaultMetaTitle,
+    title: onieLabel(seo.defaultMetaTitle),
     description: dynamicSummary,
     pathname: "/",
-    keywords: seo.defaultKeywords,
+    keywords: seo.defaultKeywords.map(onieLabel),
     type: "website",
     useAbsoluteTitle: true,
   });
@@ -149,7 +150,7 @@ export default async function HomePage() {
         const member = authState.user?.isPremium;
         const freeAction = { label: secondaryLabel, href: secondaryHref };
         const upgradeAction = member
-          ? { label: isEn ? "Practise Writing" : "Luyện Writing với AI", href: "/writing" }
+          ? { label: isEn ? "Practise Writing" : "Luyện Writing với Onie", href: "/writing" }
           : { label: isEn ? "Compare Premium plans" : "Xem giá Premium", href: "/pricing" };
         const daily = getPremiumDailyAiLimit();
         const showDemo = demoEnabled();
@@ -175,8 +176,8 @@ export default async function HomePage() {
                   <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
                     {defaultIntro
                       ? isEn
-                        ? "Practise Reading and Listening for free. Get AI feedback on your essays and speaking recordings."
-                        : "Làm đề Reading và Listening miễn phí. Nhận điểm và góp ý từ AI cho bài viết và bản ghi âm Speaking."
+                        ? "Practise Reading and Listening for free. Get feedback from Onie on your essays and speaking recordings."
+                        : "Làm đề Reading và Listening miễn phí. Nhận điểm và góp ý từ Onie cho bài viết và bản ghi âm Speaking."
                       : subtitle || t("heroSubtitle")}
                   </p>
                   <HomeActions
@@ -241,8 +242,8 @@ export default async function HomePage() {
 
                     <div className={cn("mt-3 rounded-2xl bg-emerald-800 p-3 text-white sm:mt-4 sm:p-4", showDemo && "lg:mt-0")}>
                       <p className="text-sm font-bold">
-                        {member ? (isEn ? "Get AI feedback" : "Chấm bài với AI")
-                          : (isEn ? "Free AI feedback each month" : "Chấm AI miễn phí mỗi tháng")}
+                        {member ? (isEn ? "Get feedback from Onie" : "Chấm bài với Onie")
+                          : (isEn ? "Free monthly feedback from Onie" : "Onie chấm miễn phí mỗi tháng")}
                       </p>
                       <div className="mt-2 grid grid-cols-2 gap-2">
                         {(["Writing", "Speaking"] as const).map(skill => {
@@ -320,7 +321,7 @@ export default async function HomePage() {
                         {isEn ? test.title_en : test.title_vi}
                       </h3>
                       <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                        {isEn ? test.description_en : test.description_vi}
+                        {onieFeatureText(isEn ? test.description_en : test.description_vi)}
                       </p>
                     </div>
 
@@ -672,7 +673,7 @@ export default async function HomePage() {
                         {isEn ? post.title_en : post.title_vi}
                       </h3>
                       <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
-                        {isEn ? post.excerpt_en : post.excerpt_vi}
+                        {onieFeatureText(isEn ? post.excerpt_en : post.excerpt_vi)}
                       </p>
                     </div>
                   </div>

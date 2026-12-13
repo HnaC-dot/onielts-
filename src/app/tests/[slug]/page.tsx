@@ -1,3 +1,4 @@
+import { onieFeatureText } from "@/lib/onie-copy";
 import { toSpeakingTest } from "@/lib/speaking-catalog";
 import React from "react";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export async function generateMetadata({
   return buildPublicPageMetadata({
     title: test.title_vi,
     description:
-      test.description_vi ||
+      onieFeatureText(test.description_vi) ||
       `Luyện đề thi IELTS ${test.skill.toUpperCase()} (${test.module === "academic" ? "Academic" : "General"}) ${actualQ} câu, ${test.duration_minutes} phút tự chấm điểm trên Ôn IELTS.`,
     pathname: `/tests/${test.slug}`,
     seoMeta: test.seo_meta,
@@ -145,8 +146,8 @@ export default async function TestDetailPage({
         slug={test.slug}
         titleVi={test.title_vi}
         titleEn={test.title_en}
-        descriptionVi={test.seo_meta?.metaDescription || test.description_vi}
-        descriptionEn={test.description_en || test.seo_meta?.metaDescription || test.description_vi}
+        descriptionVi={onieFeatureText(test.seo_meta?.metaDescription || test.description_vi)}
+        descriptionEn={onieFeatureText(test.description_en || test.seo_meta?.metaDescription || test.description_vi)}
         module={test.module}
         durationMinutes={test.duration_minutes}
         questionCount={actualQ}
@@ -238,7 +239,7 @@ export default async function TestDetailPage({
         {isEn ? test.title_en : test.title_vi}
       </h1>
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        {isEn ? test.description_en : test.description_vi}
+        {onieFeatureText(isEn ? test.description_en : test.description_vi)}
       </p>
 
       {test.writingExam && (
@@ -258,7 +259,7 @@ export default async function TestDetailPage({
           <Link href="/writing">
             <Button size="lg">
               <PenTool className="h-4 w-4" />
-              {isEn ? "Open in AI Writing Checker" : "Mở trong phòng chấm Writing AI"}
+              {isEn ? "Open in Onie Writing Checker" : "Mở trong phòng chấm Writing với Onie"}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
@@ -305,7 +306,7 @@ export default async function TestDetailPage({
           <Link href="/speaking">
             <Button size="lg">
               <Mic className="h-4 w-4" />
-              {isEn ? "Record & Score in AI Speaking Checker" : "Ghi âm & Chấm điểm Speaking AI"}
+              {isEn ? "Record & Score in Onie Speaking Checker" : "Ghi âm & Chấm điểm Speaking với Onie"}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>

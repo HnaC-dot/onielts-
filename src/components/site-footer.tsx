@@ -1,3 +1,4 @@
+import { onieLabel } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
@@ -85,7 +86,7 @@ export async function SiteFooter() {
             </Link>
             {description && (
               <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                {description}
+                {onieLabel(description)}
               </p>
             )}
             {(email || phone || address) && (
@@ -122,7 +123,7 @@ export async function SiteFooter() {
             )}
             {disclaimer && (
               <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-                {disclaimer}
+                {onieLabel(disclaimer)}
               </p>
             )}
             {socials.length > 0 && (
