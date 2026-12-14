@@ -1,6 +1,6 @@
 import { countSpeakingQuestions } from "./speaking-exam-schema";
 import "server-only";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { invalidateServerCache } from "./server-ttl-cache";
 import {
   createSupabaseAdminClient,
@@ -62,6 +62,7 @@ function revalidateTestRoutes(slugs: string[]) {
   invalidateServerCache("catalog:tests");
   invalidateServerCache("public_slug:");
   try {
+    revalidateTag("catalog-tests", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/tests");
     revalidatePath("/daily-exam");

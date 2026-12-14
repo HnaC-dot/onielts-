@@ -168,7 +168,7 @@ export const getPublishedPublicFeatures = cache(async () => {
       const config = await readSettingValue<{ features?: Partial<PublicFeatures> }>(KEY_PUBLISHED);
       return publicFeaturesWithDefaults(config?.features);
     },
-    60_000
+    300_000
   );
 });
 
@@ -190,7 +190,7 @@ const readPublishedAppearance = cache(
         }
         return mergeAppearanceWithDefaults(raw);
       },
-      60_000
+      300_000
     );
   }
 );

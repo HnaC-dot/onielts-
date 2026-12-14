@@ -7,6 +7,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
+  aiDeadlineError,
   generateStructuredAi,
   getActiveAiModel,
   sanitizeUserDataForPrompt,
@@ -143,6 +145,7 @@ function buildMockSpeakingAiOutput(
 }
 
 export async function POST(req: Request) {
+  const deadlineMs = aiDeadline(maxDuration);
   if (!verifySameOrigin(req)) {
     return NextResponse.json({ error: "Nguồn yêu cầu không hợp lệ." }, { status: 403 });
   }
@@ -230,7 +233,15 @@ export async function POST(req: Request) {
             { status: 503, headers: { "Cache-Control": "private, no-store" } }
           );
         }
-        azureAssessment = await assessPronunciationWithAzure(Buffer.from(audioBase64, "base64"));
+        const remainingMs = deadlineMs - Date.now();
+        if (remainingMs <= 0) throw aiDeadlineError();
+        const signal = AbortSignal.timeout(remainingMs);
+        azureAssessment = await assessPronunciationWithAzure(
+          Buffer.from(audioBase64, "base64"),
+          undefined,
+          signal
+        );
+        if (signal.aborted || Date.now() >= deadlineMs) throw aiDeadlineError();
         if (!azureAssessment && !transcriptHint) {
           await releaseAiQuotaRecord(reservation.reservationId).catch(() => {});
           return NextResponse.json(
@@ -308,6 +319,7 @@ export async function POST(req: Request) {
       : `Onie Speech pronunciationAssessment: null (text-only submission without audio recording — do NOT invent pronunciation errors or add type="pronunciation" items in key_mistakes; clearly note in criteria.pronunciation.comment_vi that this is a text-based reference estimate).`;
 
     const aiRes = await generateStructuredAi({
+      deadlineMs,
       feature: "speaking:evaluate",
       skill: "speaking",
       userId: user?.id ?? clientKey,

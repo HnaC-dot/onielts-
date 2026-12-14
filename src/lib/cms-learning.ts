@@ -1,6 +1,6 @@
 import "server-only";
 import { LISTENING_HUB } from "./public-navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
@@ -120,6 +120,7 @@ function revalidateModulePaths(mod: LearningModuleKey, slugs: string[]) {
   invalidateServerCache("catalog:");
   const cfg = MODULE_CONFIGS[mod];
   try {
+    if (mod === "videos") revalidateTag("catalog-videos", { expire: 0 });
     revalidatePath("/");
     revalidatePath(cfg.publicListPath);
     if (mod === "dictation") revalidatePath("/dictation");

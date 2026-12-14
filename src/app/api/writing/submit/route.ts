@@ -371,7 +371,7 @@ Rules:
         userId: user.id,
         taskType: test.module === "general" ? "general_t1" : "academic_t1",
         promptText: `${test.title} — Task 1: ${task1Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
-        chartImageName: task1Meta.imageAlt ?? null,
+        chartImageName: task1Meta.imageUrl ?? task1Meta.imageAlt ?? null,
         essayText: part1Essay,
         wordCount: part1Words,
         evaluation: {

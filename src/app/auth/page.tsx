@@ -104,6 +104,8 @@ export default function AuthPage() {
   const useGoogleIdToken = supabaseReady && Boolean(googleClientId);
 
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const [gisUnavailable, setGisUnavailable] = useState(false);
+  const [gisReady, setGisReady] = useState(false);
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [email, setEmail] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -177,6 +179,9 @@ export default function AuthPage() {
 
       setLoading(true);
       setErrorMsg("");
+      if (process.env.NEXT_PUBLIC_AUTH_ANALYTICS_ENABLED !== "off") {
+        trackEvent("login_start", { method: "google" });
+      }
       try {
         const { error } = await supabase.auth.signInWithIdToken({
           provider: "google",
@@ -192,6 +197,14 @@ export default function AuthPage() {
           );
           return;
         }
+
+        // Ensure profile/referral attribution and claim signup analytics identically to /auth/callback
+        await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "complete_id_token" }),
+        }).catch(() => null);
+        drainVerifiedAuthAnalytics();
 
         router.push(getNextPath());
         router.refresh();
@@ -228,11 +241,22 @@ export default function AuthPage() {
       width,
       locale: isEn ? "en" : "vi",
     });
+    setGisReady(true);
   }, [useGoogleIdToken, googleClientId, handleGoogleCredential, isEn]);
 
   useEffect(() => {
     initGoogleButton();
   }, [initGoogleButton]);
+
+  useEffect(() => {
+    if (!useGoogleIdToken || gisReady || gisUnavailable) return;
+    const timer = window.setTimeout(() => {
+      if (!window.google?.accounts?.id) {
+        setGisUnavailable(true);
+      }
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [useGoogleIdToken, gisReady, gisUnavailable]);
 
   const handleGoogleLogin = async () => {
     setErrorMsg("");
@@ -382,11 +406,12 @@ export default function AuthPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      {useGoogleIdToken && (
+      {useGoogleIdToken && !gisUnavailable && (
         <Script
           src="https://accounts.google.com/gsi/client"
           strategy="afterInteractive"
           onLoad={initGoogleButton}
+          onError={() => setGisUnavailable(true)}
         />
       )}
       <div className="mb-6 flex justify-center">
@@ -408,7 +433,7 @@ export default function AuthPage() {
           </p>
         )}
 
-        {useGoogleIdToken ? (
+        {useGoogleIdToken && !gisUnavailable ? (
           <div className="mt-6 flex min-h-[44px] w-full items-center justify-center">
             <div ref={googleBtnRef} className="flex w-full justify-center" />
           </div>

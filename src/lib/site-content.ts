@@ -327,7 +327,7 @@ export const getSiteSeoSettings = cache(
           return DEFAULT_SITE_SEO_SETTINGS;
         }
       },
-      60_000
+      300_000
     );
   }
 );

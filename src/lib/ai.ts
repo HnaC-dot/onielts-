@@ -27,7 +27,6 @@ import { getVietnamDateString } from "./utils";
  */
 
 export const DEFAULT_AI_MODEL = "deepseek-chat";
-export const DEFAULT_GEMINI_MODEL = DEFAULT_AI_MODEL;
 
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 
@@ -79,8 +78,6 @@ export function getAiModelPricing(model: string): {
     ? { inputPer1M: matched.inputPer1M, outputPer1M: matched.outputPer1M }
     : DEFAULT_PRICING_RATE;
 }
-
-export const getGeminiModelPricing = getAiModelPricing;
 
 export function estimateAiCostUsd(
   model: string,

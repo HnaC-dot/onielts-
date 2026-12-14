@@ -41,6 +41,9 @@ const authActionSchema = z.discriminatedUnion("action", [
     code: z.string().min(6).max(6),
   }),
   z.object({
+    action: z.literal("complete_id_token"),
+  }),
+  z.object({
     action: z.literal("logout"),
   }),
 ]);
@@ -97,6 +100,40 @@ export async function POST(req: Request) {
 
     const supabaseActive = isSupabaseConfigured();
     const demoAllowed = isDemoAuthEnabled();
+
+    if (data.action === "complete_id_token") {
+      if (!supabaseActive) {
+        return NextResponse.json({ ok: true, mode: "local" }, { headers: { "Cache-Control": "no-store" } });
+      }
+      const routeClient = await createSupabaseRouteClient();
+      if (!routeClient) {
+        return NextResponse.json(
+          { error: "Không thể kết nối máy chủ xác thực." },
+          { status: 503 }
+        );
+      }
+      const {
+        data: { user },
+        error,
+      } = await routeClient.supabase.auth.getUser();
+      if (error || !user) {
+        return NextResponse.json(
+          { error: "Phiên đăng nhập chưa được xác thực." },
+          { status: 401, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+      await ensureProfileForAuthUser(routeClient.supabase, user);
+      const res = NextResponse.json(
+        { ok: true, mode: "supabase" },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+      await markVerifiedAuth(
+        res,
+        user.id,
+        user.app_metadata?.provider === "google" ? "google" : "email_otp"
+      );
+      return routeClient.applyCookies(res);
+    }
 
     if (data.action === "logout") {
       const routeClient = supabaseActive

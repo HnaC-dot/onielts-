@@ -113,8 +113,15 @@ function mapMediaRow(r: Record<string, unknown>): MediaAsset {
   };
 }
 
+function normalizeEquivalentMime(mime: string): string {
+  const clean = mime.trim().toLowerCase();
+  if (clean === "audio/mp3") return "audio/mpeg";
+  return clean;
+}
+
 export async function findMediaUsages(
-  assets: Pick<MediaAsset, "id" | "public_url" | "storage_path">[]
+  assets: Pick<MediaAsset, "id" | "public_url" | "storage_path">[],
+  options?: { deepTestScan?: boolean }
 ): Promise<Map<string, MediaUsageRef[]>> {
   const usageMap = new Map<string, MediaUsageRef[]>();
   for (const a of assets) usageMap.set(a.id, []);
@@ -123,16 +130,26 @@ export async function findMediaUsages(
   const admin = createSupabaseAdminClient();
   if (!admin) return usageMap;
 
+  const deepTestScan = options?.deepTestScan === true;
+  const testsQuery = deepTestScan
+    ? admin
+        .from("ielts_tests")
+        .select<string>("id, slug, title_vi, test_data, audio_url, seo_meta")
+        .limit(200)
+        .overrideTypes<Array<Record<string, unknown>>, { merge: false }>()
+    : admin
+        .from("ielts_tests")
+        .select<string>("id, slug, title_vi, audio_url, seo_meta")
+        .limit(1000)
+        .overrideTypes<Array<Record<string, unknown>>, { merge: false }>();
+
   const [blogsRes, testsRes, coursesRes, ipaRes, dictRes, videosRes, pagesRes, settingsRes] =
     await Promise.all([
       admin
         .from("blog_posts")
         .select("id, slug, title_vi, cover_image_url, content_vi, content_en, seo_meta")
         .limit(500),
-      admin
-        .from("ielts_tests")
-        .select("id, slug, title_vi, test_data, audio_url, seo_meta")
-        .limit(200),
+      testsQuery,
       admin
         .from("courses")
         .select("id, slug, title_vi, cover_image_url, lessons, seo_meta")
@@ -641,7 +658,11 @@ export async function handleSignedMedia(body: unknown, actor: MediaActor) {
   if (!size || !mime) {
     return { ...invalid, status: 503, error: "Storage chưa trả đủ thông tin xác minh tệp." };
   }
-  if (Number(size) !== info.size || mime !== info.mimeType || !verifyMediaMagicBytes(head, info.mimeType)) {
+  if (
+    Number(size) !== info.size ||
+    normalizeEquivalentMime(mime) !== normalizeEquivalentMime(info.mimeType) ||
+    !verifyMediaMagicBytes(head, info.mimeType)
+  ) {
     const { error } = await storage.remove([info.storagePath]);
     if (error) logError("cms.invalid_upload_cleanup_failed", error);
     return { ...invalid, error: "Nội dung, loại hoặc kích thước tệp không khớp khai báo." };
@@ -745,7 +766,7 @@ export async function deleteMediaAsset(params: {
   }
 
   const asset = mapMediaRow(existing as Record<string, unknown>);
-  const usageMap = await findMediaUsages([asset]);
+  const usageMap = await findMediaUsages([asset], { deepTestScan: true });
   const usages = usageMap.get(asset.id) ?? [];
 
   if (usages.length > 0 && !params.force) {

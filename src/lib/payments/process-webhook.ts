@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { fulfillPaidOrderIdempotent } from "@/lib/db";
 import { sendPaymentReceiptEmail } from "@/lib/email";
 import { logError } from "@/lib/logger";
@@ -72,13 +73,27 @@ export async function processVerifiedPayosWebhook(
         }
 
         if (recipientEmail) {
-          void sendPaymentReceiptEmail({
-            to: recipientEmail,
-            fullName: recipientName,
-            orderCode: verified.orderCode,
-            amountVnd: verified.amountVnd,
-            premiumExpiresAt: result.premiumExpiresAt,
-          });
+          const dispatchReceipt = async () => {
+            try {
+              await sendPaymentReceiptEmail({
+                to: recipientEmail,
+                fullName: recipientName,
+                orderCode: verified.orderCode,
+                amountVnd: verified.amountVnd,
+                premiumExpiresAt: result.premiumExpiresAt,
+              });
+            } catch (err) {
+              logError("payos.receipt_email_dispatch_failed", err, {
+                orderCode: verified.orderCode,
+              });
+            }
+          };
+          try {
+            after(dispatchReceipt);
+          } catch {
+            // Outside Next.js request context (e.g. unit tests / scripts)
+            await dispatchReceipt();
+          }
         }
       }
     } catch (err) {

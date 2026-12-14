@@ -154,6 +154,11 @@ async function recordReferralAttribution(
       .neq("id", userId)
       .maybeSingle();
     if (referrer) {
+      await admin
+        .from("profiles")
+        .update({ referred_by: referrer.referral_code })
+        .eq("id", userId)
+        .is("referred_by", null);
       await admin.from("referrals").upsert(
         {
           referrer_id: referrer.id,
@@ -206,9 +211,23 @@ export async function ensureProfileForAuthUser(
   }
 
   if (existingProfile) {
+    const profileRow = existingProfile as UserProfile;
+    // DB trigger `handle_new_auth_user` inserts the profile before callback/session runs,
+    // so attribute any referral cookie for freshly created accounts missing `referred_by`.
+    if (!profileRow.referred_by) {
+      const createdMs = Date.parse(profileRow.created_at ?? "");
+      const isFreshSignup = Number.isFinite(createdMs) && Date.now() - createdMs < 15 * 60_000;
+      if (isFreshSignup) {
+        const existingRefCode =
+          options?.refCode !== undefined ? options.refCode : await readReferralCookieSafe();
+        if (existingRefCode && existingRefCode !== profileRow.referral_code) {
+          await recordReferralAttribution(authUser.id, existingRefCode, options?.adminClient);
+        }
+      }
+    }
     return {
       status: "authenticated",
-      user: toSessionUser(existingProfile as UserProfile, "supabase"),
+      user: toSessionUser(profileRow, "supabase"),
       authUserId: authUser.id,
       errorCode: null,
       errorMessage: null,

@@ -1,6 +1,7 @@
 import "server-only";
 import { logError } from "./logger";
 import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -745,6 +746,52 @@ const getIeltsTestSummariesCached = cache(
   }
 );
 
+function safeRevalidateTag(tag: string): void {
+  try {
+    if (typeof revalidateTag === "function") {
+      revalidateTag(tag, { expire: 0 });
+    }
+  } catch {
+    // ignore outside Next request context (e.g. unit tests / scripts)
+  }
+}
+
+function canUseCrossInstanceCatalogCache(): boolean {
+  return (
+    process.env.NODE_ENV !== "test" &&
+    typeof unstable_cache === "function" &&
+    isSupabaseConfigured() &&
+    Boolean(createSupabaseAdminClient())
+  );
+}
+
+async function loadPublishedIeltsTestSummariesCrossInstance(): Promise<IeltsTest[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) return sortIeltsTestsForCatalog(await getSeedFallbackTests());
+  const allRows: Record<string, unknown>[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await sb
+      .from("ielts_tests")
+      .select(
+        "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, updated_at, question_count:test_data->>questionCount, listening:test_data->listening, writing_source:test_data->writingExam->>source, speaking_source:test_data->speakingExam->>source"
+      )
+      .eq("is_published", true)
+      .order("created_at", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error || !data) {
+      if (allRows.length === 0) {
+        throw new Error(error?.message || "Failed to load published test summaries");
+      }
+      break;
+    }
+    allRows.push(...(data as Record<string, unknown>[]));
+    if (data.length < pageSize) break;
+  }
+  const mapped = allRows.map((row) => mapTestSummaryRow(row));
+  return sortIeltsTestsForCatalog(mapped.filter((t) => !isHiddenIncompleteDemoTest(t)));
+}
+
 /**
  * Lightweight catalog listing for Homepage, /tests, /sitemap.xml, and /api/search.
  * Reads metadata + `test_data->>questionCount` WITHOUT pulling megabytes of passages/questions JSONB.
@@ -756,8 +803,22 @@ export async function getIeltsTestSummaries(
   if (!includeUnpublished && isSupabaseConfigured()) {
     return withServerTtlCache(
       "catalog:tests:published",
-      () => getIeltsTestSummariesCached(false),
-      60_000
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              loadPublishedIeltsTestSummariesCrossInstance,
+              ["catalog-tests-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: 300, tags: ["catalog-tests"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through to direct query / seed fallback if Next Data Cache is unavailable
+          }
+        }
+        return getIeltsTestSummariesCached(false);
+      },
+      300_000
     );
   }
   return getIeltsTestSummariesCached(Boolean(includeUnpublished));
@@ -813,10 +874,7 @@ export async function getIeltsTests(includeUnpublished = false): Promise<IeltsTe
   return getIeltsTestsCached(Boolean(includeUnpublished));
 }
 
-export const getPublishedWritingExams = cache(async (): Promise<IeltsTest[]> => {
-  if (!isSupabaseConfigured()) {
-    return readStore().ielts_tests.filter((test) => test.skill === "writing" && test.is_published && test.writingExam);
-  }
+const loadPublishedWritingExamsRaw = async (): Promise<IeltsTest[]> => {
   const sb = await getReadSupabase();
   if (!sb) return [];
   const { data, error } = await sb.from("ielts_tests")
@@ -827,12 +885,47 @@ export const getPublishedWritingExams = cache(async (): Promise<IeltsTest[]> => 
     .order("slug");
   if (error) throw error;
   return (data ?? []).map((row) => mapTestRow(row)).filter((test) => test.writingExam);
+};
+
+async function loadPublishedWritingExamsCrossInstance(): Promise<IeltsTest[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) return [];
+  const { data, error } = await sb.from("ielts_tests")
+    .select("*")
+    .eq("skill", "writing")
+    .eq("is_published", true)
+    .order("title_en")
+    .order("slug");
+  if (error) throw error;
+  return (data ?? []).map((row) => mapTestRow(row)).filter((test) => test.writingExam);
+}
+
+export const getPublishedWritingExams = cache(async (): Promise<IeltsTest[]> => {
+  if (!isSupabaseConfigured()) {
+    return readStore().ielts_tests.filter((test) => test.skill === "writing" && test.is_published && test.writingExam);
+  }
+  return withServerTtlCache(
+    "catalog:tests:writing",
+    async () => {
+      if (canUseCrossInstanceCatalogCache()) {
+        try {
+          const cached = unstable_cache(
+            loadPublishedWritingExamsCrossInstance,
+            ["catalog-writing-exams-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 300, tags: ["catalog-tests"] }
+          );
+          return await cached();
+        } catch {
+          // Fall through outside Next cache context
+        }
+      }
+      return loadPublishedWritingExamsRaw();
+    },
+    300_000
+  );
 });
 
-export const getPublishedSpeakingExams = cache(async (): Promise<IeltsTest[]> => {
-  if (!isSupabaseConfigured()) {
-    return readStore().ielts_tests.filter((test) => test.skill === "speaking" && test.is_published && test.speakingExam);
-  }
+const loadPublishedSpeakingExamsRaw = async (): Promise<IeltsTest[]> => {
   const sb = await getReadSupabase();
   if (!sb) return [];
   const { data, error } = await sb.from("ielts_tests")
@@ -844,6 +937,45 @@ export const getPublishedSpeakingExams = cache(async (): Promise<IeltsTest[]> =>
     .order("slug");
   if (error) throw error;
   return (data ?? []).map((row) => mapTestRow(row));
+};
+
+async function loadPublishedSpeakingExamsCrossInstance(): Promise<IeltsTest[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) return [];
+  const { data, error } = await sb.from("ielts_tests")
+    .select("*")
+    .eq("skill", "speaking")
+    .eq("is_published", true)
+    .not("test_data->speakingExam", "is", null)
+    .order("title_en")
+    .order("slug");
+  if (error) throw error;
+  return (data ?? []).map((row) => mapTestRow(row));
+}
+
+export const getPublishedSpeakingExams = cache(async (): Promise<IeltsTest[]> => {
+  if (!isSupabaseConfigured()) {
+    return readStore().ielts_tests.filter((test) => test.skill === "speaking" && test.is_published && test.speakingExam);
+  }
+  return withServerTtlCache(
+    "catalog:tests:speaking",
+    async () => {
+      if (canUseCrossInstanceCatalogCache()) {
+        try {
+          const cached = unstable_cache(
+            loadPublishedSpeakingExamsCrossInstance,
+            ["catalog-speaking-exams-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 300, tags: ["catalog-tests"] }
+          );
+          return await cached();
+        } catch {
+          // Fall through outside Next cache context
+        }
+      }
+      return loadPublishedSpeakingExamsRaw();
+    },
+    300_000
+  );
 });
 
 const getIeltsTestBySlugCached = cache(
@@ -907,6 +1039,7 @@ export async function adminToggleTestPublish(id: string, is_published: boolean):
   if (!admin) return;
   await admin.from("ielts_tests").update({ is_published }).eq("id", id);
   invalidateServerCache("catalog:tests");
+  safeRevalidateTag("catalog-tests");
 }
 
 export async function adminCreateTest(
@@ -4200,12 +4333,41 @@ const getLearnVideosCached = cache(
   }
 );
 
+async function loadPublishedLearnVideosCrossInstance(): Promise<LearnVideo[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Video catalog unavailable");
+  const { data, error } = await sb
+    .from("learn_videos")
+    .select<string>(
+      "id,slug,youtube_id,title_vi,title_en,description_vi,description_en,level,duration_label,is_published,is_premium,seo_meta"
+    )
+    .eq("is_published", true)
+    .order("created_at", { ascending: false })
+    .overrideTypes<Record<string, unknown>[], { merge: false }>();
+  if (error || !data) throw new Error("Video catalog unavailable");
+  return data.map(mapVideoRow);
+}
+
 export async function getLearnVideos(includeUnpublished = false): Promise<LearnVideo[]> {
   if (!includeUnpublished && isSupabaseConfigured()) {
     return withServerTtlCache(
       "catalog:videos:published",
-      () => getLearnVideosCached(false),
-      60_000
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              loadPublishedLearnVideosCrossInstance,
+              ["catalog-videos-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: 300, tags: ["catalog-videos"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        return getLearnVideosCached(false);
+      },
+      300_000
     ).catch(error => {
       logError("videos.list_failed", error);
       return [];
