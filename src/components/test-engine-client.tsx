@@ -2359,7 +2359,7 @@ function ExamSession({
       {/* GRADED RESULT SUMMARY + MISTAKE ANALYTICS */}
       {graded && isListening && (
         <div className="shrink-0 space-y-3">
-          {focusMode && resultSummaryCollapsed ? (
+          {resultSummaryCollapsed ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
@@ -2380,46 +2380,43 @@ function ExamSession({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setResultSummaryCollapsed(false)}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-              >
-                {isEn ? "Expand score summary" : "Xem bảng điểm"}
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/progress"
+                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  {isEn ? "Progress →" : "Xem Tiến độ →"}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setResultSummaryCollapsed(false)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                >
+                  {isEn ? "Expand score summary" : "Xem bảng điểm"}
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ) : (
             <>
-              {focusMode && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setResultSummaryCollapsed(true)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-                  >
-                    {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setResultSummaryCollapsed(true)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+              </div>
               <ListeningReviewSummary graded={graded} isEn={isEn} />
             </>
-          )}
-          {!focusMode && (
-            <RelatedTestsCard
-              tests={relatedTests}
-              hubHref="/tests/listening"
-              hubLabel={isEn ? "All Listening Tests" : "Xem tất cả đề Listening"}
-              isEn={isEn}
-              compact
-            />
           )}
         </div>
       )}
       {graded && !isListening && (
         <div className="shrink-0 space-y-4">
-        {focusMode && resultSummaryCollapsed ? (
+        {resultSummaryCollapsed ? (
           <div
             id="test-result-summary"
             className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40"
@@ -2560,16 +2557,14 @@ function ExamSession({
                     {isEn ? "Try Full 40-Q Test" : "Thi đủ đề 40 câu"}
                   </button>
                 )}
-                {focusMode && (
-                  <button
-                    type="button"
-                    onClick={() => setResultSummaryCollapsed(true)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-                  >
-                    {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setResultSummaryCollapsed(true)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
           </Card>
@@ -2581,16 +2576,14 @@ function ExamSession({
                   ? "Mistake Analysis by Question Type"
                   : "Phân tích độ chính xác theo từng dạng câu hỏi"}
               </h3>
-              {focusMode && (
-                <button
-                  type="button"
-                  onClick={() => setResultSummaryCollapsed(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
-                >
-                  {isEn ? "Collapse" : "Thu gọn bảng điểm"}
-                  <ChevronUp className="h-3.5 w-3.5" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setResultSummaryCollapsed(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              >
+                {isEn ? "Collapse" : "Thu gọn bảng điểm"}
+                <ChevronUp className="h-3.5 w-3.5" />
+              </button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {Object.entries(
@@ -2633,15 +2626,6 @@ function ExamSession({
             </div>
           </Card>
         </div>
-        )}
-        {!focusMode && (
-          <RelatedTestsCard
-            tests={relatedTests}
-            hubHref="/tests/reading"
-            hubLabel={isEn ? "All Reading Tests" : "Xem tất cả đề Reading"}
-            isEn={isEn}
-            compact
-          />
         )}
         </div>
       )}
@@ -3278,6 +3262,24 @@ function ExamSession({
           })}
         </div>
       </Card>
+
+      {graded && !focusMode && (
+        <RelatedTestsCard
+          tests={relatedTests}
+          hubHref={isListening ? "/tests/listening" : "/tests/reading"}
+          hubLabel={
+            isListening
+              ? isEn
+                ? "All Listening Tests"
+                : "Xem tất cả đề Listening"
+              : isEn
+              ? "All Reading Tests"
+              : "Xem tất cả đề Reading"
+          }
+          isEn={isEn}
+          compact
+        />
+      )}
 
       {/* Focus Lock distraction reminder toast */}
       <FocusDistractionToast

@@ -7,6 +7,8 @@ import { scopeExamStorageKey } from "@/lib/exam-session";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   BookOpenCheck,
+  ChevronDown,
+  ChevronUp,
   Loader2,
   Sparkles,
   Square,
@@ -280,6 +282,7 @@ export function SpeakingTestWorkspace({
   >({});
   const [loadingRevisionMode, setLoadingRevisionMode] =
     useState<SpeechRevisionMode | null>(null);
+  const [scoreSummaryCollapsed, setScoreSummaryCollapsed] = useState(false);
 
   const hydratedRef = useRef(false);
 
@@ -891,18 +894,51 @@ export function SpeakingTestWorkspace({
       )}
       {currentResult && (
         <div className="space-y-5">
-          <PronunciationFeedbackCard
-            key={`pron-${currentQuestion.questionNumber}`}
-            pronunciation={currentResult.pronunciation}
-          />
+          {scoreSummaryCollapsed ? (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
+                  Band {currentResult.overallBand.toFixed(1)}
+                </span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  Phát âm {Math.round(currentResult.pronunciation.accuracyPercent)}%
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScoreSummaryCollapsed(false)}
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+              >
+                Mở bảng điểm
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setScoreSummaryCollapsed(true)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  Thu gọn bảng điểm
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <PronunciationFeedbackCard
+                key={`pron-${currentQuestion.questionNumber}`}
+                pronunciation={currentResult.pronunciation}
+              />
 
-          <SpeakingBandScoreCard
-            key={`band-${currentQuestion.questionNumber}`}
-            result={currentResult}
-            onExportDocx={() =>
-              exportSpeakingResultDocx(test, currentQuestion, currentResult)
-            }
-          />
+              <SpeakingBandScoreCard
+                key={`band-${currentQuestion.questionNumber}`}
+                result={currentResult}
+                onExportDocx={() =>
+                  exportSpeakingResultDocx(test, currentQuestion, currentResult)
+                }
+              />
+            </div>
+          )}
 
           <StudyUpgrade skill="speaking" usage={gradeUsage} />
 

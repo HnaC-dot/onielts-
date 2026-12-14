@@ -9,6 +9,7 @@ import {
   BookMarked,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   FileDown,
   Loader2,
   Repeat,
@@ -88,6 +89,7 @@ export function BandScorePanel({
     grammaticalRangeAccuracy: false,
   });
   const [selectedIssueKey, setSelectedIssueKey] = useState<string | null>(null);
+  const [scoreSummaryCollapsed, setScoreSummaryCollapsed] = useState(false);
   const revisionSectionRef = useRef<HTMLDivElement | null>(null);
 
   const inlineIssues = useMemo(
@@ -324,7 +326,38 @@ export function BandScorePanel({
         )}
       </fieldset>
 
-      {/* 3. BandScoreCard */}
+      {/* 3. BandScoreCard + 4 IELTS Criteria (collapsible to maximize review space) */}
+      {scoreSummaryCollapsed ? (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
+              Band {taskResult.overallBand.toFixed(1)}
+            </span>
+            <span className="font-semibold text-slate-700 dark:text-slate-200">
+              {criteriaList.map((c) => `${c.shortCode} ${c.data.score.toFixed(1)}`).join(' · ')}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onExportDocx}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+            >
+              <FileDown className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              .docx
+            </button>
+            <button
+              type="button"
+              onClick={() => setScoreSummaryCollapsed(false)}
+              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+            >
+              Mở bảng điểm
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : (
+      <>
       <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
         <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -358,16 +391,26 @@ export function BandScorePanel({
               </div>
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onExportDocx}
-              className="shrink-0"
-            >
-              <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Xuất kết quả (.docx)
-            </Button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onExportDocx}
+                className="shrink-0"
+              >
+                <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                Xuất kết quả (.docx)
+              </Button>
+              <button
+                type="button"
+                onClick={() => setScoreSummaryCollapsed(true)}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+              >
+                Thu gọn bảng điểm
+                <ChevronUp className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           {/* 3 Quick Metrics */}
@@ -500,6 +543,8 @@ export function BandScorePanel({
           })}
         </div>
       </div>
+      </>
+      )}
 
       {/* 5. Essay Revision & Upgrade Tools (hidden when essay is empty/unattempted) */}
       {hasEssay && (
