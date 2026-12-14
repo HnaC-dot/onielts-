@@ -64,8 +64,6 @@ export function SiteHeader({
   const t = useTranslations("nav");
   const locale = useLocale();
   const isEn = locale === "en";
-  const premiumLabel = ["Try Premium", "Dùng thử Premium"].includes(t("tryPremium"))
-    ? (isEn ? "Premium plans" : "Giá Premium") : t("tryPremium");
   const router = useRouter();
   const pathname = usePathname();
   const onDictationVideoPage = pathname === LISTENING_HUB || pathname.startsWith("/videos/");
@@ -542,11 +540,8 @@ export function SiteHeader({
             </Link>
           ) : (
             <div className="hidden sm:flex items-center gap-1.5">
-              <Link href="/auth" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link href="/auth" className={buttonVariants({ size: "sm" })}>
                 {t("login")}
-              </Link>
-              <Link href="/pricing" className={buttonVariants({ size: "sm" })}>
-                {premiumLabel}
               </Link>
             </div>
           )}
@@ -706,12 +701,8 @@ export function SiteHeader({
             !user && (
               <div className="mt-3 flex gap-2">
                 <Link href="/auth" onClick={() => setMobileOpen(false)}
-                  className={buttonVariants({ variant: "outline", className: "min-h-11 flex-1" })}>
-                  {t("login")}
-                </Link>
-                <Link href="/pricing" onClick={() => setMobileOpen(false)}
                   className={buttonVariants({ className: "min-h-11 flex-1" })}>
-                  {premiumLabel}
+                  {t("login")}
                 </Link>
               </div>
             )

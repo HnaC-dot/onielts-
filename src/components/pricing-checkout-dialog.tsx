@@ -103,9 +103,9 @@ export function PricingCheckoutDialog({
         ) : (
           <div className="mt-5 space-y-4">
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              {isEn ? "Please review the " : "Vui lòng xem "}
+              {isEn ? "One-time VietQR payment, no auto-renewal, and a 24-hour refund policy. See our " : "Thanh toán 1 lần qua VietQR, không tự gia hạn và hỗ trợ hoàn tiền trong 24h. Xem "}
               <Link href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 underline dark:text-emerald-400">
-                {isEn ? "payment policy" : "chính sách thanh toán"}
+                {isEn ? "24h refund policy" : "chính sách thanh toán & hoàn tiền 24h"}
               </Link>
               {isEn ? " before completing your transfer." : " trước khi chuyển khoản."}
             </p>

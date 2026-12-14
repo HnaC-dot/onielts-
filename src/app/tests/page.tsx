@@ -280,7 +280,7 @@ export default async function TestsCatalogPage({
                 <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
                   {isEn ? test.title_en : test.title_vi}
                 </h2>
-                <p className="mt-2 max-sm:line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {onieFeatureText(isEn ? test.description_en : test.description_vi)}
                 </p>
               </div>
@@ -290,7 +290,11 @@ export default async function TestsCatalogPage({
                   <span>{test.module === "academic" ? "Academic" : "General"}</span>
                   <span>·</span>
                   <span>
-                    {test.questionCount} {test.skill === "reading" || test.skill === "listening" ? (isEn ? "questions" : "câu") : (isEn ? "tasks" : "phần")}
+                    {test.skill === "speaking"
+                      ? isEn
+                        ? `3 parts · ${test.questionCount} questions`
+                        : `3 phần · ${test.questionCount} câu`
+                      : `${test.questionCount} ${test.skill === "reading" || test.skill === "listening" ? (isEn ? "questions" : "câu") : (isEn ? "tasks" : "phần")}`}
                   </span>
                 </div>
                 <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(112px,1fr))] items-stretch gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">

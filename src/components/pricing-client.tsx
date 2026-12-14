@@ -45,44 +45,16 @@ interface PricingClientProps {
   children: React.ReactNode;
 }
 
-function getCountdownParts(targetIso: string, nowMs: number) {
-  const targetMs = Date.parse(targetIso);
-  if (!Number.isFinite(targetMs)) {
-    return { days: 0, hours: 0, mins: 0, secs: 0, expired: true };
-  }
-  const diff = targetMs - nowMs;
-  if (diff <= 0) {
-    return { days: 0, hours: 0, mins: 0, secs: 0, expired: true };
-  }
-  return {
-    days: Math.floor(diff / 86400000),
-    hours: Math.floor(diff / 3600000) % 24,
-    mins: Math.floor(diff / 60000) % 60,
-    secs: Math.floor(diff / 1000) % 60,
-    expired: false,
-  };
-}
-
-function PricingCountdownBanner({ banner, isEn, serverNowMs }: {
+function PricingPromoBanner({ banner, isEn, serverNowMs }: {
   banner: PromoBanner;
   isEn: boolean;
   serverNowMs: number;
 }) {
-  const [now, setNow] = useState(serverNowMs);
-  const remaining = getCountdownParts(banner.ends_at, now);
-  useEffect(() => {
-    if (remaining.expired) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [remaining.expired]);
-  if (remaining.expired) return null;
-  const time = [remaining.hours, remaining.mins, remaining.secs].map(n => String(n).padStart(2, "0")).join(":");
+  const targetMs = Date.parse(banner.ends_at);
+  if (Number.isFinite(targetMs) && targetMs <= serverNowMs) return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100">
       <p>{isEn ? banner.title_en : banner.title_vi}</p>
-      <span className="tabular-nums" role="timer">
-        {isEn ? "Ends in " : "Còn "}{remaining.days > 0 && (isEn ? `${remaining.days}d ` : `${remaining.days} ngày `)}{time}
-      </span>
     </div>
   );
 }
@@ -339,7 +311,7 @@ export function PricingClient({
           </fieldset>
 
           <Card className="space-y-3 p-3 sm:p-5">
-            {banner.is_active && <PricingCountdownBanner banner={banner} isEn={isEn} serverNowMs={serverNowMs} />}
+            {banner.is_active && <PricingPromoBanner banner={banner} isEn={isEn} serverNowMs={serverNowMs} />}
             <form onSubmit={e => { e.preventDefault(); void applyPromo(promoInput.trim()); }} className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <Tag aria-hidden className="absolute left-3 top-3.5 size-4 text-slate-500" />
@@ -383,7 +355,7 @@ export function PricingClient({
                   </p>}
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                     <ShieldCheck className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                    {isEn ? "One VietQR payment · No auto-renewal" : "Trả một lần qua VietQR · Không tự gia hạn"}
+                    {isEn ? "One VietQR payment · No auto-renewal · 24h refund" : "Trả một lần qua VietQR · Không tự gia hạn · Hoàn tiền 24h"}
                   </p>
                 </div>
                 <Button type="button" id={`buy-plan-${selected.slug}`} size="lg" disabled={busy || unapplied}
@@ -400,7 +372,7 @@ export function PricingClient({
           </Card>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">
             <a href="#compare" className="hover:underline">{isEn ? "Compare with Free" : "So sánh với Free"}</a>
-            <Link href="/legal/refund-policy" className="hover:underline">{isEn ? "Payment policy" : "Chính sách thanh toán"}</Link>
+            <Link href="/legal/refund-policy" className="hover:underline">{isEn ? "24h refund policy" : "Chính sách hoàn tiền 24h"}</Link>
           </div>
           {selected && (
             <details className="rounded-xl border border-slate-200 px-4 dark:border-slate-800">
@@ -408,9 +380,9 @@ export function PricingClient({
               <ul className="space-y-2 pb-4 text-sm">
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                  {isEn ? "Get Writing and Speaking feedback from Onie with a daily allowance for each skill." : "Onie chấm Writing và Speaking theo hạn mức hằng ngày của từng kỹ năng."}
+                  {isEn ? "Get Writing and Speaking feedback from Onie AI with a daily allowance for each skill." : "Trợ lý AI Onie chấm Writing và Speaking theo hạn mức hằng ngày của từng kỹ năng."}
                 </li>
-                {(isEn ? selected.features_en : selected.features_vi).filter(text => !/không giới hạn|unlimited|\d+\s*%/i.test(text)).map(feat => (
+                {(isEn ? selected.features_en : selected.features_vi).filter(text => !/không giới hạn|unlimited|\d+\s*%|riêng tư mặc định|private[- ]by[- ]default/i.test(text)).map(feat => (
                   <li key={onieLabel(feat)} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />{onieLabel(feat)}</li>
                 ))}
               </ul>

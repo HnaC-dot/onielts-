@@ -9,7 +9,7 @@ import { demoEnabled, essay, getFeedback, getNotes, prompt, revisions, wordCount
 import { WritingDemo } from "@/components/demo/writing-demo";
 
 export const metadata: Metadata = {
-  title: "Writing Task 2 · Bài chấm mẫu | Ôn IELTS",
+  title: "Writing Task 2 · Bài chấm mẫu",
   robots: { index: false, follow: false },
 };
 
@@ -33,8 +33,8 @@ export default async function WritingDemoPage({ searchParams }: {
         {en ? "Sample assessment: Young people and exercise" : "Bài chấm mẫu về thói quen vận động của giới trẻ"}
       </h1>
       <p className="mt-2 max-w-4xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-        {en ? "This Onie demo uses prewritten feedback. The estimated band applies to Task 2 only. The revised versions have not been scored."
-          : "Bản minh họa Onie dùng nhận xét soạn sẵn cho bài viết này. Điểm tham khảo chỉ áp dụng cho Task 2. Các bản viết lại chưa được chấm điểm."}
+        {en ? "Sample walkthrough showing how Onie AI scores Task 2 across all 4 IELTS criteria and highlights edits inline (no credits used). Reference band applies to Task 2 only."
+          : "Bài chấm mẫu minh họa cách trợ lý AI Onie chấm điểm theo 4 tiêu chí và gạch chân sửa lỗi trực tiếp (không trừ lượt chấm). Điểm tham khảo chỉ áp dụng cho Task 2."}
       </p>
       <WritingDemo en={en} placement={placement} prompt={prompt} essay={essay} feedback={getFeedback(en)}
         notes={getNotes(en)} revisions={revisions} member={!!user?.isPremium}

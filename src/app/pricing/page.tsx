@@ -74,8 +74,8 @@ export default async function PricingPage({ searchParams }: {
         </h1>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "Get daily feedback from Onie on your writing and speaking. Choose a plan that fits your exam date."
-            : "Luyện Writing và Speaking mỗi ngày với góp ý từ Onie. Chọn gói phù hợp với ngày thi của bạn."}
+            ? "Practise Writing and Speaking daily with feedback from Onie AI. One-time VietQR payment, no auto-renewal, 24h refund policy."
+            : "Luyện Writing và Speaking mỗi ngày với góp ý từ trợ lý AI Onie. Thanh toán 1 lần qua VietQR, không tự gia hạn, hoàn tiền trong 24h."}
         </p>
       </div>
 
@@ -139,6 +139,7 @@ function PricingComparison({ isEn }: { isEn: boolean }) {
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {[
               [isEn ? "Reading & Listening tests" : "Đề Reading và Listening", included, included],
+              [isEn ? "Private submissions by default" : "Bài nộp riêng tư mặc định", included, included],
               [isEn ? "Writing feedback" : "Chấm Writing", perMonth(FREE_LIMITS.writing_eval.limit), refreshed],
               [isEn ? "Speaking feedback" : "Chấm Speaking", perMonth(FREE_LIMITS.speaking_eval.limit), refreshed],
               [isEn ? "Onie tools" : "Công cụ Onie", basic, more],

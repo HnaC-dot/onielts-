@@ -194,43 +194,77 @@ export function ExamSeoLandingGate({
   const sourceKey = getTestSource({ slug, title_vi: titleVi, title_en: titleEn });
   const sourceLabel = TEST_SOURCE_LABELS[sourceKey][isEn ? "en" : "vi"];
 
-  const faqs = faqItems ?? (isEn
-    ? [
-        {
-          question: `Does ${titleEn} include full answers and explanations?`,
-          answer: `Yes. After signing in for free and submitting your test on Ôn IELTS, you receive instant Band scoring and detailed bilingual explanations for every question.`,
-        },
-        {
-          question: `Is practicing ${titleEn} free on Ôn IELTS?`,
-          answer: `Yes, you can create a free account and practice ${titleEn} in our computer-delivered exam room with full timer, auto-save, and progress tracking.`,
-        },
-        {
-          question: `How long does ${titleEn} take?`,
-          answer: `The standard duration is ${durationMinutes} minutes with ${questionCount} ${skillMeta.unitLabel}, and you can also practise individual parts at your own pace.`,
-        },
-      ]
-    : [
-        {
-          question: `Đề ${titleVi} có đáp án và giải thích chi tiết không?`,
-          answer: `Có. Sau khi đăng nhập miễn phí và nộp bài trên Ôn IELTS, hệ thống chấm điểm Band ngay lập tức và hiển thị đáp án kèm lời giải thích song ngữ Việt – Anh chi tiết cho từng câu.`,
-        },
-        {
-          question: `Làm đề ${titleVi} trên Ôn IELTS có miễn phí không?`,
-          answer: `Có. Bạn chỉ cần đăng nhập tài khoản miễn phí để mở phòng thi chuẩn máy tính, lưu bài làm dở tự động và theo dõi lịch sử điểm số của mình.`,
-        },
-        {
-          question: `Đề ${titleVi} gồm bao nhiêu câu và làm trong bao lâu?`,
-          answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} ${skillMeta.unitLabel}. Bạn có thể thi thử toàn bộ đề hoặc chọn luyện riêng từng phần.`,
-        },
-      ]);
+  const faqs = faqItems ?? (skill === "writing"
+    ? (isEn
+      ? [
+          {
+            question: `Does ${titleEn} include AI scoring and detailed feedback?`,
+            answer: `Yes. After signing in for free and submitting your essay on Ôn IELTS, Onie AI estimates your Band score across all 4 official criteria (TR, CC, LR, GRA) with inline grammar/vocabulary edits and Band 8+ suggestions.`,
+          },
+          {
+            question: `Is practicing ${titleEn} free on Ôn IELTS?`,
+            answer: `Yes. A free account includes the full computer-delivered Writing workspace with timer, word counter, auto-save, and free monthly Writing evaluations with Onie AI.`,
+          },
+          {
+            question: `How many tasks are in ${titleEn} and how long does it take?`,
+            answer: `The standard duration is ${durationMinutes} minutes with ${questionCount} tasks (Task 1 & Task 2). You can practise the full test or write each task separately.`,
+          },
+        ]
+      : [
+          {
+            question: `Đề ${titleVi} có chấm điểm và nhận xét chi tiết không?`,
+            answer: `Có. Sau khi đăng nhập miễn phí và nộp bài trên Ôn IELTS, trợ lý AI Onie chấm điểm Band tham khảo theo đủ 4 tiêu chí (TR, CC, LR, GRA), gạch chân lỗi ngữ pháp – từ vựng trực tiếp và gợi ý nâng cấp Band 8+.`,
+          },
+          {
+            question: `Làm đề ${titleVi} trên Ôn IELTS có miễn phí không?`,
+            answer: `Có. Tài khoản miễn phí được mở phòng thi Writing chuẩn máy tính có bộ đếm từ, đồng hồ 60 phút, tự động lưu bài và tặng lượt chấm Writing miễn phí mỗi tháng cùng trợ lý AI Onie.`,
+          },
+          {
+            question: `Đề ${titleVi} gồm mấy phần và làm trong bao lâu?`,
+            answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} phần thi (Task 1 & Task 2). Bạn có thể luyện đủ cả 2 Task hoặc chọn viết riêng từng Task.`,
+          },
+        ])
+    : (isEn
+      ? [
+          {
+            question: `Does ${titleEn} include full answers and explanations?`,
+            answer: `Yes. After signing in for free and submitting your test on Ôn IELTS, you receive instant Band scoring and detailed bilingual explanations for every question.`,
+          },
+          {
+            question: `Is practicing ${titleEn} free on Ôn IELTS?`,
+            answer: `Yes, you can create a free account and practice ${titleEn} in our computer-delivered exam room with full timer, auto-save, and progress tracking.`,
+          },
+          {
+            question: `How long does ${titleEn} take?`,
+            answer: `The standard duration is ${durationMinutes} minutes with ${questionCount} ${skillMeta.unitLabel}, and you can also practise individual parts at your own pace.`,
+          },
+        ]
+      : [
+          {
+            question: `Đề ${titleVi} có đáp án và giải thích chi tiết không?`,
+            answer: `Có. Sau khi đăng nhập miễn phí và nộp bài trên Ôn IELTS, hệ thống chấm điểm Band ngay lập tức và hiển thị đáp án kèm lời giải thích song ngữ Việt – Anh chi tiết cho từng câu.`,
+          },
+          {
+            question: `Làm đề ${titleVi} trên Ôn IELTS có miễn phí không?`,
+            answer: `Có. Bạn chỉ cần đăng nhập tài khoản miễn phí để mở phòng thi chuẩn máy tính, lưu bài làm dở tự động và theo dõi lịch sử điểm số của mình.`,
+          },
+          {
+            question: `Đề ${titleVi} gồm bao nhiêu câu và làm trong bao lâu?`,
+            answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} ${skillMeta.unitLabel}. Bạn có thể thi thử toàn bộ đề hoặc chọn luyện riêng từng phần.`,
+          },
+        ]));
 
   const loginBenefits = skill === "speaking"
     ? isEn
-      ? "Listen to the questions, record your answers, and submit them for an indicative Band score and feedback from Onie."
-      : "Nghe câu hỏi, thu âm câu trả lời và gửi chấm để nhận điểm Band tham khảo cùng góp ý từ Onie."
+      ? "Listen to the questions, record your answers, and submit them for an indicative Band score and feedback from Onie AI."
+      : "Nghe câu hỏi, thu âm câu trả lời và gửi chấm để nhận điểm Band tham khảo cùng góp ý từ trợ lý AI Onie."
+    : skill === "writing"
+    ? isEn
+      ? "Auto-save your essay, track word count in real time, and get 4-criteria Band feedback with inline edits from Onie AI."
+      : "Tự động lưu bài viết, đếm từ trực tiếp và nhận chấm điểm 4 tiêu chí kèm gạch chân sửa lỗi từ trợ lý AI Onie."
     : isEn
-      ? "Auto-save your answers, view your Band score immediately, and unlock detailed bilingual explanations."
-      : "Tự động lưu bài đang làm, chấm điểm Band ngay khi nộp bài và mở khóa giải thích chi tiết từng câu.";
+      ? "100% free — quick Google/Email sign-in to auto-save your answers, get your Band score immediately, and unlock bilingual explanations."
+      : "Miễn phí 100% — đăng nhập nhanh bằng Google hoặc Email để tự lưu bài đang làm, chấm điểm Band ngay và mở khóa giải thích song ngữ.";
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
@@ -319,6 +353,16 @@ export function ExamSeoLandingGate({
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {loginBenefits}
             </p>
+            <p className="pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {isEn ? "Want to try without signing in first? " : "Muốn dùng thử không cần đăng nhập trước? "}
+              <Link href="/demo/writing" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                {isEn ? "Sample Writing feedback" : "Xem bài chấm Writing mẫu"}
+              </Link>
+              {" · "}
+              <Link href="/luyen-nghe?tab=video" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                {isEn ? "Video Dictation" : "Video chép chính tả"}
+              </Link>
+            </p>
           </div>
           <Link
             href={loginHref}
@@ -380,6 +424,19 @@ export function ExamSeoLandingGate({
                       <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                         {snippet}
                       </p>
+                    )}
+                    {idx === 0 && sec.questions.length > 0 && (
+                      <div className="rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-700 space-y-1 dark:bg-slate-900/70 dark:text-slate-300">
+                        <p className="font-semibold text-slate-500 dark:text-slate-400">
+                          {isEn ? "Sample questions preview:" : "Xem trước câu hỏi mẫu:"}
+                        </p>
+                        {sec.questions.slice(0, 2).map((q) => (
+                          <p key={q.id} className="line-clamp-2 leading-snug">
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">Q{q.number}.</span>{" "}
+                            {cleanPreviewSnippet(q.prompt, 110)}
+                          </p>
+                        ))}
+                      </div>
                     )}
                     {uniqueTypes.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">

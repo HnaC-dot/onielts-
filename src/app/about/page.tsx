@@ -122,8 +122,8 @@ export default async function AboutPage() {
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {isEn
-              ? "Your essays stay private by default, Onie’s scores are clearly labeled as reference estimates, and Premium plans are one-time VietQR payments with zero hidden auto-renewals."
-              : "Bài viết và bản ghi âm luôn riêng tư mặc định, điểm do Onie chấm chỉ để tham khảo, gói Premium thanh toán 1 lần qua VietQR không tự động gia hạn."}
+              ? "Your essays and recordings stay private by default on both Free and Premium, Onie AI’s scores are clearly labeled as reference estimates, and Premium plans are one-time VietQR payments with zero auto-renewals and a 24-hour refund policy."
+              : "Bài viết và bản ghi âm luôn riêng tư mặc định cho cả tài khoản Free lẫn Premium, điểm do trợ lý AI Onie chấm chỉ để tham khảo, gói Premium thanh toán 1 lần qua VietQR không tự gia hạn và hỗ trợ hoàn tiền trong 24h."}
           </p>
         </Card>
         <Card className="p-6 space-y-3">

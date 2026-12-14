@@ -34,7 +34,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
 import { demoEnabled } from "@/content/demo/writing";
 import { WritingPreview } from "@/components/demo/writing-preview";
-import { HomeActions, PremiumTextLink } from "@/components/home-actions";
+import { HomeActions } from "@/components/home-actions";
 import { FREE_LIMITS } from "@/lib/usage-limits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -164,7 +164,7 @@ export default async function HomePage() {
               <div className="grid items-center gap-6 sm:gap-12 lg:grid-cols-12">
                 <div className="min-w-0 lg:col-span-7 space-y-4 sm:space-y-6">
                   {showDemo && <p className="hidden text-sm font-semibold text-emerald-800 sm:block dark:text-emerald-300">
-                    {isEn ? "IELTS Writing · See what to improve" : "IELTS Writing · Hiểu điểm số, biết cách sửa bài"}
+                    {isEn ? "4-skill IELTS · Writing & Speaking feedback from Onie AI" : "IELTS 4 kỹ năng · Chấm Writing & Speaking cùng trợ lý AI Onie"}
                   </p>}
                   <h1
                     className="ht-home-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12] dark:text-white"
@@ -175,8 +175,8 @@ export default async function HomePage() {
                   <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
                     {defaultIntro
                       ? isEn
-                        ? "Practise Reading and Listening for free. Get feedback from Onie on your essays and speaking recordings."
-                        : "Làm đề Reading và Listening miễn phí. Nhận điểm và góp ý từ Onie cho bài viết và bản ghi âm Speaking."
+                        ? "Practise computer-delivered Reading & Listening for free. Get reference Band scores and detailed edits from Onie AI for Writing & Speaking."
+                        : "Làm đề Reading và Listening chuẩn máy tính miễn phí. Nhận điểm Band tham khảo và sửa lỗi chi tiết từ trợ lý AI Onie cho Writing & Speaking."
                       : subtitle || t("heroSubtitle")}
                   </p>
                   {authState.user && <ResumeStudy key={authState.user.id} owner={authState.user.id} en={isEn} placement="home" />}
@@ -184,16 +184,13 @@ export default async function HomePage() {
                     primary={standardActions ? freeAction : { label: primaryLabel, href: primaryHref }}
                     secondary={standardActions ? (showDemo ? sampleAction : upgradeAction) : freeAction}
                   />
-                  {standardActions && (
+                  {standardActions && !member && (
                     <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                      <strong className="text-emerald-700 dark:text-emerald-400">Premium</strong>{" "}
-                      {isEn
-                        ? "gives you a fresh daily allowance for Writing and Speaking feedback from Onie."
-                        : "có thêm lượt chấm Writing và Speaking với Onie mỗi ngày."}
-                      {!member && (isEn ? " One payment, no auto-renewal." : " Trả một lần, không tự gia hạn.")}
-                      {showDemo && !member && (
-                        <PremiumTextLink label={upgradeAction.label} />
-                      )}
+                      {isEn ? "Want to try right away with no sign-in? Open " : "Muốn dùng thử ngay không cần đăng nhập? Mở "}
+                      <Link href={listeningHubHref("video")} className="font-semibold text-emerald-700 underline underline-offset-4 hover:text-emerald-800 dark:text-emerald-400">
+                        {isEn ? "Video Dictation" : "Video chép chính tả"}
+                      </Link>
+                      {isEn ? " or the sample Writing feedback." : " hoặc xem bài chấm Writing mẫu."}
                     </p>
                   )}
                 </div>
@@ -241,8 +238,8 @@ export default async function HomePage() {
 
                     <div className={cn("mt-3 rounded-2xl bg-emerald-800 p-3 text-white sm:mt-4 sm:p-4", showDemo && "lg:mt-0")}>
                       <p className="text-sm font-bold">
-                        {member ? (isEn ? "Get feedback from Onie" : "Chấm bài với Onie")
-                          : (isEn ? "Free monthly feedback from Onie" : "Onie chấm miễn phí mỗi tháng")}
+                        {member ? (isEn ? "Get feedback from Onie AI" : "Chấm bài với trợ lý AI Onie")
+                          : (isEn ? "Free monthly feedback from Onie AI" : "Trợ lý AI Onie chấm miễn phí mỗi tháng")}
                       </p>
                       <div className="mt-2 grid grid-cols-2 gap-2">
                         {(["Writing", "Speaking"] as const).map(skill => {
@@ -319,7 +316,7 @@ export default async function HomePage() {
                       <h3 className="ht-home-h3 mt-3.5 text-base font-bold leading-snug text-slate-900 dark:text-white">
                         {isEn ? test.title_en : test.title_vi}
                       </h3>
-                      <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                         {onieFeatureText(isEn ? test.description_en : test.description_vi)}
                       </p>
                     </div>
