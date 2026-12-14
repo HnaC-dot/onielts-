@@ -24,6 +24,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   const seekTarget = useRef<number | null>(initialTime > 0 ? initialTime : null);
   const clipEnd = useRef<number | null>(null);
   const continueAfterFallback = useRef(false);
+  const playAfterLoad = useRef(false);
   const [source, setSource] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [playError, setPlayError] = useState(false);
@@ -109,10 +110,25 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   }, []);
 
   function replaySelection() {
-    const range = evidence && listeningEvidenceRange(evidence, duration);
-    seek(range?.start ?? (contentStart < duration ? contentStart : 0));
+    const el = audio.current;
+    if (!el) return;
+    const effectiveDuration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration;
+    const range = evidence && listeningEvidenceRange(evidence, effectiveDuration);
+    const defaultStart =
+      contentStart > 0 && contentStart < effectiveDuration && time >= contentStart
+        ? contentStart
+        : 0;
+    const target = range?.start ?? defaultStart;
+    if (el.readyState >= 1 && Number.isFinite(el.duration)) {
+      playAfterLoad.current = false;
+      seek(target);
+      if (range) clipEnd.current = range.end;
+      play();
+      return;
+    }
+    playAfterLoad.current = true;
+    seek(target);
     if (range) clipEnd.current = range.end;
-    play();
   }
 
   return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
@@ -128,7 +144,11 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
           setTime(el.currentTime);
           seekTarget.current = null;
         }
-        if ((autoplay || (source > 0 && continueAfterFallback.current)) && !evidence) play();
+        const shouldPlay =
+          playAfterLoad.current ||
+          ((autoplay || (source > 0 && continueAfterFallback.current)) && !evidence);
+        playAfterLoad.current = false;
+        if (shouldPlay) play();
       }}
       onError={() => {
         setPlaying(false);
@@ -158,6 +178,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
           onClick={() => {
             if (playing) {
               continueAfterFallback.current = false;
+              playAfterLoad.current = false;
               audio.current?.pause();
             } else play();
           }}>
