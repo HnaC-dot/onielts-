@@ -2112,9 +2112,7 @@ function ExamSession({
               section={listeningSection}
               exam={listeningExam}
               autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
-              initialTime={listeningExam && draftReady ? initialAudioTime
-                : activeGroupEntry ? listeningSection.audioGroupStarts?.[activeGroupEntry.group.id] ?? 0
-                : 0}
+              initialTime={listeningExam && draftReady ? initialAudioTime : 0}
               onProgress={seconds => {
                 if (listeningExam) {
                   listeningTime.current = seconds;

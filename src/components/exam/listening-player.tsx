@@ -114,11 +114,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
     if (!el) return;
     const effectiveDuration = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration;
     const range = evidence && listeningEvidenceRange(evidence, effectiveDuration);
-    const defaultStart =
-      contentStart > 0 && contentStart < effectiveDuration && time >= contentStart
-        ? contentStart
-        : 0;
-    const target = range?.start ?? defaultStart;
+    const target = range?.start ?? 0;
     if (el.readyState >= 1 && Number.isFinite(el.duration)) {
       playAfterLoad.current = false;
       seek(target);
