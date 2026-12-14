@@ -77,10 +77,20 @@ function safeHref(raw: string | undefined, fallback: string): string {
 
 export default async function HomePage() {
   const vnToday = getVietnamDateString();
+  const [t, locale, authState] = await Promise.all([
+    getTranslations("home"),
+    getLocale(),
+    getAuthState(),
+  ]);
+  const isEn = locale === "en";
+  const { config: appearance } = await getEffectiveAppearance(
+    authState.user?.role === "admin"
+  );
+
+  const enabledSections = appearance.homepage.sections.filter((s) => s.enabled);
+  const enabledIds = new Set(enabledSections.map((s) => s.id));
+
   const [
-    t,
-    locale,
-    authState,
     publishedTests,
     dailyState,
     writingExercises,
@@ -89,21 +99,28 @@ export default async function HomePage() {
     learnVideos,
     publishedBlogPosts,
   ] = await Promise.all([
-    getTranslations("home"),
-    getLocale(),
-    getAuthState(),
-    getIeltsTestSummaries(false),
-    getDailyExamState(vnToday, null),
-    getWritingExercises(),
-    getPronunciationSounds(),
-    getDictationLessons(),
-    getLearnVideos(),
-    getBlogPosts(false),
+    enabledIds.has("hero") || enabledIds.has("latestTests")
+      ? getIeltsTestSummaries(false)
+      : Promise.resolve([]),
+    enabledIds.has("dailyExam")
+      ? getDailyExamState(vnToday, null)
+      : Promise.resolve(null),
+    enabledIds.has("writingExercises")
+      ? getWritingExercises()
+      : Promise.resolve([]),
+    enabledIds.has("pronunciation")
+      ? getPronunciationSounds()
+      : Promise.resolve([]),
+    enabledIds.has("hero") || enabledIds.has("dictation")
+      ? getDictationLessons()
+      : Promise.resolve([]),
+    enabledIds.has("hero") || enabledIds.has("videos")
+      ? getLearnVideos()
+      : Promise.resolve([]),
+    enabledIds.has("featuredBlog")
+      ? getBlogPosts(false)
+      : Promise.resolve([]),
   ]);
-  const isEn = locale === "en";
-  const { config: appearance } = await getEffectiveAppearance(
-    authState.user?.role === "admin"
-  );
 
   const sortedBlogPosts = [...publishedBlogPosts].sort((a, b) => {
     if (Boolean(a.is_featured) !== Boolean(b.is_featured)) {
@@ -112,8 +129,6 @@ export default async function HomePage() {
     return new Date(b.published_at).getTime() - new Date(a.published_at).getTime();
   });
   const testStats = computeTestCounts(publishedTests);
-
-  const enabledSections = appearance.homepage.sections.filter((s) => s.enabled);
 
   const pickText = (vi: string | undefined, en: string | undefined, fallback: string) =>
     (isEn ? en || vi : vi) || fallback;
@@ -348,6 +363,7 @@ export default async function HomePage() {
       }
 
       case "dailyExam": {
+        if (!dailyState) return null;
         const topDaily = dailyState.leaderboard.slice(0, limit);
         const primaryLabel = pickText(
           sec.ctaPrimaryVi,

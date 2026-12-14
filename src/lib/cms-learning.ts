@@ -121,6 +121,9 @@ function revalidateModulePaths(mod: LearningModuleKey, slugs: string[]) {
   const cfg = MODULE_CONFIGS[mod];
   try {
     if (mod === "videos") revalidateTag("catalog-videos", { expire: 0 });
+    if (mod === "dictation") revalidateTag("catalog-dictation", { expire: 0 });
+    if (mod === "pronunciation") revalidateTag("catalog-pronunciation", { expire: 0 });
+    if (mod === "writing-exercises") revalidateTag("catalog-writing-exercises", { expire: 0 });
     revalidatePath("/");
     revalidatePath(cfg.publicListPath);
     if (mod === "dictation") revalidatePath("/dictation");

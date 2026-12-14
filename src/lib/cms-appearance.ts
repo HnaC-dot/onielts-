@@ -2,7 +2,7 @@ import { onieAppearance } from "@/lib/onie-copy";
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -49,6 +49,7 @@ async function getReadSb() {
 function safeRevalidateAll() {
   invalidateServerCache("cms:");
   try {
+    revalidateTag("cms-appearance", { expire: 0 });
     revalidatePath("/", "layout");
     revalidatePath("/admin", "layout");
   } catch {
@@ -158,6 +159,20 @@ async function buildHydratedFallback(): Promise<SiteAppearanceConfig> {
   return base;
 }
 
+async function readPublishedSettingCrossInstance<T>(): Promise<T | null> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) return null;
+  const { data, error } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", KEY_PUBLISHED)
+    .maybeSingle();
+  if (error || !data?.value || typeof data.value !== "object") {
+    return null;
+  }
+  return data.value as T;
+}
+
 export const getPublishedPublicFeatures = cache(async () => {
   if (!isSupabaseConfigured()) {
     return publicFeaturesWithDefaults(readPublishedFeaturesFromLocalStore());
@@ -165,6 +180,25 @@ export const getPublishedPublicFeatures = cache(async () => {
   return withServerTtlCache(
     "cms:public_features",
     async () => {
+      if (
+        process.env.NODE_ENV !== "test" &&
+        typeof unstable_cache === "function" &&
+        Boolean(createSupabaseAdminClient())
+      ) {
+        try {
+          const cached = unstable_cache(
+            async () => {
+              const config = await readPublishedSettingCrossInstance<{ features?: Partial<PublicFeatures> }>();
+              return publicFeaturesWithDefaults(config?.features);
+            },
+            ["cms-public-features-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 3600, tags: ["cms-appearance"] }
+          );
+          return await cached();
+        } catch {
+          // Fall through outside Next cache context (e.g. proxy edge runtime)
+        }
+      }
       const config = await readSettingValue<{ features?: Partial<PublicFeatures> }>(KEY_PUBLISHED);
       return publicFeaturesWithDefaults(config?.features);
     },
@@ -184,6 +218,28 @@ const readPublishedAppearance = cache(
     return withServerTtlCache(
       "cms:appearance_published",
       async () => {
+        if (
+          process.env.NODE_ENV !== "test" &&
+          typeof unstable_cache === "function" &&
+          Boolean(createSupabaseAdminClient())
+        ) {
+          try {
+            const cached = unstable_cache(
+              async () => {
+                const raw = await readPublishedSettingCrossInstance<Partial<SiteAppearanceConfig>>();
+                if (!raw) {
+                  return buildHydratedFallback();
+                }
+                return mergeAppearanceWithDefaults(raw);
+              },
+              ["cms-appearance-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: 3600, tags: ["cms-appearance"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
         const raw = await readSettingValue<Partial<SiteAppearanceConfig>>(KEY_PUBLISHED);
         if (!raw) {
           return buildHydratedFallback();

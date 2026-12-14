@@ -1,6 +1,6 @@
 import "server-only";
 import { LISTENING_HUB } from "./public-navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { invalidateServerCache } from "./server-ttl-cache";
 import {
   createSupabaseAdminClient,
@@ -160,6 +160,7 @@ export async function saveAdminSeoSettings(
   });
 
   try {
+    revalidateTag("cms-seo", { expire: 0 });
     revalidatePath("/", "layout");
   } catch {
     // ignore outside Next request context

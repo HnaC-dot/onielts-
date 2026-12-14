@@ -121,7 +121,10 @@ export const getPlatformCounts = cache(async (): Promise<PlatformCounts> => {
   if (isSupabaseConfigured()) {
     try {
       const getCounts = unstable_cache(loadPublicCounts,
-        ["platform-counts-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""], { revalidate: 300 });
+        ["platform-counts-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""], {
+          revalidate: 3600,
+          tags: ["catalog-tests", "catalog-blog", "catalog-videos"],
+        });
       const result = await getCounts();
       lastGood = result;
       return result;

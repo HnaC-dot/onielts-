@@ -1,6 +1,7 @@
 import { onieLabel } from "@/lib/onie-copy";
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import {
   createSupabaseAdminClient,
   createSupabaseServerClient,
@@ -34,6 +35,9 @@ let systemSeedPromise: Promise<void> | null = null;
 
 export async function ensureSystemContentSeeded(): Promise<void> {
   if (!isSupabaseConfigured()) return;
+  if (process.env.NODE_ENV === "production" && process.env.ENABLE_AUTO_SEED !== "1") {
+    return;
+  }
   const admin = createSupabaseAdminClient();
   if (!admin) return;
 
@@ -297,6 +301,23 @@ export function mapSeoRedirectRow(row: Record<string, unknown>): SeoRedirectItem
   };
 }
 
+async function loadSiteSeoSettingsCrossInstance(): Promise<SiteSeoSettings> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) return DEFAULT_SITE_SEO_SETTINGS;
+  const { data, error } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", "seo")
+    .maybeSingle();
+  if (error || !data?.value || typeof data.value !== "object") {
+    return DEFAULT_SITE_SEO_SETTINGS;
+  }
+  return {
+    ...DEFAULT_SITE_SEO_SETTINGS,
+    ...(data.value as Partial<SiteSeoSettings>),
+  };
+}
+
 export const getSiteSeoSettings = cache(
   async (): Promise<SiteSeoSettings> => {
     if (!isSupabaseConfigured()) {
@@ -308,6 +329,22 @@ export const getSiteSeoSettings = cache(
     return withServerTtlCache(
       "cms:site_seo",
       async () => {
+        if (
+          process.env.NODE_ENV !== "test" &&
+          typeof unstable_cache === "function" &&
+          Boolean(createSupabaseAdminClient())
+        ) {
+          try {
+            const cached = unstable_cache(
+              loadSiteSeoSettingsCrossInstance,
+              ["cms-site-seo-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: 3600, tags: ["cms-seo"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
         try {
           const sb = await getReadSb();
           if (!sb) return DEFAULT_SITE_SEO_SETTINGS;

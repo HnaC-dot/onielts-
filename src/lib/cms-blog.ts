@@ -1,5 +1,5 @@
 import "server-only";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
@@ -67,6 +67,7 @@ function estimateReadMinutes(html: string): number {
 function revalidateBlogRoutes(slugs: string[]) {
   invalidateServerCache("catalog:blog:");
   try {
+    revalidateTag("catalog-blog", { expire: 0 });
     revalidatePath("/");
     revalidatePath("/blog");
     revalidatePath("/sitemap.xml");
