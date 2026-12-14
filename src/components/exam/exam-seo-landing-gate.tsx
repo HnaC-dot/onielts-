@@ -266,6 +266,21 @@ export function ExamSeoLandingGate({
       ? "100% free — quick Google/Email sign-in to auto-save your answers, get your Band score immediately, and unlock bilingual explanations."
       : "Miễn phí 100% — đăng nhập nhanh bằng Google hoặc Email để tự lưu bài đang làm, chấm điểm Band ngay và mở khóa giải thích song ngữ.";
 
+  const part1TrialHref =
+    skill === "writing" ? `${pathname}?part=1` : `${pathname}?mode=part&part=1`;
+  const part1Label =
+    skill === "reading"
+      ? isEn
+        ? "Try Passage 1 free"
+        : "Làm thử Passage 1 miễn phí"
+      : skill === "writing"
+      ? isEn
+        ? "Try Task 1 free"
+        : "Viết thử Task 1 miễn phí"
+      : isEn
+      ? "Try Part 1 free"
+      : "Làm thử Part 1 miễn phí";
+
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
     { name: isEn ? "IELTS Tests" : "Kho đề thi IELTS", pathname: "/tests" },
@@ -341,41 +356,48 @@ export function ExamSeoLandingGate({
           {displayDesc}
         </p>
 
-        {/* Primary Login-to-Start CTA Box */}
+        {/* Primary Trial + Login CTA Box */}
         <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-white/90 p-3 sm:mt-6 sm:p-5 md:flex-row md:items-center md:justify-between dark:border-emerald-800/70 dark:bg-slate-900/80">
           <div className="space-y-1">
             <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
-              <Lock className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <Sparkles className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
               {isEn
-                ? "Sign in for free to start this test"
-                : "Đăng nhập miễn phí để mở phòng thi chuẩn máy tính"}
+                ? "Try Part 1 right now — no sign-in needed"
+                : "Làm thử Phần 1 ngay — không cần đăng nhập"}
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {loginBenefits}
             </p>
             <p className="pt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {isEn ? "Want to try without signing in first? " : "Muốn dùng thử không cần đăng nhập trước? "}
-              <Link href="/demo/writing" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                {isEn ? "Sample Writing feedback" : "Xem bài chấm Writing mẫu"}
-              </Link>
-              {" · "}
-              <Link href="/luyen-nghe?tab=video" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                {isEn ? "Video Dictation" : "Video chép chính tả"}
-              </Link>
+              {isEn
+                ? "Sign in for free anytime to unlock Parts 2–4, full tests, and Band history."
+                : "Đăng nhập miễn phí khi muốn mở khóa Part 2, 3, 4, làm full đề hoặc lưu lịch sử điểm Band."}
             </p>
           </div>
-          <Link
-            href={loginHref}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "min-h-12 h-auto w-full shrink-0 gap-1.5 whitespace-normal px-2 py-3 text-center text-sm sm:gap-2 sm:px-5 sm:text-base md:w-auto",
-            )}
-          >
-            <Sparkles aria-hidden className="hidden size-4 shrink-0 sm:block" />
-            <span className="sm:hidden">{isEn ? "Sign in to start" : "Đăng nhập để làm bài"}</span>
-            <span className="hidden sm:inline">{isEn ? "Sign in & Start Test" : "Đăng nhập & Bắt đầu làm bài"}</span>
-            <ArrowRight aria-hidden className="size-4 shrink-0" />
-          </Link>
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row md:w-auto">
+            <Link
+              href={part1TrialHref}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "min-h-12 h-auto w-full shrink-0 gap-1.5 whitespace-normal px-3 py-3 text-center text-sm sm:gap-2 sm:px-5 sm:text-base md:w-auto",
+              )}
+            >
+              <Sparkles aria-hidden className="hidden size-4 shrink-0 sm:block" />
+              <span>{part1Label}</span>
+              <ArrowRight aria-hidden className="size-4 shrink-0" />
+            </Link>
+            <Link
+              href={loginHref}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "min-h-12 h-auto w-full shrink-0 gap-1.5 whitespace-normal px-3 py-3 text-center text-sm sm:px-4 md:w-auto",
+              )}
+            >
+              <Lock aria-hidden className="size-3.5 shrink-0" />
+              <span className="sm:hidden">{isEn ? "Sign in to start" : "Đăng nhập để làm bài"}</span>
+              <span className="hidden sm:inline">{isEn ? "Sign in for Full Test" : "Đăng nhập để làm Full đề"}</span>
+            </Link>
+          </div>
         </div>
       </Card>
 
@@ -452,12 +474,21 @@ export function ExamSeoLandingGate({
                     )}
                   </div>
                   <Link
-                    href={`/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${idx + 1}`)}`}
+                    href={
+                      idx === 0
+                        ? `${pathname}?mode=part&part=1`
+                        : `/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${idx + 1}`)}`
+                    }
                     className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                   >
-                    {isEn
-                      ? `Practice ${skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}`
-                      : `Luyện riêng ${skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}`}
+                    {idx > 0 && <Lock className="h-3 w-3 shrink-0" />}
+                    {idx === 0
+                      ? isEn
+                        ? `Try ${skill === "reading" ? "Passage 1" : "Part 1"} (No sign-in)`
+                        : `Làm thử ${skill === "reading" ? "Passage 1" : "Part 1"} (Không cần đăng nhập)`
+                      : isEn
+                      ? `Sign in for ${skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}`
+                      : `Đăng nhập để luyện ${skill === "reading" ? `Passage ${idx + 1}` : `Part ${idx + 1}`}`}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </Card>
@@ -518,10 +549,21 @@ export function ExamSeoLandingGate({
                   )}
                 </div>
                 <Link
-                  href={`/auth?next=${encodeURIComponent(`${pathname}?part=${task.partNumber}`)}`}
+                  href={
+                    task.partNumber === 1
+                      ? `${pathname}?part=1`
+                      : `/auth?next=${encodeURIComponent(`${pathname}?part=${task.partNumber}`)}`
+                  }
                   className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
-                  {isEn ? `Write Task ${task.partNumber}` : `Luyện viết Task ${task.partNumber}`}
+                  {task.partNumber > 1 && <Lock className="h-3 w-3 shrink-0" />}
+                  {task.partNumber === 1
+                    ? isEn
+                      ? "Try Task 1 (No sign-in)"
+                      : "Viết thử Task 1 (Không cần đăng nhập)"
+                    : isEn
+                    ? `Sign in for Task ${task.partNumber}`
+                    : `Đăng nhập để viết Task ${task.partNumber}`}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Card>
@@ -557,10 +599,21 @@ export function ExamSeoLandingGate({
                   )}
                 </div>
                 <Link
-                  href={`/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${part.partNumber}`)}`}
+                  href={
+                    part.partNumber === 1
+                      ? `${pathname}?mode=part&part=1`
+                      : `/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${part.partNumber}`)}`
+                  }
                   className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
-                  {isEn ? `Practice Part ${part.partNumber}` : `Luyện nói Part ${part.partNumber}`}
+                  {part.partNumber > 1 && <Lock className="h-3 w-3 shrink-0" />}
+                  {part.partNumber === 1
+                    ? isEn
+                      ? "Try Part 1 (No sign-in)"
+                      : "Luyện thử Part 1 (Không cần đăng nhập)"
+                    : isEn
+                    ? `Sign in for Part ${part.partNumber}`
+                    : `Đăng nhập để luyện Part ${part.partNumber}`}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Card>

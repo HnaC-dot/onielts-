@@ -109,6 +109,19 @@ export default async function SpeakingTestPage({
     }));
 
   if (!authState.user) {
+    if (query.mode === "part" && query.part === "1" && !query.start) {
+      return (
+        <SpeakingTestWorkspace
+          draftOwnerId="guest"
+          isAuthenticated={false}
+          key={`guest-${test.slug}-1`}
+          test={test}
+          initialPracticePart={1}
+          pilotFeedbackEnabled={false}
+          relatedTests={related}
+        />
+      );
+    }
     if (query.mode || query.part || query.start) {
       await requireExamAuth(returnPath);
     }

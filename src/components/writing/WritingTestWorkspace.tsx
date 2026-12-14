@@ -19,6 +19,7 @@ import {
   WritingAiServiceError,
 } from '@/lib/writing-service';
 import { PaywallModal } from '@/components/paywall-modal';
+import { GuestPartLoginModal } from '@/components/exam/guest-part-login-modal';
 import type {
   GradingResult,
   RevisionComparison,
@@ -55,6 +56,7 @@ function getStorageKey(slug: string): string {
 
 export interface WritingTestWorkspaceProps {
   draftOwnerId: string;
+  isAuthenticated?: boolean;
   test: WritingTest;
   initialPart?: 1 | 2;
   relatedTests?: RelatedExamLink[];
@@ -62,6 +64,7 @@ export interface WritingTestWorkspaceProps {
 
 export function WritingTestWorkspace({
   draftOwnerId,
+  isAuthenticated = true,
   test,
   initialPart = 1,
   relatedTests,
@@ -94,6 +97,10 @@ export function WritingTestWorkspace({
   const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [grading, setGrading] = useState<GradingResult | null>(null);
   const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
+  const [guestLoginModal, setGuestLoginModal] = useState<{ open: boolean; loginHref: string; title?: string; description?: string }>({
+    open: false,
+    loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}`)}`,
+  });
 
   // Per-part revision state (cached by part + mode)
   const [activeRevisionModeByPart, setActiveRevisionModeByPart] = useState<
@@ -377,7 +384,31 @@ export function WritingTestWorkspace({
     }
   }, [test, elapsedSeconds, answers, storageKey, persistDraftNow]);
 
+  const handleSelectPart = (part: 1 | 2) => {
+    if (!isAuthenticated && part === 2) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}?part=2`)}`,
+        title: 'Đăng nhập miễn phí để mở khóa Writing Task 2',
+        description:
+          'Bạn đang viết thử miễn phí Task 1. Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để mở khóa Task 2 và nhờ trợ lý AI Onie chấm điểm 4 tiêu chí.',
+      });
+      return;
+    }
+    setActivePart(part);
+  };
+
   const handleSubmitClick = () => {
+    if (!isAuthenticated) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}?part=1`)}`,
+        title: 'Đăng nhập miễn phí để AI Onie chấm bài',
+        description:
+          'Tài khoản miễn phí được tặng lượt chấm Writing mỗi tháng cùng trợ lý AI Onie theo đủ 4 tiêu chí. Đăng nhập nhanh (Google/Email) để nộp bài và nhận nhận xét chi tiết.',
+      });
+      return;
+    }
     // Warn if both parts are too short (e.g. under 1/3 of minWords or under 50 words)
     const part1TooShort = part1WordCount < Math.min(50, part1Task.minWords);
     const part2TooShort = part2WordCount < Math.min(80, part2Task.minWords);
@@ -586,7 +617,7 @@ export function WritingTestWorkspace({
           part2MinWords={part2Task.minWords}
           isSubmitted={Boolean(grading)}
           isSubmitting={isSubmitting}
-          onSelectPart={setActivePart}
+          onSelectPart={handleSelectPart}
           onSubmitClick={handleSubmitClick}
           onResetClick={handleResetSession}
         />
@@ -821,6 +852,14 @@ export function WritingTestWorkspace({
       </div>
       <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
         skill="writing" usage={blockedUsage} reason={paywallReason} />
+      <GuestPartLoginModal
+        open={guestLoginModal.open}
+        onClose={() => setGuestLoginModal((prev) => ({ ...prev, open: false }))}
+        loginHref={guestLoginModal.loginHref}
+        title={guestLoginModal.title}
+        description={guestLoginModal.description}
+        continueLabel="Viết tiếp Task 1"
+      />
     </>
   );
 }

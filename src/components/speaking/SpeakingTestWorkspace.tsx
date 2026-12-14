@@ -30,6 +30,7 @@ import {
   type PersistedSpeakingState,
 } from '@/lib/speaking-service';
 import { PaywallModal } from '@/components/paywall-modal';
+import { GuestPartLoginModal } from '@/components/exam/guest-part-login-modal';
 import type {
   SpeakingPartGroup,
   SpeakingPartNumber,
@@ -183,6 +184,7 @@ function SamplesPanel({
 
 export interface SpeakingTestWorkspaceProps {
   draftOwnerId: string;
+  isAuthenticated?: boolean;
   test: SpeakingTest;
   initialPracticePart?: SpeakingPartNumber | null;
   pilotFeedbackEnabled?: boolean;
@@ -191,6 +193,7 @@ export interface SpeakingTestWorkspaceProps {
 
 export function SpeakingTestWorkspace({
   draftOwnerId,
+  isAuthenticated = true,
   test,
   initialPracticePart = null,
   pilotFeedbackEnabled = false,
@@ -203,6 +206,10 @@ export function SpeakingTestWorkspace({
   const [practicePart, setPracticePart] = useState<SpeakingPartNumber | null>(
     initialPracticePart
   );
+  const [guestLoginModal, setGuestLoginModal] = useState<{ open: boolean; loginHref: string; title?: string; description?: string }>({
+    open: false,
+    loginHref: `/auth?next=${encodeURIComponent(`/speaking/${test.slug}`)}`,
+  });
 
   const visibleParts = useMemo(
     () =>
@@ -557,6 +564,16 @@ export function SpeakingTestWorkspace({
   };
 
   const handleSelectMode = (nextPart: SpeakingPartNumber | null) => {
+    if (!isAuthenticated && nextPart !== 1) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(nextPart ? `/speaking/${test.slug}?mode=part&part=${nextPart}` : `/speaking/${test.slug}`)}`,
+        title: 'Đăng nhập miễn phí để mở khóa Part 2, Part 3 & Full Test',
+        description:
+          'Bạn đang luyện thử miễn phí Part 1. Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để mở khóa Cue Card Part 2, Part 3 và chấm điểm Speaking với trợ lý AI Onie.',
+      });
+      return;
+    }
     setPracticePart(nextPart);
     syncUrlForMode(nextPart);
     const targetPart = nextPart
@@ -569,6 +586,16 @@ export function SpeakingTestWorkspace({
   };
 
   const handleSelectPart = (partNumber: SpeakingPartNumber) => {
+    if (!isAuthenticated && partNumber > 1) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/speaking/${test.slug}?mode=part&part=${partNumber}`)}`,
+        title: `Đăng nhập miễn phí để mở khóa Speaking Part ${partNumber}`,
+        description:
+          'Bạn đang luyện thử miễn phí Part 1. Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để mở khóa Part 2, Part 3 và nhận chấm điểm từ trợ lý AI Onie.',
+      });
+      return;
+    }
     if (practicePart !== null) {
       setPracticePart(partNumber);
       syncUrlForMode(partNumber);
@@ -611,6 +638,16 @@ export function SpeakingTestWorkspace({
   };
 
   const handleSubmitAudio = async (audioBlob: Blob | File, durationSeconds: number) => {
+    if (!isAuthenticated) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/speaking/${test.slug}?mode=part&part=1`)}`,
+        title: 'Đăng nhập miễn phí để AI Onie chấm Speaking & phát âm',
+        description:
+          'Tài khoản miễn phí được tặng lượt chấm Speaking mỗi tháng cùng trợ lý AI Onie theo đủ 4 tiêu chí. Đăng nhập nhanh (Google/Email) để gửi bản ghi âm và xem điểm Band.',
+      });
+      return;
+    }
     setIsSubmitting(true);
     setSubmitError(null);
     stopQuestionAudio();
@@ -1152,6 +1189,14 @@ export function SpeakingTestWorkspace({
       </div>
       <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
         skill="speaking" usage={blockedUsage} reason={paywallReason} />
+      <GuestPartLoginModal
+        open={guestLoginModal.open}
+        onClose={() => setGuestLoginModal((prev) => ({ ...prev, open: false }))}
+        loginHref={guestLoginModal.loginHref}
+        title={guestLoginModal.title}
+        description={guestLoginModal.description}
+        continueLabel="Luyện tiếp Part 1"
+      />
     </>
   );
 }

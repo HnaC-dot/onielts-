@@ -116,7 +116,16 @@ export default async function TestDetailPage({
       skillLabel: t.skill,
     }));
 
-  if (!allowPreview && !isAuthenticated) {
+  const isGuestPart1Trial = Boolean(
+    !allowPreview &&
+      !isAuthenticated &&
+      (test.skill === "reading" || test.skill === "listening") &&
+      query.mode === "part" &&
+      query.part === "1" &&
+      !query.group
+  );
+
+  if (!allowPreview && !isAuthenticated && !isGuestPart1Trial) {
     const returnPath = buildExamReturnPath(`/tests/${test.slug}`, {
       mode: query.mode,
       part: query.part,

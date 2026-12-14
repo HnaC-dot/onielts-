@@ -101,6 +101,7 @@ import {
   useFocusLock,
 } from "./exam/focus-lock";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
+import { GuestPartLoginModal } from "./exam/guest-part-login-modal";
 import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
@@ -299,6 +300,10 @@ function ExamSession({
   const [activeSectionIdx, setActiveSectionIdx] = useState(safeInitialSectionIdx);
   const [activeGroupId, setActiveGroupId] = useState(safeInitialGroupId);
   const [showFullPassage, setShowFullPassage] = useState(false);
+  const [guestLoginModal, setGuestLoginModal] = useState<{ open: boolean; loginHref: string }>({
+    open: false,
+    loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}`)}`,
+  });
 
   // Timers (countdown in full/daily; count-up with pause in part/group)
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
@@ -1115,6 +1120,13 @@ function ExamSession({
   const switchSection = (nextIdx: number, continuePlayback = false) => {
     if (submitting && practiceMode === "part") return;
     if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return;
+    if (!isAuthenticated && !isPreview && !isDaily && nextIdx > 0) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}?mode=part&part=${nextIdx + 1}`)}`,
+      });
+      return;
+    }
     setActiveEvidenceQuestion(null);
     if (practiceMode === "part") {
       persistCurrentLocalDraft();
@@ -1141,6 +1153,13 @@ function ExamSession({
 
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
     if (isDaily || submitting || isFocusLocked || nextMode === practiceMode) return;
+    if (!isAuthenticated && !isPreview && nextMode !== "part") {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}`)}`,
+      });
+      return;
+    }
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
     stopAllAudio();
@@ -3283,6 +3302,13 @@ function ExamSession({
         onUpdateAnnotation={handleUpdateAnnotation}
         onDeleteAnnotation={handleDeleteAnnotation}
         onClearAllAnnotations={handleClearAllAnnotations}
+        isEn={isEn}
+      />
+
+      <GuestPartLoginModal
+        open={guestLoginModal.open}
+        onClose={() => setGuestLoginModal((prev) => ({ ...prev, open: false }))}
+        loginHref={guestLoginModal.loginHref}
         isEn={isEn}
       />
     </div>

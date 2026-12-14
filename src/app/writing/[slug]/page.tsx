@@ -88,6 +88,18 @@ export default async function WritingTestPage({
     }));
 
   if (!authState.user) {
+    if (query.part === "1" && !query.start) {
+      return (
+        <WritingTestWorkspace
+          key={`guest-${test.slug}-1`}
+          draftOwnerId="guest"
+          isAuthenticated={false}
+          test={test}
+          initialPart={1}
+          relatedTests={related}
+        />
+      );
+    }
     if (query.part || query.start) {
       await requireExamAuth(returnPath);
     }

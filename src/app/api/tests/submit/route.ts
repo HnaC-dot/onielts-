@@ -34,14 +34,8 @@ export async function POST(req: Request) {
 
   try {
     const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json(
-        { error: "Vui lòng đăng nhập để nộp bài thi." },
-        { status: 401, headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
     const owner = req.headers.get(EXAM_DRAFT_OWNER_HEADER);
-    if (owner && owner !== user.id) {
+    if (user && owner && owner !== user.id) {
       return NextResponse.json({ error: "Tài khoản đã thay đổi. Vui lòng mở lại đề để tiếp tục." }, { status: 409 });
     }
     const rate = await checkRateLimit(
@@ -82,10 +76,35 @@ export async function POST(req: Request) {
 
     const scopedSectionId = parsed.data.sectionId ?? parsed.data.listeningSectionId;
     const scopedGroupId = parsed.data.groupId ?? parsed.data.listeningGroupId;
+    const isGuestPart1Submit = Boolean(
+      !user &&
+        (test.skill === "reading" || test.skill === "listening") &&
+        scopedSectionId &&
+        !scopedGroupId &&
+        test.sections[0]?.id &&
+        scopedSectionId === test.sections[0].id
+    );
+    if (!user && !isGuestPart1Submit) {
+      return NextResponse.json(
+        { error: "Vui lòng đăng nhập để nộp bài thi." },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+
     const sections = selectListeningSubmissionSections(test, scopedSectionId, scopedGroupId);
     if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi hoặc nhóm câu hỏi." }, { status: 400 });
     const answers = getScopedExamAnswers(sections.flatMap(section => section.questions), parsed.data.answers);
     const graded = gradeObjectiveTest({ ...test, sections }, answers, conversionTable);
+
+    if (isGuestPart1Submit) {
+      return NextResponse.json({
+        ok: true,
+        attempt: null,
+        graded,
+        savedToAccount: false,
+      });
+    }
+
     const vnToday = getVietnamDateString();
 
     const attempt = await saveTestAttempt({
