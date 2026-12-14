@@ -43,6 +43,7 @@ import {
 import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { DiagramViewer } from "./diagram-viewer";
+import { ExplanationMarkdown } from "./explanation-markdown";
 
 export interface QuestionGroupRendererProps {
   group: QuestionGroup;
@@ -333,8 +334,18 @@ export function QuestionGroupRenderer({
     if (detail.sectionId) return <div className="space-y-1">
       <p data-annotatable><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
       <p data-annotatable><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
-      {detail.explanation_vi && <p lang="vi" data-annotatable><strong>Giải thích</strong> · {detail.explanation_vi}</p>}
-      {detail.explanation_en && <p lang="en" data-annotatable><strong>Explanation</strong> · {detail.explanation_en}</p>}
+      {detail.explanation_vi && (
+        <div lang="vi" className="space-y-1">
+          <p className="font-semibold text-slate-900 dark:text-white">Giải thích</p>
+          <ExplanationMarkdown content={detail.explanation_vi} />
+        </div>
+      )}
+      {detail.explanation_en && (
+        <div lang="en" className="space-y-1">
+          <p className="font-semibold text-slate-900 dark:text-white">Explanation</p>
+          <ExplanationMarkdown content={detail.explanation_en} />
+        </div>
+      )}
       {detail.evidence?.map(e => <div key={e.transcriptId}>
         <p data-annotatable>{e.text}</p>
         {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
@@ -383,20 +394,25 @@ export function QuestionGroupRenderer({
             </p>
           </div>
           {structured.reasoning && (
-            <p className="text-slate-700 dark:text-slate-300">
-              <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong>{" "}
-              {structured.reasoning}
-            </p>
+            <div className="space-y-1 text-slate-700 dark:text-slate-300">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                {isEn ? "Explanation:" : "Giải thích (VI):"}
+              </p>
+              <ExplanationMarkdown content={structured.reasoning} />
+            </div>
           )}
         </div>
       );
     }
 
     return (
-      <div className="space-y-1.5" data-annotatable>
-        <p className="text-slate-700 dark:text-slate-300">
-          <strong>{isEn ? "Explanation:" : "Giải thích (VI):"}</strong> {explanation}
-        </p>
+      <div className="space-y-2">
+        <div className="space-y-1 text-slate-700 dark:text-slate-300">
+          <p className="font-semibold text-slate-900 dark:text-white">
+            {isEn ? "Explanation:" : "Giải thích (VI):"}
+          </p>
+          <ExplanationMarkdown content={explanation} />
+        </div>
         {locateButton && <div>{locateButton}</div>}
       </div>
     );

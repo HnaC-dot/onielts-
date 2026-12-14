@@ -3,6 +3,7 @@
 import { ResumeStudy } from "@/components/resume-study";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { useAnnotationStorage, AnnotationSurface } from "@/components/exam/annotation-surface";
+import { ExplanationMarkdown } from "@/components/exam/explanation-markdown";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1310,9 +1311,9 @@ export function ProgressDashboardClient({
                       </AnnotationSurface>
                           {explanation && (
                           <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:explanation`} source={`${reviewData.title} · Q${q.number}`}>
-                          <p className="rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
-                          {explanation}
-                          </p>
+                          <div className="rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
+                            <ExplanationMarkdown content={explanation} />
+                          </div>
                         </AnnotationSurface>
                       )}
                     </div>
