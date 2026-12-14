@@ -575,17 +575,30 @@ export default async function HomePage() {
               <Link
                 key={video.id}
                 href={`/videos/${video.slug}`}
-                className="min-w-[300px] max-w-[340px] shrink-0 snap-start"
+                className="group min-w-[300px] max-w-[340px] shrink-0 snap-start"
               >
                 <Card className="overflow-hidden h-full transition hover:border-emerald-300 hover:shadow-md">
-                  <div className="relative flex h-40 items-center justify-center bg-slate-900 text-white">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 shadow-lg">
+                  <div className="relative flex h-40 items-center justify-center overflow-hidden bg-slate-900 text-white">
+                    {video.youtube_id && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={`https://i.ytimg.com/vi/${video.youtube_id}/hqdefault.jpg`}
+                        alt={isEn ? video.title_en : video.title_vi}
+                        width={480}
+                        height={360}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-slate-950/25 transition group-hover:bg-slate-950/15" />
+                    <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600/95 shadow-lg transition group-hover:scale-105">
                       <Play className="h-5 w-5 fill-current pl-0.5" />
                     </div>
-                    <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-2 py-0.5 text-xs font-semibold">
+                    <span className="absolute bottom-2.5 right-2.5 z-10 rounded-md bg-black/75 px-2 py-0.5 text-xs font-semibold">
                       {video.duration_label}
                     </span>
-                    <span className="absolute left-2.5 top-2.5 rounded-md bg-emerald-600/90 px-2 py-0.5 text-[11px] font-semibold">
+                    <span className="absolute left-2.5 top-2.5 z-10 rounded-md bg-emerald-600/90 px-2 py-0.5 text-[11px] font-semibold">
                       {video.level}
                     </span>
                   </div>
