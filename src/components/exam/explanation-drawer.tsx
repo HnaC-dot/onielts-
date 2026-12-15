@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { Check, ChevronLeft, ChevronRight, Headphones, MapPin, X } from "lucide-react";
 import { condenseReviewExplanation, parseStructuredExplanation } from "@/lib/exam-evidence";
 import { getReviewExplanation } from "@/lib/review-explanation";
@@ -14,11 +14,13 @@ export interface ExplanationDrawerProps {
   onClose: () => void;
   onSelectDetail: (detail: QuestionGradeDetail) => void;
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
+  onSyncReadingEvidence?: (detail: QuestionGradeDetail) => void;
   onListenEvidence?: (
     detail: QuestionGradeDetail,
     evidence: NonNullable<QuestionGradeDetail["evidence"]>[number]
   ) => void;
   matchedEvidenceQuestionIds?: Set<string>;
+  desktopWidthPercent?: number;
 }
 
 export function ExplanationDrawer({
@@ -28,8 +30,10 @@ export function ExplanationDrawer({
   onClose,
   onSelectDetail,
   onLocateEvidence,
+  onSyncReadingEvidence,
   onListenEvidence,
   matchedEvidenceQuestionIds,
+  desktopWidthPercent,
 }: ExplanationDrawerProps) {
   const currentIndex = detail
     ? allDetails.findIndex((item) => item.questionId === detail.questionId)
@@ -70,6 +74,15 @@ export function ExplanationDrawer({
     };
   }, [detail, prevDetail, nextDetail, onClose, onSelectDetail]);
 
+  useEffect(() => {
+    if (!detail || detail.sectionId || !onSyncReadingEvidence) return;
+    if (typeof window !== "undefined" && window.innerWidth >= 640) {
+      onSyncReadingEvidence(detail);
+    }
+    // Sync only when active question changes so we don't re-scroll on unrelated re-renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail?.questionId]);
+
   if (!detail) return null;
 
   const isListening = Boolean(detail.sectionId);
@@ -103,7 +116,16 @@ export function ExplanationDrawer({
       }}
     >
       <div
-        className="pointer-events-auto flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:h-full sm:max-h-none sm:max-w-[540px] sm:rounded-none sm:border-l sm:border-t-0"
+        style={
+          desktopWidthPercent
+            ? ({ "--drawer-desktop-w": `${desktopWidthPercent}vw` } as CSSProperties)
+            : undefined
+        }
+        className={`pointer-events-auto flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:h-full sm:max-h-none sm:max-w-[540px] sm:rounded-none sm:border-l sm:border-t-0 ${
+          desktopWidthPercent
+            ? "lg:w-[var(--drawer-desktop-w)] lg:min-w-[380px] lg:max-w-none"
+            : ""
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile drag handle */}

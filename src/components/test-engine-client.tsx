@@ -1387,7 +1387,33 @@ function ExamSession({
     }, 60);
   };
 
-  const handleLocateEvidence = (detail: QuestionGradeDetail) => {
+  const handleLocateEvidence = (
+    detail: QuestionGradeDetail,
+    options?: { switchMobilePane?: boolean }
+  ) => {
+    const shouldSwitchMobilePane = options?.switchMobilePane ?? true;
+    const ownerSectionIdx = test.sections.findIndex((sec) =>
+      sec.questions.some((q) => q.id === detail.questionId)
+    );
+    if (ownerSectionIdx >= 0 && ownerSectionIdx !== effectiveSectionIdx) {
+      const targetSec = test.sections[ownerSectionIdx];
+      switchSection(ownerSectionIdx);
+      setShowEvidenceHighlights(true);
+      setActiveEvidenceQuestion(detail.number);
+      if (shouldSwitchMobilePane) setMobilePane("passage");
+      if (evidenceTimerRef.current) {
+        window.clearTimeout(evidenceTimerRef.current);
+      }
+      setEvidenceHighlight(null);
+      window.setTimeout(() => {
+        const badgeEl = document.querySelector<HTMLElement>(
+          `[data-section-id="${CSS.escape(targetSec.id)}"] [data-evidence-badge="${detail.number}"]`
+        );
+        badgeEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 160);
+      return;
+    }
+
     if (!currentSection) return;
     const isReadingPassage = Boolean(currentSection.passage);
     const targetParagraphs = isReadingPassage
@@ -1415,7 +1441,7 @@ function ExamSession({
       if (!isReadingPassage) {
         setShowScript(true);
       }
-      setMobilePane("passage");
+      if (shouldSwitchMobilePane) setMobilePane("passage");
       if (evidenceTimerRef.current) {
         window.clearTimeout(evidenceTimerRef.current);
       }
@@ -1446,7 +1472,7 @@ function ExamSession({
     if (!isReadingPassage) {
       setShowScript(true);
     }
-    setMobilePane("passage");
+    if (shouldSwitchMobilePane) setMobilePane("passage");
 
     const badgeLabel = isEn
       ? `Evidence · Q${detail.number}${detail.sectionRef ? ` (${detail.sectionRef})` : ""}`
@@ -3324,6 +3350,14 @@ function ExamSession({
         onClose={() => setActiveExplanationQuestionId(null)}
         onSelectDetail={(next) => setActiveExplanationQuestionId(next.questionId)}
         onLocateEvidence={handleLocateEvidence}
+        onSyncReadingEvidence={
+          !isListening
+            ? (detail) => handleLocateEvidence(detail, { switchMobilePane: false })
+            : undefined
+        }
+        desktopWidthPercent={
+          !isListening ? Math.max(36, Math.min(54, 100 - splitRatio)) : undefined
+        }
         onListenEvidence={
           isListening
             ? (detail, evidence) => {

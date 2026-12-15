@@ -827,6 +827,9 @@ export function condenseReviewExplanation(
  * into an explicit evidence quote + reasoning so the UI can display the evidence
  * prominently above the explanation without deleting any context.
  */
+const STRUCTURED_MARKDOWN_EVIDENCE_RE =
+  /^[ \t]*[-•]\s*(?:Tìm trong|(?:Found|Located)\s+in)\s+\*{0,2}([^*:\n]+?)\*{0,2}\s*:\s*[“"]([^”"\n]+)[”"]\s*$/im;
+
 export function parseStructuredExplanation(
   explanation: string
 ): StructuredReviewExplanation {
@@ -852,6 +855,20 @@ export function parseStructuredExplanation(
       : undefined;
     const quote = (enMatch[3] || enMatch[4] || "").trim();
     const reasoning = (enMatch[5] || "").trim();
+    return { paragraphLabel, quote, reasoning };
+  }
+
+  const mdMatch = trimmed.match(STRUCTURED_MARKDOWN_EVIDENCE_RE);
+  if (mdMatch) {
+    const rawPara = (mdMatch[1] || "").trim();
+    const paragraphLabel = rawPara
+      ? rawPara.charAt(0).toUpperCase() + rawPara.slice(1)
+      : undefined;
+    const quote = (mdMatch[2] || "").replace(/\*\*/g, "").trim();
+    const reasoning = trimmed
+      .replace(STRUCTURED_MARKDOWN_EVIDENCE_RE, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
     return { paragraphLabel, quote, reasoning };
   }
 
