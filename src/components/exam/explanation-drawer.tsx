@@ -42,8 +42,11 @@ export function ExplanationDrawer({
 
   useEffect(() => {
     if (!detail) return;
+    const isMobile = window.innerWidth < 640;
     const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (isMobile) {
+      document.body.style.overflow = "hidden";
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -60,7 +63,9 @@ export function ExplanationDrawer({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      if (isMobile) {
+        document.body.style.overflow = prevOverflow;
+      }
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [detail, prevDetail, nextDetail, onClose, onSelectDetail]);
@@ -89,14 +94,16 @@ export function ExplanationDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-end bg-slate-950/40 backdrop-blur-[1px] sm:items-stretch"
+      className="fixed inset-0 z-50 flex items-end justify-end bg-slate-950/40 backdrop-blur-[1px] sm:pointer-events-none sm:items-stretch sm:bg-transparent sm:backdrop-blur-none"
       role="dialog"
-      aria-modal="true"
+      aria-modal="false"
       aria-labelledby="explanation-drawer-title"
-      onClick={onClose}
+      onClick={() => {
+        if (window.innerWidth < 640) onClose();
+      }}
     >
       <div
-        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:h-full sm:max-h-none sm:max-w-[560px] sm:rounded-none sm:border-l sm:border-t-0"
+        className="pointer-events-auto flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:h-full sm:max-h-none sm:max-w-[540px] sm:rounded-none sm:border-l sm:border-t-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile drag handle */}
@@ -287,7 +294,7 @@ export function ExplanationDrawer({
                           type="button"
                           onClick={() => {
                             onLocateEvidence(detail);
-                            onClose();
+                            if (window.innerWidth < 640) onClose();
                           }}
                           className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900/70 cursor-pointer"
                         >
