@@ -155,7 +155,8 @@ async function requestSpeechRevision(
   questionNumber: number,
   mode: SpeechRevisionMode,
   originalText: string,
-  questionPrompt?: string
+  questionPrompt?: string,
+  targetBand?: number
 ): Promise<SpeechRevisionComparison> {
   const res = await fetch('/api/speaking/revise', {
     method: 'POST',
@@ -165,6 +166,7 @@ async function requestSpeechRevision(
       mode,
       originalText,
       questionPrompt: questionPrompt ?? '',
+      ...(typeof targetBand === 'number' ? { targetBand } : {}),
     }),
   });
 
@@ -187,20 +189,34 @@ async function requestSpeechRevision(
 export async function requestNaturalSpeech(
   questionNumber: number,
   originalText: string,
-  questionPrompt?: string
+  questionPrompt?: string,
+  targetBand?: number
 ): Promise<SpeechRevisionComparison> {
-  return requestSpeechRevision(questionNumber, 'naturalness', originalText, questionPrompt);
+  return requestSpeechRevision(
+    questionNumber,
+    'naturalness',
+    originalText,
+    questionPrompt,
+    targetBand
+  );
 }
 
 /**
- * Upgrades vocabulary and complex structures to Band 8.0+ speech via `POST /api/speaking/revise`.
+ * Upgrades vocabulary and complex structures to the requested target band via `POST /api/speaking/revise`.
  */
 export async function requestEnhancedSpeech(
   questionNumber: number,
   originalText: string,
-  questionPrompt?: string
+  questionPrompt?: string,
+  targetBand?: number
 ): Promise<SpeechRevisionComparison> {
-  return requestSpeechRevision(questionNumber, 'enhanced', originalText, questionPrompt);
+  return requestSpeechRevision(
+    questionNumber,
+    'enhanced',
+    originalText,
+    questionPrompt,
+    targetBand
+  );
 }
 
 function speakWithBrowserFallback(

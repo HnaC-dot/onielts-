@@ -23,6 +23,7 @@ export const maxDuration = 45;
 const reviseSpeechSchema = z.object({
   questionNumber: z.number().int().positive(),
   mode: z.enum(["naturalness", "enhanced"]),
+  targetBand: z.number().min(5).max(9).optional(),
   originalText: z.string().trim().min(5, "Chưa có nội dung bài nói để nâng cấp.").max(5_000),
   questionPrompt: z.string().trim().max(1_500).optional().default(""),
 });
@@ -30,6 +31,19 @@ const reviseSpeechSchema = z.object({
 const reviseSpeechOutputSchema = z.object({
   revisedText: z.string().min(5),
 });
+
+function buildSpeechInstruction(
+  mode: "naturalness" | "enhanced",
+  targetBand?: number
+): string {
+  const bandLabel = typeof targetBand === "number" ? (Math.round(targetBand * 2) / 2).toFixed(1) : null;
+  if (mode === "naturalness") {
+    const level = bandLabel ? `IELTS Band ${bandLabel}` : "IELTS Band 7.5";
+    return `Rewrite the learner's spoken answer so it sounds natural, fluent, and conversational at ${level}, keeping all of the learner's personal ideas and facts without inventing new stories. Calibrate phrasing and vocabulary realistically to ${level}.`;
+  }
+  const level = bandLabel ? `IELTS Band ${bandLabel}` : "IELTS Band 8.0–8.5";
+  return `Upgrade the learner's spoken answer to ${level} IELTS Speaking quality with natural spoken collocations, discourse markers, and varied grammar while staying strictly faithful to the learner's ideas and tone (avoid stiff essay-like prose). Calibrate sophistication to ${level}.`;
+}
 
 export async function POST(req: Request) {
   if (!verifySameOrigin(req)) {
@@ -90,11 +104,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { questionNumber, mode, originalText, questionPrompt } = parsedData;
-    const instruction =
-      mode === "naturalness"
-        ? "Rewrite the learner's spoken answer so it sounds natural, fluent, and idiomatic like a native English speaker (Band 7.5), keeping all of the learner's personal ideas and facts without inventing new stories."
-        : "Upgrade the learner's spoken answer to Band 8.0–8.5 IELTS Speaking quality with natural spoken collocations, discourse markers, and varied grammar while staying strictly faithful to the learner's ideas and tone (avoid stiff essay-like prose).";
+    const { questionNumber, mode, targetBand, originalText, questionPrompt } = parsedData;
+    const normalizedTargetBand =
+      typeof targetBand === "number" ? Math.round(targetBand * 2) / 2 : undefined;
+    const instruction = buildSpeechInstruction(mode, normalizedTargetBand);
 
     const aiRes = await generateStructuredAi({
       feature: "speaking:cbt_revise",
@@ -104,7 +117,7 @@ export async function POST(req: Request) {
       cacheTtlMs: 30 * 60 * 1000,
       maxOutputTokens: 2048,
       systemPrompt: `You are an IELTS Speaking Band 9 coach helping a Vietnamese learner improve their spoken English response.
-Mode: ${mode}.
+Mode: ${mode}.${normalizedTargetBand ? `\nTarget Band: ${normalizedTargetBand.toFixed(1)}` : ""}
 Instruction: ${instruction}
 Return ONLY the improved spoken English text in revisedText.`,
       userPrompt:
@@ -121,6 +134,7 @@ Return ONLY the improved spoken English text in revisedText.`,
     const comparison: SpeechRevisionComparison = {
       questionNumber,
       mode,
+      ...(normalizedTargetBand ? { targetBand: normalizedTargetBand } : {}),
       originalText,
       revisedText,
       originalWordCount: countWords(originalText),

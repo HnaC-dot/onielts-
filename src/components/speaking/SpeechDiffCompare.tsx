@@ -25,16 +25,50 @@ import type {
   SpeechRevisionMode,
 } from '@/lib/speaking.types';
 
+function getSuggestedTargetBands(currentBand: number): {
+  primary: [number, number];
+  recommended: number;
+  extra: number[];
+} {
+  const rounded = Math.round(currentBand * 2) / 2;
+  if (rounded <= 4.5) {
+    return { primary: [5.0, 5.5], recommended: 5.0, extra: [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0] };
+  }
+  if (rounded === 5.0) {
+    return { primary: [5.5, 6.0], recommended: 5.5, extra: [6.5, 7.0, 7.5, 8.0, 8.5, 9.0] };
+  }
+  if (rounded === 5.5) {
+    return { primary: [6.0, 6.5], recommended: 6.5, extra: [7.0, 7.5, 8.0, 8.5, 9.0] };
+  }
+  if (rounded === 6.0) {
+    return { primary: [6.5, 7.0], recommended: 7.0, extra: [7.5, 8.0, 8.5, 9.0] };
+  }
+  if (rounded === 6.5) {
+    return { primary: [7.0, 7.5], recommended: 7.5, extra: [8.0, 8.5, 9.0] };
+  }
+  if (rounded === 7.0) {
+    return { primary: [7.5, 8.0], recommended: 7.5, extra: [8.5, 9.0] };
+  }
+  if (rounded === 7.5) {
+    return { primary: [8.0, 8.5], recommended: 8.0, extra: [9.0] };
+  }
+  return { primary: [8.5, 9.0], recommended: 8.5, extra: [] };
+}
+
 export interface SpeechDiffCompareProps {
+  currentBand: number;
   activeMode: SpeechRevisionMode | null;
+  activeTargetBand?: number | null;
   comparison: SpeechRevisionComparison | null;
   loadingMode: SpeechRevisionMode | null;
-  onRequestMode: (mode: SpeechRevisionMode) => void;
+  onRequestMode: (mode: SpeechRevisionMode, targetBand?: number) => void;
   onClose: () => void;
 }
 
 export function SpeechDiffCompare({
+  currentBand,
   activeMode,
+  activeTargetBand = null,
   comparison,
   loadingMode,
   onRequestMode,
@@ -45,6 +79,20 @@ export function SpeechDiffCompare({
   const [downloadingVoice, setDownloadingVoice] = useState<'female' | null>(
     null
   );
+
+  const bandSuggestion = useMemo(
+    () => getSuggestedTargetBands(currentBand),
+    [currentBand]
+  );
+  const [selectedMode, setSelectedMode] = useState<SpeechRevisionMode>('naturalness');
+  const [selectedTargetBand, setSelectedTargetBand] = useState<number>(
+    bandSuggestion.recommended
+  );
+  const currentRoundedBand = Math.round(currentBand * 2) / 2;
+  const effectiveTargetBand =
+    selectedTargetBand > currentRoundedBand
+      ? selectedTargetBand
+      : bandSuggestion.recommended;
 
   const diff = useMemo(() => {
     if (!comparison) return null;
@@ -79,77 +127,154 @@ export function SpeechDiffCompare({
 
   const actions: {
     mode: SpeechRevisionMode;
-    label: string;
+    shortLabel: string;
     desc: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     {
       mode: 'naturalness',
-      label: 'Improve Naturalness',
-      desc: 'Diễn đạt tự nhiên, mượt mà như người bản xứ',
+      shortLabel: 'Naturalness',
+      desc: 'Diễn đạt tự nhiên, mượt mà, giữ nguyên ý gốc theo band mục tiêu',
       icon: Sparkles,
     },
     {
       mode: 'enhanced',
-      label: 'Enhance Speech',
-      desc: 'Nâng cấp từ vựng & cấu trúc lên Band 8.0+',
+      shortLabel: 'Enhance',
+      desc: 'Nâng cấp từ vựng nói & cấu trúc câu theo band mục tiêu',
       icon: Zap,
     },
   ];
 
-  return (
-    <div className="space-y-3">
-      <div>
-        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-          Công cụ nâng cấp bài nói
-        </h4>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          So sánh bài nói gốc với phiên bản tự nhiên hơn hoặc nâng cấp lên Band cao kèm audio mẫu.
-        </p>
-      </div>
+  const isViewingCurrent =
+    activeMode === selectedMode && activeTargetBand === effectiveTargetBand;
+  const isLoadingCurrent = loadingMode === selectedMode;
+  const comparisonTargetBandLabel =
+    typeof comparison?.targetBand === 'number'
+      ? comparison.targetBand.toFixed(1)
+      : null;
 
-      {/* 2 Action Buttons */}
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        {actions.map((action) => {
-          const Icon = action.icon;
-          const isActive = activeMode === action.mode;
-          const isLoading = loadingMode === action.mode;
-          return (
-            <button
-              key={action.mode}
-              type="button"
-              disabled={Boolean(loadingMode)}
-              onClick={() => onRequestMode(action.mode)}
-              className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition cursor-pointer disabled:opacity-60 ${
-                isActive
-                  ? 'border-emerald-600 bg-emerald-50/80 ring-1 ring-emerald-500/40 dark:border-emerald-500 dark:bg-emerald-950/50'
-                  : 'border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700'
-              }`}
-            >
-              <span
-                className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                  isActive
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                }`}
+  return (
+    <div className="space-y-2.5">
+      {/* Compact Revision Toolbar + Manual Target Band Selector */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-white">
+            Nâng cấp bài nói
+          </h4>
+
+          <div className="flex flex-wrap items-center gap-1">
+            {actions.map((action) => {
+              const Icon = action.icon;
+              const isSelected = selectedMode === action.mode;
+              return (
+                <button
+                  key={action.mode}
+                  type="button"
+                  title={action.desc}
+                  onClick={() => setSelectedMode(action.mode)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    isSelected
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span>{action.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          {actions.find((a) => a.mode === selectedMode)?.desc}
+        </p>
+
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              Mục tiêu:
+            </span>
+            {bandSuggestion.primary.map((band) => {
+              const isSelected = effectiveTargetBand === band;
+              const isRecommended = band === bandSuggestion.recommended;
+              return (
+                <button
+                  key={band}
+                  type="button"
+                  onClick={() => setSelectedTargetBand(band)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold tabular-nums transition cursor-pointer ${
+                    isSelected
+                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  <span>Band {band.toFixed(1)}</span>
+                  {isRecommended && (
+                    <span
+                      className={`text-[9px] font-semibold ${
+                        isSelected ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      Gợi ý
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            {bandSuggestion.extra.length > 0 && (
+              <select
+                aria-label="Chọn band mục tiêu khác"
+                value={
+                  bandSuggestion.extra.includes(effectiveTargetBand)
+                    ? String(effectiveTargetBand)
+                    : ''
+                }
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (Number.isFinite(val) && val > 0) {
+                    setSelectedTargetBand(val);
+                  }
+                }}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 outline-none hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
               >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Icon className="h-4 w-4" />
-                )}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
-                  {action.label}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                  {action.desc}
-                </p>
-              </div>
-            </button>
-          );
-        })}
+                <option value="" disabled>
+                  Khác...
+                </option>
+                {bandSuggestion.extra.map((band) => (
+                  <option key={band} value={String(band)}>
+                    Band {band.toFixed(1)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <button
+            type="button"
+            disabled={Boolean(loadingMode)}
+            onClick={() => onRequestMode(selectedMode, effectiveTargetBand)}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
+              isViewingCurrent
+                ? 'border border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
+                : 'bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
+            }`}
+          >
+            {isLoadingCurrent ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Đang tạo...</span>
+              </>
+            ) : isViewingCurrent ? (
+              <span>Ẩn bản sửa</span>
+            ) : (
+              <>
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Nâng lên Band {effectiveTargetBand.toFixed(1)}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Loading Indicator */}
@@ -164,13 +289,16 @@ export function SpeechDiffCompare({
       {!loadingMode && comparison && diff && activeMode && (
         <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Columns2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <span className="text-sm font-bold text-slate-900 dark:text-white">
                 {comparison.mode === 'naturalness'
                   ? 'Improved Naturalness'
-                  : 'Enhanced Speech (Band 8.0+)'}
+                  : 'Enhanced Speech'}
               </span>
+              {comparisonTargetBandLabel && (
+                <Badge variant="default">Mục tiêu Band {comparisonTargetBandLabel}</Badge>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -230,7 +358,7 @@ export function SpeechDiffCompare({
               </div>
             </div>
 
-            {/* Right: Improved / Enhanced Speech + 4 Audio Buttons */}
+            {/* Right: Improved / Enhanced Speech + Audio Playback */}
             <div className="bg-emerald-50/15 p-4 space-y-3 dark:bg-emerald-950/10">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">

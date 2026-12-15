@@ -274,8 +274,8 @@ export function SpeakingTestWorkspace({
   }, []);
   useEffect(() => stopQuestionAudio, [stopQuestionAudio]);
 
-  const [activeRevisionModeByQ, setActiveRevisionModeByQ] = useState<
-    Record<number, SpeechRevisionMode | null>
+  const [activeRevisionByQ, setActiveRevisionByQ] = useState<
+    Record<number, { mode: SpeechRevisionMode; targetBand?: number } | null>
   >({});
   const [revisionsCache, setRevisionsCache] = useState<
     Partial<Record<string, SpeechRevisionComparison>>
@@ -505,7 +505,7 @@ export function SpeakingTestWorkspace({
     setPart2Notes('');
     setGradedByQuestion({});
     setPilotFeedback({});
-    setActiveRevisionModeByQ({});
+    setActiveRevisionByQ({});
     setRevisionsCache({});
     setElapsedSeconds(0);
     setIsPaused(false);
@@ -728,21 +728,34 @@ export function SpeakingTestWorkspace({
     }
   };
 
-  const handleRequestRevision = async (mode: SpeechRevisionMode) => {
+  const handleRequestRevision = async (mode: SpeechRevisionMode, targetBand?: number) => {
     const qNum = currentQuestion.questionNumber;
-    const cacheKey = `${qNum}:${mode}`;
-    if (activeRevisionModeByQ[qNum] === mode && revisionsCache[cacheKey]) {
-      setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: null }));
+    const normalizedBand =
+      typeof targetBand === 'number' ? Math.round(targetBand * 2) / 2 : undefined;
+    const cacheKey = `${qNum}:${mode}:${normalizedBand ?? 'default'}`;
+    const currentActive = activeRevisionByQ[qNum];
+    if (
+      currentActive?.mode === mode &&
+      currentActive?.targetBand === normalizedBand &&
+      revisionsCache[cacheKey]
+    ) {
+      setActiveRevisionByQ((prev) => ({ ...prev, [qNum]: null }));
       return;
     }
     if (revisionsCache[cacheKey]) {
-      setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: mode }));
+      setActiveRevisionByQ((prev) => ({
+        ...prev,
+        [qNum]: { mode, targetBand: normalizedBand },
+      }));
       return;
     }
 
     setSubmitError(null);
     setLoadingRevisionMode(mode);
-    setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: mode }));
+    setActiveRevisionByQ((prev) => ({
+      ...prev,
+      [qNum]: { mode, targetBand: normalizedBand },
+    }));
     try {
       const originalText = currentResult
         ? currentResult.pronunciation.actualTranscriptWords
@@ -752,12 +765,12 @@ export function SpeakingTestWorkspace({
       const questionPrompt = currentQuestion.promptParagraphs.join('\n');
       const comparison =
         mode === 'naturalness'
-          ? await requestNaturalSpeech(qNum, originalText, questionPrompt)
-          : await requestEnhancedSpeech(qNum, originalText, questionPrompt);
+          ? await requestNaturalSpeech(qNum, originalText, questionPrompt, normalizedBand)
+          : await requestEnhancedSpeech(qNum, originalText, questionPrompt, normalizedBand);
 
       setRevisionsCache((prev) => ({ ...prev, [cacheKey]: comparison }));
     } catch (err) {
-      setActiveRevisionModeByQ((prev) => ({ ...prev, [qNum]: null }));
+      setActiveRevisionByQ((prev) => ({ ...prev, [qNum]: null }));
       if (err instanceof SpeakingAiServiceError && err.limitReached) {
         setPaywallReason('premium_feature');
         setPaywallOpen(true);
@@ -772,10 +785,13 @@ export function SpeakingTestWorkspace({
     }
   };
 
-  const activeRevisionMode =
-    activeRevisionModeByQ[currentQuestion.questionNumber] ?? null;
+  const activeRevision = activeRevisionByQ[currentQuestion.questionNumber] ?? null;
+  const activeRevisionMode = activeRevision?.mode ?? null;
+  const activeRevisionTargetBand = activeRevision?.targetBand ?? null;
   const activeRevisionComparison = activeRevisionMode
-    ? revisionsCache[`${currentQuestion.questionNumber}:${activeRevisionMode}`] ?? null
+    ? revisionsCache[
+        `${currentQuestion.questionNumber}:${activeRevisionMode}:${activeRevisionTargetBand ?? 'default'}`
+      ] ?? null
     : null;
 
   // Render the Question Card + Recorder + Grading stack
@@ -944,12 +960,14 @@ export function SpeakingTestWorkspace({
 
           <SpeechDiffCompare
             key={`diff-${currentQuestion.questionNumber}`}
+            currentBand={currentResult.overallBand}
             activeMode={activeRevisionMode}
+            activeTargetBand={activeRevisionTargetBand}
             comparison={activeRevisionComparison}
             loadingMode={loadingRevisionMode}
-            onRequestMode={(mode) => void handleRequestRevision(mode)}
+            onRequestMode={(mode, targetBand) => void handleRequestRevision(mode, targetBand)}
             onClose={() =>
-              setActiveRevisionModeByQ((prev) => ({
+              setActiveRevisionByQ((prev) => ({
                 ...prev,
                 [currentQuestion.questionNumber]: null,
               }))

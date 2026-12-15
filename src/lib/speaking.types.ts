@@ -106,6 +106,7 @@ export type SpeechRevisionMode = 'naturalness' | 'enhanced';
 export interface SpeechRevisionComparison {
   questionNumber: number;
   mode: SpeechRevisionMode;
+  targetBand?: number;
   originalText: string;
   revisedText: string;
   originalWordCount: number;

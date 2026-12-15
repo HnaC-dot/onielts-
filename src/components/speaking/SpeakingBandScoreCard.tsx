@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookMarked,
   ChevronDown,
@@ -30,37 +30,55 @@ export function SpeakingBandScoreCard({
   result,
   onExportDocx,
 }: SpeakingBandScoreCardProps) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    pronunciation: true,
-    taskResponse: false,
-    fluencyCoherence: false,
-    lexicalResource: false,
-    grammaticalRangeAccuracy: false,
-  });
+  const [activeCriterionKey, setActiveCriterionKey] = useState<
+    keyof SpeakingQuestionGradingResult['criteria'] | null
+  >(null);
 
   const criteriaList: {
     key: keyof SpeakingQuestionGradingResult['criteria'];
     title: string;
+    shortCode: string;
     data: SpeakingCriterionFeedback;
-  }[] = [
-    { key: 'pronunciation', title: 'Pronunciation', data: result.criteria.pronunciation },
-    { key: 'taskResponse', title: 'Task Response', data: result.criteria.taskResponse },
-    {
-      key: 'fluencyCoherence',
-      title: 'Fluency & Coherence',
-      data: result.criteria.fluencyCoherence,
-    },
-    {
-      key: 'lexicalResource',
-      title: 'Lexical Resource',
-      data: result.criteria.lexicalResource,
-    },
-    {
-      key: 'grammaticalRangeAccuracy',
-      title: 'Grammatical Range & Accuracy',
-      data: result.criteria.grammaticalRangeAccuracy,
-    },
-  ];
+  }[] = useMemo(
+    () => [
+      {
+        key: 'pronunciation',
+        title: 'Pronunciation',
+        shortCode: 'PR',
+        data: result.criteria.pronunciation,
+      },
+      {
+        key: 'taskResponse',
+        title: 'Task Response',
+        shortCode: 'TR',
+        data: result.criteria.taskResponse,
+      },
+      {
+        key: 'fluencyCoherence',
+        title: 'Fluency & Coherence',
+        shortCode: 'FC',
+        data: result.criteria.fluencyCoherence,
+      },
+      {
+        key: 'lexicalResource',
+        title: 'Lexical Resource',
+        shortCode: 'LR',
+        data: result.criteria.lexicalResource,
+      },
+      {
+        key: 'grammaticalRangeAccuracy',
+        title: 'Grammatical Range & Accuracy',
+        shortCode: 'GRA',
+        data: result.criteria.grammaticalRangeAccuracy,
+      },
+    ],
+    [result.criteria]
+  );
+
+  const activeCriterion = useMemo(
+    () => criteriaList.find((c) => c.key === activeCriterionKey) ?? null,
+    [criteriaList, activeCriterionKey]
+  );
 
   return (
     <div className="space-y-4">
@@ -132,53 +150,78 @@ export function SpeakingBandScoreCard({
         </div>
       </Card>
 
-      {/* 5 Detailed Criteria Accordion */}
+      {/* Compact 5-Criteria Grid */}
       <div className="space-y-2">
-        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-          Bảng điểm 5 tiêu chí Speaking
-        </h4>
-        {criteriaList.map((item) => {
-          const isOpen = Boolean(expanded[item.key]);
-          return (
-            <div
-              key={item.key}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900"
-            >
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+            Bảng điểm 5 tiêu chí Speaking
+          </h4>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Bấm ô để xem chi tiết
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {criteriaList.map((item) => {
+            const isOpen = activeCriterionKey === item.key;
+            return (
               <button
+                key={item.key}
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() =>
-                  setExpanded((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
+                  setActiveCriterionKey((prev) => (prev === item.key ? null : item.key))
                 }
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                  isOpen
+                    ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
+                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
+                }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tabular-nums ${getScoreBadgeCls(
+                    className={`inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${getScoreBadgeCls(
                       item.data.score
                     )}`}
                   >
                     {item.data.score.toFixed(1)}
                   </span>
-                  <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                    {item.title}
+                  <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                    {item.title}{' '}
+                    <span className="font-medium text-slate-400 dark:text-slate-500">
+                      ({item.shortCode})
+                    </span>
                   </span>
                 </div>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                    isOpen ? 'rotate-180' : ''
+                  className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                    isOpen ? 'rotate-180 text-emerald-600' : ''
                   }`}
                 />
               </button>
+            );
+          })}
+        </div>
 
-              {isOpen && (
-                <div className="border-t border-slate-100 px-4 py-3.5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:text-slate-300">
-                  {item.data.comment}
-                </div>
-              )}
+        {activeCriterion && (
+          <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-slate-900 dark:text-white">
+                {activeCriterion.title} ({activeCriterion.data.score.toFixed(1)})
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveCriterionKey(null)}
+                className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 cursor-pointer"
+              >
+                Thu gọn
+              </button>
             </div>
-          );
-        })}
+            <p className="leading-relaxed text-slate-700 dark:text-slate-300">
+              {activeCriterion.data.comment}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
