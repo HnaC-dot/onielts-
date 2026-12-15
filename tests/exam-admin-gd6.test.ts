@@ -650,4 +650,58 @@ describe("GĐ6 — Admin Group Builder, Live Preview & Strengthened Pre-Publish 
     );
     expect(rendererSrc).toContain("isChoiceMapLabelling");
   });
+
+  it("extracts, remaps, and validates {{n}} blanks placed in table headers and title", () => {
+    const validTest = buildFull40GroupTest();
+    const tblSec = validTest.sections.find((s) =>
+      s.groups?.some((g) => g.sharedContent?.kind === "table")
+    )!;
+    const tblGroup = tblSec.groups!.find((g) => g.sharedContent?.kind === "table")!;
+    const [firstNum, secondNum, ...restNums] = extractGroupBlankNumbers(tblGroup);
+    expect(firstNum).toBeDefined();
+    expect(secondNum).toBeDefined();
+
+    tblGroup.sharedContent = {
+      kind: "table",
+      table: {
+        title: `Overview of {{${firstNum}}}`,
+        headers: [`Category {{${secondNum}}}`, "Details"],
+        rows: restNums.length
+          ? restNums.map((n, idx) => [`Row ${idx + 1}`, `Value {{${n}}}`])
+          : [["Row 1", "Static note"]],
+      },
+    };
+
+    expect(extractGroupBlankNumbers(tblGroup)).toEqual([firstNum, secondNum, ...restNums]);
+    const report = validateTestForPublish(validTest);
+    expect(report.canPublish).toBe(true);
+    expect(report.unmatchedBlankNumbers).toEqual([]);
+
+    // Renumbering shifts blanks inside table.title and table.headers as well
+    const shifted = renumberTestSections([
+      {
+        id: "prefix-sec",
+        title: "Prefix",
+        questions: [
+          {
+            id: "pre-1",
+            number: 1,
+            type: "tfng",
+            prompt: "Extra question",
+            options: ["TRUE", "FALSE", "NOT GIVEN"],
+            correctAnswers: ["TRUE"],
+            explanation_vi: "Ok",
+            explanation_en: "Ok",
+          },
+        ],
+      },
+      tblSec,
+    ]);
+    const shiftedTbl = shifted[1].groups!.find((g) => g.sharedContent?.kind === "table")!;
+    const newFirst = shiftedTbl.questionRange.start;
+    expect(newFirst).not.toBe(firstNum);
+    expect(shiftedTbl.sharedContent?.table?.title).toBe(`Overview of {{${newFirst}}}`);
+    expect(shiftedTbl.sharedContent?.table?.headers[0]).toBe(`Category {{${newFirst + 1}}}`);
+    expect(extractGroupBlankNumbers(shiftedTbl).slice(0, 2)).toEqual([newFirst, newFirst + 1]);
+  });
 });

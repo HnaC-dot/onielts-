@@ -369,7 +369,19 @@ export function ExamSeoLandingGate({
               {loginBenefits}
             </p>
             <p className="pt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {isEn
+              {skill === "writing"
+                ? isEn
+                  ? "Sign in for free anytime to unlock Task 2, full tests, and Band history."
+                  : "Đăng nhập miễn phí khi muốn mở khóa Task 2, làm full đề hoặc lưu lịch sử điểm Band."
+                : skill === "speaking"
+                ? isEn
+                  ? "Sign in for free anytime to unlock Parts 2–3, full tests, and Band history."
+                  : "Đăng nhập miễn phí khi muốn mở khóa Part 2, 3, làm full đề hoặc lưu lịch sử điểm Band."
+                : skill === "reading"
+                ? isEn
+                  ? "Sign in for free anytime to unlock Passages 2–3, full tests, and Band history."
+                  : "Đăng nhập miễn phí khi muốn mở khóa Passage 2, 3, làm full đề hoặc lưu lịch sử điểm Band."
+                : isEn
                 ? "Sign in for free anytime to unlock Parts 2–4, full tests, and Band history."
                 : "Đăng nhập miễn phí khi muốn mở khóa Part 2, 3, 4, làm full đề hoặc lưu lịch sử điểm Band."}
             </p>

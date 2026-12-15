@@ -7,6 +7,7 @@ import { readListeningFiles, validateListeningFiles } from "../src/lib/listening
 import { activeListeningCue, findListeningAnswerCue, findListeningAnswerEvidence, groupListeningReviewCues, listeningContentStart, listeningEvidenceQuestionNumbers, listeningEvidenceRange, listeningGroupStarts, resolveReviewCuePlayback } from "../src/lib/listening/playback";
 import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
 import { evaluateAnswer, gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
+import { validateTestForPublish } from "../src/lib/test-cms-shared";
 import { DEFAULT_BAND_CONVERSIONS } from "../src/lib/seed-data";
 
 const fixture = (name = "ielts-listening-question-types") =>
@@ -52,6 +53,24 @@ describe("Listening source schema and import validation", () => {
     expect(result.candidates.map(c => c.file)).toEqual(["one.json"]);
     expect(result.errors.map(e => e.file)).toEqual(["broken.json", "duplicate.json"]);
     expect(uploads.errors[0].file).toBe("broken.zip");
+  });
+
+  it("populates fallback diagram alt text on Listening imports so CMS publish validation passes", () => {
+    const source = fixture("ielts-listening-question-types");
+    const labGroup = source.sections.flatMap(s => s.groups).find(g => g.type.endsWith("_labelling"))!;
+    expect(labGroup).toBeDefined();
+    delete labGroup.diagram;
+    labGroup.imageUrl = "https://example.test/map.png";
+
+    const converted = toListeningTest(listeningSchema.parse(source));
+    const convertedGroup = converted.sections.flatMap(s => s.groups ?? []).find(g => g.id === labGroup.id)!;
+    expect(convertedGroup.diagram?.imageUrl).toBe("https://example.test/map.png");
+    expect(convertedGroup.diagram?.alt).toBeTruthy();
+    expect(convertedGroup.diagram?.alt).not.toMatch(/Part\s+\d+:\s*Part\s+\d+/i);
+
+    const report = validateTestForPublish(converted);
+    expect(report.canPublish).toBe(true);
+    expect(report.errors).toEqual([]);
   });
 });
 

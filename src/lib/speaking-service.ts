@@ -282,6 +282,30 @@ function playCachedAudioUrl(url: string, token: number, onEnd?: () => void) {
 }
 
 /**
+ * Formats Speaking promptParagraphs into natural speech text for TTS:
+ * - Strips examiner-only bracketed follow-up cues such as `[Why?]` or `[Why/Why not?]`
+ *   while preserving inline examples like `[e.g. by car, plane, boat]`.
+ * - Avoids duplicate punctuation (`..`, `:.`) when joining Part 2 Cue Card lines.
+ */
+export function formatSpeakingPromptForTts(paragraphs: string[]): string {
+  const cleaned = paragraphs
+    .map((p) =>
+      p
+        .replace(/\s*\[[^\]]*\?\]\s*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .filter(Boolean);
+
+  return cleaned
+    .map((para, idx) => {
+      if (idx === cleaned.length - 1) return para;
+      return /[.!?:]$/.test(para) ? para : `${para}.`;
+    })
+    .join(' ');
+}
+
+/**
  * Plays English text using Azure AI Speech Neural Female voice (`POST /api/speaking/tts`)
  * with in-memory blob caching and automatic fallback to browser SpeechSynthesis.
  */

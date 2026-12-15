@@ -27,6 +27,7 @@ import { POST } from "../src/app/api/admin/tests/import/route";
 import { getAdminTestById, updateCmsTest } from "../src/lib/cms-tests";
 import { parseBulkTestJson } from "../src/lib/content-production-shared";
 import { getSpeakingTestBySlug, getSpeakingTestCatalog } from "../src/lib/speaking-catalog";
+import { formatSpeakingPromptForTts } from "../src/lib/speaking-service";
 
 function fixture() {
   return {
@@ -118,5 +119,22 @@ describe("Speaking bulk import and catalog", () => {
     }));
     expect(legacy.errors).toEqual([]);
     expect(legacy.tests[0].speakingPrompts?.part1).toHaveLength(2);
+  });
+
+  it("formats Speaking prompts cleanly for TTS without duplicate punctuation or examiner cues", () => {
+    expect(
+      formatSpeakingPromptForTts(["How do you usually spend your weekends? [Why/Why not?]"])
+    ).toBe("How do you usually spend your weekends?");
+    expect(
+      formatSpeakingPromptForTts([
+        "Describe a journey [e.g. by car, plane, boat] that you remember well.",
+        "You should say:",
+        "where you went",
+        "how you travelled",
+        "and explain why you remember it.",
+      ])
+    ).toBe(
+      "Describe a journey [e.g. by car, plane, boat] that you remember well. You should say: where you went. how you travelled. and explain why you remember it."
+    );
   });
 });

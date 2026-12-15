@@ -176,6 +176,12 @@ function remapSharedContentNumbers(
     table: sc.table
       ? {
           ...sc.table,
+          title: sc.table.title
+            ? remapTemplateBlankNumbers(sc.table.title, oldToNew)
+            : sc.table.title,
+          headers: sc.table.headers.map((header) =>
+            remapTemplateBlankNumbers(header, oldToNew)
+          ),
           rows: sc.table.rows.map((row) =>
             row.map((cell) => remapTemplateBlankNumbers(cell, oldToNew))
           ),

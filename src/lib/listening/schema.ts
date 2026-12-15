@@ -211,6 +211,35 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
   if (next !== test.totalQuestions + 1) issue(["totalQuestions"], "Must equal the number of question positions");
 });
 
+export function buildListeningDiagramAlt(
+  testTitle: string,
+  partNumber: number,
+  partTitle: string,
+  group: Pick<ListeningImport["sections"][number]["groups"][number], "title" | "type" | "questionRange" | "diagram">,
+): string {
+  const explicit = group.diagram?.alt?.trim() || group.diagram?.label?.trim() || group.title?.trim();
+  if (explicit) return explicit;
+  const kind =
+    group.type === "map_labelling"
+      ? "Map"
+      : group.type === "plan_labelling"
+        ? "Plan"
+        : group.type === "diagram_labelling"
+          ? "Diagram"
+          : "Illustration";
+  const range =
+    group.questionRange.start === group.questionRange.end
+      ? `Question ${group.questionRange.start}`
+      : `Questions ${group.questionRange.start}–${group.questionRange.end}`;
+  const cleanPart = partTitle.trim();
+  const partLabel = !cleanPart
+    ? `Part ${partNumber}`
+    : new RegExp(`^part\\s+${partNumber}\\b`, "i").test(cleanPart)
+      ? cleanPart
+      : `Part ${partNumber}: ${cleanPart}`;
+  return `${testTitle.trim()} — ${partLabel} (${kind}, ${range})`.slice(0, 1000);
+}
+
 export function toListeningTest(source: ListeningImport): IeltsTest {
   return {
     id: source.id, slug: source.slug, skill: "listening", module: source.module,
@@ -236,13 +265,20 @@ export function toListeningTest(source: ListeningImport): IeltsTest {
           dictation: q.dictation?.filter(d => (d.questionNumber ?? q.questionNumber) === number),
         })));
         questions.push(...expanded);
+        const rawDiagram = g.imageUrl ? { ...g.diagram, imageUrl: g.imageUrl } : g.diagram;
+        const diagram = rawDiagram
+          ? {
+              ...rawDiagram,
+              alt: buildListeningDiagramAlt(source.title, s.partNumber, s.title, g),
+            }
+          : undefined;
         groups.push({
           id: g.id, type, title: g.title, instruction: g.instruction, questionRange: g.questionRange,
           questionIds: expanded.map(q => q.id), maxSelections: g.selectionLimit, allowReuse: g.allowReuse,
           sharedPrompt: type === "mcq_multi" ? g.questions[0].prompt : undefined,
           wordLimit: g.wordLimit === undefined ? undefined : { maxWords: g.wordLimit, allowNumber: g.numberAllowed },
           sharedContent: g.sharedContent, answerBank: g.answerBank,
-          diagram: g.imageUrl ? { ...g.diagram, imageUrl: g.imageUrl } : g.diagram,
+          diagram,
         });
       }
       return {

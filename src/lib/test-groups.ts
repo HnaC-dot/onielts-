@@ -114,6 +114,12 @@ export function extractGroupBlankNumbers(group: Pick<QuestionGroup, "sharedConte
     out.push(...extractBlankNumbers(sc.text));
   }
   if (sc.table) {
+    if (sc.table.title) {
+      out.push(...extractBlankNumbers(sc.table.title));
+    }
+    for (const header of sc.table.headers) {
+      out.push(...extractBlankNumbers(header));
+    }
     for (const row of sc.table.rows) {
       for (const cell of row) {
         out.push(...extractBlankNumbers(cell));

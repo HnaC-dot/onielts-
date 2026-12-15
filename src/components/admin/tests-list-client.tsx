@@ -449,13 +449,17 @@ export function TestsListClient({
                               {check.questionCount}/40 đạt chuẩn
                             </span>
                           ) : (
-                            <span
-                              title={check.errors.join(" | ")}
-                              className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300"
-                            >
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                              {check.questionCount}/40 ({check.errors.length} lỗi)
-                            </span>
+                            <div title={check.errors.join(" | ")}>
+                              <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
+                                <AlertTriangle className="h-3.5 w-3.5" />
+                                {check.questionCount}/40 ({check.errors.length} lỗi)
+                              </span>
+                              {check.errors[0] && (
+                                <p className="mt-0.5 max-w-[260px] truncate text-[11px] font-normal text-amber-700/90 dark:text-amber-300/90">
+                                  {check.errors[0]}
+                                </p>
+                              )}
+                            </div>
                           )
                         ) : (
                           <span className="text-slate-500">

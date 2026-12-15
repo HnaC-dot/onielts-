@@ -21,6 +21,7 @@ import { exportSpeakingResultDocx } from '@/lib/speaking-export';
 import { trackStartTest, trackSubmitTest } from '@/lib/analytics';
 import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSchema, type SpeakingPilotFeedback } from '@/lib/speaking-pilot';
 import {
+  formatSpeakingPromptForTts,
   requestEnhancedSpeech,
   requestNaturalSpeech,
   SpeakingAiServiceError,
@@ -73,14 +74,50 @@ function SamplesPanel({
 }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [playingVoice, setPlayingVoice] = useState<'female' | null>(null);
+  const sampleAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopSampleAudio = useCallback(() => {
+    stopBrowserSpeech();
+    if (sampleAudioRef.current) {
+      sampleAudioRef.current.pause();
+      sampleAudioRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => stopSampleAudio, [stopSampleAudio]);
 
   const activeSample = samples[selectedIdx] ?? samples[0] ?? null;
   if (!activeSample) return null;
 
   const handlePlaySample = () => {
     if (playingVoice === 'female') {
-      stopBrowserSpeech();
+      stopSampleAudio();
       setPlayingVoice(null);
+      return;
+    }
+    stopSampleAudio();
+    const audioUrl = activeSample.femaleAudioUrl?.trim() || null;
+    if (audioUrl) {
+      const audio = new Audio(audioUrl);
+      sampleAudioRef.current = audio;
+      setPlayingVoice('female');
+      let fellBack = false;
+      const finish = () => {
+        if (sampleAudioRef.current !== audio) return;
+        sampleAudioRef.current = null;
+        setPlayingVoice(null);
+      };
+      const fallbackToTts = () => {
+        if (fellBack || sampleAudioRef.current !== audio) return;
+        fellBack = true;
+        sampleAudioRef.current = null;
+        speakTextWithVoice(activeSample.text, 'female', () => {
+          setPlayingVoice(null);
+        });
+      };
+      audio.onended = finish;
+      audio.onerror = fallbackToTts;
+      void audio.play().catch(fallbackToTts);
       return;
     }
     setPlayingVoice('female');
@@ -112,7 +149,7 @@ function SamplesPanel({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => {
-                  stopBrowserSpeech();
+                  stopSampleAudio();
                   setPlayingVoice(null);
                   setSelectedIdx(idx);
                 }}
@@ -617,23 +654,38 @@ export function SpeakingTestWorkspace({
       return;
     }
 
-    const audioUrl = getSpeakingPilotAudioUrl(test.slug, currentQuestion.questionNumber, currentQuestion.promptParagraphs) ?? currentQuestion.questionAudioUrl;
+    stopQuestionAudio();
+    const fullPrompt = formatSpeakingPromptForTts(currentQuestion.promptParagraphs);
+    const audioUrl =
+      getSpeakingPilotAudioUrl(
+        test.slug,
+        currentQuestion.questionNumber,
+        currentQuestion.promptParagraphs
+      ) ?? currentQuestion.questionAudioUrl?.trim() ?? null;
     if (audioUrl) {
       const audio = new Audio(audioUrl);
       questionAudio.current = audio;
       setListeningQuestion(true);
+      let fellBack = false;
       const finish = () => {
         if (questionAudio.current !== audio) return;
         questionAudio.current = null;
         setListeningQuestion(false);
       };
+      const fallbackToTts = () => {
+        if (fellBack || questionAudio.current !== audio) return;
+        fellBack = true;
+        questionAudio.current = null;
+        speakTextWithVoice(fullPrompt, 'female', () => {
+          setListeningQuestion(false);
+        });
+      };
       audio.onended = finish;
-      audio.onerror = finish;
-      void audio.play().catch(finish);
+      audio.onerror = fallbackToTts;
+      void audio.play().catch(fallbackToTts);
       return;
     }
 
-    const fullPrompt = currentQuestion.promptParagraphs.join('. ');
     setListeningQuestion(true);
     speakTextWithVoice(fullPrompt, 'female', () => {
       setListeningQuestion(false);
@@ -1180,8 +1232,9 @@ export function SpeakingTestWorkspace({
               Hệ thống đang phân tích giọng nói và chấm điểm...
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Đang nhận diện phát âm từng từ (IPA), chấm 5 tiêu chí IELTS Speaking và mở khóa bài
-              mẫu tham khảo.
+              {currentQuestion.samples.length > 0
+                ? 'Đang nhận diện phát âm từng từ (IPA), chấm 5 tiêu chí IELTS Speaking và mở khóa bài mẫu tham khảo.'
+                : 'Đang nhận diện phát âm từng từ (IPA) và chấm 5 tiêu chí IELTS Speaking.'}
             </p>
           </div>
         </div>
