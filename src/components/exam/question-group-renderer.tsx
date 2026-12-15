@@ -331,27 +331,38 @@ export function QuestionGroupRenderer({
   };
 
   const renderExplanationText = (detail: QuestionGradeDetail) => {
-    if (detail.sectionId) return <div className="space-y-1">
-      <p data-annotatable><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
-      <p data-annotatable><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
-      {detail.explanation_vi && (
-        <div lang="vi" className="space-y-1">
-          <p className="font-semibold text-slate-900 dark:text-white">Giải thích</p>
-          <ExplanationMarkdown content={detail.explanation_vi} />
-        </div>
-      )}
-      {detail.explanation_en && (
-        <div lang="en" className="space-y-1">
-          <p className="font-semibold text-slate-900 dark:text-white">Explanation</p>
-          <ExplanationMarkdown content={detail.explanation_en} />
-        </div>
-      )}
-      {detail.evidence?.map(e => <div key={e.transcriptId}>
-        <p data-annotatable>{e.text}</p>
-        {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
-      </div>)}
-      {detail.distractors?.map((option, i) => <div key={i}><span data-annotatable><strong>{option.value}</strong> · <span lang="vi">{option.explanation_vi}</span></span><p lang="en" data-annotatable>{option.explanation_en}</p></div>)}
-    </div>;
+    if (detail.sectionId) {
+      const listeningExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
+      const activeLang = isEn && detail.explanation_en?.trim() ? "en" : "vi";
+      return <div className="space-y-1">
+        <p data-annotatable><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
+        <p data-annotatable><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
+        {listeningExplanation && (
+          <div lang={activeLang} className="space-y-1">
+            <p className="font-semibold text-slate-900 dark:text-white">
+              {isEn ? "Explanation" : "Giải thích"}
+            </p>
+            <ExplanationMarkdown content={listeningExplanation} />
+          </div>
+        )}
+        {detail.evidence?.map(e => <div key={e.transcriptId}>
+          <p data-annotatable>{e.text}</p>
+          {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
+        </div>)}
+        {detail.distractors?.map((option, i) => {
+          const distractorText = getReviewExplanation(option.explanation_vi, option.explanation_en, isEn);
+          const distractorLang = isEn && option.explanation_en?.trim() ? "en" : "vi";
+          return (
+            <div key={i}>
+              <span data-annotatable>
+                <strong>{option.value}</strong>
+                {distractorText ? <> · <span lang={distractorLang}>{distractorText}</span></> : null}
+              </span>
+            </div>
+          );
+        })}
+      </div>;
+    }
     const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
     const hasInlineMatch = Boolean(matchedEvidenceQuestionIds?.has(detail.questionId));
     const explanation = rawExplanation
