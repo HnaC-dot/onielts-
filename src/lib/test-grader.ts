@@ -373,8 +373,23 @@ function extractCanonicalChoiceToken(raw: string): string {
 }
 
 function normalizeMultiTokens(raw: string): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  // Full prefixed choice text (e.g. "C. the potential to extract and make use of..."
+  // or comma-joined "C. low pollution, E. speed") must NOT be split on prose commas or "and".
+  if (/^[A-Za-z][.):-]\s+\S/.test(trimmed)) {
+    const unique = new Set<string>();
+    const optionChunks = trimmed.split(/[,|&/]+\s*(?=[A-Z][.):-]\s+\S)/);
+    for (const chunk of optionChunks) {
+      const m = chunk.trim().match(/^([A-Za-z])[.):-]\s+\S/);
+      if (m) unique.add(m[1].toLowerCase());
+    }
+    if (unique.size > 0) return [...unique].sort();
+  }
+
   const unique = new Set<string>();
-  const parts = raw.split(/[,|&/]+|\band\b/i);
+  const parts = trimmed.split(/[,|&/]+|\band\b/i);
   for (const part of parts) {
     const token = extractCanonicalChoiceToken(part);
     if (token) unique.add(token);

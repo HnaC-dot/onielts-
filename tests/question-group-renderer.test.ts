@@ -53,12 +53,17 @@ describe("Reading question controls", () => {
     expect(markup).not.toContain("Unrelated text");
   });
 
-  it("disables unselected checkboxes at the selection limit", () => {
-    const markup = renderGroup("mcq_multi", { maxSelections: 2 },
+  it("disables unselected checkboxes at the selection limit (for both letter and legacy full-text values)", () => {
+    const legacyMarkup = renderGroup("mcq_multi", { maxSelections: 2 },
       ["A. First", "B. Second", "C. Third"], { q1: "A. First", q2: "C. Third" });
-    expect(markup.match(/role="checkbox"/g)).toHaveLength(3);
-    expect(markup.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
-    expect(markup).toMatch(/role="checkbox" aria-checked="false"[^>]* disabled=""/);
+    expect(legacyMarkup.match(/role="checkbox"/g)).toHaveLength(3);
+    expect(legacyMarkup.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
+    expect(legacyMarkup).toMatch(/role="checkbox" aria-checked="false"[^>]* disabled=""/);
+
+    const letterMarkup = renderGroup("mcq_multi", { maxSelections: 2 },
+      ["A. First, with comma", "B. Second and third", "C. Fourth"], { q1: "A", q2: "B" });
+    expect(letterMarkup.match(/role="checkbox" aria-checked="true"/g)).toHaveLength(2);
+    expect(letterMarkup).toMatch(/role="checkbox" aria-checked="false"[^>]* disabled=""/);
   });
 
   it.each(["summary_completion", "matching_sentence_endings"] as const)(

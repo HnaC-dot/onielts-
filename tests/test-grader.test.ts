@@ -10,7 +10,7 @@ import {
   isAnswerCorrect,
 } from "@/lib/test-grader";
 
-import { checkWordLimitSoftWarning, formatWordLimitDirective, parseWordLimitFromText } from "@/lib/test-groups";
+import { checkWordLimitSoftWarning, formatWordLimitDirective, parseWordLimitFromText, splitPassageParagraphs } from "@/lib/test-groups";
 
 describe("IELTS Practice Tests & Auto-Grading Engine", () => {
   it("seeds at least 3 original tests for EVERY skill (Reading, Listening, Writing, Speaking)", () => {
@@ -169,5 +169,16 @@ describe("IELTS Practice Tests & Auto-Grading Engine", () => {
       expect(doesAnswerExceedWordLimit(answer, limit)).toBe(true);
       expect(checkWordLimitSoftWarning(answer, limit).exceeded).toBe(true);
     }
+
+    // Spaced slash typo ("AND/ OR") still parses as word_or_number
+    expect(parseWordLimitFromText("Choose ONE WORD AND/ OR A NUMBER from the passage.")).toEqual({
+      maxWords: 1,
+      allowNumber: true,
+      numberMode: "word_or_number",
+    });
+
+    // Bold paragraph label followed by period outside bold ("**A**. ") parses cleanly
+    const paras = splitPassageParagraphs("**A**. First paragraph.\n\n**B**. Second paragraph.");
+    expect(paras.map((p) => p.label)).toEqual(["A", "B"]);
   });
 });

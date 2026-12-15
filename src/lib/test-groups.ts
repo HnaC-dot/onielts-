@@ -177,7 +177,7 @@ export function parseWordLimitFromText(text?: string): QuestionWordLimit | undef
   }
 
   const noMoreThanMatch = upper.match(
-    /\bNO\s+MORE\s+THAN\s+(ONE|TWO|THREE|FOUR|1|2|3|4)\s+WORDS?(?:\s+(AND\/OR|OR)\s+(?:A\s+)?NUMBERS?)?/
+    /\bNO\s+MORE\s+THAN\s+(ONE|TWO|THREE|FOUR|1|2|3|4)\s+WORDS?(?:\s+(AND\s*\/\s*OR|OR)\s+(?:A\s+)?NUMBERS?)?/
   );
   if (noMoreThanMatch) {
     const maxWords = WORD_NUM_MAP[noMoreThanMatch[1].toLowerCase()] ?? 2;
@@ -190,7 +190,7 @@ export function parseWordLimitFromText(text?: string): QuestionWordLimit | undef
   }
 
   const exactWordMatch = upper.match(
-    /\b(ONE|TWO|THREE|FOUR|1|2|3|4)\s+WORDS?(?:\s+(AND\/OR|OR)\s+(?:A\s+)?NUMBERS?|\s+ONLY|\b)/
+    /\b(ONE|TWO|THREE|FOUR|1|2|3|4)\s+WORDS?(?:\s+(AND\s*\/\s*OR|OR)\s+(?:A\s+)?NUMBERS?|\s+ONLY|\b)/
   );
   if (exactWordMatch) {
     const maxWords = WORD_NUM_MAP[exactWordMatch[1].toLowerCase()] ?? 1;
@@ -646,7 +646,7 @@ function detectParagraphLabel(text: string): string | undefined {
   const labelMatch =
     text.match(/^(?:\*{1,2})?(?:Paragraph|Section)\s+([A-Z])(?:\*{1,2})?(?:\b|[.:)\-—]|$)/i) ??
     stripped.match(/^([A-Z])[.:)\-—]?$/) ??
-    text.match(/^\*{1,2}([A-Z])[.:)\-—]?\*{1,2}(?:\s+|$)/) ??
+    text.match(/^\*{1,2}([A-Z])[.:)\-—]?\*{1,2}[.:)\-—]?(?:\s+|$)/) ??
     text.match(/^([A-Z])(?:\s{1,2}|[.:)\-—]\s+|\n)/);
   return labelMatch ? labelMatch[1].toUpperCase() : undefined;
 }

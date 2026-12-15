@@ -8,7 +8,7 @@ export function OptionalEnglishExplanation({ value, onChange }: {
       <textarea
         aria-label="Giải thích (EN), tùy chọn"
         rows={2}
-        maxLength={2000}
+        maxLength={4000}
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value)}
         className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-950"

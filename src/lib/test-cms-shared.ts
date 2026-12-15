@@ -624,8 +624,8 @@ export const cmsQuestionSchema = z.object({
   prompt: z.string().trim().max(2000).default(""),
   options: z.array(z.string().trim()).optional(),
   correctAnswers: z.array(z.string().trim()).default([]),
-  explanation_vi: z.string().trim().max(2000).default(""),
-  explanation_en: z.string().trim().max(2000).optional().default(""),
+  explanation_vi: z.string().trim().max(4000).default(""),
+  explanation_en: z.string().trim().max(4000).optional().default(""),
   sectionRef: z.string().trim().max(300).optional(),
   groupId: z.string().trim().max(120).optional(),
 });

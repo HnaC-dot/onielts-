@@ -284,6 +284,44 @@ describe("Exam Upgrade GĐ5 — Server Group Grading, Word-Limit Enforcement, Mu
       expect(bruteGraded.details.find((d) => d.questionId === "q1")?.isCorrect).toBe(false);
       expect(bruteGraded.details.find((d) => d.questionId === "q2")?.isCorrect).toBe(false);
     });
+
+    it("grades mcq_multi accurately even when full option text contains prose commas or 'and'", () => {
+      const gradedFullText = gradeObjectiveTest(
+        syntheticTest,
+        {
+          q1: "B. It demands that certified producers be open and honest about their practices.",
+          q2: "D. Governments make traditional banks guarantee savings, so customers are safe.",
+          q3: "A. competition between brothers and sisters",
+          q4: "C. Homer created the Odyssey and Iliad without writing them down.",
+          q5: "E. The children were given three tests, at different times.",
+          q6: "10",
+        },
+        DEFAULT_BAND_CONVERSIONS
+      );
+      expect(gradedFullText.rawScore).toBe(6);
+      expect(gradedFullText.details.every((d) => d.isCorrect)).toBe(true);
+
+      // Partial credit (1 right + 1 wrong option containing "and"/comma) must still earn 1/2
+      const partialGraded = gradeObjectiveTest(
+        syntheticTest,
+        {
+          q1: "B. Open and honest practices",
+          q2: "A. Distractor with comma, and extra words",
+        },
+        DEFAULT_BAND_CONVERSIONS
+      );
+      expect(partialGraded.details.find((d) => d.questionId === "q1")?.isCorrect).toBe(true);
+      expect(partialGraded.details.find((d) => d.questionId === "q2")?.isCorrect).toBe(false);
+
+      // Single-question mcq_multi with comma-joined full option strings still grades cleanly
+      expect(
+        evaluateAnswer(
+          "A. safe, reliable and fast, C. low cost and clean",
+          ["A, C"],
+          "mcq_multi"
+        ).isCorrect
+      ).toBe(true);
+    });
   });
 
   describe("4. Evidence locator across Academic Reading, General Training & Listening transcripts", () => {

@@ -124,17 +124,30 @@ function getSelectedLettersForMultiGroup(
   questions: TestQuestion[],
   answers: Record<string, string>
 ): string[] {
+  const unique = new Set<string>();
+  const addChoiceLetter = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    unique.add(normalizeTokenId(trimmed).toUpperCase());
+  };
+
   if (questions.length > 1) {
-    return questions
-      .map((q) => (answers[q.id] ?? "").trim())
-      .filter(Boolean);
+    for (const q of questions) {
+      addChoiceLetter(answers[q.id] ?? "");
+    }
+    return [...unique];
   }
   const single = questions[0];
   if (!single) return [];
-  return (answers[single.id] ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const raw = (answers[single.id] ?? "").trim();
+  if (!raw) return [];
+  const parts = /^[A-Za-z][.):-]\s+\S/.test(raw)
+    ? raw.split(/,\s*(?=[A-Z][.):-]\s+\S)/)
+    : raw.split(",");
+  for (const part of parts) {
+    addChoiceLetter(part);
+  }
+  return [...unique];
 }
 
 export function QuestionGroupRenderer({
@@ -1034,14 +1047,15 @@ export function QuestionGroupRenderer({
             )
           : questions[0]?.options ?? [];
 
-      const toggleOption = (optVal: string) => {
+      const toggleOption = (optLetter: string) => {
         if (isLocked) return;
-        const already = selectedValues.includes(optVal);
+        const normalizedLetter = optLetter.trim().toUpperCase();
+        const already = selectedValues.includes(normalizedLetter);
         if (!already && atLimit) return;
 
         const nextSelected = already
-          ? selectedValues.filter((v) => v !== optVal)
-          : [...selectedValues, optVal];
+          ? selectedValues.filter((v) => v !== normalizedLetter)
+          : [...selectedValues, normalizedLetter];
 
         if (questions.length > 1) {
           const patch: Record<string, string> = {};
@@ -1111,9 +1125,9 @@ export function QuestionGroupRenderer({
 
               return opts.map((rawOpt, optIdx) => {
                 const parts = getOptionDisplayParts(rawOpt, optIdx);
-                const isSelected = selectedValues.includes(parts.value);
-                const isDisabled = isLocked || (!isSelected && atLimit);
                 const optLetter = parts.letter.toUpperCase();
+                const isSelected = selectedValues.includes(optLetter);
+                const isDisabled = isLocked || (!isSelected && atLimit);
                 const isExpectedKey = isLocked && expectedLetters.has(optLetter);
 
                 let btnCls =
@@ -1148,7 +1162,7 @@ export function QuestionGroupRenderer({
                     aria-checked={isSelected}
                     aria-disabled={isDisabled}
                     disabled={isDisabled}
-                    onClick={() => { if (!hasOptionTextSelection()) toggleOption(parts.value); }}
+                    onClick={() => { if (!hasOptionTextSelection()) toggleOption(optLetter); }}
                     className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${btnCls}`}
                   >
                     <span
