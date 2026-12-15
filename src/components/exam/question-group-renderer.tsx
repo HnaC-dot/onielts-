@@ -59,6 +59,7 @@ export interface QuestionGroupRendererProps {
   onListenEvidence?: (detail: QuestionGradeDetail, evidence: NonNullable<QuestionGradeDetail["evidence"]>[number]) => void;
   onJumpToTranscript?: (detail: QuestionGradeDetail) => void;
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
+  onOpenExplanation?: (detail: QuestionGradeDetail) => void;
   canLocateEvidence?: boolean;
   activeEvidenceQuestion?: number | null;
   matchedEvidenceQuestionIds?: ReadonlySet<string>;
@@ -150,6 +151,7 @@ export function QuestionGroupRenderer({
   onLocateEvidence,
   onJumpToTranscript,
   onListenEvidence,
+  onOpenExplanation,
   canLocateEvidence = false,
   activeEvidenceQuestion = null,
   matchedEvidenceQuestionIds,
@@ -433,6 +435,25 @@ export function QuestionGroupRenderer({
     const hasListeningBody = Boolean(detail.sectionId);
     const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
     if (!hasListeningBody && !rawExplanation && !detail.sectionRef) return null;
+
+    if (onOpenExplanation) {
+      return (
+        <button
+          type="button"
+          data-no-annotation
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenExplanation(detail);
+          }}
+          className={`inline-flex select-none items-center gap-0.5 rounded-md border border-sky-200/90 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold italic text-sky-800 transition hover:bg-sky-100 cursor-pointer dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-200 dark:hover:bg-sky-900/60 ${
+            inlineMode ? "align-middle" : ""
+          }`}
+        >
+          <span>{isEn ? "Explain more" : "Giải thích"}</span>
+          <ChevronRight className="h-3 w-3 shrink-0" />
+        </button>
+      );
+    }
 
     return (
       <details

@@ -101,6 +101,7 @@ import {
   useFocusLock,
 } from "./exam/focus-lock";
 import { AnnotationsDrawer } from "./exam/annotations-drawer";
+import { ExplanationDrawer } from "./exam/explanation-drawer";
 import { GuestPartLoginModal } from "./exam/guest-part-login-modal";
 import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
 import { Card } from "./ui/card";
@@ -356,6 +357,7 @@ function ExamSession({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [graded, setGraded] = useState<GradedTestResult | null>(null);
+  const [activeExplanationQuestionId, setActiveExplanationQuestionId] = useState<string | null>(null);
   const [resultSummaryCollapsed, setResultSummaryCollapsed] = useState(false);
   const [showScript, setShowScript] = useState(false);
   const [listeningStarted, setListeningStarted] = useState(false);
@@ -3148,6 +3150,7 @@ function ExamSession({
                   draftReady && setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))
                 }
                 onLocateEvidence={handleLocateEvidence}
+                onOpenExplanation={(detail) => setActiveExplanationQuestionId(detail.questionId)}
                 onJumpToTranscript={isListeningReview && reviewAudio?.transcript?.length ? detail => {
                   const targetEvidence = findListeningAnswerEvidence(reviewAudio.transcript ?? [], detail);
                   if (!targetEvidence) return;
@@ -3303,6 +3306,33 @@ function ExamSession({
         onDeleteAnnotation={handleDeleteAnnotation}
         onClearAllAnnotations={handleClearAllAnnotations}
         isEn={isEn}
+      />
+
+      <ExplanationDrawer
+        detail={
+          graded && activeExplanationQuestionId
+            ? graded.details.find((d) => d.questionId === activeExplanationQuestionId) ?? null
+            : null
+        }
+        allDetails={graded?.details ?? []}
+        isEn={isEn}
+        onClose={() => setActiveExplanationQuestionId(null)}
+        onSelectDetail={(next) => setActiveExplanationQuestionId(next.questionId)}
+        onLocateEvidence={handleLocateEvidence}
+        onListenEvidence={
+          isListening
+            ? (detail, evidence) => {
+                const index = test.sections.findIndex((section) => section.id === detail.sectionId);
+                if (index >= 0 && index !== effectiveSectionIdx) switchSection(index);
+                if (detail.sectionId) {
+                  setTranscriptJump({ sectionId: detail.sectionId, cueId: evidence.transcriptId });
+                }
+                setMobilePane("passage");
+                setListeningEvidence({ ...evidence });
+              }
+            : undefined
+        }
+        matchedEvidenceQuestionIds={matchedEvidenceQuestionIds}
       />
 
       <GuestPartLoginModal
