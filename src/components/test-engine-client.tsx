@@ -3104,10 +3104,15 @@ function ExamSession({
 
           {/* INTERACTIVE QUESTION GROUPS */}
           <div
-            className={isListening ? "w-full min-w-0 space-y-5 [&_[id^=question-card-]]:scroll-mt-40" : `${
+            aria-hidden={Boolean(activeExplanationQuestionId)}
+            className={`${isListening ? "w-full min-w-0 space-y-5 [&_[id^=question-card-]]:scroll-mt-40" : `${
               mobilePane === "questions" ? "block" : "hidden lg:block"
             } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-5 lg:pr-1 ${
               focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
+            }`} ${
+              activeExplanationQuestionId
+                ? "pointer-events-none select-none opacity-55 transition-opacity"
+                : "transition-opacity"
             }`}
           >
             <PenDrawingSurface
