@@ -38,20 +38,29 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
   );
 
   const meta = MODE_META[comparison.mode];
+  const targetBandLabel =
+    typeof comparison.targetBand === 'number' && comparison.mode !== 'polished'
+      ? comparison.targetBand.toFixed(1)
+      : null;
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
       {/* Header + Highlight Differences Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Columns2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
               {meta.title}
             </h4>
+            {targetBandLabel && (
+              <Badge variant="default">Mục tiêu Band {targetBandLabel}</Badge>
+            )}
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {meta.subtitle}
+            {targetBandLabel
+              ? `Nâng cấp bài viết phù hợp với mức Band ${targetBandLabel}`
+              : meta.subtitle}
           </p>
         </div>
 

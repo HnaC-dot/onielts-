@@ -102,9 +102,9 @@ export function WritingTestWorkspace({
     loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}`)}`,
   });
 
-  // Per-part revision state (cached by part + mode)
-  const [activeRevisionModeByPart, setActiveRevisionModeByPart] = useState<
-    Record<1 | 2, RevisionMode | null>
+  // Per-part revision state (cached by part + mode + targetBand)
+  const [activeRevisionByPart, setActiveRevisionByPart] = useState<
+    Record<1 | 2, { mode: RevisionMode; targetBand?: number } | null>
   >({ 1: null, 2: null });
   const [revisionsCache, setRevisionsCache] = useState<
     Partial<Record<string, RevisionComparison>>
@@ -427,7 +427,7 @@ export function WritingTestWorkspace({
     setIsPaused(false);
     setActivePart(1);
     setSubmitError(null);
-    setActiveRevisionModeByPart({ 1: null, 2: null });
+    setActiveRevisionByPart({ 1: null, 2: null });
     setRevisionsCache({});
     timeUpShownRef.current = false;
     try {
@@ -437,33 +437,51 @@ export function WritingTestWorkspace({
     }
   };
 
-  const handleRequestRevision = async (mode: RevisionMode) => {
-    const cacheKey = `${activePart}:${mode}`;
-    if (activeRevisionModeByPart[activePart] === mode && revisionsCache[cacheKey]) {
-      setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: null }));
+  const handleRequestRevision = async (mode: RevisionMode, targetBand?: number) => {
+    const normalizedBand =
+      mode === 'polished' || typeof targetBand !== 'number'
+        ? undefined
+        : Math.round(targetBand * 2) / 2;
+    const cacheKey =
+      mode === 'polished'
+        ? `${activePart}:polished`
+        : `${activePart}:${mode}:${normalizedBand ?? 'default'}`;
+    const currentActive = activeRevisionByPart[activePart];
+    if (
+      currentActive?.mode === mode &&
+      currentActive?.targetBand === normalizedBand &&
+      revisionsCache[cacheKey]
+    ) {
+      setActiveRevisionByPart((prev) => ({ ...prev, [activePart]: null }));
       return;
     }
 
     if (revisionsCache[cacheKey]) {
-      setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: mode }));
+      setActiveRevisionByPart((prev) => ({
+        ...prev,
+        [activePart]: { mode, targetBand: normalizedBand },
+      }));
       return;
     }
 
     setSubmitError(null);
     setLoadingRevisionMode(mode);
-    setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: mode }));
+    setActiveRevisionByPart((prev) => ({
+      ...prev,
+      [activePart]: { mode, targetBand: normalizedBand },
+    }));
     try {
       const essay = answers[activePart];
       const comparison =
         mode === 'polished'
           ? await requestPolishedWriting(activePart, essay)
           : mode === 'naturalness'
-          ? await requestNaturalness(activePart, essay)
-          : await requestEnhancedEssay(activePart, essay);
+          ? await requestNaturalness(activePart, essay, normalizedBand)
+          : await requestEnhancedEssay(activePart, essay, normalizedBand);
 
       setRevisionsCache((prev) => ({ ...prev, [cacheKey]: comparison }));
     } catch (err) {
-      setActiveRevisionModeByPart((prev) => ({ ...prev, [activePart]: null }));
+      setActiveRevisionByPart((prev) => ({ ...prev, [activePart]: null }));
       if (err instanceof WritingAiServiceError && err.limitReached) {
         setPaywallReason('premium_feature');
         setPaywallOpen(true);
@@ -489,9 +507,16 @@ export function WritingTestWorkspace({
     exportGradingResultDocx(test, answers, grading);
   };
 
-  const activeRevisionMode = activeRevisionModeByPart[activePart];
-  const activeRevisionData = activeRevisionMode
-    ? revisionsCache[`${activePart}:${activeRevisionMode}`] ?? null
+  const activeRevision = activeRevisionByPart[activePart];
+  const activeRevisionMode = activeRevision?.mode ?? null;
+  const activeRevisionTargetBand = activeRevision?.targetBand ?? null;
+  const activeRevisionCacheKey = activeRevisionMode
+    ? activeRevisionMode === 'polished'
+      ? `${activePart}:polished`
+      : `${activePart}:${activeRevisionMode}:${activeRevisionTargetBand ?? 'default'}`
+    : null;
+  const activeRevisionData = activeRevisionCacheKey
+    ? revisionsCache[activeRevisionCacheKey] ?? null
     : null;
 
   const activeTaskGrading = grading ? grading.tasks[activePart] : null;
@@ -584,11 +609,12 @@ export function WritingTestWorkspace({
                 submittedEssay={answers[activePart]}
                 hasTask1Image={Boolean(activePart === 1 && currentTask.imageUrl)}
                 activeRevisionMode={activeRevisionMode}
+                activeRevisionTargetBand={activeRevisionTargetBand}
                 revisionData={activeRevisionData}
                 loadingRevisionMode={loadingRevisionMode}
                 onRequestRevision={handleRequestRevision}
                 onCloseRevision={() =>
-                  setActiveRevisionModeByPart((prev) => ({
+                  setActiveRevisionByPart((prev) => ({
                     ...prev,
                     [activePart]: null,
                   }))

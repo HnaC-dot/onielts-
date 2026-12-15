@@ -109,6 +109,7 @@ export type RevisionMode = 'polished' | 'naturalness' | 'enhanced';
 export interface RevisionComparison {
   partNumber: 1 | 2;
   mode: RevisionMode;
+  targetBand?: number;
   originalText: string;
   revisedText: string;
   originalWordCount: number;

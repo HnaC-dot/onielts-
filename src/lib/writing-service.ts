@@ -96,12 +96,18 @@ export function clearConfirmedWritingDraft(receipt: SubmissionReceipt, key: stri
 async function requestWritingRevision(
   partNumber: 1 | 2,
   mode: RevisionMode,
-  essay: string
+  essay: string,
+  targetBand?: number
 ): Promise<RevisionComparison> {
   const res = await fetch('/api/writing/revise', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ partNumber, mode, essay }),
+    body: JSON.stringify({
+      partNumber,
+      mode,
+      essay,
+      ...(typeof targetBand === 'number' ? { targetBand } : {}),
+    }),
   });
 
   if (!res.ok) {
@@ -122,9 +128,10 @@ async function requestWritingRevision(
  */
 export async function requestPolishedWriting(
   partNumber: 1 | 2,
-  essay: string
+  essay: string,
+  targetBand?: number
 ): Promise<RevisionComparison> {
-  return requestWritingRevision(partNumber, 'polished', essay);
+  return requestWritingRevision(partNumber, 'polished', essay, targetBand);
 }
 
 /**
@@ -132,17 +139,19 @@ export async function requestPolishedWriting(
  */
 export async function requestNaturalness(
   partNumber: 1 | 2,
-  essay: string
+  essay: string,
+  targetBand?: number
 ): Promise<RevisionComparison> {
-  return requestWritingRevision(partNumber, 'naturalness', essay);
+  return requestWritingRevision(partNumber, 'naturalness', essay, targetBand);
 }
 
 /**
- * Upgrades vocabulary and grammatical structures to Band 8+ via `POST /api/writing/revise`.
+ * Upgrades vocabulary and grammatical structures to the requested target band via `POST /api/writing/revise`.
  */
 export async function requestEnhancedEssay(
   partNumber: 1 | 2,
-  essay: string
+  essay: string,
+  targetBand?: number
 ): Promise<RevisionComparison> {
-  return requestWritingRevision(partNumber, 'enhanced', essay);
+  return requestWritingRevision(partNumber, 'enhanced', essay, targetBand);
 }
