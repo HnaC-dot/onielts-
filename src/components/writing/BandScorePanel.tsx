@@ -38,6 +38,7 @@ export interface BandScorePanelProps {
   partNumber: 1 | 2;
   taskResult: TaskGradingResult;
   overallTestBand: number;
+  isMocked?: boolean;
   usage?: UsageCheckResult | null;
   submittedEssay: string;
   hasTask1Image?: boolean;
@@ -102,6 +103,7 @@ export function BandScorePanel({
   partNumber,
   taskResult,
   overallTestBand,
+  isMocked = false,
   usage,
   submittedEssay,
   hasTask1Image = false,
@@ -431,9 +433,13 @@ export function BandScorePanel({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                    Điểm mô phỏng: {overallTestBand.toFixed(1)}
+                    {isMocked
+                      ? `Điểm mô phỏng: ${overallTestBand.toFixed(1)}`
+                      : `Overall Writing Band: ${overallTestBand.toFixed(1)}`}
                   </h2>
-                  <Badge variant="default">Dựa trên độ dài</Badge>
+                  <Badge variant={isMocked ? 'secondary' : 'default'}>
+                    {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí'}
+                  </Badge>
                 </div>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                   Điểm Part {partNumber} hiện tại:{' '}

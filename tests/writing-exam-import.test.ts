@@ -114,4 +114,22 @@ describe("Academic Writing bulk import", () => {
     expect(result.tests[0].writingExam).toBeUndefined();
     expect(validateTestForPublish(result.tests[0]).canPublish).toBe(true);
   });
+
+  it("blocks publish when a structured writingExam fails writingExamSchema", () => {
+    const input = fixture();
+    const invalidExam = {
+      source: input.source,
+      tasks: [
+        { ...input.tasks[0], imageUrl: null, visualType: "none" as const },
+        input.tasks[1],
+      ],
+    };
+    const report = validateTestForPublish({
+      skill: "writing",
+      sections: [],
+      writingExam: invalidExam as unknown as NonNullable<Parameters<typeof validateTestForPublish>[0]["writingExam"]>,
+    });
+    expect(report.canPublish).toBe(false);
+    expect(report.errors.length).toBeGreaterThanOrEqual(2);
+  });
 });

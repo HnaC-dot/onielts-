@@ -94,6 +94,7 @@ export function WritingTestWorkspace({
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [blockedUsage, setBlockedUsage] = useState<UsageCheckResult | null>(null);
   const [gradeUsage, setGradeUsage] = useState<UsageCheckResult | null>(null);
+  const [isMockedGrade, setIsMockedGrade] = useState(false);
   const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [grading, setGrading] = useState<GradingResult | null>(null);
   const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
@@ -355,6 +356,7 @@ export function WritingTestWorkspace({
 
       setIsFocusLocked(false);
       setGrading(result);
+      setIsMockedGrade(Boolean(receipt.mocked));
       setGradeUsage(receipt.mocked ? null : receipt.usage ?? null);
       recordEvaluation("writing", receipt.usage, receipt.mocked);
       setIsPaused(true);
@@ -422,6 +424,7 @@ export function WritingTestWorkspace({
   const handleResetSession = () => {
     setRestoreDialogOpen(false);
     setGrading(null);
+    setIsMockedGrade(false);
     setAnswers({ 1: '', 2: '' });
     setElapsedSeconds(0);
     setIsPaused(false);
@@ -605,6 +608,7 @@ export function WritingTestWorkspace({
                 partNumber={activePart}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
+                isMocked={isMockedGrade}
                 usage={gradeUsage}
                 submittedEssay={answers[activePart]}
                 hasTask1Image={Boolean(activePart === 1 && currentTask.imageUrl)}
@@ -812,7 +816,9 @@ export function WritingTestWorkspace({
           <h1 className="mt-1 text-2xl font-bold text-slate-900">{test.title}</h1>
           {grading && (
             <p className="mt-1 text-sm font-bold text-emerald-700">
-              Điểm mô phỏng theo độ dài: {grading.overallBand.toFixed(1)}
+              {isMockedGrade
+                ? `Điểm mô phỏng theo độ dài: ${grading.overallBand.toFixed(1)}`
+                : `Overall Writing Band: ${grading.overallBand.toFixed(1)} (Onie AI · 4 tiêu chí)`}
             </p>
           )}
         </div>

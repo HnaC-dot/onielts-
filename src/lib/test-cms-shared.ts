@@ -735,15 +735,28 @@ export function validateTestForPublish(
   const warnings: string[] = [];
 
   if (test.skill === "writing") {
+    if (test.writingExam) {
+      const parsed = writingExamSchema.safeParse(test.writingExam);
+      return {
+        canPublish: parsed.success,
+        errors: parsed.success ? [] : parsed.error.issues.map((issue) => issue.message),
+        warnings,
+        questionCount: parsed.success ? parsed.data.tasks.length : 0,
+        missingNumbers: [],
+        duplicateNumbers: [],
+        missingAnswerNumbers: [],
+        unmatchedBlankNumbers: [],
+      };
+    }
     const prompt = test.writingPrompt?.prompt?.trim() ?? "";
-    if (!test.writingExam && prompt.length < 20) {
+    if (prompt.length < 20) {
       errors.push("Đề Writing cần có nội dung đề bài (tối thiểu 20 ký tự) trước khi xuất bản.");
     }
     return {
       canPublish: errors.length === 0,
       errors,
       warnings,
-      questionCount: test.writingExam?.tasks.length ?? 1,
+      questionCount: 1,
       missingNumbers: [],
       duplicateNumbers: [],
       missingAnswerNumbers: [],
