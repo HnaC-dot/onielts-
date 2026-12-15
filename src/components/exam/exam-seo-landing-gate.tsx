@@ -71,12 +71,20 @@ function cleanPreviewSnippet(raw?: string, maxLen = 210): string {
   if (!raw) return "";
   const plain = raw
     .replace(/<[^>]+>/g, " ")
+    .replace(/\{\{\s*\d+\s*\}\}/g, "______")
     .replace(/\\\*/g, "*")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
-  return truncateMetaDescription(plain, maxLen);
+  const formatted = plain.replace(/^([A-H])\s+(?=[A-Z])/, "[$1] ");
+  return truncateMetaDescription(formatted, maxLen);
+}
+
+function capitalizeHeading(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toLocaleUpperCase("vi-VN") + trimmed.slice(1);
 }
 
 export function ExamSeoLandingGate({
@@ -256,15 +264,15 @@ export function ExamSeoLandingGate({
 
   const loginBenefits = skill === "speaking"
     ? isEn
-      ? "Listen to the questions, record your answers, and submit them for an indicative Band score and feedback from Onie AI."
-      : "Nghe câu hỏi, thu âm câu trả lời và gửi chấm để nhận điểm Band tham khảo cùng góp ý từ trợ lý AI Onie."
+      ? "Try Part 1 right away — sign in for free when submitting to get your indicative Band score and Onie AI feedback."
+      : "Nghe câu hỏi và thu âm thử Part 1 ngay — đăng nhập miễn phí khi nộp bài để nhận điểm Band và góp ý từ trợ lý AI Onie."
     : skill === "writing"
     ? isEn
-      ? "Auto-save your essay, track word count in real time, and get 4-criteria Band feedback with inline edits from Onie AI."
-      : "Tự động lưu bài viết, đếm từ trực tiếp và nhận chấm điểm 4 tiêu chí kèm gạch chân sửa lỗi từ trợ lý AI Onie."
+      ? "Try Task 1 right away with live word count and auto-save — sign in for free when submitting to get 4-criteria Onie AI grading."
+      : "Viết thử Task 1 ngay với bộ đếm từ và tự động lưu bài — đăng nhập miễn phí khi nộp để AI Onie chấm điểm 4 tiêu chí."
     : isEn
-      ? "100% free — quick Google/Email sign-in to auto-save your answers, get your Band score immediately, and unlock bilingual explanations."
-      : "Miễn phí 100% — đăng nhập nhanh bằng Google hoặc Email để tự lưu bài đang làm, chấm điểm Band ngay và mở khóa giải thích song ngữ.";
+      ? "Try Part 1 right away with no sign-in — sign in for free (10s) when submitting to grade your test, get your Band score, and unlock bilingual explanations."
+      : "Làm thử Phần 1 ngay không cần đăng nhập — khi nộp bài chỉ cần đăng nhập miễn phí (10 giây) để chấm điểm, giữ nguyên bài vừa làm và xem giải thích song ngữ.";
 
   const part1TrialHref =
     skill === "writing" ? `${pathname}?part=1` : `${pathname}?mode=part&part=1`;
@@ -425,7 +433,7 @@ export function ExamSeoLandingGate({
               ? `Structure of ${titleEn} (${objectiveTest.sections.length} Parts · ${questionCount} Questions)`
               : `Cấu trúc đề ${titleVi} (${objectiveTest.sections.length} phần nghe · ${questionCount} câu hỏi)`}
           </h2>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className={objectiveTest.sections.length === 4 ? "grid gap-4 md:grid-cols-2" : "grid gap-4 md:grid-cols-3"}>
             {objectiveTest.sections.map((sec, idx) => {
               const qNums = sec.questions.map((q) => q.number);
               const startQ = qNums.length ? Math.min(...qNums) : 1;
@@ -602,7 +610,7 @@ export function ExamSeoLandingGate({
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    {speakingTopics?.[part.partNumber - 1] || part.topic || `Speaking Part ${part.partNumber}`}
+                    {capitalizeHeading(speakingTopics?.[part.partNumber - 1] || part.topic || `Speaking Part ${part.partNumber}`)}
                   </h3>
                   {part.questions[0]?.promptParagraphs?.[0] && (
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">

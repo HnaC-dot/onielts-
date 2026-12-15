@@ -3,7 +3,7 @@
 import { rememberStudy } from "@/lib/study-resume";
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { recordEvaluation } from "@/components/study-upgrade";
-import { scopeExamStorageKey } from "@/lib/exam-session";
+import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-session";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -132,7 +132,9 @@ export function WritingTestWorkspace({
     if (typeof window === 'undefined') return;
     const rafId = window.requestAnimationFrame(() => {
       try {
-        const raw = window.localStorage.getItem(storageKey);
+        const raw = isAuthenticated
+          ? readOrMigrateGuestStorageItem(draftOwnerId, getStorageKey(test.slug))
+          : window.localStorage.getItem(storageKey);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<PersistedWritingState>;
           if (parsed && typeof parsed === 'object') {
@@ -172,7 +174,7 @@ export function WritingTestWorkspace({
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, limitSeconds, initialPart]);
+  }, [storageKey, draftOwnerId, isAuthenticated, test.slug, limitSeconds, initialPart]);
 
   const persistDraftNow = useCallback(() => {
     if (!hydratedRef.current || grading || typeof window === 'undefined') return;
@@ -402,12 +404,13 @@ export function WritingTestWorkspace({
 
   const handleSubmitClick = () => {
     if (!isAuthenticated) {
+      persistDraftNow();
       setGuestLoginModal({
         open: true,
         loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}?part=1`)}`,
         title: 'Đăng nhập miễn phí để AI Onie chấm bài',
         description:
-          'Tài khoản miễn phí được tặng lượt chấm Writing mỗi tháng cùng trợ lý AI Onie theo đủ 4 tiêu chí. Đăng nhập nhanh (Google/Email) để nộp bài và nhận nhận xét chi tiết.',
+          'Bài viết Task 1 của bạn đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập. Đăng nhập nhanh (Google/Email, miễn phí 100%) để nộp bài và nhận nhận xét chi tiết 4 tiêu chí.',
       });
       return;
     }
@@ -634,6 +637,7 @@ export function WritingTestWorkspace({
                 onChange={(nextValue) =>
                   setAnswers((prev) => ({ ...prev, [activePart]: nextValue }))
                 }
+                onPeekPrompt={() => setMobilePaneTab('left')}
               />
             )
           }

@@ -100,6 +100,39 @@ export function scopeExamStorageKey(ownerId: string | undefined, key: string): s
   return `onielts_exam_owner_v1:${ownerId ? `user:${encodeURIComponent(ownerId)}` : "guest"}:${key}`;
 }
 
+/**
+ * Reads a scoped exam localStorage entry for a signed-in user, seamlessly migrating
+ * any guest trial draft saved before login so Part 1 / Task 1 work is never lost.
+ */
+export function readOrMigrateGuestStorageItem(
+  ownerId: string | undefined,
+  key: string
+): string | null {
+  if (typeof window === "undefined") return null;
+  const targetKey = scopeExamStorageKey(ownerId, key);
+  try {
+    const existing = window.localStorage.getItem(targetKey);
+    if (existing !== null) return existing;
+    if (!ownerId || ownerId === "guest") return null;
+
+    const guestKeys = [
+      scopeExamStorageKey("guest", key),
+      scopeExamStorageKey(undefined, key),
+    ];
+    for (const guestKey of guestKeys) {
+      const guestValue = window.localStorage.getItem(guestKey);
+      if (guestValue !== null) {
+        window.localStorage.setItem(targetKey, guestValue);
+        window.localStorage.removeItem(guestKey);
+        return guestValue;
+      }
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+  return null;
+}
+
 /** Builds the exam and practice-mode portion of the draft storage key. */
 export function buildDraftStorageKey(testSlug: string, modeKey: string): string {
   return `onielts_exam_draft_v1:${testSlug}:${modeKey}`;

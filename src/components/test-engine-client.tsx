@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useStat
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -25,6 +26,7 @@ import {
   Layers,
   ListChecks,
   Loader2,
+  Lock,
   Maximize2,
   Minimize2,
   MoveHorizontal,
@@ -301,7 +303,13 @@ function ExamSession({
   const [activeSectionIdx, setActiveSectionIdx] = useState(safeInitialSectionIdx);
   const [activeGroupId, setActiveGroupId] = useState(safeInitialGroupId);
   const [showFullPassage, setShowFullPassage] = useState(false);
-  const [guestLoginModal, setGuestLoginModal] = useState<{ open: boolean; loginHref: string }>({
+  const [guestLoginModal, setGuestLoginModal] = useState<{
+    open: boolean;
+    loginHref: string;
+    title?: string;
+    description?: string;
+    continueLabel?: string;
+  }>({
     open: false,
     loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}`)}`,
   });
@@ -724,7 +732,35 @@ function ExamSession({
         ? readActiveExamAttempt(browserAttemptStorage, test.slug, modeKey)
         : null;
       const remoteKey = legacyHint ? buildAttemptModeKey(modeKey, legacyHint) : sourceKey;
-      const rawLocalDraft = readLocalDraft(draftKey(test.slug, sourceKey));
+      let rawLocalDraft = readLocalDraft(draftKey(test.slug, sourceKey));
+      if (!rawLocalDraft && !remembered && isAuthenticated && draftOwnerId && typeof window !== "undefined") {
+        // Seamlessly migrate any Part 1 guest trial draft after the learner signs in to submit.
+        for (const guestOwner of [undefined, "guest"] as const) {
+          const guestAttemptStorage = {
+            getItem: (key: string) => browserAttemptStorage.getItem(scopeExamStorageKey(guestOwner, key)),
+            setItem: (key: string, value: string) => browserAttemptStorage.setItem(scopeExamStorageKey(guestOwner, key), value),
+          };
+          const guestRemembered = readActiveExamAttempt(guestAttemptStorage, test.slug, modeKey);
+          const candidateKeys = [
+            ...(guestRemembered ? [buildAttemptModeKey(modeKey, guestRemembered)] : []),
+            modeKey,
+          ];
+          for (const candidateModeKey of candidateKeys) {
+            const storageKey = scopeExamStorageKey(guestOwner, buildDraftStorageKey(test.slug, candidateModeKey));
+            const candidate = readLocalDraft(storageKey);
+            if (candidate && hasMeaningfulDraftContent(candidate)) {
+              rawLocalDraft = { ...candidate, modeKey: sourceKey };
+              try {
+                window.localStorage.removeItem(storageKey);
+              } catch {
+                // Ignore storage restrictions
+              }
+              break;
+            }
+          }
+          if (rawLocalDraft) break;
+        }
+      }
       let rawRemoteDraft: ExamDraftPayload | null = null;
 
       if (isAuthenticated && draftOwnerId && serverDraftTableReadyRef.current) {
@@ -1187,6 +1223,17 @@ function ExamSession({
 
   const handleSelectGroup = (nextGroupId: string) => {
     if (submitting || nextGroupId === activeGroupId) return;
+    const targetEntry = allGroupEntries.find((entry) => entry.group.id === nextGroupId);
+    if (!isAuthenticated && !isPreview && !isDaily && targetEntry && targetEntry.sectionIdx > 0) {
+      persistCurrentLocalDraft();
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(
+          `/tests/${test.slug}?mode=group&part=${targetEntry.sectionIdx + 1}&group=${targetEntry.group.id}`
+        )}`,
+      });
+      return;
+    }
     persistCurrentLocalDraft();
     if (!isPreview) setDraftAttempt(null);
     if (isListening) {
@@ -1547,8 +1594,33 @@ function ExamSession({
     speakStep(startIdx);
   };
 
+  const openGuestSubmitModal = () => {
+    persistCurrentLocalDraft();
+    stopAllAudio();
+    const returnUrl =
+      typeof window !== "undefined"
+        ? `${window.location.pathname}${window.location.search}`
+        : `/tests/${test.slug}?mode=part&part=1`;
+    setGuestLoginModal({
+      open: true,
+      loginHref: `/auth?next=${encodeURIComponent(returnUrl)}`,
+      title: isEn
+        ? "Sign in free to submit & see your score"
+        : "Đăng nhập miễn phí để nộp bài & xem điểm",
+      description: isEn
+        ? "Your Part 1 answers are safely saved in this browser and will be restored right after sign-in (Google or Email, ~10 seconds) so you can submit and view bilingual explanations."
+        : "Đáp án Phần 1 bạn vừa làm đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập (Google hoặc Email, mất ~10 giây, miễn phí 100%) để nộp bài, xem điểm và lời giải chi tiết.",
+      continueLabel: isEn ? "Keep practicing Part 1" : "Tiếp tục làm Phần 1",
+    });
+  };
+
   const handleSubmit = async () => {
     if (submitting || graded || !draftReady) return;
+    if (!isAuthenticated && !isPreview && !isDaily) {
+      submitDialogRef.current?.close();
+      openGuestSubmitModal();
+      return;
+    }
     submitDialogRef.current?.close();
     persistCurrentLocalDraft();
     stopAllAudio();
@@ -1820,63 +1892,90 @@ function ExamSession({
             focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-4 max-sm:pl-2"
           }`}
         >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge className={!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : undefined}>{test.skill.toUpperCase()}</Badge>
-            <Badge className="max-sm:hidden" variant="secondary">
-              {test.module === "academic" ? "Academic" : "General"}
-            </Badge>
-            <Badge className="max-sm:hidden" variant="secondary">
-              {scopedQuestions.length} {isEn ? "questions" : "câu"}
-            </Badge>
-            {isDaily && <Badge variant="amber">Daily Sprint</Badge>}
-            {!isDaily && practiceMode === "part" && (
-              <Badge variant="amber">
-                {isEn ? "Part Practice" : "Luyện từng phần"}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {!isDaily && !isPreview && (
+            <Link
+              href={isListening ? "/tests/listening" : "/tests/reading"}
+              aria-disabled={isFocusLocked}
+              tabIndex={isFocusLocked ? -1 : undefined}
+              onClick={(e) => {
+                if (isFocusLocked) e.preventDefault();
+              }}
+              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
+                isFocusLocked ? "pointer-events-none opacity-45" : ""
+              }`}
+              title={
+                isFocusLocked
+                  ? isEn
+                    ? "Focus Lock is active"
+                    : "Đang khóa tập trung"
+                  : isEn
+                  ? "Back to test list"
+                  : "Quay lại danh sách đề"
+              }
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden xl:inline">{isEn ? "Tests" : "Kho đề"}</span>
+            </Link>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge className={!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : undefined}>{test.skill.toUpperCase()}</Badge>
+              <Badge className="hidden 2xl:inline-flex" variant="secondary">
+                {test.module === "academic" ? "Academic" : "General"}
               </Badge>
-            )}
-            {!isDaily && practiceMode === "group" && (
-              <Badge variant="amber">
-                {isEn ? "Group Practice" : "Luyện theo dạng"}
+              <Badge className="hidden 2xl:inline-flex" variant="secondary">
+                {scopedQuestions.length} {isEn ? "questions" : "câu"}
               </Badge>
-            )}
-            {!isDaily && saveStatus !== "idle" && !graded && (
-              <span
-                aria-live="polite"
-                className="inline-flex max-sm:flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-              >
-                {saveStatus === "conflict" ? (
-                  <>
-                    {isEn ? "A newer server draft exists." : "Máy chủ có bản nháp mới hơn."}
-                    <button type="button" className="font-bold underline" onClick={() => {
-                      startNextAttempt(true);
-                      setSaveStatus("local");
-                    }}>
-                      {isEn ? "Save mine as a separate attempt" : "Lưu bản này thành lượt riêng"}
-                    </button>
-                  </>
-                ) : saveStatus === "saving" ? (
-                  <>
-                    <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
-                    {isEn ? "Saving..." : "Đang lưu..."}
-                  </>
-                ) : saveStatus === "synced" ? (
-                  <>
-                    <CloudCheck className="h-3 w-3 text-emerald-600" />
-                    {isEn ? "Synced" : "Đã đồng bộ"}
-                  </>
-                ) : (
-                  <>
-                    <HardDrive className="h-3 w-3 text-emerald-600" />
-                    {isEn ? "Saved locally" : "Đã lưu cục bộ"}
-                  </>
-                )}
-              </span>
-            )}
+              {isDaily && <Badge variant="amber">Daily Sprint</Badge>}
+              {!isDaily && practiceMode === "part" && (
+                <Badge variant="amber">
+                  {isEn ? "Part Practice" : "Luyện từng phần"}
+                </Badge>
+              )}
+              {!isDaily && practiceMode === "group" && (
+                <Badge variant="amber">
+                  {isEn ? "Group Practice" : "Luyện theo dạng"}
+                </Badge>
+              )}
+              {!isDaily && saveStatus !== "idle" && !graded && (
+                <span
+                  aria-live="polite"
+                  className="inline-flex max-sm:flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  {saveStatus === "conflict" ? (
+                    <>
+                      {isEn ? "A newer server draft exists." : "Máy chủ có bản nháp mới hơn."}
+                      <button type="button" className="font-bold underline" onClick={() => {
+                        startNextAttempt(true);
+                        setSaveStatus("local");
+                      }}>
+                        {isEn ? "Save mine as a separate attempt" : "Lưu bản này thành lượt riêng"}
+                      </button>
+                    </>
+                  ) : saveStatus === "saving" ? (
+                    <>
+                      <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
+                      {isEn ? "Saving..." : "Đang lưu..."}
+                    </>
+                  ) : saveStatus === "synced" ? (
+                    <>
+                      <CloudCheck className="h-3 w-3 text-emerald-600" />
+                      {isEn ? "Synced" : "Đã đồng bộ"}
+                    </>
+                  ) : (
+                    <>
+                      <HardDrive className="h-3 w-3 text-emerald-600" />
+                      {isEn ? "Saved locally" : "Đã lưu cục bộ"}
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+            <h1 className="ht-tests-exam-h1 mt-0.5 truncate text-sm font-bold text-slate-900 sm:text-base dark:text-white">
+              {isEn ? test.title_en : test.title_vi}
+            </h1>
           </div>
-          <h1 className="ht-tests-exam-h1 mt-1 truncate text-sm font-bold text-slate-900 sm:text-base dark:text-white">
-            {isEn ? test.title_en : test.title_vi}
-          </h1>
         </div>
 
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
@@ -1988,12 +2087,32 @@ function ExamSession({
             )}
           </Button>
 
-          {/* Font size */}
-          <div className="hidden md:flex rounded-lg border border-slate-200 dark:border-slate-700">
+          {/* Font size: compact 1-tap cycle on mobile/tablet, full A-/A/A+ bar on md+ */}
+          <button
+            type="button"
+            onClick={() =>
+              setFontSize((prev) => (prev === "sm" ? "base" : prev === "base" ? "lg" : "sm"))
+            }
+            aria-label={isEn ? "Cycle font size" : "Đổi cỡ chữ"}
+            title={
+              isEn
+                ? `Font size: ${fontSize.toUpperCase()} (tap to change)`
+                : `Cỡ chữ: ${fontSize === "sm" ? "Nhỏ" : fontSize === "base" ? "Vừa" : "Lớn"} (bấm để đổi)`
+            }
+            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 md:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+          >
+            {fontSize === "sm" ? "A-" : fontSize === "base" ? "Aa" : "A+"}
+          </button>
+          <div
+            role="group"
+            aria-label={isEn ? "Font size" : "Cỡ chữ"}
+            className="hidden md:flex items-center rounded-lg border border-slate-200 dark:border-slate-700"
+          >
             {(["sm", "base", "lg"] as const).map((sz) => (
               <button
                 key={sz}
                 type="button"
+                aria-pressed={fontSize === sz}
                 onClick={() => setFontSize(sz)}
                 className={`px-2 py-1 text-xs font-bold cursor-pointer ${
                   fontSize === sz
@@ -2045,15 +2164,17 @@ function ExamSession({
             </span>
           </Button>
 
-          {/* Focus Lock button (🔒 hold 1.5s to unlock) */}
+          {/* Focus Lock button (🔒 hold 1.5s to unlock) — hide on compact phones unless locked */}
           {!graded && (
-            <FocusLockButton
-              isLocked={isFocusLocked}
-              onLock={handleActivateFocusLock}
-              onUnlock={handleReleaseFocusLock}
-              isEn={isEn}
-              hintSignal={lockHintSignal}
-            />
+            <div className={isFocusLocked ? "inline-flex" : "hidden sm:inline-flex"}>
+              <FocusLockButton
+                isLocked={isFocusLocked}
+                onLock={handleActivateFocusLock}
+                onUnlock={handleReleaseFocusLock}
+                isEn={isEn}
+                hintSignal={lockHintSignal}
+              />
+            </div>
           )}
 
           {/* 1-tap recovery back into native fullscreen if iPadOS Safari exited it */}
@@ -2070,7 +2191,13 @@ function ExamSession({
               id="submit-test-btn"
               className="max-sm:min-h-11 max-sm:px-2.5 max-sm:text-xs"
               disabled={submitting || !draftReady}
-              onClick={() => submitDialogRef.current?.showModal()}
+              onClick={() => {
+                if (!isAuthenticated && !isPreview && !isDaily) {
+                  openGuestSubmitModal();
+                  return;
+                }
+                submitDialogRef.current?.showModal();
+              }}
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isEn
@@ -2139,6 +2266,7 @@ function ExamSession({
               key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
               section={listeningSection}
               exam={listeningExam}
+              hideTranscript={isListeningReview}
               autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
               initialTime={listeningExam && draftReady ? initialAudioTime : 0}
               onProgress={seconds => {
@@ -2152,6 +2280,7 @@ function ExamSession({
                 if (!listeningExam) return;
                 const next = effectiveSectionIdx + 1;
                 if (next < test.sections.length) switchSection(next, true);
+                else if (!isAuthenticated && !isPreview && !isDaily) openGuestSubmitModal();
                 else submitDialogRef.current?.showModal();
               }}
             />
@@ -2212,32 +2341,60 @@ function ExamSession({
                 );
               })}
               {hasListeningDictation && (
-                <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
-                  data-exam-leave-allow="true"
-                  aria-disabled={isFocusLocked}
-                  tabIndex={isFocusLocked ? -1 : undefined}
-                  onClick={(e) => {
-                    if (isFocusLocked) {
-                      e.preventDefault();
-                      setLockHintSignal((n) => n + 1);
-                      return;
-                    }
-                    persistCurrentLocalDraft();
-                    stopAllAudio();
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${
-                    isFocusLocked ? "pointer-events-none opacity-45" : ""
-                  }`}>
-                  <Headphones className="h-3.5 w-3.5" />
-                  {isEn ? "Dictation" : "Nghe chép"}
-                </Link>
+                !isAuthenticated && !isPreview ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      persistCurrentLocalDraft();
+                      stopAllAudio();
+                      setGuestLoginModal({
+                        open: true,
+                        loginHref: `/auth?next=${encodeURIComponent(
+                          `/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`
+                        )}`,
+                        title: isEn
+                          ? "Sign in free to unlock Dictation mode"
+                          : "Đăng nhập miễn phí để mở chế độ Nghe chép",
+                        description: isEn
+                          ? "Sign in with Google or Email (~10s, 100% free) to practise sentence-by-sentence Listening Dictation and save your progress."
+                          : "Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để luyện Nghe chép từng câu và lưu tiến độ học.",
+                        continueLabel: isEn ? "Keep practicing Part 1" : "Tiếp tục làm Phần 1",
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Headphones className="h-3.5 w-3.5" />
+                    {isEn ? "Dictation" : "Nghe chép"}
+                    <Lock className="h-3 w-3 opacity-60" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
+                    data-exam-leave-allow="true"
+                    aria-disabled={isFocusLocked}
+                    tabIndex={isFocusLocked ? -1 : undefined}
+                    onClick={(e) => {
+                      if (isFocusLocked) {
+                        e.preventDefault();
+                        setLockHintSignal((n) => n + 1);
+                        return;
+                      }
+                      persistCurrentLocalDraft();
+                      stopAllAudio();
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${
+                      isFocusLocked ? "pointer-events-none opacity-45" : ""
+                    }`}>
+                    <Headphones className="h-3.5 w-3.5" />
+                    {isEn ? "Dictation" : "Nghe chép"}
+                  </Link>
+                )
               )}
             </div>
 
-            {/* Prev / Next Section or Reset */}
-            <div className="flex flex-wrap items-center gap-1.5 max-sm:[&>button]:min-h-11">
+            {/* Prev / Next Section (desktop/tablet; mobile uses direct section pills right below) or Reset */}
+            <div className="flex flex-wrap items-center gap-1.5 max-sm:[&>button]:min-h-10">
               {practiceMode !== "group" && test.sections.length > 1 && (
-                <>
+                <div className="hidden items-center gap-1.5 sm:flex">
                   <Button
                     type="button"
                     size="sm"
@@ -2258,7 +2415,7 @@ function ExamSession({
                     {isEn ? "Next" : "Phần tiếp"}
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
-                </>
+                </div>
               )}
               {!graded && hasUnsavedWork && (
                 <Button
@@ -3378,6 +3535,9 @@ function ExamSession({
         open={guestLoginModal.open}
         onClose={() => setGuestLoginModal((prev) => ({ ...prev, open: false }))}
         loginHref={guestLoginModal.loginHref}
+        title={guestLoginModal.title}
+        description={guestLoginModal.description}
+        continueLabel={guestLoginModal.continueLabel}
         isEn={isEn}
       />
     </div>

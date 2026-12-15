@@ -75,43 +75,42 @@ export function SpeakingBottomPalette({
                   })}
                 </div>
                 <span className="hidden text-[11px] text-slate-400 xl:inline">
-                  ({part.questions.length}{' '}
-                  {part.questions.length === 1 ? 'question' : 'questions'})
+                  ({part.questions.length} câu)
                 </span>
               </div>
             );
           })}
         </div>
 
-        {/* Right: Previous Part / Next Part */}
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={activePartNumber === 1}
-            onClick={() =>
-              onSelectPart(Math.max(1, activePartNumber - 1) as SpeakingPartNumber)
-            }
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Previous Part</span>
-            <span className="sm:hidden">Part trước</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={activePartNumber === 3}
-            onClick={() =>
-              onSelectPart(Math.min(3, activePartNumber + 1) as SpeakingPartNumber)
-            }
-          >
-            <span className="hidden sm:inline">Next Part</span>
-            <span className="sm:hidden">Part tiếp</span>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
+        {/* Right: Previous Part / Next Part (only shown when navigating across multiple parts) */}
+        {parts.length > 1 && (
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={activePartNumber === 1}
+              onClick={() =>
+                onSelectPart(Math.max(1, activePartNumber - 1) as SpeakingPartNumber)
+              }
+            >
+              <ChevronLeft className="h-4 w-4" />
+              <span>Part trước</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={activePartNumber === 3}
+              onClick={() =>
+                onSelectPart(Math.min(3, activePartNumber + 1) as SpeakingPartNumber)
+              }
+            >
+              <span>Part tiếp</span>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </div>
     </footer>
   );

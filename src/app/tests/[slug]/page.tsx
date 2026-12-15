@@ -116,13 +116,22 @@ export default async function TestDetailPage({
       skillLabel: t.skill,
     }));
 
+  const previewResolvedMode =
+    test.skill === "reading" || test.skill === "listening"
+      ? parsePracticeModeQuery(query, test)
+      : null;
   const isGuestPart1Trial = Boolean(
     !allowPreview &&
       !isAuthenticated &&
-      (test.skill === "reading" || test.skill === "listening") &&
-      query.mode === "part" &&
-      query.part === "1" &&
-      !query.group
+      previewResolvedMode &&
+      ((test.skill === "reading" &&
+        query.mode === "part" &&
+        query.part === "1" &&
+        !query.group) ||
+        (test.skill === "listening" &&
+          (query.mode === "part" || query.mode === "group") &&
+          previewResolvedMode.sectionIdx === 0 &&
+          (!query.part || query.part === "1")))
   );
 
   if (!allowPreview && !isAuthenticated && !isGuestPart1Trial) {

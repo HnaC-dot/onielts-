@@ -42,12 +42,15 @@ export interface SpeakingTopBarProps {
   onExportPdf: () => void;
 }
 
-function formatHms(totalSeconds: number): string {
+function formatTimer(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(safe / 3600);
   const m = Math.floor((safe % 3600) / 60);
   const s = safe % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  if (h > 0) {
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export function SpeakingTopBar({
@@ -120,7 +123,7 @@ export function SpeakingTopBar({
               title="Tổng thời gian làm bài"
             >
               <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span>{formatHms(elapsedSeconds)}</span>
+              <span>{formatTimer(elapsedSeconds)}</span>
             </div>
 
             <button
@@ -144,7 +147,7 @@ export function SpeakingTopBar({
               aria-label={`Overall Band ${averageBand.toFixed(1)}`}
             >
               <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="hidden sm:inline">Overall Band</span>
+              <span className="hidden sm:inline">Band tổng thể</span>
               <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white">
                 {averageBand.toFixed(1)}
               </span>
@@ -165,7 +168,7 @@ export function SpeakingTopBar({
             title={
               isFocusLocked
                 ? 'Đang khóa tập trung — Nhấn giữ nút ổ khóa 1,5 giây để mở'
-                : 'Chế độ Focus Mode (Ctrl/Cmd + Shift + F)'
+                : 'Chế độ Tập trung (Ctrl/Cmd + Shift + F)'
             }
           >
             {focusMode ? (
@@ -174,7 +177,7 @@ export function SpeakingTopBar({
               <Maximize2 className="h-3.5 w-3.5" />
             )}
             <span className="hidden md:inline">
-              {focusMode ? 'Thoát Focus' : 'Focus Mode'}
+              {focusMode ? 'Thoát tập trung' : 'Tập trung'}
             </span>
           </Button>
 
@@ -199,10 +202,11 @@ export function SpeakingTopBar({
             size="sm"
             variant="outline"
             onClick={onExportPdf}
+            className="hidden sm:inline-flex"
             title="In hoặc xuất toàn bộ đề và câu trả lời ra PDF"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Xuất PDF</span>
+            <span>Xuất PDF</span>
           </Button>
         </div>
       </div>

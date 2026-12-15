@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CatalogDisclosure } from "@/components/exam/catalog-disclosure";
 import { getLearnVideos } from "@/lib/db";
 import { buildListeningCatalog, filterListeningCatalog } from "@/lib/listening-catalog";
 import { LISTENING_HUB } from "@/lib/public-navigation";
@@ -52,35 +53,57 @@ async function ListeningCatalogSection({
   ];
   const inputClass = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900";
 
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
+  const filterSummary =
+    activeFilterCount > 0
+      ? isEn
+        ? `${activeFilterCount} active`
+        : `${activeFilterCount} bộ lọc`
+      : isEn
+        ? "All videos"
+        : "Tất cả video";
+
   return (
     <>
-      <form method="get" action={LISTENING_HUB} role="search" aria-label={isEn ? "Video dictation catalog" : "Kho video chép chính tả"}
-        className="grid items-end gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-        <label className="space-y-1 text-sm font-medium">
-          <span>{isEn ? "Find a video" : "Tìm video"}</span>
-          <input name="q" type="search" maxLength={140} defaultValue={filters.q} className={inputClass} />
-        </label>
-        {choices.map(({ key, name, values }) => (
-          <label key={key} className="space-y-1 text-sm font-medium">
-            <span>{name}</span>
-            <select name={key} defaultValue={filters[key]} className={inputClass}>
+      <CatalogDisclosure
+        label={isEn ? "Search & filters" : "Tìm kiếm & bộ lọc"}
+        value={filterSummary}
+      >
+        <form method="get" action={LISTENING_HUB} role="search" aria-label={isEn ? "Video dictation catalog" : "Kho video chép chính tả"}
+          className="grid items-end gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+          <label className="space-y-1 text-sm font-medium">
+            <span>{isEn ? "Find a video" : "Tìm video"}</span>
+            <input
+              name="q"
+              type="search"
+              maxLength={140}
+              defaultValue={filters.q}
+              placeholder={isEn ? "Search by title or topic..." : "Nhập tên video hoặc chủ đề..."}
+              className={inputClass}
+            />
+          </label>
+          {choices.map(({ key, name, values }) => (
+            <label key={key} className="space-y-1 text-sm font-medium">
+              <span>{name}</span>
+              <select name={key} defaultValue={filters[key]} className={inputClass}>
+                <option value="">{isEn ? "All" : "Tất cả"}</option>
+                {values.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+          ))}
+          <label className="space-y-1 text-sm font-medium">
+            <span>{isEn ? "Access" : "Quyền truy cập"}</span>
+            <select name="access" defaultValue={filters.access} className={inputClass}>
               <option value="">{isEn ? "All" : "Tất cả"}</option>
-              {values.map((value) => <option key={value} value={value}>{value}</option>)}
+              <option value="free">{isEn ? "Free" : "Miễn phí"}</option>
+              <option value="premium">Premium</option>
             </select>
           </label>
-        ))}
-        <label className="space-y-1 text-sm font-medium">
-          <span>{isEn ? "Access" : "Quyền truy cập"}</span>
-          <select name="access" defaultValue={filters.access} className={inputClass}>
-            <option value="">{isEn ? "All" : "Tất cả"}</option>
-            <option value="free">{isEn ? "Free" : "Miễn phí"}</option>
-            <option value="premium">Premium</option>
-          </select>
-        </label>
-        <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">
-          <Search className="size-4" aria-hidden="true" /> {isEn ? "Apply" : "Lọc"}
-        </button>
-      </form>
+          <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800">
+            <Search className="size-4" aria-hidden="true" /> {isEn ? "Apply" : "Lọc"}
+          </button>
+        </form>
+      </CatalogDisclosure>
       <div className="flex items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-300">
         <p>{items.length} {isEn ? "results" : "kết quả"}</p>
         {Object.values(filters).some(Boolean) && (
@@ -138,14 +161,14 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-9 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6 px-4 py-5 sm:py-9 sm:px-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
       <nav aria-label={isEn ? "Breadcrumb" : "Đường dẫn"} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
         <Link href="/" className="hover:underline">{home}</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{text.name}</span>
       </nav>
-      <header className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-7 dark:border-emerald-900 dark:bg-emerald-950/50 sm:px-8">
+      <header className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-5 sm:py-7 dark:border-emerald-900 dark:bg-emerald-950/50 sm:px-8">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{text.name}</h1>
         <p className="mt-2 text-slate-700 dark:text-slate-200">{text.description}</p>
       </header>

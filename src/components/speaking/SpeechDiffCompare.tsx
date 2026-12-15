@@ -133,13 +133,13 @@ export function SpeechDiffCompare({
   }[] = [
     {
       mode: 'naturalness',
-      shortLabel: 'Naturalness',
+      shortLabel: 'Tự nhiên',
       desc: 'Diễn đạt tự nhiên, mượt mà, giữ nguyên ý gốc theo band mục tiêu',
       icon: Sparkles,
     },
     {
       mode: 'enhanced',
-      shortLabel: 'Enhance',
+      shortLabel: 'Nâng cấp',
       desc: 'Nâng cấp từ vựng nói & cấu trúc câu theo band mục tiêu',
       icon: Zap,
     },
@@ -293,8 +293,8 @@ export function SpeechDiffCompare({
               <Columns2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <span className="text-sm font-bold text-slate-900 dark:text-white">
                 {comparison.mode === 'naturalness'
-                  ? 'Improved Naturalness'
-                  : 'Enhanced Speech'}
+                  ? 'Bản nói tự nhiên hơn'
+                  : 'Bản nâng cấp bài nói'}
               </span>
               {comparisonTargetBandLabel && (
                 <Badge variant="default">Mục tiêu Band {comparisonTargetBandLabel}</Badge>
@@ -318,7 +318,7 @@ export function SpeechDiffCompare({
                 ) : (
                   <EyeOff className="h-3.5 w-3.5" />
                 )}
-                Highlight Differences
+                Tô màu chỗ sửa
               </button>
               <button
                 type="button"
@@ -336,7 +336,7 @@ export function SpeechDiffCompare({
             <div className="p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                  Original Speech
+                  Bài nói gốc
                 </span>
                 <Badge variant="secondary">{comparison.originalWordCount} từ</Badge>
               </div>
@@ -363,8 +363,8 @@ export function SpeechDiffCompare({
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
                   {comparison.mode === 'naturalness'
-                    ? 'Improved Speech'
-                    : 'Enhanced Speech'}
+                    ? 'Bài nói tự nhiên hơn'
+                    : 'Bài nói nâng cấp'}
                 </span>
                 <Badge variant="default">{comparison.revisedWordCount} từ</Badge>
               </div>

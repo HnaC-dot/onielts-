@@ -83,17 +83,8 @@ export default async function SpeakingCatalogPage({
           </p>
         </div>
 
-        <CatalogDisclosure label={isEn ? "Other skills & tools" : "Kỹ năng và công cụ khác"}>
+        <CatalogDisclosure label={isEn ? "Helpful tools" : "Công cụ hỗ trợ"}>
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/tests/reading" className={collectionLinkClass(false)}>
-              IELTS Reading
-            </Link>
-            <Link href="/tests/listening" className={collectionLinkClass(false)}>
-              IELTS Listening
-            </Link>
-            <Link href="/writing" className={collectionLinkClass(false)}>
-              IELTS Writing
-            </Link>
             <Link href="/pronunciation" className={collectionLinkClass(false)}>
               {isEn ? "IPA Pronunciation" : "Phát âm IPA"}
             </Link>
@@ -118,7 +109,7 @@ export default async function SpeakingCatalogPage({
           </span>
         </div>
 
-        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : selectedSource}>
+        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : selectedSource.replace(/\s+Academic$/i, "")}>
           <nav
             aria-labelledby="speaking-collection-heading"
             className="flex flex-wrap gap-2"
@@ -139,7 +130,7 @@ export default async function SpeakingCatalogPage({
                   aria-current={active ? "page" : undefined}
                   className={collectionLinkClass(active)}
                 >
-                  {source}
+                  {source.replace(/\s+Academic$/i, "")}
                   <span className="text-xs opacity-80">({count})</span>
                 </Link>
               );
@@ -186,7 +177,7 @@ export default async function SpeakingCatalogPage({
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge className="inline-flex items-center gap-1">
+                    <Badge className="inline-flex items-center gap-1 border-rose-200/80 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950/70 dark:text-rose-300">
                       <Mic className="h-3.5 w-3.5" />
                       Speaking
                     </Badge>
@@ -201,50 +192,76 @@ export default async function SpeakingCatalogPage({
                 </div>
 
                 <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
-                  {test.title}
+                  <Link href={`/speaking/${test.slug}`} prefetch={false} className="hover:underline">
+                    {test.title}
+                  </Link>
                 </h2>
-                {topics && (
+                {topics ? (
                   <p className="mt-2 max-sm:line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     {topics}
+                  </p>
+                ) : (
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {isEn
+                      ? "Parts 1–3 speaking room with examiner voice, live mic recording, IPA scoring & target-band upgrades."
+                      : "Phòng thi nói đủ 3 phần: nghe giám khảo đọc câu hỏi, thu âm trực tiếp, chấm phát âm IPA & nâng cấp bài nói."}
                   </p>
                 )}
               </div>
 
-              <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4 dark:border-slate-800">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Link
-                    href={`/speaking/${test.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold max-sm:min-h-11 max-sm:justify-center max-sm:rounded-xl max-sm:bg-emerald-700 max-sm:px-3 max-sm:text-center max-sm:text-white sm:text-emerald-700 hover:underline sm:dark:text-emerald-400"
-                  >
-                    {isEn ? "Start Test" : "Vào phòng thi"}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+              <div className="mt-3 space-y-2.5 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <span>Academic</span>
+                    <span>·</span>
+                    <span>
+                      {test.parts.length} {isEn ? "parts" : "phần"} · {totalQuestions}{" "}
+                      {isEn ? "questions" : "câu"}
+                    </span>
+                  </div>
                   <div
                     role="group"
                     aria-label={isEn ? "Practice by part" : "Luyện từng phần"}
-                    className="flex flex-wrap items-center gap-1.5"
+                    className="hidden sm:flex items-center gap-1"
                   >
                     {test.parts.map((part) => (
                       <Link
                         key={part.partNumber}
                         href={`/speaking/${test.slug}?mode=part&part=${part.partNumber}`}
                         rel="nofollow"
-                        className="inline-flex max-sm:min-h-11 max-sm:min-w-11 justify-center items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                        prefetch={false}
+                        className="inline-flex justify-center items-center rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
                         title={`Part ${part.partNumber}${part.topic ? ` — ${part.topic}` : ""} (${part.questionCount} ${isEn ? "questions" : "câu"})`}
                       >
-                        {isEn ? `Part ${part.partNumber}` : `Phần ${part.partNumber}`}
+                        {isEn ? `P${part.partNumber}` : `Phần ${part.partNumber}`}
                       </Link>
                     ))}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                  <span>Academic</span>
-                  <span>·</span>
-                  <span>
-                    {test.parts.length} {isEn ? "parts" : "phần"} · {totalQuestions}{" "}
-                    {isEn ? "questions" : "câu"}
-                  </span>
+                <div className="grid grid-cols-3 gap-1.5 sm:hidden" role="group" aria-label={isEn ? "Practice by part" : "Luyện từng phần"}>
+                  {test.parts.map((part) => (
+                    <Link
+                      key={part.partNumber}
+                      href={`/speaking/${test.slug}?mode=part&part=${part.partNumber}`}
+                      rel="nofollow"
+                      prefetch={false}
+                      className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+                    >
+                      {isEn ? `Part ${part.partNumber}` : `Phần ${part.partNumber}`}
+                    </Link>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-end">
+                  <Link
+                    href={`/speaking/${test.slug}`}
+                    prefetch={false}
+                    className="inline-flex items-center gap-1 text-xs font-bold max-sm:min-h-11 max-sm:w-full max-sm:justify-center max-sm:rounded-xl max-sm:bg-emerald-700 max-sm:px-3 max-sm:text-center max-sm:text-white sm:text-emerald-700 hover:underline sm:dark:text-emerald-400"
+                  >
+                    {isEn ? "Start Test" : "Vào phòng thi"}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </Card>

@@ -74,36 +74,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Không tìm thấy đề thi." }, { status: 404 });
     }
 
-    const scopedSectionId = parsed.data.sectionId ?? parsed.data.listeningSectionId;
-    const scopedGroupId = parsed.data.groupId ?? parsed.data.listeningGroupId;
-    const isGuestPart1Submit = Boolean(
-      !user &&
-        (test.skill === "reading" || test.skill === "listening") &&
-        scopedSectionId &&
-        !scopedGroupId &&
-        test.sections[0]?.id &&
-        scopedSectionId === test.sections[0].id
-    );
-    if (!user && !isGuestPart1Submit) {
+    if (!user) {
       return NextResponse.json(
         { error: "Vui lòng đăng nhập để nộp bài thi." },
         { status: 401, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
+    const scopedSectionId = parsed.data.sectionId ?? parsed.data.listeningSectionId;
+    const scopedGroupId = parsed.data.groupId ?? parsed.data.listeningGroupId;
     const sections = selectListeningSubmissionSections(test, scopedSectionId, scopedGroupId);
     if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi hoặc nhóm câu hỏi." }, { status: 400 });
     const answers = getScopedExamAnswers(sections.flatMap(section => section.questions), parsed.data.answers);
     const graded = gradeObjectiveTest({ ...test, sections }, answers, conversionTable);
-
-    if (isGuestPart1Submit) {
-      return NextResponse.json({
-        ok: true,
-        attempt: null,
-        graded,
-        savedToAccount: false,
-      });
-    }
 
     const vnToday = getVietnamDateString();
 

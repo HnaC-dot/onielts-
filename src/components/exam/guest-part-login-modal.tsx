@@ -35,7 +35,7 @@ export function GuestPartLoginModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
+        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -71,29 +71,27 @@ export function GuestPartLoginModal({
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 pt-1 sm:flex-row-reverse">
-          <Link
-            href={loginHref}
-            data-allow-exam-leave="true"
-            className={buttonVariants({
-              size: "lg",
-              className: "w-full sm:flex-1 gap-1.5",
-            })}
-          >
-            <Sparkles className="h-4 w-4" />
-            {isEn ? "Sign in for free" : "Đăng nhập miễn phí"}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+        <div className="flex flex-col-reverse gap-2.5 pt-1 sm:grid sm:grid-cols-2">
           <Button
             type="button"
             variant="outline"
-            size="lg"
             onClick={onClose}
-            className="w-full sm:w-auto"
+            className="h-11 w-full px-3 text-sm"
           >
             {continueLabel ||
               (isEn ? "Keep trying Part 1" : "Làm tiếp Phần 1")}
           </Button>
+          <Link
+            href={loginHref}
+            data-exam-leave-allow="true"
+            className={buttonVariants({
+              className: "h-11 w-full gap-1.5 px-3 text-sm",
+            })}
+          >
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span className="truncate">{isEn ? "Sign in for free" : "Đăng nhập miễn phí"}</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </Link>
         </div>
       </div>
     </div>

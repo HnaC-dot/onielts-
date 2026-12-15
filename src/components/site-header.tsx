@@ -66,7 +66,6 @@ export function SiteHeader({
   const isEn = locale === "en";
   const router = useRouter();
   const pathname = usePathname();
-  const onDictationVideoPage = pathname === LISTENING_HUB || pathname.startsWith("/videos/");
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -81,10 +80,6 @@ export function SiteHeader({
   const headerRef = useRef<HTMLDivElement>(null);
   const drawerToggleRef = useRef<HTMLButtonElement>(null);
 
-  const isWritingLink = (href: string) => {
-    const path = internalNavigationPath(href);
-    return path === "/writing" || path?.startsWith("/writing/");
-  };
   const isFlashcardsLink = (href: string) => {
     const path = internalNavigationPath(href);
     return path === "/flashcards" || path?.startsWith("/flashcards/");
@@ -105,15 +100,12 @@ export function SiteHeader({
       (item) =>
         item.visible &&
         isSafeNavHref(item.href) &&
-        !isFlashcardsLink(item.href) &&
-        !(onDictationVideoPage && isWritingLink(item.href))
+        !isFlashcardsLink(item.href)
     )
     .map((item) => ({
       ...item,
       children: item.children?.filter(
-        (child) =>
-          !isFlashcardsLink(child.href) &&
-          !(onDictationVideoPage && isWritingLink(child.href))
+        (child) => !isFlashcardsLink(child.href)
       ),
     }));
   const desktopNavItems = visibleNavItems.slice(0, DESKTOP_LINK_LIMIT);

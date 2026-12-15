@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
   FileAudio,
   Mic,
+  RotateCcw,
   Send,
   Square,
   Upload,
@@ -12,27 +14,34 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MAX_AUDIO_BYTES, pickSupportedAudioMimeType } from '@/lib/audio-recorder';
+import type { PendingGuestSpeakingAudio } from '@/lib/speaking-guest-audio';
 
 export interface AudioRecorderUploaderProps {
   minRecordingSeconds: number;
   maxRecordingSeconds: number;
   isSubmitting: boolean;
   hasGradedResult: boolean;
+  restoredAudio?: PendingGuestSpeakingAudio | null;
   onSubmitAudio: (audioBlob: Blob | File, durationSeconds: number) => void;
   onActivityChange?: (state: { isRecording: boolean; hasPendingAudio: boolean }) => void;
 }
+
+const WAVE_BAR_MULTIPLIERS = [0.45, 0.72, 0.92, 1, 0.88, 0.68, 0.42] as const;
 
 export function AudioRecorderUploader({
   minRecordingSeconds,
   maxRecordingSeconds,
   isSubmitting,
   hasGradedResult,
+  restoredAudio = null,
   onSubmitAudio,
   onActivityChange,
 }: AudioRecorderUploaderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
+  const [restoredNotice, setRestoredNotice] = useState(false);
 
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
@@ -44,12 +53,28 @@ export function AudioRecorderUploader({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const levelRafRef = useRef<number | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const secondsRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const appliedRestoredKeyRef = useRef<string | null>(null);
+
+  const stopMeter = useCallback(() => {
+    if (levelRafRef.current !== null) {
+      window.cancelAnimationFrame(levelRafRef.current);
+      levelRafRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    setMicLevel(0);
+  }, []);
 
   const stopTracks = useCallback(() => {
+    stopMeter();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -58,7 +83,80 @@ export function AudioRecorderUploader({
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
-  }, []);
+  }, [stopMeter]);
+
+  const startMeter = useCallback(
+    (stream: MediaStream) => {
+      if (typeof window === 'undefined') return;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      try {
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.72;
+        source.connect(analyser);
+        audioCtxRef.current = ctx;
+
+        const samples = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          if (!audioCtxRef.current) return;
+          analyser.getByteTimeDomainData(samples);
+          let sumSquares = 0;
+          for (let i = 0; i < samples.length; i += 1) {
+            const normalized = (samples[i] - 128) / 128;
+            sumSquares += normalized * normalized;
+          }
+          const rms = Math.sqrt(sumSquares / samples.length);
+          const scaled = Math.min(1, rms * 4.2);
+          setMicLevel(scaled);
+          levelRafRef.current = window.requestAnimationFrame(tick);
+        };
+        levelRafRef.current = window.requestAnimationFrame(tick);
+      } catch {
+        // Gracefully fall back if Web Audio API is unavailable
+      }
+    },
+    []
+  );
+
+  // Restore pending audio captured before guest sign-in
+  useEffect(() => {
+    if (!restoredAudio) return;
+    const token = `${restoredAudio.key}:${restoredAudio.savedAt}`;
+    if (appliedRestoredKeyRef.current === token) return;
+    appliedRestoredKeyRef.current = token;
+
+    const rafId = window.requestAnimationFrame(() => {
+      const url = URL.createObjectURL(restoredAudio.blob);
+      if (restoredAudio.isUpload && typeof File !== 'undefined') {
+        const restoredFile =
+          restoredAudio.blob instanceof File
+            ? restoredAudio.blob
+            : new File([restoredAudio.blob], restoredAudio.fileName || 'speaking-answer.m4a', {
+                type: restoredAudio.blob.type || 'audio/mp4',
+              });
+        setUploadedFile(restoredFile);
+        setUploadedUrl(url);
+        setUploadedDuration(restoredAudio.durationSeconds);
+        setRecordedBlob(null);
+        setRecordedUrl(null);
+        setRecordedDuration(0);
+      } else {
+        setRecordedBlob(restoredAudio.blob);
+        setRecordedUrl(url);
+        setRecordedDuration(Math.max(1, restoredAudio.durationSeconds));
+        setUploadedFile(null);
+        setUploadedUrl(null);
+        setUploadedDuration(0);
+      }
+      setRestoredNotice(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [restoredAudio]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -99,13 +197,14 @@ export function AudioRecorderUploader({
 
   const startRecording = async () => {
     setMicError(null);
+    setRestoredNotice(false);
     if (
       typeof window === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
       setMicError(
-        'Trình duyệt của bạn không hỗ trợ thu âm trực tiếp (MediaRecorder API). Bạn có thể tải file audio lên ở nút bên dưới.'
+        'Trình duyệt của bạn không hỗ trợ thu âm trực tiếp (MediaRecorder API). Bạn có thể tải file âm thanh lên ở nút bên dưới.'
       );
       return;
     }
@@ -113,6 +212,7 @@ export function AudioRecorderUploader({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
+      startMeter(stream);
 
       const selectedMime = pickSupportedAudioMimeType();
       const recorder = selectedMime
@@ -172,15 +272,15 @@ export function AudioRecorderUploader({
       const name = err instanceof Error ? err.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         setMicError(
-          'Trình duyệt đang chặn quyền truy cập Micro. Vui lòng cấp quyền Micro trên thanh địa chỉ rồi bấm thử lại, hoặc tải file audio lên.'
+          'Trình duyệt đang chặn quyền truy cập Micro. Vui lòng cấp quyền Micro trên thanh địa chỉ rồi bấm thử lại, hoặc tải file âm thanh lên.'
         );
       } else if (name === 'NotFoundError') {
         setMicError(
-          'Không tìm thấy thiết bị Micro trên máy của bạn. Hãy kết nối tai nghe/mic hoặc tải file audio lên.'
+          'Không tìm thấy thiết bị Micro trên máy của bạn. Hãy kết nối tai nghe/mic hoặc tải file âm thanh lên.'
         );
       } else {
         setMicError(
-          'Không thể khởi động Micro. Vui lòng kiểm tra quyền truy cập hoặc sử dụng tùy chọn tải file audio.'
+          'Không thể khởi động Micro. Vui lòng kiểm tra quyền truy cập hoặc sử dụng tùy chọn tải file âm thanh.'
         );
       }
     }
@@ -191,12 +291,14 @@ export function AudioRecorderUploader({
     setRecordedUrl(null);
     setRecordedDuration(0);
     setRecordSeconds(0);
+    setRestoredNotice(false);
   };
 
   const clearUploadedAudio = () => {
     setUploadedFile(null);
     setUploadedUrl(null);
     setUploadedDuration(0);
+    setRestoredNotice(false);
   };
 
   const handleUploadChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -210,6 +312,7 @@ export function AudioRecorderUploader({
       return;
     }
     setMicError(null);
+    setRestoredNotice(false);
     clearRecordedAudio();
     const url = URL.createObjectURL(file);
     setUploadedFile(file);
@@ -229,7 +332,7 @@ export function AudioRecorderUploader({
   const reachedMin = recordSeconds >= minRecordingSeconds;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {/* Microphone Error Banner */}
       {micError && (
         <div
@@ -241,8 +344,18 @@ export function AudioRecorderUploader({
         </div>
       )}
 
+      {restoredNotice && activeAudio && !isRecording && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>Đã khôi phục bản thu âm vừa làm của bạn — bấm <strong>Gửi chấm điểm</strong> ngay bên dưới.</span>
+        </div>
+      )}
+
       {/* Center Microphone Recorder + Upload Box */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col items-center text-center">
           {/* Animated Breathing Mic Button */}
           <div className="relative flex items-center justify-center">
@@ -279,7 +392,7 @@ export function AudioRecorderUploader({
             {isRecording
               ? 'Đang thu âm câu trả lời của bạn...'
               : recordedBlob
-              ? 'Đã thu âm xong — nghe lại hoặc nộp bài'
+              ? 'Đã thu âm xong — nghe lại hoặc gửi chấm'
               : 'Bấm Micro để bắt đầu trả lời'}
           </p>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -293,9 +406,33 @@ export function AudioRecorderUploader({
             </strong>
           </p>
 
-          {/* Live Recording Progress Bar + Stop Button */}
+          {/* Live Microphone Level Visualizer + Progress Bar + Stop Button */}
           {isRecording && (
             <div className="mt-4 w-full max-w-md space-y-2.5">
+              {/* Real-time mic level meter so users know their mic is actually capturing audio */}
+              <div
+                aria-label="Tín hiệu âm thanh micro trực tiếp"
+                className="flex h-8 items-center justify-center gap-1.5"
+              >
+                {WAVE_BAR_MULTIPLIERS.map((mult, idx) => {
+                  const pct = Math.max(18, Math.min(100, Math.round((0.15 + micLevel * mult) * 100)));
+                  return (
+                    <span
+                      key={idx}
+                      style={{ height: `${pct}%` }}
+                      className={`w-1.5 rounded-full transition-[height] duration-75 ${
+                        micLevel > 0.05
+                          ? 'bg-emerald-500 dark:bg-emerald-400'
+                          : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                    />
+                  );
+                })}
+                <span className="ml-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {micLevel > 0.05 ? 'Mic đang thu tốt' : 'Hãy nói gần micro...'}
+                </span>
+              </div>
+
               <div className="flex items-center justify-between text-xs font-bold tabular-nums">
                 <span className="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" />
@@ -328,12 +465,12 @@ export function AudioRecorderUploader({
                 onClick={stopRecording}
               >
                 <Square className="h-3.5 w-3.5 fill-current" />
-                Stop recording
+                Dừng thu âm
               </Button>
             </div>
           )}
 
-          {/* Recorded Audio Preview + Delete */}
+          {/* Recorded Audio Preview + Re-record / Delete */}
           {!isRecording && recordedUrl && (
             <div className="mt-4 flex w-full max-w-lg items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5 dark:border-emerald-900 dark:bg-emerald-950/30">
               <audio controls src={recordedUrl} className="h-9 flex-1" />
@@ -341,17 +478,18 @@ export function AudioRecorderUploader({
                 type="button"
                 onClick={clearRecordedAudio}
                 aria-label="Xóa bản ghi âm để thu lại"
-                title="Xóa bản ghi âm"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
+                title="Thu lại"
+                className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Thu lại</span>
               </button>
             </div>
           )}
 
           {/* Alternative: Or upload an audio file */}
           {!isRecording && (
-            <div className="mt-4 w-full max-w-lg border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="mt-3.5 w-full max-w-lg border-t border-slate-100 pt-3.5 dark:border-slate-800">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -365,10 +503,10 @@ export function AudioRecorderUploader({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/40 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300 dark:hover:border-emerald-700 cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/40 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300 dark:hover:border-emerald-700 cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                  Or upload an audio file
+                  Hoặc tải file âm thanh lên
                 </button>
               ) : (
                 <div className="space-y-1.5 text-left">
@@ -391,8 +529,8 @@ export function AudioRecorderUploader({
                     <button
                       type="button"
                       onClick={clearUploadedAudio}
-                      aria-label="Xóa file audio đã tải lên"
-                      title="Xóa file audio"
+                      aria-label="Xóa file âm thanh đã tải lên"
+                      title="Xóa file"
                       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
                     >
                       <X className="h-4 w-4" />
@@ -403,23 +541,21 @@ export function AudioRecorderUploader({
             </div>
           )}
 
-          {/* Submit Answer Button */}
-          <div className="mt-5">
-            <Button
-              type="button"
-              size="lg"
-              disabled={!activeAudio || isRecording || isSubmitting}
-              onClick={() => {
-                if (activeAudio) {
-                  onSubmitAudio(activeAudio, activeDuration);
-                }
-              }}
-              className="px-7"
-            >
-              <Send className="h-4 w-4" />
-              {hasGradedResult ? 'Chấm lại câu trả lời (Submit Answer)' : 'Submit Answer'}
-            </Button>
-          </div>
+          {/* Submit Answer Button — shown once audio is ready to keep pre-recording view compact */}
+          {activeAudio && !isRecording && (
+            <div className="mt-4">
+              <Button
+                type="button"
+                size="lg"
+                disabled={isSubmitting}
+                onClick={() => onSubmitAudio(activeAudio, activeDuration)}
+                className="px-7"
+              >
+                <Send className="h-4 w-4" />
+                {hasGradedResult ? 'Chấm lại câu trả lời' : 'Gửi chấm điểm'}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>

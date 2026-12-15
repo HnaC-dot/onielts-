@@ -161,7 +161,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
     : screen === "praise" ? "blush" : open ? "reading" : ambientSequence[ambientStep].action;
 
   return (
-    <div className="group fixed right-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-5 sm:bottom-3">
+    <div className="group fixed right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-4 sm:bottom-3">
       {invite && (
         <button type="button" onClick={launch}
           className="absolute right-full bottom-2 mr-2.5 w-44 cursor-pointer rounded-2xl rounded-br-sm border border-emerald-200 bg-white p-3 text-left text-xs font-semibold leading-relaxed text-emerald-900 shadow-lg sm:mr-3 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200">
@@ -170,7 +170,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
       )}
       <button type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open}
         title={label} onClick={launch}
-        className="block size-[84px] cursor-pointer bg-transparent p-0 drop-shadow-[0_6px_14px_rgba(15,23,42,0.18)] transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:size-[116px]">
+        className="block size-[66px] cursor-pointer bg-transparent p-0 drop-shadow-[0_6px_14px_rgba(15,23,42,0.18)] transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:size-[92px]">
         <OniePicture action={action} />
       </button>
       <button type="button" aria-label={hideLabel} title={hideLabel}

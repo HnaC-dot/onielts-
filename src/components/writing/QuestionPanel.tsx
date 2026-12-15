@@ -95,7 +95,7 @@ export function QuestionPanel({
               Task {task.partNumber}
             </span>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {task.partNumber === 1 ? 'Academic Report' : 'Academic Essay'}
+              {task.partNumber === 1 ? 'Báo cáo biểu đồ' : 'Bài luận học thuật'}
             </span>
           </div>
           <Badge variant="outline">
@@ -143,7 +143,7 @@ export function QuestionPanel({
               setZoom(1);
               setLightboxOpen(true);
             }}
-            className="group relative block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:border-emerald-400 hover:shadow-md dark:border-slate-700 dark:bg-white cursor-zoom-in"
+            className="group relative block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:border-emerald-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-200 cursor-zoom-in"
             aria-label="Mở ảnh biểu đồ ở chế độ phóng to"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -151,12 +151,8 @@ export function QuestionPanel({
               src={task.imageUrl}
               alt={task.imageAlt || `IELTS Writing Task 1 visual`}
               decoding="async"
-              className="mx-auto max-h-[380px] min-h-[180px] w-full object-contain transition duration-200 group-hover:scale-[1.01]"
+              className="mx-auto max-h-[380px] min-h-[180px] w-full object-contain transition duration-200 group-hover:scale-[1.01] dark:brightness-95"
             />
-            <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-lg bg-slate-900/80 px-2.5 py-1 text-[11px] font-semibold text-white opacity-90 shadow-xs backdrop-blur-xs transition group-hover:bg-emerald-600">
-              <ZoomIn className="h-3.5 w-3.5" />
-              Bấm để phóng to
-            </span>
           </button>
         </div>
       )}
@@ -170,12 +166,12 @@ export function QuestionPanel({
             </div>
             <div>
               <p className="font-bold text-slate-800 dark:text-slate-200">
-                Bài mẫu tham khảo (Model Answers)
+                Bài mẫu tham khảo
               </p>
               <p className="mt-0.5 leading-relaxed">
                 Khu vực bài mẫu Band 7.5 – 8.5+ sẽ tự động mở khóa ngay sau khi bạn bấm{' '}
-                <strong className="text-emerald-700 dark:text-emerald-400">Submit</strong> để
-                chấm bài.
+                <strong className="text-emerald-700 dark:text-emerald-400">Nộp bài</strong> để
+                chấm điểm.
               </p>
             </div>
           </div>
@@ -185,7 +181,7 @@ export function QuestionPanel({
               <div className="flex items-center gap-2">
                 <BookOpenCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Bài mẫu tham khảo — Part {task.partNumber}
+                  Bài mẫu tham khảo — Task {task.partNumber}
                 </h2>
               </div>
               <Badge variant="default">{activeSample.wordCount} từ</Badge>

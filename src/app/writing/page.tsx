@@ -83,17 +83,8 @@ export default async function WritingCatalogPage({
           </p>
         </div>
 
-        <CatalogDisclosure label={isEn ? "Other skills & tools" : "Kỹ năng và công cụ khác"}>
+        <CatalogDisclosure label={isEn ? "Helpful tools" : "Công cụ hỗ trợ"}>
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/tests/reading" className={collectionLinkClass(false)}>
-              IELTS Reading
-            </Link>
-            <Link href="/tests/listening" className={collectionLinkClass(false)}>
-              IELTS Listening
-            </Link>
-            <Link href="/speaking" className={collectionLinkClass(false)}>
-              IELTS Speaking
-            </Link>
             <Link href="/writing/exercises" className={collectionLinkClass(false)}>
               {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
             </Link>
@@ -118,7 +109,7 @@ export default async function WritingCatalogPage({
           </span>
         </div>
 
-        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : selectedSource}>
+        <CatalogDisclosure label={isEn ? "Collection" : "Bộ đề"} value={selectedSource === "all" ? (isEn ? "All collections" : "Tất cả bộ đề") : selectedSource.replace(/\s+Academic$/i, "")}>
           <nav
             aria-labelledby="writing-collection-heading"
             className="flex flex-wrap gap-2"
@@ -139,7 +130,7 @@ export default async function WritingCatalogPage({
                   aria-current={active ? "page" : undefined}
                   className={collectionLinkClass(active)}
                 >
-                  {source}
+                  {source.replace(/\s+Academic$/i, "")}
                   <span className="text-xs opacity-80">({count})</span>
                 </Link>
               );
@@ -171,7 +162,7 @@ export default async function WritingCatalogPage({
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge className="inline-flex items-center gap-1">
+                    <Badge className="inline-flex items-center gap-1 border-amber-200/80 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
                       <PenTool className="h-3.5 w-3.5" />
                       Writing
                     </Badge>
@@ -186,7 +177,9 @@ export default async function WritingCatalogPage({
                 </div>
 
                 <h2 className="mt-3 [overflow-wrap:anywhere] text-base font-bold sm:mt-3.5 text-slate-900 dark:text-white">
-                  {test.title}
+                  <Link href={`/writing/${test.slug}`} prefetch={false} className="hover:underline">
+                    {test.title}
+                  </Link>
                 </h2>
                 <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {previewPrompt}

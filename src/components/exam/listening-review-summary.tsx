@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import type { GradedTestResult } from "@/lib/test-grader";
+import type { QuestionType } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 
 export function ListeningReviewSummary({ graded, isEn }: { graded: GradedTestResult; isEn: boolean }) {
@@ -25,7 +27,7 @@ export function ListeningReviewSummary({ graded, isEn }: { graded: GradedTestRes
           <span>{part.title}</span><strong>{part.correct}/{part.total}</strong>
         </li>)}</ul>
         <ul className="space-y-1">{Object.entries(graded.breakdownByType).map(([type, stat]) => <li key={type} className="flex justify-between gap-2">
-          <span>{type.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase())}</span><strong>{stat.correct}/{stat.total}</strong>
+          <span>{getQuestionTypeLabel(type as QuestionType, isEn)}</span><strong>{stat.correct}/{stat.total}</strong>
         </li>)}</ul>
         <Link href="/progress" className="font-semibold text-emerald-700 underline dark:text-emerald-300">{isEn ? "Learning progress" : "Tiến độ học tập"}</Link>
       </div>

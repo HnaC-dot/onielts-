@@ -233,8 +233,9 @@ export default async function HomePage() {
                         </p>
                       </div>
                       <div className="min-w-0 rounded-2xl bg-white p-3 sm:p-4 shadow-xs dark:bg-slate-950">
-                        <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
-                          {dictationLessons.length + learnVideos.length}
+                        <p className="text-[clamp(1rem,5vw,1.375rem)] leading-tight sm:text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+                          {dictationLessons.length + learnVideos.length}{" "}
+                          <span className="whitespace-nowrap text-sm sm:text-[1em]">{isEn ? "videos" : "video"}</span>
                         </p>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-400">
                           {isEn ? "Listening lessons and videos" : "Bài luyện nghe và video"}

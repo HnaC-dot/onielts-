@@ -5,7 +5,7 @@ import { getLocale } from "next-intl/server";
 import { getIeltsTestSummaries } from "@/lib/db";
 import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, buildFaqPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
+import { LISTENING_TESTS_HUB } from "@/lib/public-navigation";
 import {
   CATALOG_PAGE_SIZE,
   CatalogPagination,
@@ -119,9 +119,7 @@ export default async function ListeningTestsPage({
         description={description}
         links={[
           { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
-          { href: READING_TESTS_HUB, label: "IELTS Reading" },
-          { href: "/writing", label: "IELTS Writing" },
-          { href: "/speaking", label: "IELTS Speaking" },
+          { href: "/luyen-nghe", label: isEn ? "Video Dictation" : "Video chép chính tả" },
           { href: "/band-calculator", label: isEn ? "Band Calculator" : "Tính Band" },
         ]}
         collections={availableCollections.length > 1 ? [

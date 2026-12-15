@@ -105,7 +105,7 @@ export function PronunciationFeedbackCard({
           <div>
             <div className="relative flex items-center gap-1.5">
               <h3 className="text-sm font-bold text-slate-900 sm:text-base dark:text-white">
-                Pronunciation Accuracy
+                Độ chuẩn phát âm
               </h3>
               <button
                 type="button"
@@ -193,7 +193,7 @@ export function PronunciationFeedbackCard({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            Polished Transcript
+            Bản chép lời chuẩn hóa
           </span>
           <div className="flex items-center gap-1.5">
             <Button
@@ -220,7 +220,7 @@ export function PronunciationFeedbackCard({
       <div className="space-y-2.5">
         <div>
           <span className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            Actual Audio Transcript (What native speakers are likely to hear)
+            Bản thu âm thực tế (những gì người bản xứ nghe được)
           </span>
           <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             Bấm vào từng từ để xem điểm phát âm, phiên âm IPA và góp ý sửa lỗi.

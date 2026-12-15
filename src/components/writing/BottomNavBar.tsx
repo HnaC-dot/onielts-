@@ -65,7 +65,7 @@ export function BottomNavBar({
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
                 }`}
               >
-                <span>Part {part.num}</span>
+                <span>Task {part.num}</span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                     isActive
@@ -118,7 +118,7 @@ export function BottomNavBar({
               className="px-5 shadow-sm"
             >
               <Send className="h-4 w-4" />
-              Submit
+              Nộp bài
             </Button>
           ) : (
             <Button

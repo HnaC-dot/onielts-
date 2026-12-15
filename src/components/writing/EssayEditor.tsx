@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   ImagePlus,
   Loader2,
@@ -17,6 +18,7 @@ export interface EssayEditorProps {
   value: string;
   onChange: (nextValue: string) => void;
   onOcrFileSelect?: (file: File) => Promise<void>;
+  onPeekPrompt?: () => void;
 }
 
 export function EssayEditor({
@@ -25,6 +27,7 @@ export function EssayEditor({
   value,
   onChange,
   onOcrFileSelect,
+  onPeekPrompt,
 }: EssayEditorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [ocrLoading, setOcrLoading] = useState(false);
@@ -57,12 +60,24 @@ export function EssayEditor({
         <div className="flex items-center gap-2">
           <PenLine className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           <span className="text-sm font-bold text-slate-900 dark:text-white">
-            Khung viết bài — Part {partNumber}
+            Khung viết bài — Task {partNumber}
           </span>
         </div>
-        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-          Chế độ thi thật · Tắt tự động kiểm tra chính tả
-        </span>
+        <div className="flex items-center gap-2">
+          {onPeekPrompt && (
+            <button
+              type="button"
+              onClick={onPeekPrompt}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 lg:hidden dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+            >
+              <BookOpen className="h-3 w-3" />
+              Xem lại đề
+            </button>
+          )}
+          <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+            Chế độ thi thật · Tắt tự động kiểm tra chính tả
+          </span>
+        </div>
       </div>
 
       {/* Main Writing Textarea (spellCheck disabled like real CBT IELTS) */}
@@ -106,7 +121,7 @@ export function EssayEditor({
             }`}
           >
             {meetsMinWords && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
-            Word Count: {wordCount} / {minWords}
+            Số từ: {wordCount} / {minWords}
           </span>
           {meetsMinWords ? (
             <span className="hidden text-xs font-medium text-emerald-700 sm:inline dark:text-emerald-400">

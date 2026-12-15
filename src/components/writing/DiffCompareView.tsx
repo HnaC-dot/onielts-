@@ -11,16 +11,16 @@ const MODE_META: Record<
   { title: string; subtitle: string }
 > = {
   polished: {
-    title: 'Polished Writing',
+    title: 'Bản sửa lỗi diễn đạt',
     subtitle: 'Sửa lỗi ngữ pháp, chính tả và độ chính xác diễn đạt',
   },
   naturalness: {
-    title: 'Improve Naturalness',
+    title: 'Bản viết lại tự nhiên',
     subtitle: 'Viết lại tự nhiên, mượt mà theo văn phong bản xứ',
   },
   enhanced: {
-    title: 'Enhance Answer',
-    subtitle: 'Nâng cấp từ vựng học thuật & cấu trúc câu lên Band 8.0+',
+    title: 'Bản nâng cấp bài viết',
+    subtitle: 'Nâng cấp từ vựng học thuật & cấu trúc câu theo band mục tiêu',
   },
 };
 
@@ -81,7 +81,7 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
             ) : (
               <EyeOff className="h-3.5 w-3.5" />
             )}
-            Highlight Differences
+            Tô màu chỗ sửa
           </button>
 
           {onClose && (
@@ -119,7 +119,7 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
         <div className="flex flex-col p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-              Bài gốc (Original)
+              Bài gốc
             </span>
             <Badge variant="secondary">{comparison.originalWordCount} từ</Badge>
           </div>
@@ -145,7 +145,7 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
         <div className="flex flex-col bg-emerald-50/15 p-4 dark:bg-emerald-950/10">
           <div className="mb-3 flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-              Bài đã sửa (Revised)
+              Bài đã sửa
             </span>
             <Badge variant="default">{comparison.revisedWordCount} từ</Badge>
           </div>

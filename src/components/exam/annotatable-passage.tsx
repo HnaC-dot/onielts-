@@ -337,6 +337,14 @@ export function AnnotatablePassage({
     null
   );
   const [copiedToast, setCopiedToast] = useState(false);
+  const [hintDismissed, setHintDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.sessionStorage.getItem("onielts_passage_hint_dismissed") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   const parsedParagraphs = useMemo(
     () =>
@@ -629,28 +637,46 @@ export function AnnotatablePassage({
       data-section-id={sectionId}
       className={children ? "relative" : "relative space-y-4"}
     >
-      {showHint && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+      {showHint && !hintDismissed && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
-            <Highlighter className="h-3.5 w-3.5 text-amber-500" />
+            <Highlighter className="h-3.5 w-3.5 shrink-0 text-amber-500" />
             {isEn
               ? "Select any text below to highlight, add a note, copy, or save directly to Flashcards."
               : "Bôi đen bất kỳ đoạn chữ nào bên dưới để tô sáng, thêm ghi chú, sao chép hoặc lưu vào Flashcard."}
           </span>
-          {copiedToast && (
-            <span
-              role="status"
-              aria-live="polite"
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+          <div className="flex shrink-0 items-center gap-1.5">
+            {copiedToast && (
+              <span
+                role="status"
+                aria-live="polite"
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+              >
+                <Check className="h-3 w-3" />
+                {isEn ? "Copied!" : "Đã sao chép!"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setHintDismissed(true);
+                try {
+                  window.sessionStorage.setItem("onielts_passage_hint_dismissed", "1");
+                } catch {
+                  // Ignore storage restrictions
+                }
+              }}
+              aria-label={isEn ? "Dismiss tip" : "Ẩn gợi ý"}
+              title={isEn ? "Dismiss tip" : "Ẩn gợi ý"}
+              className="rounded-md p-1 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
             >
-              <Check className="h-3 w-3" />
-              {isEn ? "Copied!" : "Đã sao chép!"}
-            </span>
-          )}
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
-      {!showHint && copiedToast && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{isEn ? "Copied!" : "Đã sao chép!"}</span>}
+      {(!showHint || hintDismissed) && copiedToast && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{isEn ? "Copied!" : "Đã sao chép!"}</span>}
       {!children && evidenceSpans && evidenceSpans.length > 0 && onToggleEvidenceHighlights && (
         <div
           data-annotation-ui="true"

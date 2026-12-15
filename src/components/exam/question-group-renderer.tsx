@@ -1272,6 +1272,9 @@ export function QuestionGroupRenderer({
             </div>
           )}
 
+          <p className="mb-1.5 text-[11px] font-medium text-slate-500 sm:hidden dark:text-slate-400">
+            {isEn ? "← Swipe horizontally to view all columns →" : "← Vuốt ngang bảng để xem đầy đủ các cột →"}
+          </p>
           <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
@@ -1665,23 +1668,43 @@ export function QuestionGroupRenderer({
 
     if (display?.kind === "table" && display.table) {
       const { title, headers, rows } = display.table;
+      const canStackOnMobile =
+        headers.length >= 2 && rows.every((row) => row.length === headers.length);
       return (
         <div>
+          {!canStackOnMobile && (
+            <p className="mb-1.5 text-[11px] font-medium text-slate-500 sm:hidden dark:text-slate-400">
+              {isEn ? "← Swipe horizontally to view all columns →" : "← Vuốt ngang bảng để xem đầy đủ các cột →"}
+            </p>
+          )}
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60">
-            <table className="w-full border-collapse text-left text-xs sm:text-sm">
-              <thead data-pen-anchor={`grp:${group.id}:thead`}>
+            <table className={`w-full border-collapse text-left text-xs sm:text-sm ${canStackOnMobile ? "block sm:table" : ""}`}>
+              <thead
+                data-pen-anchor={`grp:${group.id}:thead`}
+                className={canStackOnMobile ? "block sm:table-header-group" : undefined}
+              >
                 {title && (
-                  <tr className="border-b border-slate-200 bg-emerald-50/70 dark:border-slate-800 dark:bg-emerald-950/30">
+                  <tr
+                    className={`border-b border-slate-200 bg-emerald-50/70 dark:border-slate-800 dark:bg-emerald-950/30 ${
+                      canStackOnMobile ? "block sm:table-row" : ""
+                    }`}
+                  >
                     <th
                       colSpan={Math.max(1, headers.length)}
-                      className="px-4 py-2.5 text-center text-sm font-bold text-slate-900 dark:text-white"
+                      className={`px-4 py-2.5 text-center text-sm font-bold text-slate-900 dark:text-white ${
+                        canStackOnMobile ? "block sm:table-cell" : ""
+                      }`}
                     >
                       {renderTemplateText(title, completionMode)}
                     </th>
                   </tr>
                 )}
                 {headers.length > 0 && (
-                  <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
+                  <tr
+                    className={`border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 ${
+                      canStackOnMobile ? "hidden sm:table-row" : ""
+                    }`}
+                  >
                     {headers.map((h, hIdx) => (
                       <th
                         key={hIdx}
@@ -1694,16 +1717,34 @@ export function QuestionGroupRenderer({
                   </tr>
                 )}
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody
+                className={`divide-y divide-slate-200 dark:divide-slate-800 ${
+                  canStackOnMobile ? "block sm:table-row-group" : ""
+                }`}
+              >
                 {rows.map((row, rIdx) => (
-                  <tr key={rIdx} data-pen-anchor={`grp:${group.id}:row-${rIdx}`}>
+                  <tr
+                    key={rIdx}
+                    data-pen-anchor={`grp:${group.id}:row-${rIdx}`}
+                    className={canStackOnMobile ? "block space-y-2.5 p-3.5 sm:table-row sm:space-y-0 sm:p-0" : undefined}
+                  >
                     {row.map((cell, cIdx) => {
                       const lines = cell.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+                      const colHeader = headers[cIdx];
                       return (
                         <td
                           key={cIdx}
-                          className="border-r last:border-r-0 border-slate-200 px-3.5 py-3 align-top leading-7 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                          className={`align-top leading-7 text-slate-800 dark:text-slate-200 ${
+                            canStackOnMobile
+                              ? "block border-b border-slate-100 pb-2 last:border-b-0 last:pb-0 sm:table-cell sm:border-b-0 sm:border-r sm:last:border-r-0 sm:border-slate-200 sm:px-3.5 sm:py-3 dark:border-slate-800/70 sm:dark:border-slate-800"
+                              : "border-r last:border-r-0 border-slate-200 px-3.5 py-3 dark:border-slate-800"
+                          }`}
                         >
+                          {canStackOnMobile && colHeader && (
+                            <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:hidden dark:text-slate-400">
+                              {renderTemplateText(colHeader, completionMode)}
+                            </div>
+                          )}
                           {lines.length > 1 ? (
                             <ul className="list-disc space-y-1 pl-4">
                               {lines.map((line, lIdx) => (

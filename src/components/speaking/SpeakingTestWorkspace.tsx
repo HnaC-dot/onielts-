@@ -3,7 +3,12 @@
 import { rememberStudy } from "@/lib/study-resume";
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
-import { scopeExamStorageKey } from "@/lib/exam-session";
+import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-session";
+import {
+  consumeGuestSpeakingAudio,
+  saveGuestSpeakingAudio,
+  type PendingGuestSpeakingAudio,
+} from "@/lib/speaking-guest-audio";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   BookOpenCheck,
@@ -132,7 +137,7 @@ function SamplesPanel({
         <div className="flex items-center gap-2">
           <BookOpenCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Sample Answer — Question {questionNumber}
+            Bài mẫu tham khảo — Câu {questionNumber}
           </h2>
         </div>
         <Badge variant="default">{activeSample.wordCount} từ</Badge>
@@ -320,6 +325,9 @@ export function SpeakingTestWorkspace({
   const [loadingRevisionMode, setLoadingRevisionMode] =
     useState<SpeechRevisionMode | null>(null);
   const [scoreSummaryCollapsed, setScoreSummaryCollapsed] = useState(false);
+  const [restoredAudioByQ, setRestoredAudioByQ] = useState<
+    Record<number, PendingGuestSpeakingAudio | null>
+  >({});
 
   const hydratedRef = useRef(false);
 
@@ -328,14 +336,15 @@ export function SpeakingTestWorkspace({
     if (typeof window === 'undefined') return;
     const rafId = window.requestAnimationFrame(() => {
       try {
-        const raw = window.localStorage.getItem(storageKey);
+        const raw = isAuthenticated
+          ? readOrMigrateGuestStorageItem(draftOwnerId, getStorageKey(test.slug))
+          : window.localStorage.getItem(storageKey);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<PersistedSpeakingState>;
           if (parsed && typeof parsed === 'object') {
             if (
-              !initialPracticePart &&
               typeof parsed.activeQuestionNumber === 'number' &&
-              allQuestions.some((q) => q.questionNumber === parsed.activeQuestionNumber)
+              visibleQuestions.some((q) => q.questionNumber === parsed.activeQuestionNumber)
             ) {
               setActiveQuestionNumber(parsed.activeQuestionNumber);
             }
@@ -373,7 +382,21 @@ export function SpeakingTestWorkspace({
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, allQuestions, initialPracticePart]);
+  }, [storageKey, draftOwnerId, isAuthenticated, test.slug, visibleQuestions]);
+
+  // Restore any guest audio blob captured right before sign-in
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    void consumeGuestSpeakingAudio(test.slug, activeQuestionNumber).then((pending) => {
+      if (active && pending) {
+        setRestoredAudioByQ((prev) => ({ ...prev, [activeQuestionNumber]: pending }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, test.slug, activeQuestionNumber]);
 
   const saveProgress = useCallback(() => {
     const saved = saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
@@ -694,12 +717,24 @@ export function SpeakingTestWorkspace({
 
   const handleSubmitAudio = async (audioBlob: Blob | File, durationSeconds: number) => {
     if (!isAuthenticated) {
+      saveSpeakingDraft(storageKey, {
+        activeQuestionNumber: currentQuestion.questionNumber,
+        elapsedSeconds,
+        part2Notes,
+        gradedByQuestion,
+      });
+      await saveGuestSpeakingAudio(
+        test.slug,
+        currentQuestion.questionNumber,
+        audioBlob,
+        durationSeconds
+      );
       setGuestLoginModal({
         open: true,
         loginHref: `/auth?next=${encodeURIComponent(`/speaking/${test.slug}?mode=part&part=1`)}`,
         title: 'Đăng nhập miễn phí để AI Onie chấm Speaking & phát âm',
         description:
-          'Tài khoản miễn phí được tặng lượt chấm Speaking mỗi tháng cùng trợ lý AI Onie theo đủ 4 tiêu chí. Đăng nhập nhanh (Google/Email) để gửi bản ghi âm và xem điểm Band.',
+          'Bản ghi âm vừa thu của bạn đã được giữ tạm và sẽ tự động khôi phục ngay sau khi đăng nhập. Đăng nhập nhanh (Google/Email, miễn phí 100%) để gửi chấm và xem điểm Band.',
       });
       return;
     }
@@ -854,7 +889,7 @@ export function SpeakingTestWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white dark:bg-emerald-600">
-              Question {currentQuestion.questionNumber}:
+              Câu {currentQuestion.questionNumber}
             </span>
             <Badge variant="secondary">Part {currentQuestion.partNumber}</Badge>
           </div>
@@ -870,7 +905,7 @@ export function SpeakingTestWorkspace({
             ) : (
               <Volume2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             )}
-            {listeningQuestion ? 'Stop audio' : 'Listen to the question'}
+            {listeningQuestion ? 'Dừng nghe' : 'Nghe câu hỏi'}
           </Button>
         </div>
 
@@ -933,6 +968,7 @@ export function SpeakingTestWorkspace({
         maxRecordingSeconds={currentQuestion.maxRecordingSeconds}
         isSubmitting={isSubmitting}
         hasGradedResult={Boolean(currentResult || currentPilotFeedback)}
+        restoredAudio={restoredAudioByQ[currentQuestion.questionNumber] ?? null}
         onSubmitAudio={(blob, duration) => void handleSubmitAudio(blob, duration)}
         onActivityChange={setRecorderActivity}
       />
@@ -1096,13 +1132,13 @@ export function SpeakingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
-        {/* Practice Mode Bar: Full Test vs Phần 1 (Part 1) / Phần 2 (Part 2) / Phần 3 (Part 3) */}
+        {/* Practice Mode Bar: compact horizontal strip so mobile stays single-row */}
         <div
           role="tablist"
           aria-label="Chế độ luyện Speaking"
-          className="print:hidden flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-2 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70"
+          className="print:hidden flex shrink-0 items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70"
         >
-          <span className="mr-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <span className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400">
             Chế độ:
           </span>
           <button
@@ -1110,7 +1146,7 @@ export function SpeakingTestWorkspace({
             role="tab"
             aria-selected={practicePart === null}
             onClick={() => handleSelectMode(null)}
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
               practicePart === null
                 ? 'bg-emerald-600 text-white shadow-2xs'
                 : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -1127,13 +1163,13 @@ export function SpeakingTestWorkspace({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectMode(part.partNumber)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                   active
                     ? 'bg-emerald-600 text-white shadow-2xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
-                Phần {part.partNumber} (Part {part.partNumber})
+                Part {part.partNumber}
                 <span className="ml-1 text-[11px] opacity-80">
                   · {part.questions.length} câu
                 </span>
@@ -1166,7 +1202,7 @@ export function SpeakingTestWorkspace({
         )}
 
         {/* Workspace Body: always centered 1-column layout */}
-        <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 py-6 sm:px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 py-4 sm:px-6 sm:py-5">
           <div className="mx-auto max-w-3xl">{questionAndGradingContent}</div>
         </div>
 

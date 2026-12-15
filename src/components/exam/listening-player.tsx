@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Pause, Play, RotateCcw, SkipForward, Volume2 } from "lucide-react";
+import { Gauge, Pause, Play, RotateCcw, RotateCw, SkipForward, Volume2 } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { ListeningCue, ListeningEvidence, TestSection } from "@/lib/types";
 import { activeListeningCue, listeningEvidenceRange } from "@/lib/listening/playback";
@@ -15,8 +15,8 @@ const TranscriptRows = memo(function TranscriptRows({ cues, seek }: { cues: List
   </li>);
 });
 
-export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence, onEnded, onProgress }: {
-  section: TestSection; exam: boolean; autoplay: boolean; initialTime: number; evidence?: ListeningEvidence; onEnded: () => void; onProgress: (seconds: number) => void;
+export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence, hideTranscript = false, onEnded, onProgress }: {
+  section: TestSection; exam: boolean; autoplay: boolean; initialTime: number; evidence?: ListeningEvidence; hideTranscript?: boolean; onEnded: () => void; onProgress: (seconds: number) => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const transcript = useRef<HTMLOListElement>(null);
@@ -34,7 +34,7 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
   const [speed, setSpeed] = useState(1);
   const [volume, setVolume] = useState(1);
   const [autoScroll, setAutoScroll] = useState(true);
-  const cues = exam ? EMPTY_CUES : section.transcript ?? EMPTY_CUES;
+  const cues = exam || hideTranscript ? EMPTY_CUES : section.transcript ?? EMPTY_CUES;
   const cueIndex = activeListeningCue(cues, time);
   const contentStart = section.audioContentStart ?? 0;
   const canSkipIntro = Number.isFinite(contentStart) && contentStart > time + 0.1 &&
@@ -166,10 +166,10 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
       }}
       onEnded={() => { setPlaying(false); onEnded(); }}
     />
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-      <div className="inline-flex gap-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+      <div className="inline-flex items-center gap-1">
         <Button type="button" size="sm" className="size-9 p-0"
-          aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"}
+          aria-label={playing ? "Tạm dừng" : "Phát audio"} title={playing ? "Tạm dừng" : "Phát audio"}
           disabled={status === "error"}
           onClick={() => {
             if (playing) {
@@ -180,37 +180,62 @@ export function ListeningPlayer({ section, exam, autoplay, initialTime, evidence
           }}>
           {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
         </Button>
+        {!exam && (
+          <>
+            <Button type="button" size="sm" variant="outline" className="h-9 gap-0.5 px-2 text-[11px] font-bold tabular-nums"
+              aria-label="Lùi 5 giây" title="Lùi 5 giây"
+              disabled={status === "error"} onClick={() => seek(Math.max(0, time - 5))}>
+              <RotateCcw className="size-3.5" aria-hidden />
+              <span>-5s</span>
+            </Button>
+            <Button type="button" size="sm" variant="outline" className="h-9 gap-0.5 px-2 text-[11px] font-bold tabular-nums"
+              aria-label="Tua tới 5 giây" title="Tua tới 5 giây"
+              disabled={status === "error"} onClick={() => seek(duration ? Math.min(duration, time + 5) : time + 5)}>
+              <RotateCw className="size-3.5" aria-hidden />
+              <span>+5s</span>
+            </Button>
+          </>
+        )}
+        {canSkipIntro && (
+          <Button type="button" size="sm" variant="outline" className="h-9 gap-1 px-2 text-xs font-semibold"
+            aria-label="Bỏ qua phần giới thiệu" title="Bỏ qua phần giới thiệu"
+            disabled={status === "error"} onClick={() => seek(contentStart)}>
+            <SkipForward className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">Qua intro</span>
+          </Button>
+        )}
         <Button type="button" size="sm" variant="outline" className="size-9 p-0"
-          aria-label="Bỏ qua phần giới thiệu" title="Bỏ qua phần giới thiệu"
-          disabled={status === "error" || !canSkipIntro} onClick={() => seek(contentStart)}>
-          <SkipForward className="size-4" aria-hidden />
-        </Button>
-        <Button type="button" size="sm" variant="outline" className="size-9 p-0"
-          aria-label={evidence ? "Nghe lại đoạn đã chọn" : "Nghe lại Part"}
-          title={evidence ? "Nghe lại đoạn đã chọn" : "Nghe lại Part"}
+          aria-label={evidence ? "Nghe lại đoạn đã chọn" : "Nghe lại từ đầu Part"}
+          title={evidence ? "Nghe lại đoạn đã chọn" : "Nghe lại từ đầu Part"}
           disabled={status === "error"} onClick={replaySelection}>
           <RotateCcw className="size-4" aria-hidden />
         </Button>
       </div>
-      <span className="whitespace-nowrap text-xs tabular-nums">{clock(time)} / {clock(duration || 0)}</span>
-      <input className="min-w-16 flex-1 cursor-pointer accent-emerald-600" type="range"
+      <span className="whitespace-nowrap text-xs font-medium tabular-nums">{clock(time)} / {clock(duration || 0)}</span>
+      <input className="min-w-20 flex-1 cursor-pointer accent-emerald-600" type="range"
         min={0} max={duration || 1} step={0.1} value={time} disabled={!duration || status === "error"}
         aria-label="Seek audio" aria-valuetext={clock(time)} onChange={e => seek(Number(e.target.value))} />
-      <label className="flex items-center gap-1 text-xs">
-        <Volume2 className="size-4" aria-hidden />
-        <input aria-label="Volume" title="Âm lượng" className="w-12 accent-emerald-600 sm:w-20" type="range" min={0} max={1} step={0.05} value={volume} onChange={e => {
+      <label className="hidden items-center gap-1 text-xs sm:flex">
+        <Volume2 className="size-4 text-slate-600 dark:text-slate-300" aria-hidden />
+        <input aria-label="Volume" title="Âm lượng" className="w-16 accent-emerald-600 md:w-20" type="range" min={0} max={1} step={0.05} value={volume} onChange={e => {
           const next = Number(e.target.value);
           setVolume(next);
           if (audio.current) audio.current.volume = next;
         }} />
       </label>
-      {!exam && <label className="flex items-center gap-1 text-xs">
-        <Gauge className="size-4" aria-hidden />
-        <select aria-label="Speed" title="Tốc độ phát" value={speed} onChange={e => {
-          const next = Number(e.target.value);
-          setSpeed(next);
-          if (audio.current) audio.current.playbackRate = next;
-        }}>{[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}</select>
+      {!exam && <label className="inline-flex items-center gap-1 text-xs">
+        <Gauge className="hidden size-4 text-slate-600 sm:inline dark:text-slate-300" aria-hidden />
+        <select
+          aria-label="Speed"
+          title="Tốc độ phát"
+          value={speed}
+          onChange={e => {
+            const next = Number(e.target.value);
+            setSpeed(next);
+            if (audio.current) audio.current.playbackRate = next;
+          }}
+          className="h-8 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-semibold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
+        >{[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}</select>
       </label>}
     </div>
     {status === "loading" && <p role="status" className="sr-only">Audio sẽ tải khi phát.</p>}

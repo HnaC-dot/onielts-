@@ -102,12 +102,12 @@ export function SpeakingBandScoreCard({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                    Overall Band Score: {result.overallBand.toFixed(1)}
+                    Band Speaking tổng thể: {result.overallBand.toFixed(1)}
                   </h3>
-                  <Badge variant="default">+/- 0.5</Badge>
+                  <Badge variant="default">Onie AI · 5 tiêu chí</Badge>
                 </div>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Question {result.questionNumber} · {result.wordCount} từ ·{' '}
+                  Câu {result.questionNumber} · {result.wordCount} từ ·{' '}
                   {result.speakingTimeSeconds}s nói
                 </p>
               </div>
@@ -121,7 +121,7 @@ export function SpeakingBandScoreCard({
               className="shrink-0"
             >
               <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              Export Result to Word (.docx)
+              Xuất kết quả (.docx)
             </Button>
           </div>
 
@@ -130,7 +130,7 @@ export function SpeakingBandScoreCard({
             <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Vocabulary Complexity
+                Độ đa dạng từ vựng
               </div>
               <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
                 {result.summaryMetrics.vocabularyComplexity}
@@ -140,7 +140,7 @@ export function SpeakingBandScoreCard({
             <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <Repeat className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                Vocabulary Repetition
+                Mức độ lặp từ
               </div>
               <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
                 {result.summaryMetrics.vocabularyRepetition}
@@ -162,8 +162,10 @@ export function SpeakingBandScoreCard({
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {criteriaList.map((item) => {
+          {criteriaList.map((item, idx) => {
             const isOpen = activeCriterionKey === item.key;
+            const spanFullOnSm =
+              idx === criteriaList.length - 1 && criteriaList.length % 2 === 1;
             return (
               <button
                 key={item.key}
@@ -173,6 +175,8 @@ export function SpeakingBandScoreCard({
                   setActiveCriterionKey((prev) => (prev === item.key ? null : item.key))
                 }
                 className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                  spanFullOnSm ? 'sm:col-span-2' : ''
+                } ${
                   isOpen
                     ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
                     : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'

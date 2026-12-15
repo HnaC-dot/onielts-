@@ -16,8 +16,8 @@ export function PartAnnouncementBar({
 }: PartAnnouncementBarProps) {
   const message =
     activePart === 1
-      ? `Part 1 — Bạn nên dành khoảng ${recommendedMinutes} phút cho phần này. Viết tối thiểu ${minWords} từ.`
-      : `Part 2 — Bạn nên dành khoảng ${recommendedMinutes} phút cho phần này. Viết tối thiểu ${minWords} từ.`;
+      ? `Task 1 — Nên dành khoảng ${recommendedMinutes} phút. Viết tối thiểu ${minWords} từ.`
+      : `Task 2 — Nên dành khoảng ${recommendedMinutes} phút. Viết tối thiểu ${minWords} từ.`;
 
   return (
     <div

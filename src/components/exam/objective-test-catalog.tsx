@@ -54,7 +54,7 @@ export function ObjectiveCatalogHeader({
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{description}</p>
         </div>
-        <CatalogDisclosure label={isEn ? "Other skills & tools" : "Kỹ năng và công cụ khác"}>
+        <CatalogDisclosure label={isEn ? "Tools & shortcuts" : "Công cụ & lối tắt"}>
           <nav
             aria-label={isEn ? "Other IELTS practice" : "Kho đề và công cụ IELTS"}
             className="flex flex-wrap items-center gap-2"
@@ -116,7 +116,13 @@ export function ObjectiveCatalogGrid({
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
-                  <Badge className="inline-flex items-center gap-1">
+                  <Badge
+                    className={
+                      isReading
+                        ? "inline-flex items-center gap-1"
+                        : "inline-flex items-center gap-1 border-sky-200/80 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/70 dark:text-sky-300"
+                    }
+                  >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     {isReading ? "Reading" : "Listening"}
                   </Badge>
