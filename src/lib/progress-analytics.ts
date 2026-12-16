@@ -14,6 +14,7 @@ import {
   isValidUuid,
 } from "./db";
 import { getVietnamDateString } from "./utils";
+import { buildActivityHeatmap } from "./daily-warmup";
 import { readStore, updateStore } from "./store";
 import { gradeObjectiveTest, type GradedTestResult } from "./test-grader";
 import { calculateOverallBand } from "./band-calculator";
@@ -364,7 +365,9 @@ function buildRecommendations(
 // 1. AGGREGATED USER PROGRESS SUMMARY (Server-side, Premium-gated, Privacy-safe)
 // =============================================================================
 export async function getUserProgressSummary(
-  user: Pick<SessionUser, "id" | "role" | "isPremium" | "target_band" | "streak_count">
+  user: Pick<SessionUser, "id" | "role" | "isPremium" | "target_band" | "streak_count"> & {
+    last_active_date?: string | null;
+  }
 ): Promise<ProgressSummaryPayload> {
   const canViewPremium = Boolean(user.isPremium || user.role === "admin");
   const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -815,11 +818,41 @@ export async function getUserProgressSummary(
     );
   }
 
+  const vnToday = getVietnamDateString();
+  const isSameVnDay = (iso: string) => {
+    const ms = Date.parse(iso);
+    if (Number.isNaN(ms)) return false;
+    return new Date(ms + 7 * 60 * 60 * 1000).toISOString().slice(0, 10) === vnToday;
+  };
+  const allActivityTimestamps: Array<string | null | undefined> = [
+    ...attempts.map((a) => a.completed_at),
+    ...dailyAttempts.map((d) => d.submitted_at),
+    ...writingSubs.map((w) => w.created_at),
+    ...speakingSubs.map((s) => s.created_at),
+  ];
+  const hasSubmissionToday = allActivityTimestamps.some(
+    (ts) => typeof ts === "string" && isSameVnDay(ts)
+  );
+  if (!hasSubmissionToday && user.last_active_date?.slice(0, 10) === vnToday) {
+    allActivityTimestamps.push(vnToday);
+  }
+  const activityHeatmap = buildActivityHeatmap(allActivityTimestamps, vnToday, 12);
+  const todayQuestSignals = {
+    activeToday: activityHeatmap.activeToday,
+    practiceDone: attempts.some((a) => isSameVnDay(a.completed_at)),
+    breakthroughDone:
+      dailyAttempts.some((d) => isSameVnDay(d.submitted_at)) ||
+      writingSubs.some((w) => isSameVnDay(w.created_at)) ||
+      speakingSubs.some((s) => isSameVnDay(s.created_at)),
+  };
+
   return {
     isPremium: canViewPremium,
     targetBand: Number(user.target_band ?? 7.0),
     streakCount: Number(user.streak_count ?? 0),
     weeklyStudySeconds,
+    activityHeatmap,
+    todayQuestSignals,
     counts: {
       testsCompleted: testsTotalCount,
       dailyExamsCompleted: dailyTotalCount,

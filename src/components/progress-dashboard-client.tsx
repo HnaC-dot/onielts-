@@ -42,6 +42,8 @@ import type { DailyStudyPlanPayload } from "@/lib/study-plan";
 import { StudyPlanCard } from "@/components/study-plan-card";
 import { SkillBandChartSvg } from "@/components/progress/skill-band-chart";
 import { AttemptReviewModal } from "@/components/progress/attempt-review-modal";
+import { ActivityHeatmapCard } from "@/components/progress/activity-heatmap-card";
+import { OnieCompanionCard } from "@/components/habit/onie-companion-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -810,6 +812,29 @@ export function ProgressDashboardClient({
             setSummary((prev) => ({ ...prev, targetBand: nextBand }));
           }}
         />
+      )}
+
+      {/* Daily Habit Loop: Live Onie Companion + 12-Week Study Consistency Heatmap */}
+      {summary.activityHeatmap && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <OnieCompanionCard
+              vnDate={summary.activityHeatmap.vnToday}
+              streakCount={summary.streakCount}
+              initialWarmupDone={Boolean(summary.todayQuestSignals?.activeToday)}
+              initialPracticeDone={Boolean(summary.todayQuestSignals?.practiceDone)}
+              initialBreakthroughDone={Boolean(summary.todayQuestSignals?.breakthroughDone)}
+              isEn={isEn}
+              isAuthenticated
+            />
+          </div>
+          <div className="lg:col-span-7">
+            <ActivityHeatmapCard
+              heatmap={summary.activityHeatmap}
+              isEn={isEn}
+            />
+          </div>
+        </div>
       )}
 
       {/* 4 Skill Cards: Estimated Band vs Target Gap */}

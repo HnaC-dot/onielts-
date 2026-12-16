@@ -1,4 +1,5 @@
 import type { IeltsSkill, QuestionType } from "./types";
+import type { ActivityHeatmapData } from "./daily-warmup";
 
 export const QUESTION_TYPE_LABELS: Record<
   QuestionType,
@@ -218,6 +219,12 @@ export interface ProgressSummaryPayload {
     titleEn: string;
     progressPercent: number;
   }>;
+  activityHeatmap?: ActivityHeatmapData;
+  todayQuestSignals?: {
+    activeToday: boolean;
+    practiceDone: boolean;
+    breakthroughDone: boolean;
+  };
 }
 
 export type HistorySkillFilter =

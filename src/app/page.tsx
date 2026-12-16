@@ -36,6 +36,9 @@ import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
 import { demoEnabled } from "@/content/demo/writing";
 import { WritingPreview } from "@/components/demo/writing-preview";
 import { HomeActions } from "@/components/home-actions";
+import { DailyWarmupCard } from "@/components/habit/daily-warmup-card";
+import { OnieCompanionCard } from "@/components/habit/onie-companion-card";
+import { getDailyWarmupForDate } from "@/lib/daily-warmup";
 import { FREE_LIMITS } from "@/lib/usage-limits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -130,6 +133,19 @@ export default async function HomePage() {
     return new Date(b.published_at).getTime() - new Date(a.published_at).getTime();
   });
   const testStats = computeTestCounts(publishedTests);
+  const dailyWarmup = getDailyWarmupForDate(vnToday);
+  const publicWarmupQuestions = dailyWarmup.questions.map((q) => ({
+    id: q.id,
+    category: q.category,
+    badgeVi: q.badgeVi,
+    badgeEn: q.badgeEn,
+    context: q.context,
+    promptVi: q.promptVi,
+    promptEn: q.promptEn,
+    options: q.options,
+  }));
+  const userActiveToday =
+    authState.user?.last_active_date?.slice(0, 10) === vnToday;
 
   const pickText = (vi: string | undefined, en: string | undefined, fallback: string) =>
     (isEn ? en || vi : vi) || fallback;
@@ -728,7 +744,40 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-[calc(100svh-4rem)] pb-12">
-      {enabledSections.map((sec) => renderSection(sec))}
+      {enabledSections.map((sec) => (
+        <React.Fragment key={sec.id}>
+          {renderSection(sec)}
+          {sec.id === "hero" && (
+            <section
+              aria-label={isEn ? "Daily 2-Minute Warmup and Onie Companion" : "Khởi động 2 phút và Nuôi Onie mỗi ngày"}
+              className="border-b border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40"
+            >
+              <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="lg:col-span-7">
+                    <DailyWarmupCard
+                      vnDate={dailyWarmup.vnDate}
+                      puzzleNumber={dailyWarmup.puzzleNumber}
+                      questions={publicWarmupQuestions}
+                      isEn={isEn}
+                      isAuthenticated={Boolean(authState.user)}
+                    />
+                  </div>
+                  <div className="lg:col-span-5">
+                    <OnieCompanionCard
+                      vnDate={dailyWarmup.vnDate}
+                      streakCount={Number(authState.user?.streak_count ?? 0)}
+                      initialWarmupDone={userActiveToday}
+                      isEn={isEn}
+                      isAuthenticated={Boolean(authState.user)}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+        </React.Fragment>
+      ))}
     </div>
   );
 }
