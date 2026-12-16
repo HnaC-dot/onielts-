@@ -2274,6 +2274,7 @@ function ExamSession({
               section={listeningSection}
               exam={listeningExam}
               hideTranscript={isListeningReview}
+              isEn={isEn}
               autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
               initialTime={
                 listeningExam && draftReady

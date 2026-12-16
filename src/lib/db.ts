@@ -321,10 +321,17 @@ export async function ensureSupabaseCatalogSeeded(): Promise<void> {
 // =============================================================================
 // ROW MAPPERS
 // =============================================================================
+// Narrow detail select that omits `test_data->listeningImport` (~190 KB raw duplicate on Listening tests),
+// cutting Supabase uncached egress in half for exam pages and dictation grading.
+const TEST_DETAIL_SELECT =
+  "id, slug, skill, module, title_vi, title_en, description_vi, description_en, duration_minutes, difficulty, is_published, is_daily_eligible, is_premium, seo_meta, created_at, updated_at, sections:test_data->sections, question_count:test_data->>questionCount, listening:test_data->listening, writing_exam:test_data->writingExam, writing_prompt:test_data->writingPrompt, speaking_exam:test_data->speakingExam, speaking_prompts:test_data->speakingPrompts";
+
 function mapTestRow(row: Record<string, unknown>): IeltsTest {
   const td = (row.test_data as Record<string, unknown> | null) ?? {};
-  const sections = Array.isArray(td.sections) ? (td.sections as IeltsTest["sections"]) : [];
+  const rawSections = row.sections !== undefined ? row.sections : td.sections;
+  const sections = Array.isArray(rawSections) ? (rawSections as IeltsTest["sections"]) : [];
   const counted = sections.reduce((sum, s) => sum + (s.questions?.length ?? 0), 0);
+  const rawQuestionCount = row.question_count !== undefined ? row.question_count : td.questionCount;
   return {
     id: String(row.id),
     slug: String(row.slug),
@@ -336,7 +343,7 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
     description_en: String(row.description_en ?? ""),
     duration_minutes: Number(row.duration_minutes ?? 60),
     difficulty: (row.difficulty as IeltsTest["difficulty"]) ?? "band_6_7",
-    questionCount: counted > 0 ? counted : Number(td.questionCount ?? 0),
+    questionCount: counted > 0 ? counted : Number(rawQuestionCount ?? 0),
     is_published: Boolean(row.is_published),
     is_daily_eligible: Boolean(row.is_daily_eligible),
     is_premium: Boolean(row.is_premium),
@@ -344,13 +351,14 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
       row.seo_meta && typeof row.seo_meta === "object"
         ? (row.seo_meta as SeoMeta)
         : {},
-    listening: td.listening as IeltsTest["listening"],
+    listening: (row.listening !== undefined ? row.listening : td.listening) as IeltsTest["listening"],
     sections,
-    writingExam: (td.writingExam as IeltsTest["writingExam"]) ?? undefined,
-    writingPrompt: (td.writingPrompt as IeltsTest["writingPrompt"]) ?? undefined,
-    speakingExam: (td.speakingExam as IeltsTest["speakingExam"]) ?? undefined,
-    speakingPrompts: (td.speakingPrompts as IeltsTest["speakingPrompts"]) ?? undefined,
+    writingExam: ((row.writing_exam !== undefined ? row.writing_exam : td.writingExam) as IeltsTest["writingExam"]) ?? undefined,
+    writingPrompt: ((row.writing_prompt !== undefined ? row.writing_prompt : td.writingPrompt) as IeltsTest["writingPrompt"]) ?? undefined,
+    speakingExam: ((row.speaking_exam !== undefined ? row.speaking_exam : td.speakingExam) as IeltsTest["speakingExam"]) ?? undefined,
+    speakingPrompts: ((row.speaking_prompts !== undefined ? row.speaking_prompts : td.speakingPrompts) as IeltsTest["speakingPrompts"]) ?? undefined,
     created_at: String(row.created_at ?? new Date().toISOString()),
+    updated_at: row.updated_at ? String(row.updated_at) : undefined,
   };
 }
 
@@ -1018,7 +1026,7 @@ const getIeltsTestBySlugCached = cache(
 
     const { data, error } = await sb
       .from("ielts_tests")
-      .select("*")
+      .select(TEST_DETAIL_SELECT)
       .eq("slug", slug)
       .maybeSingle();
 
@@ -1044,7 +1052,7 @@ async function loadPublishedIeltsTestBySlugCrossInstance(
   if (!sb) return findSeedFallbackTestBySlug(slug);
   const { data, error } = await sb
     .from("ielts_tests")
-    .select("*")
+    .select(TEST_DETAIL_SELECT)
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();

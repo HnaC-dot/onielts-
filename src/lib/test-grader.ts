@@ -99,6 +99,18 @@ const TENS_MAP: Record<string, number> = {
   ninety: 90,
 };
 
+const ORDINAL_UNIT_MAP: Record<string, { value: number; suffix: string }> = {
+  first: { value: 1, suffix: "st" },
+  second: { value: 2, suffix: "nd" },
+  third: { value: 3, suffix: "rd" },
+  fourth: { value: 4, suffix: "th" },
+  fifth: { value: 5, suffix: "th" },
+  sixth: { value: 6, suffix: "th" },
+  seventh: { value: 7, suffix: "th" },
+  eighth: { value: 8, suffix: "th" },
+  ninth: { value: 9, suffix: "th" },
+};
+
 const ORDINAL_MAP: Record<string, string> = {
   first: "1st",
   second: "2nd",
@@ -112,6 +124,15 @@ const ORDINAL_MAP: Record<string, string> = {
   tenth: "10th",
   eleventh: "11th",
   twelfth: "12th",
+  thirteenth: "13th",
+  fourteenth: "14th",
+  fifteenth: "15th",
+  sixteenth: "16th",
+  seventeenth: "17th",
+  eighteenth: "18th",
+  nineteenth: "19th",
+  twentieth: "20th",
+  thirtieth: "30th",
 };
 
 const WRITTEN_NUMBER_CORE_SET = new Set<string>([
@@ -209,7 +230,8 @@ export function expandAcceptedAnswerVariants(acceptedAnswers: string[]): string[
 /**
  * Converts English written numbers inside a normalized string into canonical digits
  * (e.g. `"ten"` -> `"10"`, `"twenty five"` -> `"25"`, `"one hundred"` -> `"100"`,
- * `"first"` -> `"1st"`). Used only when `allowNumberWordEquivalence` is enabled.
+ * `"first"` -> `"1st"`, `"twenty first"` -> `"21st"`, `"two million"` -> `"2000000"`).
+ * Preserves non-numeric `"and"` and avoids summing unrelated adjacent numbers.
  */
 export function canonicalizeNumberWords(normText: string): string {
   const tokens = normText.split(/\s+/).filter(Boolean);
@@ -221,38 +243,98 @@ export function canonicalizeNumberWords(normText: string): string {
   while (i < tokens.length) {
     const tok = tokens[i];
 
+    // Compound ordinals like "twenty first" -> "21st", "thirty first" -> "31st"
+    if (tok in TENS_MAP && i + 1 < tokens.length && tokens[i + 1] in ORDINAL_UNIT_MAP) {
+      const ord = ORDINAL_UNIT_MAP[tokens[i + 1]];
+      out.push(`${TENS_MAP[tok] + ord.value}${ord.suffix}`);
+      i += 2;
+      continue;
+    }
+
     if (ORDINAL_MAP[tok]) {
       out.push(ORDINAL_MAP[tok]);
       i += 1;
       continue;
     }
 
-    if (tok in UNITS_MAP || tok in TENS_MAP) {
+    const isArticleScale =
+      tok === "a" &&
+      i + 1 < tokens.length &&
+      (tokens[i + 1] === "hundred" || tokens[i + 1] === "thousand" || tokens[i + 1] === "million");
+    const isDigitScale =
+      /^\d+$/.test(tok) &&
+      i + 1 < tokens.length &&
+      (tokens[i + 1] === "hundred" || tokens[i + 1] === "thousand" || tokens[i + 1] === "million");
+
+    if (tok in UNITS_MAP || tok in TENS_MAP || isArticleScale || isDigitScale) {
       let total = 0;
       let current = 0;
       let j = i;
-      let consumed = false;
+      let lastKind: "none" | "unit" | "teen" | "ten" | "hundred" | "thousand" | "million" = "none";
+
+      if (isArticleScale) {
+        current = 1;
+        lastKind = "unit";
+        j = i + 1;
+      } else if (isDigitScale) {
+        current = Number(tok);
+        lastKind = "unit";
+        j = i + 1;
+      }
 
       while (j < tokens.length) {
         const w = tokens[j];
-        if (w === "and" && consumed && j + 1 < tokens.length) {
+        if (w === "and") {
+          const next = tokens[j + 1];
+          const canBridge =
+            (lastKind === "hundred" || lastKind === "thousand" || lastKind === "million") &&
+            next !== undefined &&
+            (next in UNITS_MAP || next in TENS_MAP);
+          if (!canBridge) break;
           j += 1;
           continue;
         }
         if (w in UNITS_MAP) {
-          current += UNITS_MAP[w];
-          consumed = true;
+          const val = UNITS_MAP[w];
+          const canTakeUnit =
+            lastKind === "none" ||
+            lastKind === "hundred" ||
+            lastKind === "thousand" ||
+            lastKind === "million" ||
+            (lastKind === "ten" && val >= 1 && val <= 9);
+          if (!canTakeUnit) break;
+          current += val;
+          lastKind = val >= 10 ? "teen" : "unit";
           j += 1;
         } else if (w in TENS_MAP) {
+          const canTakeTen =
+            lastKind === "none" ||
+            lastKind === "hundred" ||
+            lastKind === "thousand" ||
+            lastKind === "million";
+          if (!canTakeTen) break;
           current += TENS_MAP[w];
-          consumed = true;
+          lastKind = "ten";
           j += 1;
-        } else if (w === "hundred" && consumed) {
+        } else if (w === "hundred" && (lastKind === "unit" || lastKind === "teen" || lastKind === "ten")) {
           current = (current || 1) * 100;
+          lastKind = "hundred";
           j += 1;
-        } else if (w === "thousand" && consumed) {
+        } else if (
+          w === "thousand" &&
+          (lastKind === "unit" || lastKind === "teen" || lastKind === "ten" || lastKind === "hundred")
+        ) {
           total += (current || 1) * 1000;
           current = 0;
+          lastKind = "thousand";
+          j += 1;
+        } else if (
+          w === "million" &&
+          (lastKind === "unit" || lastKind === "teen" || lastKind === "ten" || lastKind === "hundred")
+        ) {
+          total += (current || 1) * 1_000_000;
+          current = 0;
+          lastKind = "million";
           j += 1;
         } else {
           break;

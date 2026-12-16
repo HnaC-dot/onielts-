@@ -1,6 +1,9 @@
-// Phrases heard in the recording for this edition. For choice questions these
-// are the spoken clues, which can differ from the printed answer options.
-export const cambridge21Test4Dictation: Readonly<Record<number, readonly [string, string]>> = {
+// Legacy manual dictation targets used as Tier-2 fallback when a question does not yet
+// provide importer-managed `question.dictation` targets.
+// Note: Cambridge 21 Tests 1–4 now carry `question.dictation` in the upgraded dataset,
+// while `ielts-vol-1-academic-listening-test-2`, `cambridge-ielts-11-academic-listening-test-2`,
+// and `cambridge-ielts-20-academic-listening-test-4` still rely on these fallback targets.
+const cambridge21Test4Dictation: Readonly<Record<number, readonly [string, string]>> = {
   1: ["p1-sid-9", "Leigh"],
   2: ["p1-sid-16", "motorbike"],
   3: ["p1-sid-18", "hairdresser"],

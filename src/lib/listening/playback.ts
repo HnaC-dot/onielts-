@@ -1,6 +1,9 @@
 import type { ListeningCue, ListeningEvidence, TestQuestion, TestSection } from "../types";
 
-export function activeListeningCue(cues: readonly ListeningCue[], time: number): number {
+export function activeListeningCue(
+  cues: readonly Pick<ListeningCue, "startTime" | "endTime">[],
+  time: number,
+): number {
   let low = 0;
   let high = cues.length;
   while (low < high) {

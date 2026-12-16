@@ -94,27 +94,29 @@ export default async function TestDetailPage({
   if (speakingExam && !isDraftPreview) permanentRedirect(`/speaking/${test.slug}${partSuffix}`);
   if (test.writingExam && !isDraftPreview) permanentRedirect(`/writing/${test.slug}${partSuffix}`);
 
-  const allPublished = await getIeltsTestSummaries(false).catch(() => []);
-  const thisSource = getTestSource(test);
-  const related = allPublished
-    .filter((t) => t.slug !== test.slug && t.skill === test.skill)
-    .sort((a, b) => {
-      const aSame = getTestSource(a) === thisSource ? 0 : 1;
-      const bSame = getTestSource(b) === thisSource ? 0 : 1;
-      return aSame - bSame;
-    })
-    .slice(0, 6)
-    .map((t) => ({
-      slug: t.slug,
-      title: isEn ? t.title_en : t.title_vi,
-      href:
-        t.skill === "writing" && (t.writingExam || t.writingSource)
-          ? `/writing/${t.slug}`
-          : t.skill === "speaking" && (t.speakingExam || t.speakingSource)
-          ? `/speaking/${t.slug}`
-          : `/tests/${t.slug}`,
-      skillLabel: t.skill,
-    }));
+  const loadRelatedTests = async () => {
+    const allPublished = await getIeltsTestSummaries(false).catch(() => []);
+    const thisSource = getTestSource(test);
+    return allPublished
+      .filter((t) => t.slug !== test.slug && t.skill === test.skill)
+      .sort((a, b) => {
+        const aSame = getTestSource(a) === thisSource ? 0 : 1;
+        const bSame = getTestSource(b) === thisSource ? 0 : 1;
+        return aSame - bSame;
+      })
+      .slice(0, 6)
+      .map((t) => ({
+        slug: t.slug,
+        title: isEn ? t.title_en : t.title_vi,
+        href:
+          t.skill === "writing" && (t.writingExam || t.writingSource)
+            ? `/writing/${t.slug}`
+            : t.skill === "speaking" && (t.speakingExam || t.speakingSource)
+            ? `/speaking/${t.slug}`
+            : `/tests/${t.slug}`,
+        skillLabel: t.skill,
+      }));
+  };
 
   const previewResolvedMode =
     test.skill === "reading" || test.skill === "listening"
@@ -158,6 +160,7 @@ export default async function TestDetailPage({
       ...safeTest.sections.map((s) => s.title).filter(Boolean),
     ];
 
+    const related = await loadRelatedTests();
     return (
       <ExamSeoLandingGate
         skill={test.skill}
@@ -190,13 +193,32 @@ export default async function TestDetailPage({
   if (test.skill === "reading" || test.skill === "listening") {
     // Strip answer keys & explanations before sending to the browser
     const resolvedMode = parsePracticeModeQuery(query, test);
-    const hasListeningDictation = test.skill === "listening" && test.is_published;
-    if (query.mode === "dictation" && hasListeningDictation) {
-      const dictation = buildListeningDictation(test);
-      return <ListeningDictationRoom title={isEn ? test.title_en : test.title_vi}
-        slug={test.slug} parts={dictation?.parts ?? []} initialPart={resolvedMode.sectionIdx} questionCount={test.questionCount} isEn={isEn} />;
+    const actualQ =
+      test.sections.reduce((sum, s) => sum + s.questions.length, 0) ||
+      test.questionCount;
+    const isPublishedListening = test.skill === "listening" && test.is_published;
+    const hasSyncedTranscript =
+      isPublishedListening &&
+      test.sections.some((s) => Boolean(s.audioUrl && s.transcript?.length));
+    const dictation = hasSyncedTranscript ? buildListeningDictation(test) : null;
+    const hasListeningDictation = Boolean(
+      dictation && Object.keys(dictation.key).length > 0
+    );
+
+    if (query.mode === "dictation" && isPublishedListening) {
+      return (
+        <ListeningDictationRoom
+          title={isEn ? test.title_en : test.title_vi}
+          slug={test.slug}
+          parts={dictation?.parts ?? []}
+          initialPart={resolvedMode.sectionIdx}
+          questionCount={actualQ}
+          draftOwnerId={authState.user?.id}
+          isEn={isEn}
+        />
+      );
     }
-    const safeTest = sanitizeTestForClient(test);
+    const [safeTest, related] = [sanitizeTestForClient(test), await loadRelatedTests()];
     return (
       <>
         <script
