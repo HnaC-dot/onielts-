@@ -117,3 +117,159 @@ export function computeSideBySideDiff(
 
   return { originalSegments, revisedSegments };
 }
+
+function tokenizeWordsAndParagraphs(text: string): string[] {
+  return text.replace(/\r\n/g, '\n').match(/\n+|[^\s]+/g) ?? [];
+}
+
+function isNewlineToken(token: string): boolean {
+  return token.startsWith('\n');
+}
+
+/**
+ * Computes a unified inline "Track Changes" diff stream (equal + removed + added)
+ * so learners see deleted original words struck through in red right beside their
+ * upgraded emerald replacements inside a single paragraph flow.
+ */
+export function computeInlineTrackChanges(
+  originalText: string,
+  revisedText: string,
+  options?: { ignoreCaseAndPunctuation?: boolean }
+): DiffSegment[] {
+  const a = tokenizeWordsAndParagraphs(originalText);
+  const b = tokenizeWordsAndParagraphs(revisedText);
+
+  if (a.length === 0) {
+    return revisedText ? [{ type: 'added', text: revisedText }] : [];
+  }
+  if (b.length === 0) {
+    return originalText ? [{ type: 'removed', text: originalText }] : [];
+  }
+
+  const normalize = (tok: string) =>
+    options?.ignoreCaseAndPunctuation && !isNewlineToken(tok)
+      ? tok.toLowerCase().replace(/^[("'“‘]+|[.,!?;:)"'”’]+$/g, '')
+      : tok;
+
+  const tokensEqual = (x: string, y: string) => {
+    if (isNewlineToken(x) && isNewlineToken(y)) return true;
+    if (isNewlineToken(x) !== isNewlineToken(y)) return false;
+    if (x === y) return true;
+    if (!options?.ignoreCaseAndPunctuation) return false;
+    const nx = normalize(x);
+    const ny = normalize(y);
+    return Boolean(nx) && nx === ny;
+  };
+
+  const n = a.length;
+  const m = b.length;
+
+  if (n * m > 1_200_000) {
+    return [{ type: 'equal', text: revisedText }];
+  }
+
+  const cols = m + 1;
+  const dp = new Uint32Array((n + 1) * cols);
+  for (let i = n - 1; i >= 0; i--) {
+    const rowOffset = i * cols;
+    const nextRowOffset = (i + 1) * cols;
+    for (let j = m - 1; j >= 0; j--) {
+      if (tokensEqual(a[i], b[j])) {
+        dp[rowOffset + j] = dp[nextRowOffset + j + 1] + 1;
+      } else {
+        const down = dp[nextRowOffset + j];
+        const right = dp[rowOffset + j + 1];
+        dp[rowOffset + j] = down >= right ? down : right;
+      }
+    }
+  }
+
+  const raw: DiffSegment[] = [];
+  let removedBuf: string[] = [];
+  let addedBuf: string[] = [];
+
+  const appendEqual = (text: string) => {
+    const last = raw[raw.length - 1];
+    if (last && last.type === 'equal') {
+      last.text += text;
+    } else {
+      raw.push({ type: 'equal', text });
+    }
+  };
+
+  const needsLeadingSpace = () => {
+    const last = raw[raw.length - 1];
+    if (!last) return false;
+    if (last.type === 'equal') {
+      return last.text.length > 0 && !/[\s\n]$/.test(last.text);
+    }
+    return true;
+  };
+
+  const flushBuffers = () => {
+    if (removedBuf.length === 0 && addedBuf.length === 0) return;
+    if (needsLeadingSpace()) {
+      appendEqual(' ');
+    }
+    if (removedBuf.length > 0) {
+      raw.push({ type: 'removed', text: removedBuf.join(' ') });
+      removedBuf = [];
+    }
+    if (addedBuf.length > 0) {
+      raw.push({ type: 'added', text: addedBuf.join(' ') });
+      addedBuf = [];
+    }
+  };
+
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (tokensEqual(a[i], b[j])) {
+      flushBuffers();
+      const tok = b[j];
+      if (isNewlineToken(tok)) {
+        appendEqual(tok);
+      } else {
+        appendEqual(needsLeadingSpace() ? ` ${tok}` : tok);
+      }
+      i++;
+      j++;
+    } else if (dp[(i + 1) * cols + j] >= dp[i * cols + (j + 1)]) {
+      if (isNewlineToken(a[i])) {
+        flushBuffers();
+      } else {
+        removedBuf.push(a[i]);
+      }
+      i++;
+    } else {
+      if (isNewlineToken(b[j])) {
+        flushBuffers();
+        appendEqual(b[j]);
+      } else {
+        addedBuf.push(b[j]);
+      }
+      j++;
+    }
+  }
+
+  while (i < n) {
+    if (isNewlineToken(a[i])) {
+      flushBuffers();
+    } else {
+      removedBuf.push(a[i]);
+    }
+    i++;
+  }
+  while (j < m) {
+    if (isNewlineToken(b[j])) {
+      flushBuffers();
+      appendEqual(b[j]);
+    } else {
+      addedBuf.push(b[j]);
+    }
+    j++;
+  }
+  flushBuffers();
+
+  return raw;
+}

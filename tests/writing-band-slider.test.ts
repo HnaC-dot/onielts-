@@ -1,6 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { computeInlineTrackChanges } from "@/lib/writing-diff";
 import {
   buildBandEvolutionStops,
   buildSpeechEvolutionStops,
@@ -166,5 +167,35 @@ describe("Speaking Interactive Band Evolution Slider", () => {
     expect(html).toContain("2/4 nấc sẵn sàng");
     expect(html).toContain("· Free");
     expect(html).toContain("Nấc 2–3 Premium");
+  });
+
+  it("computeInlineTrackChanges pairs removed original phrases beside upgraded additions while keeping paragraphs", () => {
+    const segments = computeInlineTrackChanges(
+      "Many people thinks public transport is very good.\n\nCities need better roads.",
+      "Many people think reliable public transit excels.\n\nCities need safer roads."
+    );
+
+    expect(segments).toEqual([
+      { type: "equal", text: "Many people " },
+      { type: "removed", text: "thinks" },
+      { type: "added", text: "think reliable" },
+      { type: "equal", text: " public " },
+      { type: "removed", text: "transport is very good." },
+      { type: "added", text: "transit excels." },
+      { type: "equal", text: "\n\nCities need " },
+      { type: "removed", text: "better" },
+      { type: "added", text: "safer" },
+      { type: "equal", text: " roads." },
+    ]);
+
+    const speakingSegments = computeInlineTrackChanges(
+      "i like travel with my family",
+      "I love travelling with my family.",
+      { ignoreCaseAndPunctuation: true }
+    );
+    expect(speakingSegments.some((s) => s.type === "removed" && s.text === "like travel")).toBe(true);
+    expect(speakingSegments.some((s) => s.type === "added" && s.text === "love travelling")).toBe(true);
+    // "I" and "family." matched case/punctuation-insensitively without spurious churn
+    expect(speakingSegments[0]).toEqual({ type: "equal", text: "I " });
   });
 });

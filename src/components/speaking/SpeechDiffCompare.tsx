@@ -20,7 +20,11 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { computeSideBySideDiff, countWords } from '@/lib/writing-diff';
+import {
+  computeInlineTrackChanges,
+  computeSideBySideDiff,
+  countWords,
+} from '@/lib/writing-diff';
 import {
   buildSpeechEvolutionStops,
   getSpeechRevisionCacheKey,
@@ -152,6 +156,15 @@ export function SpeechDiffCompare({
   const diff = useMemo(() => {
     if (!activeComparison) return null;
     return computeSideBySideDiff(
+      activeComparison.originalText,
+      activeComparison.revisedText,
+      { ignoreCaseAndPunctuation: true }
+    );
+  }, [activeComparison]);
+
+  const trackChangeSegments = useMemo(() => {
+    if (!activeComparison) return null;
+    return computeInlineTrackChanges(
       activeComparison.originalText,
       activeComparison.revisedText,
       { ignoreCaseAndPunctuation: true }
@@ -589,17 +602,27 @@ export function SpeechDiffCompare({
             ) : (
               <div className="space-y-2">
                 {highlightDiff && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
-                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
-                      Cụm nói được nâng cấp ở Band {activeStopBand.toFixed(1)}
+                  <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
+                    <span className="rounded bg-rose-100/90 px-1.5 py-0.5 text-rose-700 line-through dark:bg-rose-950/70 dark:text-rose-300">
+                      Từ gốc được thay
                     </span>
-                    <span>· Kéo về nấc 0 để đối chiếu bài nói gốc</span>
+                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                      Nâng cấp ở Band {activeStopBand.toFixed(1)}
+                    </span>
+                    <span>· Tắt &ldquo;Tô chỗ sửa&rdquo; để xem bản sạch</span>
                   </div>
                 )}
                 <div className="whitespace-pre-wrap text-sm leading-7 text-slate-900 dark:text-slate-100">
-                  {highlightDiff
-                    ? diff.revisedSegments.map((seg, idx) =>
-                        seg.type === 'added' ? (
+                  {highlightDiff && trackChangeSegments
+                    ? trackChangeSegments.map((seg, idx) =>
+                        seg.type === 'removed' ? (
+                          <del
+                            key={idx}
+                            className="mr-1 rounded bg-rose-100/90 px-1 py-0.5 text-rose-700 line-through decoration-rose-500/80 dark:bg-rose-950/70 dark:text-rose-300"
+                          >
+                            {seg.text}
+                          </del>
+                        ) : seg.type === 'added' ? (
                           <ins
                             key={idx}
                             className="rounded bg-emerald-100 px-1 py-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-950/80 dark:text-emerald-200"

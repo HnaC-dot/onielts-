@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { computeSideBySideDiff, countWords } from '@/lib/writing-diff';
+import { computeInlineTrackChanges, countWords } from '@/lib/writing-diff';
 import type { WritingInlineIssue } from '@/lib/writing-inline-issues';
 import {
   buildBandEvolutionStops,
@@ -118,9 +118,12 @@ export function BandEvolutionSlider({
     return summarizeRevisionDelta(activeComparison.originalText, activeComparison.revisedText);
   }, [activeComparison]);
 
-  const inlineDiffSegments = useMemo(() => {
+  const trackChangeSegments = useMemo(() => {
     if (!activeComparison) return null;
-    return computeSideBySideDiff(activeComparison.originalText, activeComparison.revisedText);
+    return computeInlineTrackChanges(
+      activeComparison.originalText,
+      activeComparison.revisedText
+    );
   }, [activeComparison]);
 
   const selectedIssue: WritingInlineIssue | null = useMemo(() => {
@@ -560,17 +563,27 @@ export function BandEvolutionSlider({
               ) : (
                 <div className="space-y-2.5">
                   {highlightDiff && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
-                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
-                        Cụm từ được nâng cấp ở Band {activeStopBand.toFixed(1)}
+                    <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
+                      <span className="rounded bg-rose-100/90 px-1.5 py-0.5 text-rose-700 line-through dark:bg-rose-950/70 dark:text-rose-300">
+                        Từ gốc được thay
                       </span>
-                      <span>· Kéo thanh trượt về 0 để so trực tiếp với bài gốc</span>
+                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                        Nâng cấp ở Band {activeStopBand.toFixed(1)}
+                      </span>
+                      <span>· Tắt &ldquo;Tô chỗ sửa&rdquo; để xem bản sạch</span>
                     </div>
                   )}
                   <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
-                    {highlightDiff && inlineDiffSegments
-                      ? inlineDiffSegments.revisedSegments.map((seg, idx) =>
-                          seg.type === 'added' ? (
+                    {highlightDiff && trackChangeSegments
+                      ? trackChangeSegments.map((seg, idx) =>
+                          seg.type === 'removed' ? (
+                            <del
+                              key={idx}
+                              className="mr-1 rounded bg-rose-100/90 px-1 py-0.5 text-rose-700 line-through decoration-rose-500/80 dark:bg-rose-950/70 dark:text-rose-300"
+                            >
+                              {seg.text}
+                            </del>
+                          ) : seg.type === 'added' ? (
                             <ins
                               key={idx}
                               className="rounded bg-emerald-100 px-1 py-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-950/80 dark:text-emerald-200"
