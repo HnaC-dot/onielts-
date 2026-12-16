@@ -6,7 +6,6 @@ import {
   Check,
   Compass,
   Copy,
-  Database,
   Flag,
   Layers,
   Lightbulb,
@@ -149,9 +148,9 @@ export function WritingTask2GuideView({
               {guide.question_analysis.question_type}
             </Badge>
             {cached && (
-              <Badge variant="outline" className="gap-1 text-[11px]">
-                <Database className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                Đã lưu cache DB
+              <Badge variant="secondary" className="gap-1">
+                <Check className="h-3 w-3" />
+                Đã lưu sẵn
               </Badge>
             )}
           </div>

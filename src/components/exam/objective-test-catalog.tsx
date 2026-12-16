@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Clock, Headphones } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { CompletedTestBadge } from "@/components/exam/completed-test-badge";
 import type { IeltsTest } from "@/lib/types";
 
 type CatalogLink = {
@@ -127,6 +128,7 @@ export function ObjectiveCatalogGrid({
                     {isReading ? "Reading" : "Listening"}
                   </Badge>
                   <Badge variant="secondary">{label}</Badge>
+                  <CompletedTestBadge slug={test.slug} isEn={isEn} />
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />

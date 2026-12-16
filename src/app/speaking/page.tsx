@@ -11,6 +11,7 @@ import { CatalogPagination } from "@/components/exam/catalog-pagination";
 import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CompletedTestBadge } from "@/components/exam/completed-test-badge";
 
 export async function generateMetadata({ searchParams }: {
   searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
@@ -184,6 +185,7 @@ export default async function SpeakingCatalogPage({
                     <Badge variant="secondary">
                       {test.source.replace(/\s+Academic$/i, "")}
                     </Badge>
+                    <CompletedTestBadge slug={test.slug} isEn={isEn} />
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />

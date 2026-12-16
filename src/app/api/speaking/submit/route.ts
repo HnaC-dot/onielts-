@@ -394,6 +394,7 @@ Rules (BE CONCISE AND SHARP to respond fast):
             strengthsVi: [result.criteria.taskResponse.comment],
             improvementsVi: [result.criteria.lexicalResource.comment],
             improvedAnswer: polishedTranscript,
+            testSlug: test.slug,
             pronunciationDetails: {
               engine: "azure" as const,
               accuracyScore: azureAssessment.accuracyScore,

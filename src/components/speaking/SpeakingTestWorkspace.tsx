@@ -1,6 +1,7 @@
 'use client';
 
-import { rememberStudy } from "@/lib/study-resume";
+import Link from "next/link";
+import { clearRememberedStudy, rememberStudy } from "@/lib/study-resume";
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-session";
@@ -11,13 +12,18 @@ import {
 } from "@/lib/speaking-guest-audio";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   BookOpenCheck,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Loader2,
+  RotateCcw,
   Sparkles,
   Square,
+  Trophy,
   Volume2,
+  X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -330,12 +336,23 @@ export function SpeakingTestWorkspace({
   const [restoredAudioByQ, setRestoredAudioByQ] = useState<
     Record<number, PendingGuestSpeakingAudio | null>
   >({});
+  const [sessionAudioByQ, setSessionAudioByQ] = useState<
+    Record<number, { blob: Blob; durationSeconds: number }>
+  >({});
 
+  const hydratedKeyRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
 
-  // Restore saved progress from localStorage (hydration-safe)
+  // Restore saved progress from localStorage (hydration-safe, runs once per test/owner, NOT on mode-tab switches)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (hydratedKeyRef.current === storageKey) return;
+    hydratedKeyRef.current = storageKey;
+    const allowedQuestions = initialPracticePart
+      ? test.parts
+          .filter((p) => p.partNumber === initialPracticePart)
+          .flatMap((p) => p.questions)
+      : allQuestions;
     const rafId = window.requestAnimationFrame(() => {
       try {
         const raw = isAuthenticated
@@ -346,7 +363,7 @@ export function SpeakingTestWorkspace({
           if (parsed && typeof parsed === 'object') {
             if (
               typeof parsed.activeQuestionNumber === 'number' &&
-              visibleQuestions.some((q) => q.questionNumber === parsed.activeQuestionNumber)
+              allowedQuestions.some((q) => q.questionNumber === parsed.activeQuestionNumber)
             ) {
               setActiveQuestionNumber(parsed.activeQuestionNumber);
             }
@@ -384,7 +401,7 @@ export function SpeakingTestWorkspace({
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, draftOwnerId, isAuthenticated, test.slug, visibleQuestions]);
+  }, [storageKey, draftOwnerId, isAuthenticated, test.slug, test.parts, initialPracticePart, allQuestions]);
 
   // Restore any guest audio blob captured right before sign-in
   useEffect(() => {
@@ -400,12 +417,55 @@ export function SpeakingTestWorkspace({
     };
   }, [isAuthenticated, test.slug, activeQuestionNumber]);
 
+  const gradedQuestionNumbers = useMemo(() => {
+    const nums = new Set<number>(Object.keys(gradedByQuestion).map(Number));
+    if (usePilotGroq) {
+      for (const key of Object.keys(pilotFeedback)) {
+        nums.add(Number(key));
+      }
+    }
+    return nums;
+  }, [gradedByQuestion, pilotFeedback, usePilotGroq]);
+
+  const visibleGradedCount = useMemo(
+    () =>
+      visibleQuestions.filter((q) => gradedQuestionNumbers.has(q.questionNumber))
+        .length,
+    [visibleQuestions, gradedQuestionNumbers]
+  );
+
+  const allVisibleGraded =
+    visibleQuestions.length > 0 && visibleGradedCount >= visibleQuestions.length;
+
   const saveProgress = useCallback(() => {
-    const saved = saveSpeakingDraft(storageKey, { activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion });
-    if (saved && (part2Notes.trim() || Object.keys(gradedByQuestion).length)) {
+    const allTestGraded =
+      allQuestions.length > 0 &&
+      allQuestions.every((q) => Boolean(gradedByQuestion[q.questionNumber]));
+    const isCompleted = allVisibleGraded || allTestGraded;
+    const saved = saveSpeakingDraft(storageKey, {
+      activeQuestionNumber,
+      elapsedSeconds,
+      part2Notes,
+      gradedByQuestion,
+      completed: isCompleted,
+    });
+    if (isCompleted) {
+      clearRememberedStudy(draftOwnerId, test.slug);
+    } else if (saved && (part2Notes.trim() || Object.keys(gradedByQuestion).length)) {
       rememberStudy(draftOwnerId, { skill: "speaking", title: test.title, slug: test.slug });
     }
-  }, [activeQuestionNumber, elapsedSeconds, part2Notes, gradedByQuestion, storageKey, draftOwnerId, test.title, test.slug]);
+  }, [
+    activeQuestionNumber,
+    elapsedSeconds,
+    part2Notes,
+    gradedByQuestion,
+    storageKey,
+    draftOwnerId,
+    test.title,
+    test.slug,
+    allQuestions,
+    allVisibleGraded,
+  ]);
 
   const persistSpeakingDraftNow = useCallback(() => {
     if (!hydratedRef.current || typeof window === 'undefined') return;
@@ -448,7 +508,7 @@ export function SpeakingTestWorkspace({
   }, [test.slug, practicePart]);
 
   useEffect(() => {
-    if (isPaused || restoreDialogOpen) return;
+    if (isPaused || restoreDialogOpen || allVisibleGraded) return;
     let lastTickMs = Date.now();
     const syncClock = () => {
       const now = Date.now();
@@ -466,7 +526,7 @@ export function SpeakingTestWorkspace({
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [isPaused, restoreDialogOpen]);
+  }, [isPaused, restoreDialogOpen, allVisibleGraded]);
 
   // Stop speech synthesis on unmount
   useEffect(() => {
@@ -515,16 +575,25 @@ export function SpeakingTestWorkspace({
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         toggleFocusMode();
-      } else if (e.key === 'Escape' && focusMode && !isFocusLocked) {
-        setFocusMode(false);
-        if (document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
+      } else if (e.key === 'Escape') {
+        if (restoreDialogOpen) {
+          setRestoreDialogOpen(false);
+          return;
+        }
+        if (document.querySelector('[aria-modal="true"]')) {
+          return;
+        }
+        if (focusMode && !isFocusLocked) {
+          setFocusMode(false);
+          if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => {});
+          }
         }
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [focusMode, isFocusLocked, toggleFocusMode]);
+  }, [focusMode, isFocusLocked, restoreDialogOpen, toggleFocusMode]);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -548,18 +617,6 @@ export function SpeakingTestWorkspace({
   const currentResult = usePilotGroq ? null : gradedByQuestion[currentQuestion.questionNumber] ?? null;
   const currentPilotFeedback = pilotFeedback[currentQuestion.questionNumber];
 
-  const gradedQuestionNumbers = useMemo(
-    () => new Set(Object.keys(gradedByQuestion).map(Number)),
-    [gradedByQuestion]
-  );
-
-  const visibleGradedCount = useMemo(
-    () =>
-      visibleQuestions.filter((q) => gradedQuestionNumbers.has(q.questionNumber))
-        .length,
-    [visibleQuestions, gradedQuestionNumbers]
-  );
-
   const handleResetSpeakingSession = useCallback(() => {
     stopQuestionAudio();
     setListeningQuestion(false);
@@ -567,18 +624,22 @@ export function SpeakingTestWorkspace({
     setPart2Notes('');
     setGradedByQuestion({});
     setPilotFeedback({});
+    setSessionAudioByQ({});
+    setRestoredAudioByQ({});
     setActiveRevisionByQ({});
     setRevisionsCache({});
     setElapsedSeconds(0);
     setIsPaused(false);
     setSubmitError(null);
+    setScoreSummaryCollapsed(false);
     setActiveQuestionNumber(initialQuestionNumber);
+    clearRememberedStudy(draftOwnerId, test.slug);
     try {
       window.localStorage.removeItem(storageKey);
     } catch {
       // Ignore storage errors
     }
-  }, [initialQuestionNumber, stopQuestionAudio, storageKey]);
+  }, [initialQuestionNumber, stopQuestionAudio, storageKey, draftOwnerId, test.slug]);
 
   const shouldGuardLeave =
     isFocusLocked ||
@@ -586,15 +647,15 @@ export function SpeakingTestWorkspace({
       (recorderActivity.isRecording ||
         recorderActivity.hasPendingAudio ||
         isSubmitting ||
-        part2Notes.trim().length > 0 ||
-        (visibleGradedCount > 0 && visibleGradedCount < visibleQuestions.length)));
+        (!allVisibleGraded &&
+          (part2Notes.trim().length > 0 || visibleGradedCount > 0))));
 
   useEffect(() => {
-    if (isFocusLocked && visibleQuestions.length > 0 && visibleGradedCount >= visibleQuestions.length) {
+    if (isFocusLocked && allVisibleGraded) {
       const id = window.requestAnimationFrame(() => setIsFocusLocked(false));
       return () => window.cancelAnimationFrame(id);
     }
-  }, [isFocusLocked, visibleGradedCount, visibleQuestions.length]);
+  }, [isFocusLocked, allVisibleGraded]);
 
   const leaveGuard = useExamLeaveGuard({
     enabled: shouldGuardLeave,
@@ -604,19 +665,45 @@ export function SpeakingTestWorkspace({
     },
   });
 
+  // Balance averageBand across visible Parts so Part 1 does not outweigh Part 2/3,
+  // and keep it strictly scoped to visibleParts so TopBar counts and band stay aligned.
+  const partBandSummaries = useMemo(() => {
+    if (usePilotGroq) return [];
+    return visibleParts.map((part) => {
+      const partResults = part.questions
+        .map((q) => gradedByQuestion[q.questionNumber])
+        .filter((r): r is SpeakingDraftResult => Boolean(r && r.overallBand > 0));
+      const mean =
+        partResults.length > 0
+          ? Math.round(
+              (partResults.reduce((s, r) => s + r.overallBand, 0) / partResults.length) * 2
+            ) / 2
+          : null;
+      return {
+        partNumber: part.partNumber,
+        title: part.title,
+        gradedCount: partResults.length,
+        totalCount: part.questions.length,
+        band: mean,
+      };
+    });
+  }, [visibleParts, gradedByQuestion, usePilotGroq]);
+
   const averageBand = useMemo(() => {
     if (usePilotGroq) return null;
-    const results = Object.values(gradedByQuestion);
-    if (results.length === 0) return null;
-    const avg =
-      results.reduce((sum, r) => sum + r.overallBand, 0) / results.length;
+    const partMeans = partBandSummaries
+      .map((p) => p.band)
+      .filter((b): b is number => typeof b === 'number');
+    if (partMeans.length === 0) return null;
+    const avg = partMeans.reduce((sum, b) => sum + b, 0) / partMeans.length;
     return Math.round(avg * 2) / 2;
-  }, [gradedByQuestion, usePilotGroq]);
+  }, [partBandSummaries, usePilotGroq]);
 
   const navigateToQuestion = (qNum: number) => {
     stopQuestionAudio();
     setListeningQuestion(false);
     setSubmitError(null);
+    setScoreSummaryCollapsed(false);
     setActiveQuestionNumber(qNum);
   };
 
@@ -773,10 +860,25 @@ export function SpeakingTestWorkspace({
         setGradeUsage(usage);
         recordEvaluation("speaking", usage);
         setPilotFeedback((previous) => ({ ...previous, [currentQuestion.questionNumber]: feedback }));
+        setSessionAudioByQ((prev) => ({
+          ...prev,
+          [currentQuestion.questionNumber]: { blob: audioBlob, durationSeconds },
+        }));
+        setRestoredAudioByQ((prev) => {
+          if (!prev[currentQuestion.questionNumber]) return prev;
+          const next = { ...prev };
+          delete next[currentQuestion.questionNumber];
+          return next;
+        });
         trackSubmitTest({
           testSlug: test.slug,
           skill: 'speaking',
           mode: practicePart ? `part_${practicePart}` : 'full',
+        });
+        window.requestAnimationFrame(() => {
+          document
+            .getElementById('speaking-result-anchor')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
         return;
       }
@@ -788,17 +890,44 @@ export function SpeakingTestWorkspace({
         speakingTimeSeconds: durationSeconds,
       }, test);
 
+      const qNum = currentQuestion.questionNumber;
       setGradeUsage(mocked ? null : usage ?? null);
       recordEvaluation("speaking", usage, mocked);
+      setScoreSummaryCollapsed(false);
+      setSessionAudioByQ((prev) => ({
+        ...prev,
+        [qNum]: { blob: audioBlob, durationSeconds },
+      }));
+      setRestoredAudioByQ((prev) => {
+        if (!prev[qNum]) return prev;
+        const next = { ...prev };
+        delete next[qNum];
+        return next;
+      });
+      // Purge stale revision diffs from previous attempt on this question
+      setRevisionsCache((prev) => {
+        const prefix = `${qNum}:`;
+        const next = { ...prev };
+        for (const key of Object.keys(next)) {
+          if (key.startsWith(prefix)) delete next[key];
+        }
+        return next;
+      });
+      setActiveRevisionByQ((prev) => ({ ...prev, [qNum]: null }));
       setGradedByQuestion((prev) => ({
         ...prev,
-        [currentQuestion.questionNumber]: { ...result, storageWarning: warning },
+        [qNum]: { ...result, storageWarning: warning },
       }));
       trackSubmitTest({
         testSlug: test.slug,
         skill: 'speaking',
         mode: practicePart ? `part_${practicePart}` : 'full',
         bandScore: result.overallBand,
+      });
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById('speaking-result-anchor')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     } catch (err) {
       if (err instanceof SpeakingAiServiceError && err.limitReached) {
@@ -863,6 +992,7 @@ export function SpeakingTestWorkspace({
       if (err instanceof SpeakingAiServiceError && err.limitReached) {
         setPaywallReason('premium_feature');
         setPaywallOpen(true);
+        return;
       }
       setSubmitError(
         err instanceof Error && err.message
@@ -971,15 +1101,89 @@ export function SpeakingTestWorkspace({
         isSubmitting={isSubmitting}
         hasGradedResult={Boolean(currentResult || currentPilotFeedback)}
         restoredAudio={restoredAudioByQ[currentQuestion.questionNumber] ?? null}
+        savedAudio={sessionAudioByQ[currentQuestion.questionNumber] ?? null}
         onSubmitAudio={(blob, duration) => void handleSubmitAudio(blob, duration)}
         onActivityChange={setRecorderActivity}
       />
 
+      <div id="speaking-result-anchor" className="scroll-mt-4" />
+
+      {/* Session Completion Summary Card when all visible questions are graded */}
+      {allVisibleGraded && !usePilotGroq && averageBand !== null && (
+        <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-5 shadow-xs dark:border-emerald-800/80 dark:from-emerald-950/50 dark:via-slate-900 dark:to-teal-950/30">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                <Trophy className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Hoàn thành {practicePart ? `Speaking Part ${practicePart}` : 'cả bài Speaking'}
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
+                  <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                    Band {averageBand.toFixed(1)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    ({visibleGradedCount}/{visibleQuestions.length} câu đã chấm)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/progress"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+              >
+                Xem Tiến độ
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleResetSpeakingSession}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Luyện lại từ đầu
+              </Button>
+            </div>
+          </div>
+
+          {partBandSummaries.length > 1 && (
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-emerald-200/70 pt-3.5 dark:border-emerald-900/60">
+              {partBandSummaries.map((p) => (
+                <button
+                  key={p.partNumber}
+                  type="button"
+                  onClick={() => handleSelectPart(p.partNumber)}
+                  className="rounded-xl border border-emerald-200/70 bg-white/90 px-3 py-2 text-left transition hover:border-emerald-400 dark:border-emerald-900/60 dark:bg-slate-900/80 cursor-pointer"
+                >
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Part {p.partNumber}
+                  </p>
+                  <p className="mt-0.5 text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {p.band !== null ? `Band ${p.band.toFixed(1)}` : '—'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {p.gradedCount}/{p.totalCount} câu
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {currentPilotFeedback && (
         <Card className="space-y-3 p-5">
-          <h2 className="text-lg font-bold">Nhận xét bài nói</h2>
-          <p><strong>Điểm làm tốt</strong> {currentPilotFeedback.strengthVi}</p>
-          <p><strong>Điểm cần cải thiện</strong> {currentPilotFeedback.improvementVi}</p>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            <h2 className="text-lg font-bold">Nhận xét bài nói</h2>
+          </div>
+          <p><strong>Điểm làm tốt:</strong> {currentPilotFeedback.strengthVi}</p>
+          <p><strong>Điểm cần cải thiện:</strong> {currentPilotFeedback.improvementVi}</p>
           <div>
             <h3 className="font-semibold">Cách nói tự nhiên hơn</h3>
             <p lang="en" className="mt-1 leading-relaxed">{currentPilotFeedback.naturalAnswer}</p>
@@ -992,7 +1196,7 @@ export function SpeakingTestWorkspace({
         </p>
       )}
       {currentPilotFeedback && <StudyUpgrade skill="speaking" usage={gradeUsage} />}
-      {/* Grading Results Stack (Shown after Submit) */}
+      {/* Grading Results Stack (Shown after Submit) — Band Score FIRST, then Pronunciation */}
       {currentResult && (
         <p className="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
           Onie chép lời và phân tích bản ghi âm của bạn. Điểm phát âm chỉ để tham khảo.
@@ -1004,7 +1208,7 @@ export function SpeakingTestWorkspace({
             <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
-                  Band {currentResult.overallBand.toFixed(1)}
+                  Câu {currentQuestion.questionNumber}: Band {currentResult.overallBand.toFixed(1)}
                 </span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
                   Phát âm {Math.round(currentResult.pronunciation.accuracyPercent)}%
@@ -1013,7 +1217,7 @@ export function SpeakingTestWorkspace({
               <button
                 type="button"
                 onClick={() => setScoreSummaryCollapsed(false)}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
               >
                 Mở bảng điểm
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -1025,17 +1229,12 @@ export function SpeakingTestWorkspace({
                 <button
                   type="button"
                   onClick={() => setScoreSummaryCollapsed(true)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
                 >
                   Thu gọn bảng điểm
                   <ChevronUp className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <PronunciationFeedbackCard
-                key={`pron-${currentQuestion.questionNumber}`}
-                pronunciation={currentResult.pronunciation}
-              />
-
               <SpeakingBandScoreCard
                 key={`band-${currentQuestion.questionNumber}`}
                 result={currentResult}
@@ -1043,10 +1242,13 @@ export function SpeakingTestWorkspace({
                   exportSpeakingResultDocx(test, currentQuestion, currentResult)
                 }
               />
+
+              <PronunciationFeedbackCard
+                key={`pron-${currentQuestion.questionNumber}`}
+                pronunciation={currentResult.pronunciation}
+              />
             </div>
           )}
-
-          <StudyUpgrade skill="speaking" usage={gradeUsage} />
 
           <SpeechDiffCompare
             key={`diff-${currentQuestion.questionNumber}`}
@@ -1055,6 +1257,7 @@ export function SpeakingTestWorkspace({
             activeTargetBand={activeRevisionTargetBand}
             comparison={activeRevisionComparison}
             loadingMode={loadingRevisionByQ[currentQuestion.questionNumber] ?? null}
+            isFreeUser={Boolean(gradeUsage && !gradeUsage.isPremium)}
             onRequestMode={(mode, targetBand) => void handleRequestRevision(mode, targetBand)}
             onClose={() =>
               setActiveRevisionByQ((prev) => ({
@@ -1073,10 +1276,12 @@ export function SpeakingTestWorkspace({
               />
             </Card>
           )}
+
+          <StudyUpgrade skill="speaking" usage={gradeUsage} />
         </div>
       )}
 
-      {(currentResult || currentPilotFeedback) && (
+      {allVisibleGraded && (
         <RelatedTestsCard
           tests={relatedTests}
           hubHref="/speaking"
@@ -1094,7 +1299,7 @@ export function SpeakingTestWorkspace({
         className={
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex h-[calc(100dvh-4rem)] lg:min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            : 'print:hidden flex h-[calc(100dvh-4rem)] min-h-[480px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
         <SpeakingTopBar
@@ -1197,9 +1402,17 @@ export function SpeakingTestWorkspace({
         {submitError && (
           <div
             role="alert"
-            className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
+            className="flex shrink-0 items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
           >
-            {submitError}
+            <span>{submitError}</span>
+            <button
+              type="button"
+              onClick={() => setSubmitError(null)}
+              aria-label="Đóng thông báo lỗi"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md hover:bg-red-100 dark:hover:bg-red-900/60 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
@@ -1224,9 +1437,13 @@ export function SpeakingTestWorkspace({
           role="dialog"
           aria-modal="true"
           aria-labelledby="speaking-restore-dialog-title"
+          onClick={() => setRestoreDialogOpen(false)}
           className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
             <h2
               id="speaking-restore-dialog-title"
               className="text-base font-bold text-slate-900 dark:text-white"
@@ -1302,11 +1519,11 @@ export function SpeakingTestWorkspace({
               return (
                 <div
                   key={q.questionNumber}
-                  className="break-inside-avoid rounded-xl border border-slate-200 p-4 space-y-2"
+                  className="rounded-xl border border-slate-200 p-4 space-y-2"
                 >
                   <p className="text-sm font-bold text-slate-900">
                     Question {q.questionNumber}
-                    {res ? ` — Band ${res.overallBand.toFixed(1)} (Accuracy ${res.pronunciation.accuracyPercent}%)` : ''}
+                    {res ? ` — Band ${res.overallBand.toFixed(1)} (Phát âm ${Math.round(res.pronunciation.accuracyPercent)}%)` : ''}
                   </p>
                   <div className="text-sm text-slate-800 space-y-1">
                     {q.promptParagraphs.map((p, idx) => (
@@ -1314,14 +1531,37 @@ export function SpeakingTestWorkspace({
                     ))}
                   </div>
                   {res ? (
-                    <div className="mt-2 rounded-lg bg-slate-50 p-3 text-xs space-y-1">
+                    <div className="mt-2 rounded-lg bg-slate-50 p-3 text-xs space-y-2">
                       <p>
                         <strong>Transcript của bạn:</strong>{' '}
                         {res.pronunciation.actualTranscriptWords.map((w) => w.word).join(' ')}
                       </p>
                       <p>
-                        <strong>Polished Transcript:</strong> {res.pronunciation.polishedTranscript}
+                        <strong>Bản diễn đạt mượt hơn:</strong> {res.pronunciation.polishedTranscript}
                       </p>
+                      <div className="border-t border-slate-200 pt-2 space-y-1">
+                        <p className="font-bold text-slate-900">Chi tiết tiêu chí chấm điểm:</p>
+                        <p>
+                          <strong>Fluency &amp; Coherence ({res.criteria.fluencyCoherence.score.toFixed(1)}):</strong>{' '}
+                          {res.criteria.fluencyCoherence.comment}
+                        </p>
+                        <p>
+                          <strong>Lexical Resource ({res.criteria.lexicalResource.score.toFixed(1)}):</strong>{' '}
+                          {res.criteria.lexicalResource.comment}
+                        </p>
+                        <p>
+                          <strong>Grammatical Range &amp; Accuracy ({res.criteria.grammaticalRangeAccuracy.score.toFixed(1)}):</strong>{' '}
+                          {res.criteria.grammaticalRangeAccuracy.comment}
+                        </p>
+                        <p>
+                          <strong>Pronunciation ({res.criteria.pronunciation.score.toFixed(1)}):</strong>{' '}
+                          {res.criteria.pronunciation.comment}
+                        </p>
+                        <p>
+                          <strong>Task Response (tham khảo {res.criteria.taskResponse.score.toFixed(1)}):</strong>{' '}
+                          {res.criteria.taskResponse.comment}
+                        </p>
+                      </div>
                     </div>
                   ) : (
                     <p className="text-xs italic text-slate-500">(Chưa nộp câu trả lời)</p>

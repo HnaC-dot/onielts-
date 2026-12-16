@@ -21,10 +21,51 @@ export const QUESTION_TYPE_LABELS: Record<
   short_answer: { vi: "Trả lời ngắn", en: "Short Answer", short: "Short Answer" },
 };
 
+const EXTRA_QUESTION_TYPE_LABELS: Record<string, { vi: string; en: string }> = {
+  multiple_choice: { vi: "Trắc nghiệm (1 đáp án)", en: "Multiple Choice" },
+  multiple_choice_multi: { vi: "Trắc nghiệm (nhiều đáp án)", en: "Multiple Choice (Multi)" },
+  form_completion: { vi: "Điền biểu mẫu (Form)", en: "Form Completion" },
+  matching: { vi: "Nối thông tin (Matching)", en: "Matching" },
+  flow_chart_completion: { vi: "Điền lưu đồ (Flowchart)", en: "Flowchart Completion" },
+  plan_labelling: { vi: "Điền nhãn sơ đồ / mặt bằng", en: "Plan / Map Labelling" },
+  diagram_labelling: { vi: "Điền nhãn sơ đồ", en: "Diagram Labelling" },
+  map_diagram_labelling: { vi: "Điền nhãn bản đồ / sơ đồ", en: "Map / Diagram Labelling" },
+};
+
 export function getQuestionTypeLabel(type: string, isEn = false): string {
-  const found = QUESTION_TYPE_LABELS[type as QuestionType];
-  if (!found) return type.replace(/_/g, " ");
-  return isEn ? found.en : found.vi;
+  const normalized = type.trim().toLowerCase();
+  const found = QUESTION_TYPE_LABELS[normalized as QuestionType];
+  if (found) return isEn ? found.en : found.vi;
+  const extra = EXTRA_QUESTION_TYPE_LABELS[normalized];
+  if (extra) return isEn ? extra.en : extra.vi;
+  return type
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function formatWritingTaskLabel(taskType: string, isEn = false): string {
+  const norm = taskType.trim().toLowerCase();
+  if (norm === "academic_t1" || norm === "task_1_academic") {
+    return isEn ? "Writing Task 1 (Academic)" : "Writing Task 1 (Academic)";
+  }
+  if (norm === "general_t1" || norm === "task_1_general") {
+    return isEn ? "Writing Task 1 (General)" : "Writing Task 1 (General)";
+  }
+  if (norm === "task_1") {
+    return "Writing Task 1";
+  }
+  if (norm === "task_2" || norm === "academic_t2" || norm === "general_t2") {
+    return "Writing Task 2";
+  }
+  return `Writing ${taskType.replace(/_/g, " ").toUpperCase()}`;
+}
+
+export function formatSpeakingPartLabel(part: string, isEn = false): string {
+  const norm = part.trim().toLowerCase();
+  if (norm === "part_1" || norm === "1") return isEn ? "Speaking Part 1" : "Speaking Part 1";
+  if (norm === "part_2" || norm === "2") return isEn ? "Speaking Part 2 (Cue Card)" : "Speaking Part 2 (Cue Card)";
+  if (norm === "part_3" || norm === "3") return isEn ? "Speaking Part 3" : "Speaking Part 3";
+  return `Speaking ${part.replace(/_/g, " ").toUpperCase()}`;
 }
 
 /**
@@ -96,6 +137,17 @@ export interface SkillBandPoint {
   title: string;
 }
 
+export interface CompletedTestBadgeInfo {
+  slug: string;
+  skill: IeltsSkill;
+  bandScore: number | null;
+  rawScore?: number;
+  maxScore?: number;
+  latestAttemptId?: string;
+  count: number;
+  completedAt: string;
+}
+
 export interface QuestionTypeStatItem {
   type: string;
   labelVi: string;
@@ -132,7 +184,7 @@ export interface ProgressSummaryPayload {
     flashcardsTotal: number;
     flashcardsLearned: number;
   };
-  estimatedBands: {
+    estimatedBands: {
     reading: number | null;
     listening: number | null;
     writing: number | null;
@@ -229,7 +281,10 @@ export interface ProgressAttemptReviewPayload {
     essayText: string;
     wordCount: number;
     isPublic: boolean;
+    chartImageUrl?: string;
     summaryVi: string;
+    strengthsVi?: string[];
+    improvementsVi?: string[];
     criteria: {
       taskResponse: { band: number; feedbackVi: string };
       coherenceCohesion: { band: number; feedbackVi: string };
@@ -243,6 +298,20 @@ export interface ProgressAttemptReviewPayload {
     promptText: string;
     transcript: string;
     isPublic: boolean;
+    strengthsVi?: string[];
+    improvementsVi?: string[];
+    pronunciationDetails?: {
+      accuracyScore: number;
+      fluencyScore: number;
+      prosodyScore?: number | null;
+      completenessScore?: number;
+      words?: Array<{
+        word: string;
+        accuracyScore: number;
+        errorType?: string;
+        ipa?: string;
+      }>;
+    };
     criteria: {
       fluencyCoherence: { band: number; feedbackVi: string };
       lexicalResource: { band: number; feedbackVi: string };

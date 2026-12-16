@@ -9,6 +9,7 @@ import { getAuthState } from "@/lib/auth";
 import { isStaffRole } from "@/lib/admin-auth";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
+import { getUserAttemptForExamRoom } from "@/lib/progress-analytics";
 import { parsePracticeModeQuery } from "@/lib/exam-session";
 import { sanitizeTestForClient } from "@/lib/test-grader";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
@@ -65,6 +66,7 @@ export default async function TestDetailPage({
     part?: string;
     group?: string;
     start?: string;
+    attemptId?: string;
   }>;
 }) {
   const [{ slug }, query, locale, authState] = await Promise.all([
@@ -218,7 +220,13 @@ export default async function TestDetailPage({
         />
       );
     }
-    const [safeTest, related] = [sanitizeTestForClient(test), await loadRelatedTests()];
+    const [safeTest, related, initialReviewAttempt] = await Promise.all([
+      Promise.resolve(sanitizeTestForClient(test)),
+      loadRelatedTests(),
+      isAuthenticated && authState.user && query.attemptId && !isDraftPreview
+        ? getUserAttemptForExamRoom(authState.user.id, query.attemptId, test).catch(() => null)
+        : Promise.resolve(null),
+    ]);
     return (
       <>
         <script
@@ -246,6 +254,7 @@ export default async function TestDetailPage({
           isAuthenticated={isAuthenticated}
           draftOwnerId={authState.user?.id}
           hasListeningDictation={hasListeningDictation}
+          initialReviewAttempt={initialReviewAttempt ?? undefined}
           relatedTests={related}
         />
       </>

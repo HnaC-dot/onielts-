@@ -29,13 +29,25 @@ function tokenize(text: string): string[] {
  */
 export function computeSideBySideDiff(
   originalText: string,
-  revisedText: string
+  revisedText: string,
+  options?: { ignoreCaseAndPunctuation?: boolean }
 ): {
   originalSegments: DiffSegment[];
   revisedSegments: DiffSegment[];
 } {
   const a = tokenize(originalText);
   const b = tokenize(revisedText);
+  const normalize = (tok: string) =>
+    options?.ignoreCaseAndPunctuation
+      ? tok.toLowerCase().replace(/^[("'“‘]+|[.,!?;:)"'”’]+$/g, '')
+      : tok;
+  const tokensEqual = (x: string, y: string) => {
+    if (x === y) return true;
+    if (!options?.ignoreCaseAndPunctuation) return false;
+    const nx = normalize(x);
+    const ny = normalize(y);
+    return Boolean(nx) && nx === ny;
+  };
   const n = a.length;
   const m = b.length;
 
@@ -55,7 +67,7 @@ export function computeSideBySideDiff(
     const rowOffset = i * cols;
     const nextRowOffset = (i + 1) * cols;
     for (let j = m - 1; j >= 0; j--) {
-      if (a[i] === b[j]) {
+      if (tokensEqual(a[i], b[j])) {
         dp[rowOffset + j] = dp[nextRowOffset + j + 1] + 1;
       } else {
         const down = dp[nextRowOffset + j];
@@ -80,7 +92,7 @@ export function computeSideBySideDiff(
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (a[i] === b[j]) {
+    if (tokensEqual(a[i], b[j])) {
       pushSegment(originalSegments, 'equal', a[i]);
       pushSegment(revisedSegments, 'equal', b[j]);
       i++;

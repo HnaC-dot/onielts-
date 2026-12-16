@@ -221,7 +221,7 @@ export function SiteHeader({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
+      className="print:hidden sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
     >
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 xl:gap-3">
@@ -660,19 +660,34 @@ export function SiteHeader({
               );
             })}
             {user && (
-              <Link
-                href="/flashcards"
-                aria-current={isNavHrefActive("/flashcards") ? "page" : undefined}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-2 rounded-xl p-3 ${
-                  isNavHrefActive("/flashcards")
-                    ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                    : "bg-slate-50 dark:bg-slate-900"
-                }`}
-              >
-                <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span className="truncate">Flashcards</span>
-              </Link>
+              <>
+                <Link
+                  href="/progress"
+                  aria-current={isNavHrefActive("/progress") ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-2 rounded-xl p-3 ${
+                    isNavHrefActive("/progress")
+                      ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-900"
+                  }`}
+                >
+                  <LayoutDashboard className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">{t("progress")}</span>
+                </Link>
+                <Link
+                  href="/flashcards"
+                  aria-current={isNavHrefActive("/flashcards") ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-2 rounded-xl p-3 ${
+                    isNavHrefActive("/flashcards")
+                      ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-900"
+                  }`}
+                >
+                  <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">Flashcards</span>
+                </Link>
+              </>
             )}
           </div>
 

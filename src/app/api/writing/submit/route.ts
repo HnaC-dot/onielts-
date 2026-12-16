@@ -365,6 +365,25 @@ Rules:
       });
     }
 
+    const collectBullets = (
+      criteria: TaskGradingResult["criteria"],
+      field: "strengths" | "improvements"
+    ): string[] => {
+      const seen = new Set<string>();
+      const out: string[] = [];
+      for (const item of Object.values(criteria)) {
+        for (const bullet of item[field] ?? []) {
+          const clean = bullet.trim();
+          if (clean && !seen.has(clean)) {
+            seen.add(clean);
+            out.push(clean);
+          }
+        }
+      }
+      return out.slice(0, 6);
+    };
+
+    const elapsedSecSafe = Math.max(0, Math.round(parsedData.elapsedSeconds || 0));
     const submissions: WritingSubmissionInput[] = [];
     if (hasPart1) {
       submissions.push({
@@ -402,6 +421,10 @@ Rules:
           vocabUpgrades: [],
           band8Rewrite: task1Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
           summaryVi: part1Result.criteria.taskResponse.comment,
+          strengthsVi: collectBullets(part1Result.criteria, "strengths"),
+          improvementsVi: collectBullets(part1Result.criteria, "improvements"),
+          testSlug: test.slug,
+          elapsedSeconds: hasPart2 ? Math.round(elapsedSecSafe / 3) : elapsedSecSafe,
         },
       });
     }
@@ -440,6 +463,10 @@ Rules:
           vocabUpgrades: [],
           band8Rewrite: task2Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
           summaryVi: part2Result.criteria.taskResponse.comment,
+          strengthsVi: collectBullets(part2Result.criteria, "strengths"),
+          improvementsVi: collectBullets(part2Result.criteria, "improvements"),
+          testSlug: test.slug,
+          elapsedSeconds: hasPart1 ? Math.round((elapsedSecSafe * 2) / 3) : elapsedSecSafe,
         },
       });
     }

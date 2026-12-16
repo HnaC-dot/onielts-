@@ -39,6 +39,12 @@ export function DailyExamClient({
     Boolean(initialAttempt && !initialAttempt.is_completed)
   );
   const [stayInReview, setStayInReview] = useState(false);
+  const [submittedReview, setSubmittedReview] = useState<{
+    id: string;
+    answers: Record<string, string>;
+    graded: GradedTestResult;
+    durationSeconds: number;
+  } | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState(
     initialRemainingSeconds ?? durationSeconds
   );
@@ -89,6 +95,14 @@ export function DailyExamClient({
       }
       setAttempt(data.attempt);
       setStayInReview(true);
+      if (data.attempt?.id && data.graded) {
+        setSubmittedReview({
+          id: String(data.attempt.id),
+          answers,
+          graded: data.graded as GradedTestResult,
+          durationSeconds: Number(data.attempt.duration_seconds ?? 0),
+        });
+      }
       return data.graded as GradedTestResult;
     } catch {
       setError(
@@ -114,34 +128,25 @@ export function DailyExamClient({
           </div>
         )}
         {attempt.is_completed && stayInReview && (
-          <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
-              <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                <span>
-                  {isEn
-                    ? `Daily Exam submitted! Review your answers & explanations below.`
-                    : `Đã nộp Đề thi mỗi ngày thành công! Xem chi tiết đáp án và giải thích bên dưới.`}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link href="/leaderboard">
-                  <Button size="sm">
-                    {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
-                  </Button>
-                </Link>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setStayInReview(false);
-                    setStarted(false);
-                  }}
-                >
-                  {isEn ? "Back to Daily Overview" : "Về tổng quan Đề hôm nay"}
+          <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-900">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setStayInReview(false);
+                  setStarted(false);
+                }}
+              >
+                ← {isEn ? "Daily Overview" : "Về tổng quan Đề hôm nay"}
+              </Button>
+              <Link href="/leaderboard">
+                <Button size="sm" variant="outline">
+                  <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                  {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
                 </Button>
-              </div>
+              </Link>
             </div>
           </div>
         )}
@@ -151,6 +156,7 @@ export function DailyExamClient({
           dailyAttemptId={attempt.id}
           draftOwnerId={attempt.user_id}
           initialSecondsLeft={remainingSeconds}
+          initialReviewAttempt={submittedReview ?? undefined}
           onDailySubmit={handleDailySubmit}
         />
       </div>
@@ -203,8 +209,27 @@ export function DailyExamClient({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {submittedReview && (
+                  <Button
+                    type="button"
+                    className="bg-white text-emerald-900 hover:bg-emerald-50"
+                    onClick={() => {
+                      setStayInReview(true);
+                      setStarted(true);
+                    }}
+                  >
+                    {isEn ? "Review Today's Answers" : "Xem lại bài hôm nay"}
+                  </Button>
+                )}
                 <Link href="/leaderboard">
-                  <Button className="bg-white text-emerald-900 hover:bg-emerald-50">
+                  <Button
+                    variant={submittedReview ? "outline" : "default"}
+                    className={
+                      submittedReview
+                        ? "border-white/40 bg-transparent text-white hover:bg-white/15"
+                        : "bg-white text-emerald-900 hover:bg-emerald-50"
+                    }
+                  >
                     {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
                   </Button>
                 </Link>

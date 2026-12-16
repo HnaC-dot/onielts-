@@ -68,7 +68,11 @@ export function PaywallModal({ open, onClose, skill, usage, reason = "quota" }: 
         onClick={() => trackEvent("study_upgrade_click", { skill, placement: reason })}>
         {en ? "Explore Premium ↗" : "Xem gói Premium ↗"}
       </Link>
-      <button type="button" onClick={onClose} className="min-h-11 w-full rounded-xl border font-semibold">
+      <button
+        type="button"
+        onClick={onClose}
+        className="min-h-11 w-full rounded-xl border border-slate-200 font-semibold transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+      >
         {en ? "Keep learning for free" : "Tiếp tục học miễn phí"}
       </button>
     </dialog>

@@ -3269,12 +3269,17 @@ export async function saveWritingSubmissions(inputs: WritingSubmissionInput[]): 
     throw new Error("Invalid writing submission batch");
   }
   if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
     const records = inputs.map(input => ({
       id: crypto.randomUUID(),
-      user_id: userId ?? "demo-free-001",
+      user_id: uid,
       task_type: input.taskType,
       prompt_text: input.promptText,
       chart_image_name: input.chartImageName ?? null,
+      chart_image_url:
+        input.chartImageName && /^(https?:\/\/|\/)/.test(input.chartImageName)
+          ? input.chartImageName
+          : null,
       essay_text: input.essayText,
       word_count: input.wordCount,
       overall_band: input.evaluation.overallBand,
@@ -3282,10 +3287,14 @@ export async function saveWritingSubmissions(inputs: WritingSubmissionInput[]): 
       is_public: false,
       created_at: new Date().toISOString(),
     }));
-    return updateStore((store) => {
+    const saved = updateStore((store) => {
       store.writing_submissions.unshift(...records);
       return records;
     });
+    await bumpUserStreak(uid, getVietnamDateString()).catch((err) =>
+      logError("writing.streak_failed", err)
+    );
+    return saved;
   }
 
   if (!isValidUuid(userId)) throw new Error("Invalid writing user");
@@ -3421,10 +3430,11 @@ export async function saveSpeakingSubmission(input: {
   evaluation: SpeakingEvaluation;
 }): Promise<SpeakingSubmission> {
   if (!isSupabaseConfigured()) {
-    return updateStore((store) => {
+    const uid = input.userId ?? "demo-free-001";
+    const saved = updateStore((store) => {
       const rec: SpeakingSubmission = {
         id: crypto.randomUUID(),
-        user_id: input.userId ?? "demo-free-001",
+        user_id: uid,
         part: input.part,
         prompt_text: input.promptText,
         audio_duration_sec: input.durationSec,
@@ -3437,6 +3447,10 @@ export async function saveSpeakingSubmission(input: {
       store.speaking_submissions.unshift(rec);
       return rec;
     });
+    await bumpUserStreak(uid, getVietnamDateString()).catch((err) =>
+      logError("speaking.streak_failed", err)
+    );
+    return saved;
   }
 
   if (!isValidUuid(input.userId)) throw new Error("Invalid speaking user");

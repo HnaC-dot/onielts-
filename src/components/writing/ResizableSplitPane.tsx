@@ -19,6 +19,7 @@ export interface ResizableSplitPaneProps {
   rightLabel?: string;
   mobileTab?: 'left' | 'right';
   onMobileTabChange?: (tab: 'left' | 'right') => void;
+  resetScrollKey?: string | number;
 }
 
 export function ResizableSplitPane({
@@ -28,6 +29,7 @@ export function ResizableSplitPane({
   rightLabel = 'Bài làm & Chấm điểm',
   mobileTab: controlledMobileTab,
   onMobileTabChange,
+  resetScrollKey,
 }: ResizableSplitPaneProps) {
   const [ratio, setRatio] = useState<number>(DEFAULT_RATIO);
   const [isDragging, setIsDragging] = useState(false);
@@ -38,6 +40,14 @@ export function ResizableSplitPane({
     onMobileTabChange?.(next);
   };
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const leftPaneRef = useRef<HTMLElement | null>(null);
+  const rightPaneRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (resetScrollKey === undefined) return;
+    if (leftPaneRef.current) leftPaneRef.current.scrollTop = 0;
+    if (rightPaneRef.current) rightPaneRef.current.scrollTop = 0;
+  }, [resetScrollKey]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -157,6 +167,7 @@ export function ResizableSplitPane({
       >
         {/* Left Pane */}
         <section
+          ref={leftPaneRef}
           aria-label={leftLabel}
           className={`${
             mobileTab === 'left' ? 'flex' : 'hidden lg:flex'
@@ -222,6 +233,7 @@ export function ResizableSplitPane({
 
         {/* Right Pane */}
         <section
+          ref={rightPaneRef}
           aria-label={rightLabel}
           className={`${
             mobileTab === 'right' ? 'flex' : 'hidden lg:flex'

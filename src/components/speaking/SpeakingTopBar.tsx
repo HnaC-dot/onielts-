@@ -100,12 +100,12 @@ export function SpeakingTopBar({
           </Link>
 
           <div className="min-w-0">
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <Badge>SPEAKING</Badge>
+            <div className="flex items-center gap-1.5">
+              <Badge className="hidden sm:inline-flex">SPEAKING</Badge>
               <Badge variant="secondary">
-                {gradedCount}/{totalQuestions} câu đã chấm
+                {gradedCount}/{totalQuestions} <span className="hidden sm:inline">câu đã chấm</span>
               </Badge>
-              <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="hidden truncate text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
                 {source}
               </span>
             </div>
@@ -202,11 +202,10 @@ export function SpeakingTopBar({
             size="sm"
             variant="outline"
             onClick={onExportPdf}
-            className="hidden sm:inline-flex"
             title="In hoặc xuất toàn bộ đề và câu trả lời ra PDF"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span>Xuất PDF</span>
+            <span className="hidden sm:inline">Xuất PDF</span>
           </Button>
         </div>
       </div>

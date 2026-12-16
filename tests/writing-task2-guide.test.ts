@@ -304,7 +304,8 @@ describe("IELTS Writing Task 2 Band 8.5 Guide API, Zod Guard, Retry & DB Cache",
     );
 
     expect(html).toContain("Phân tích dạng đề &amp; Bố cục");
-    expect(html).toContain("Đã lưu cache DB");
+    expect(html).toContain("Đã lưu sẵn");
+    expect(html).not.toContain("cache DB");
     expect(html).toContain("Mở bài (Introduction)");
     expect(html).toContain("Chú thích khung tư duy Thesis");
     expect(html).toContain("Thân bài 1 (Body Paragraph 1)");

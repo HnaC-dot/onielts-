@@ -56,7 +56,7 @@ export function SpeakingBottomPalette({
                         title={`Part ${part.partNumber} · Question ${q.questionNumber}${
                           isGraded ? ' (Đã chấm)' : ''
                         }`}
-                        className={`relative inline-flex h-8 min-w-[32px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
+                        className={`relative inline-flex min-h-9 min-w-[36px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                           isGraded
                             ? 'border-emerald-600 bg-emerald-600 text-white'
                             : isSelected

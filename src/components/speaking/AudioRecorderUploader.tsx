@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { pickSupportedAudioMimeType } from '@/lib/audio-recorder';
+import { stopBrowserSpeech } from '@/lib/speaking-service';
 import type { PendingGuestSpeakingAudio } from '@/lib/speaking-guest-audio';
 
 const MAX_SPEAKING_UPLOAD_FILE_BYTES = 3_500_000;
@@ -24,6 +25,7 @@ export interface AudioRecorderUploaderProps {
   isSubmitting: boolean;
   hasGradedResult: boolean;
   restoredAudio?: PendingGuestSpeakingAudio | null;
+  savedAudio?: { blob: Blob; durationSeconds: number } | null;
   onSubmitAudio: (audioBlob: Blob | File, durationSeconds: number) => void;
   onActivityChange?: (state: { isRecording: boolean; hasPendingAudio: boolean }) => void;
 }
@@ -36,6 +38,7 @@ export function AudioRecorderUploader({
   isSubmitting,
   hasGradedResult,
   restoredAudio = null,
+  savedAudio = null,
   onSubmitAudio,
   onActivityChange,
 }: AudioRecorderUploaderProps) {
@@ -44,6 +47,7 @@ export function AudioRecorderUploader({
   const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
   const [restoredNotice, setRestoredNotice] = useState(false);
+  const [retakeExpandedFor, setRetakeExpandedFor] = useState<Blob | 'none' | null>(null);
 
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
@@ -52,6 +56,11 @@ export function AudioRecorderUploader({
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [uploadedDuration, setUploadedDuration] = useState(0);
+
+  const savedAudioUrl = useMemo(() => {
+    if (typeof window === 'undefined' || !savedAudio?.blob) return null;
+    return URL.createObjectURL(savedAudio.blob);
+  }, [savedAudio]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -186,11 +195,26 @@ export function AudioRecorderUploader({
   }, [uploadedUrl]);
 
   useEffect(() => {
+    return () => {
+      if (savedAudioUrl) URL.revokeObjectURL(savedAudioUrl);
+    };
+  }, [savedAudioUrl]);
+
+  const savedAudioToken: Blob | 'none' = savedAudio?.blob ?? 'none';
+  const retakeExpanded =
+    retakeExpandedFor !== null && retakeExpandedFor === savedAudioToken;
+
+  const activeAudioRaw = recordedBlob ?? uploadedFile;
+  const hasPendingAudio = Boolean(
+    activeAudioRaw && (!hasGradedResult || savedAudio?.blob !== activeAudioRaw)
+  );
+
+  useEffect(() => {
     onActivityChange?.({
       isRecording,
-      hasPendingAudio: Boolean(recordedBlob || uploadedFile),
+      hasPendingAudio,
     });
-  }, [isRecording, recordedBlob, uploadedFile, onActivityChange]);
+  }, [isRecording, hasPendingAudio, onActivityChange]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
@@ -201,6 +225,7 @@ export function AudioRecorderUploader({
   }, [stopTracks]);
 
   const startRecording = async () => {
+    stopBrowserSpeech();
     setMicError(null);
     setRestoredNotice(false);
     if (
@@ -330,12 +355,47 @@ export function AudioRecorderUploader({
   const activeDuration = recordedBlob
     ? recordedDuration
     : uploadedDuration || minRecordingSeconds;
+  const playbackUrl = recordedUrl ?? uploadedUrl ?? savedAudioUrl;
+  const showCompactGradedBar =
+    hasGradedResult && !isRecording && !retakeExpanded && !hasPendingAudio;
 
   const progressPct = Math.min(
     100,
     Math.round((recordSeconds / Math.max(1, maxRecordingSeconds)) * 100)
   );
   const reachedMin = recordSeconds >= minRecordingSeconds;
+
+  if (showCompactGradedBar) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            Đã chấm câu này
+          </span>
+          {playbackUrl && (
+            <audio
+              controls
+              src={playbackUrl}
+              aria-label="Nghe lại bài nói bạn vừa thu"
+              className="h-9 min-w-[200px] max-w-md flex-1"
+            />
+          )}
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => setRetakeExpandedFor(savedAudioToken)}
+          className="shrink-0"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Thu lại câu này
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3.5">
@@ -350,7 +410,7 @@ export function AudioRecorderUploader({
         </div>
       )}
 
-      {restoredNotice && activeAudio && !isRecording && (
+      {restoredNotice && hasPendingAudio && !isRecording && (
         <div
           role="status"
           className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
@@ -362,6 +422,21 @@ export function AudioRecorderUploader({
 
       {/* Center Microphone Recorder + Upload Box */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        {hasGradedResult && retakeExpanded && !isRecording && (
+          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+              Thu lại câu trả lời mới
+            </span>
+            <button
+              type="button"
+              onClick={() => setRetakeExpandedFor(null)}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Thu gọn
+            </button>
+          </div>
+        )}
         <div className="flex flex-col items-center text-center">
           {/* Animated Breathing Mic Button */}
           <div className="relative flex items-center justify-center">
@@ -479,7 +554,7 @@ export function AudioRecorderUploader({
           {/* Recorded Audio Preview + Re-record / Delete */}
           {!isRecording && recordedUrl && (
             <div className="mt-4 flex w-full max-w-lg items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5 dark:border-emerald-900 dark:bg-emerald-950/30">
-              <audio controls src={recordedUrl} className="h-9 flex-1" />
+              <audio controls src={recordedUrl} className="h-9 min-w-0 flex-1" />
               <button
                 type="button"
                 onClick={clearRecordedAudio}
@@ -530,7 +605,7 @@ export function AudioRecorderUploader({
                           setUploadedDuration(dur);
                         }
                       }}
-                      className="h-9 flex-1"
+                      className="h-9 min-w-0 flex-1"
                     />
                     <button
                       type="button"

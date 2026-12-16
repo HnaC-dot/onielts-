@@ -65,8 +65,8 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
   const raw: WritingInlineIssue[] = [];
 
   // 1. Non-ASCII / accidental Vietnamese or stray diacritic tokens inside English prose
-  // Group adjacent tokens containing non-ASCII letters (e.g. "a â" -> highlight cleanly)
-  const nonAsciiTokenRe = /[^\x00-\x7F]+/g;
+  // Allow common typographic punctuation, dashes, currency & degree symbols used in IELTS essays/Mac/iPad
+  const nonAsciiTokenRe = /[^\x00-\x7F\u00A0\u2013\u2014\u2018\u2019\u201C\u201D\u2026£€¥°±×÷]+/g;
   let match: RegExpExecArray | null;
   while ((match = nonAsciiTokenRe.exec(essay)) !== null) {
     // Expand to include the surrounding word characters so the whole broken word highlights cleanly

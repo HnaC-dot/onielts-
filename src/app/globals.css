@@ -209,3 +209,11 @@ html.exam-focus-active body {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+@media print {
+  html.exam-focus-active,
+  html.exam-focus-active body {
+    overflow: visible !important;
+    height: auto !important;
+  }
+}

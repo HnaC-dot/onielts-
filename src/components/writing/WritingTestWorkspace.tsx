@@ -26,6 +26,7 @@ import type {
   RevisionMode,
   WritingTest,
 } from '@/lib/writing.types';
+import type { WritingTask2Guide } from '@/lib/writing-task2-guide';
 import { TopBar } from './TopBar';
 import { PartAnnouncementBar } from './PartAnnouncementBar';
 import { ResizableSplitPane } from './ResizableSplitPane';
@@ -86,6 +87,8 @@ export function WritingTestWorkspace({
 
   // Modals & submission state
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [cachedTask2Guide, setCachedTask2Guide] = useState<WritingTask2Guide | null>(null);
   const [timeUpModalOpen, setTimeUpModalOpen] = useState(false);
   const timeUpShownRef = useRef(false);
   const [shortWarningOpen, setShortWarningOpen] = useState(false);
@@ -128,7 +131,9 @@ export function WritingTestWorkspace({
     });
   }, [test.slug, initialPart]);
 
-  // Restore saved state from localStorage on mount
+  const gradedSnapshotKey = `${storageKey}:last-graded`;
+
+  // Restore saved draft (or last graded session on F5) from storage on mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const rafId = window.requestAnimationFrame(() => {
@@ -167,6 +172,31 @@ export function WritingTestWorkspace({
               setActivePart(parsed.activePart);
             }
           }
+        } else {
+          // Restore last graded result from sessionStorage so F5 / locale reload never wipes results
+          const gradedRaw = window.sessionStorage.getItem(gradedSnapshotKey);
+          if (gradedRaw) {
+            const snap = JSON.parse(gradedRaw) as {
+              grading?: GradingResult;
+              answers?: Record<1 | 2, string>;
+              elapsedSeconds?: number;
+              isMockedGrade?: boolean;
+              activePart?: 1 | 2;
+            };
+            if (snap?.grading && snap.answers) {
+              setAnswers({
+                1: typeof snap.answers[1] === 'string' ? snap.answers[1] : '',
+                2: typeof snap.answers[2] === 'string' ? snap.answers[2] : '',
+              });
+              setGrading(snap.grading);
+              setIsMockedGrade(Boolean(snap.isMockedGrade));
+              if (typeof snap.elapsedSeconds === 'number' && snap.elapsedSeconds >= 0) {
+                setElapsedSeconds(Math.floor(snap.elapsedSeconds));
+              }
+              setIsPaused(true);
+              setMobilePaneTab('right');
+            }
+          }
         }
       } catch {
         // Ignore corrupt or blocked localStorage
@@ -175,7 +205,7 @@ export function WritingTestWorkspace({
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, draftOwnerId, isAuthenticated, test.slug, limitSeconds, initialPart]);
+  }, [storageKey, gradedSnapshotKey, draftOwnerId, isAuthenticated, test.slug, limitSeconds, initialPart]);
 
   const persistDraftNow = useCallback(() => {
     if (!hydratedRef.current || grading || typeof window === 'undefined') return;
@@ -306,7 +336,10 @@ export function WritingTestWorkspace({
         focusMode &&
         !isFocusLocked &&
         !timeUpModalOpen &&
-        !shortWarningOpen
+        !shortWarningOpen &&
+        !resetConfirmOpen &&
+        !paywallOpen &&
+        !document.querySelector('[aria-modal="true"]')
       ) {
         setFocusMode(false);
         if (document.fullscreenElement) {
@@ -316,7 +349,7 @@ export function WritingTestWorkspace({
     };
     window.addEventListener('keydown', handleGlobalKey);
     return () => window.removeEventListener('keydown', handleGlobalKey);
-  }, [toggleFocusMode, focusMode, isFocusLocked, timeUpModalOpen, shortWarningOpen]);
+  }, [toggleFocusMode, focusMode, isFocusLocked, timeUpModalOpen, shortWarningOpen, resetConfirmOpen, paywallOpen]);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -364,6 +397,20 @@ export function WritingTestWorkspace({
       recordEvaluation("writing", receipt.usage, receipt.mocked);
       setIsPaused(true);
       setMobilePaneTab('right');
+      try {
+        window.sessionStorage.setItem(
+          gradedSnapshotKey,
+          JSON.stringify({
+            grading: result,
+            answers,
+            elapsedSeconds,
+            isMockedGrade: Boolean(receipt.mocked),
+            activePart,
+          })
+        );
+      } catch {
+        // ignore quota errors
+      }
       trackSubmitTest({
         testSlug: test.slug,
         skill: 'writing',
@@ -387,7 +434,7 @@ export function WritingTestWorkspace({
     } finally {
       setIsSubmitting(false);
     }
-  }, [test, elapsedSeconds, answers, storageKey, persistDraftNow]);
+  }, [test, elapsedSeconds, answers, activePart, storageKey, gradedSnapshotKey, persistDraftNow]);
 
   const handleSelectPart = (part: 1 | 2) => {
     if (!isAuthenticated && part === 2) {
@@ -415,18 +462,35 @@ export function WritingTestWorkspace({
       });
       return;
     }
-    // Warn if both parts are too short (e.g. under 1/3 of minWords or under 50 words)
+    // Warn if either task is completely empty (so learner doesn't accidentally burn a credit)
+    // OR if both tasks are very short
     const part1TooShort = part1WordCount < Math.min(50, part1Task.minWords);
     const part2TooShort = part2WordCount < Math.min(80, part2Task.minWords);
-    if (part1TooShort && part2TooShort) {
+    if (part1WordCount === 0 || part2WordCount === 0 || (part1TooShort && part2TooShort)) {
       setShortWarningOpen(true);
       return;
     }
     void executeSubmit();
   };
 
+  const handleEditAndResubmit = () => {
+    setGrading(null);
+    setIsMockedGrade(false);
+    setIsPaused(false);
+    setSubmitError(null);
+    setActiveRevisionByPart({ 1: null, 2: null });
+    setRevisionsCache({});
+    setMobilePaneTab('right');
+    try {
+      window.sessionStorage.removeItem(gradedSnapshotKey);
+    } catch {
+      // Ignore
+    }
+  };
+
   const handleResetSession = () => {
     setRestoreDialogOpen(false);
+    setResetConfirmOpen(false);
     setGrading(null);
     setIsMockedGrade(false);
     setAnswers({ 1: '', 2: '' });
@@ -439,6 +503,7 @@ export function WritingTestWorkspace({
     timeUpShownRef.current = false;
     try {
       window.localStorage.removeItem(storageKey);
+      window.sessionStorage.removeItem(gradedSnapshotKey);
     } catch {
       // Ignore
     }
@@ -493,6 +558,7 @@ export function WritingTestWorkspace({
       if (err instanceof WritingAiServiceError && err.limitReached) {
         setPaywallReason('premium_feature');
         setPaywallOpen(true);
+        return;
       }
       setSubmitError(
         err instanceof Error && err.message
@@ -537,7 +603,7 @@ export function WritingTestWorkspace({
         className={
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex h-[calc(100dvh-4rem)] lg:min-h-[600px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            : 'print:hidden flex h-[calc(100dvh-4rem)] min-h-[480px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
         <TopBar
@@ -578,18 +644,28 @@ export function WritingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
-        <PartAnnouncementBar
-          activePart={activePart}
-          recommendedMinutes={currentTask.recommendedMinutes}
-          minWords={currentTask.minWords}
-        />
+        {!grading && (
+          <PartAnnouncementBar
+            activePart={activePart}
+            recommendedMinutes={currentTask.recommendedMinutes}
+            minWords={currentTask.minWords}
+          />
+        )}
 
         {submitError && (
           <div
             role="alert"
-            className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
+            className="shrink-0 flex items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
           >
-            {submitError}
+            <span>{submitError}</span>
+            <button
+              type="button"
+              onClick={() => setSubmitError(null)}
+              aria-label="Đóng thông báo lỗi"
+              className="shrink-0 rounded-md p-1 text-red-600 hover:bg-red-100 dark:text-red-300 dark:hover:bg-red-900/50 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
@@ -598,6 +674,7 @@ export function WritingTestWorkspace({
           rightLabel={grading ? 'Kết quả chấm & Sửa bài' : 'Khung viết bài'}
           mobileTab={mobilePaneTab}
           onMobileTabChange={setMobilePaneTab}
+          resetScrollKey={`${activePart}:${Boolean(grading)}`}
           leftPane={
             <QuestionPanel
               key={currentTask.partNumber}
@@ -605,6 +682,12 @@ export function WritingTestWorkspace({
               testSlug={test.slug}
               isSubmitted={Boolean(grading)}
               unlockedSamples={unlockedSamples}
+              cachedTask2Guide={cachedTask2Guide}
+              onTask2GuideLoaded={setCachedTask2Guide}
+              onPaywallTriggered={() => {
+                setPaywallReason('quota');
+                setPaywallOpen(true);
+              }}
             />
           }
           rightPane={
@@ -652,13 +735,50 @@ export function WritingTestWorkspace({
           part2WordCount={part2WordCount}
           part1MinWords={part1Task.minWords}
           part2MinWords={part2Task.minWords}
+          part1Band={grading ? grading.tasks[1].overallBand : null}
+          part2Band={grading ? grading.tasks[2].overallBand : null}
           isSubmitted={Boolean(grading)}
           isSubmitting={isSubmitting}
           onSelectPart={handleSelectPart}
           onSubmitClick={handleSubmitClick}
-          onResetClick={handleResetSession}
+          onEditResubmitClick={handleEditAndResubmit}
+          onResetClick={() => setResetConfirmOpen(true)}
         />
       </div>
+
+      {/* Confirm Reset Writing Session Modal */}
+      {resetConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="writing-reset-confirm-title"
+          className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setResetConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2
+              id="writing-reset-confirm-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
+              Làm lại đề Writing từ đầu?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Thao tác này sẽ xóa nội dung bài viết hiện tại của cả 2 Task và kết quả chấm trên màn hình (bài đã nộp trước đó vẫn lưu trong mục Tiến độ). Nếu chỉ muốn sửa bài để nâng điểm, hãy dùng <strong>Sửa bài &amp; Nộp lại</strong>.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setResetConfirmOpen(false)}>
+                Hủy
+              </Button>
+              <Button type="button" variant="destructive" onClick={handleResetSession}>
+                Xóa &amp; Làm lại từ đầu
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Restore Saved Writing Draft Modal */}
       {restoreDialogOpen && !grading && (
@@ -758,12 +878,14 @@ export function WritingTestWorkspace({
                     id="short-warning-title"
                     className="text-base font-bold text-slate-900 dark:text-white"
                   >
-                    Bài làm còn khá ngắn
+                    {part1WordCount === 0 || part2WordCount === 0
+                      ? 'Một trong 2 Task đang bỏ trống'
+                      : 'Bài làm còn khá ngắn'}
                   </h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    Hiện tại Part 1 có <strong>{part1WordCount} từ</strong> (tối thiểu{' '}
-                    {part1Task.minWords}) và Part 2 có <strong>{part2WordCount} từ</strong>{' '}
-                    (tối thiểu {part2Task.minWords}). Bạn vẫn muốn nộp bài để chấm điểm chứ?
+                    Hiện tại Task 1 có <strong>{part1WordCount} từ</strong> (tối thiểu{' '}
+                    {part1Task.minWords}) và Task 2 có <strong>{part2WordCount} từ</strong>{' '}
+                    (tối thiểu {part2Task.minWords}). Bạn vẫn muốn nộp ngay để Onie chấm điểm chứ?
                   </p>
                 </div>
               </div>
@@ -834,7 +956,7 @@ export function WritingTestWorkspace({
           const essayText = answers[task.partNumber].trim();
           const taskRes = grading?.tasks[task.partNumber];
           return (
-            <section key={task.partNumber} className="mt-6 break-inside-avoid space-y-3">
+            <section key={task.partNumber} className="mt-6 space-y-3">
               <h2 className="text-lg font-bold text-slate-900">
                 Part {task.partNumber} ({task.recommendedMinutes} phút · tối thiểu {task.minWords} từ)
                 {taskRes ? ` — Band ${taskRes.overallBand.toFixed(1)}` : ''}

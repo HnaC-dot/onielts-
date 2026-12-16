@@ -4,6 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { getLocale } from "next-intl/server";
 import { getAuthState, LOCKED_ACCOUNT_CODE } from "@/lib/auth";
 import { getUserWritingSubmissions } from "@/lib/db";
+import { getUserProgressSummary } from "@/lib/progress-analytics";
 import { ProfileClient } from "@/components/profile-client";
 import { AuthErrorActions } from "@/components/auth-error-actions";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -72,7 +73,10 @@ export default async function ProfilePage() {
     );
   }
 
-  const submissions = await getUserWritingSubmissions(user.id, false);
+  const [submissions, progressSummary] = await Promise.all([
+    getUserWritingSubmissions(user.id, false),
+    getUserProgressSummary(user).catch(() => null),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
@@ -86,7 +90,23 @@ export default async function ProfilePage() {
             : "Cập nhật mục tiêu điểm Band, theo dõi gói Premium và quản lý quyền riêng tư bài viết."}
         </p>
       </div>
-      <ProfileClient user={user} submissions={submissions} />
+      <ProfileClient
+        user={user}
+        submissions={submissions}
+        progressSnapshot={
+          progressSummary
+            ? {
+                estimatedBands: progressSummary.estimatedBands,
+                streakCount: progressSummary.streakCount,
+                totalSubmissions:
+                  progressSummary.counts.testsCompleted +
+                  progressSummary.counts.dailyExamsCompleted +
+                  progressSummary.counts.writingCount +
+                  progressSummary.counts.speakingCount,
+              }
+            : null
+        }
+      />
     </div>
   );
 }

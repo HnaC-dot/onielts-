@@ -5,24 +5,43 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import {
+  AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Crown,
   Eye,
   EyeOff,
+  Flame,
   Loader2,
   ShieldCheck,
+  TrendingUp,
 } from "lucide-react";
+import { formatWritingTaskLabel } from "@/lib/progress-shared";
 import type { SessionUser, WritingSubmission } from "@/lib/types";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 
+interface ProfileProgressSnapshot {
+  estimatedBands: {
+    reading: number | null;
+    listening: number | null;
+    writing: number | null;
+    speaking: number | null;
+    overall: number | null;
+  };
+  streakCount: number;
+  totalSubmissions: number;
+}
+
 export function ProfileClient({
   user,
   submissions: initialSubs,
+  progressSnapshot = null,
 }: {
   user: SessionUser;
   submissions: WritingSubmission[];
+  progressSnapshot?: ProfileProgressSnapshot | null;
 }) {
   const locale = useLocale();
   const isEn = locale === "en";
@@ -33,46 +52,150 @@ export function ProfileClient({
   const [currentBand, setCurrentBand] = useState(user.current_band ?? 5.5);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [privacyError, setPrivacyError] = useState("");
+  const [togglingSubId, setTogglingSubId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState(initialSubs);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setSavedMsg("");
+    setSaveError("");
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: fullName,
+          full_name: fullName.trim(),
           target_band: Number(targetBand),
           current_band: Number(currentBand),
         }),
       });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.ok) {
         setSavedMsg(isEn ? "Profile updated!" : "Đã lưu hồ sơ học tập!");
         router.refresh();
+      } else {
+        setSaveError(
+          payload.error ||
+            (isEn
+              ? "Could not save profile changes. Please try again."
+              : "Chưa lưu được thay đổi hồ sơ. Vui lòng thử lại.")
+        );
       }
+    } catch {
+      setSaveError(
+        isEn
+          ? "Network error while saving profile."
+          : "Lỗi kết nối mạng khi lưu hồ sơ."
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const toggleEssayPrivacy = async (sub: WritingSubmission) => {
-    const res = await fetch("/api/writing/submissions", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: sub.id, is_public: !sub.is_public }),
-    });
-    if (res.ok) {
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === sub.id ? { ...s, is_public: !s.is_public } : s))
+    setPrivacyError("");
+    setTogglingSubId(sub.id);
+    try {
+      const res = await fetch("/api/writing/submissions", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: sub.id, is_public: !sub.is_public }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      if (res.ok) {
+        setSubmissions((prev) =>
+          prev.map((s) => (s.id === sub.id ? { ...s, is_public: !s.is_public } : s))
+        );
+      } else {
+        setPrivacyError(
+          payload.error ||
+            (isEn
+              ? "Could not update essay privacy right now."
+              : "Chưa cập nhật được quyền riêng tư bài viết lúc này.")
+        );
+      }
+    } catch {
+      setPrivacyError(
+        isEn
+          ? "Network error while updating privacy."
+          : "Lỗi kết nối mạng khi cập nhật quyền riêng tư."
       );
+    } finally {
+      setTogglingSubId(null);
     }
   };
 
+  const skillsSummary = progressSnapshot
+    ? [
+        { label: "Reading", band: progressSnapshot.estimatedBands.reading },
+        { label: "Listening", band: progressSnapshot.estimatedBands.listening },
+        { label: "Writing", band: progressSnapshot.estimatedBands.writing },
+        { label: "Speaking", band: progressSnapshot.estimatedBands.speaking },
+      ]
+    : [];
+
   return (
     <div className="grid gap-6 lg:grid-cols-12">
+      {/* 4-Skill Progress Overview synced with /progress */}
+      {progressSnapshot && (
+        <Card className="p-5 sm:p-6 lg:col-span-12 border-emerald-200/80 bg-gradient-to-br from-emerald-50/60 via-white to-white dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+                <TrendingUp className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                  {isEn ? "Estimated IELTS Overall" : "Band ước tính hiện tại (4 kỹ năng)"}
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
+                  <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                    {progressSnapshot.estimatedBands.overall !== null
+                      ? `Band ${progressSnapshot.estimatedBands.overall.toFixed(1)}`
+                      : isEn
+                      ? "No full band yet"
+                      : "Chưa có điểm tổng"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                    <Flame className="h-3.5 w-3.5" />
+                    {progressSnapshot.streakCount} {isEn ? "day streak" : "ngày liên tiếp"}
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {progressSnapshot.totalSubmissions}{" "}
+                    {isEn ? "submissions across 4 skills" : "lượt nộp ở 4 kỹ năng"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <Link href="/progress">
+              <Button size="sm">
+                {isEn ? "Open Full Progress" : "Mở bảng Tiến độ chi tiết"}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 border-t border-emerald-200/60 pt-4 dark:border-emerald-900/50">
+            {skillsSummary.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  {item.label}
+                </p>
+                <p className="mt-0.5 text-base font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  {item.band !== null ? item.band.toFixed(1) : "—"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       <Card className="p-6 lg:col-span-7 space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -142,7 +265,7 @@ export function ProfileClient({
                 onChange={(e) => setTargetBand(Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               >
-                {[5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => (
+                {[4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => (
                   <option key={b} value={b}>
                     Band {b.toFixed(1)}
                   </option>
@@ -151,7 +274,7 @@ export function ProfileClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {isEn ? "Save Changes" : "Lưu thay đổi"}
@@ -160,6 +283,12 @@ export function ProfileClient({
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-4 w-4" />
                 {savedMsg}
+              </span>
+            )}
+            {saveError && (
+              <span role="alert" className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400">
+                <AlertCircle className="h-4 w-4" />
+                {saveError}
               </span>
             )}
           </div>
@@ -173,9 +302,15 @@ export function ProfileClient({
             <Crown className={`h-6 w-6 ${user.isPremium ? "text-amber-500" : "text-slate-400"}`} />
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
               {user.role === "admin"
-                ? "Tài khoản Quản trị (Admin)"
+                ? isEn
+                  ? "Admin Account"
+                  : "Tài khoản Quản trị (Admin)"
                 : user.isPremium
-                ? "Gói Ôn IELTS Premium"
+                ? isEn
+                  ? "Ôn IELTS Premium Plan"
+                  : "Gói Ôn IELTS Premium"
+                : isEn
+                ? "Free Plan"
                 : "Gói Miễn phí (Free)"}
             </h2>
           </div>
@@ -185,7 +320,12 @@ export function ProfileClient({
               {isEn ? "Premium access to Onie until: " : "Bạn có thể dùng Onie theo hạn mức Premium đến ngày "}
               <strong className="text-emerald-700 dark:text-emerald-400">
                 {user.premium_expires_at
-                  ? new Date(user.premium_expires_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+                  ? new Date(user.premium_expires_at).toLocaleDateString(
+                      isEn ? "en-GB" : "vi-VN",
+                      { timeZone: "Asia/Ho_Chi_Minh" }
+                    )
+                  : isEn
+                  ? "Unlimited"
                   : "Không giới hạn"}
               </strong>
             </p>
@@ -233,6 +373,13 @@ export function ProfileClient({
           </p>
         </div>
 
+        {privacyError && (
+          <p role="alert" className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            {privacyError}
+          </p>
+        )}
+
         {submissions.length === 0 ? (
           <p className="text-xs text-slate-500">
             {isEn ? "No writing submissions yet." : "Bạn chưa nộp bài Writing nào."}
@@ -245,10 +392,16 @@ export function ProfileClient({
                 className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
               >
                 <div className="min-w-0 max-w-2xl">
-                  <div className="flex items-center gap-2">
-                    <Badge>Band {sub.overall_band.toFixed(1)}</Badge>
-                    <span className="font-semibold text-slate-500">{sub.task_type}</span>
-                    <span className="text-slate-400">{sub.word_count} từ</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {sub.overall_band > 0 && (
+                      <Badge>Band {sub.overall_band.toFixed(1)}</Badge>
+                    )}
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      {formatWritingTaskLabel(sub.task_type, isEn)}
+                    </span>
+                    <span className="text-slate-400">
+                      {sub.word_count} {isEn ? "words" : "từ"}
+                    </span>
                   </div>
                   <p className="mt-1 truncate text-slate-700 dark:text-slate-300">
                     {sub.prompt_text}
@@ -258,17 +411,18 @@ export function ProfileClient({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => toggleEssayPrivacy(sub)}
+                  disabled={togglingSubId === sub.id}
+                  onClick={() => void toggleEssayPrivacy(sub)}
                 >
                   {sub.is_public ? (
                     <>
                       <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                      Công khai
+                      {isEn ? "Public" : "Công khai"}
                     </>
                   ) : (
                     <>
                       <EyeOff className="h-3.5 w-3.5 text-slate-500" />
-                      Riêng tư
+                      {isEn ? "Private" : "Riêng tư"}
                     </>
                   )}
                 </Button>

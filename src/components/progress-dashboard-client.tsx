@@ -59,19 +59,9 @@ interface ProgressDashboardClientProps {
 
 const TARGET_BAND_OPTIONS = [4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
 
-const SAMPLE_BLUR_CHART: SkillBandPoint[] = [
-  { date: "2026-10-01", label: "01/10", band: 5.5, title: "Test 1" },
-  { date: "2026-10-12", label: "12/10", band: 6.0, title: "Test 2" },
-  { date: "2026-10-24", label: "24/10", band: 6.0, title: "Test 3" },
-  { date: "2026-11-05", label: "05/11", band: 6.5, title: "Test 4" },
-  { date: "2026-11-18", label: "18/11", band: 7.0, title: "Test 5" },
-];
-
-const SAMPLE_BLUR_TYPES = [
-  { type: "tfng", label: "True / False / Not Given", pct: 48, wrong: 11, total: 21 },
-  { type: "matching_headings", label: "Nối tiêu đề (Matching Headings)", pct: 55, wrong: 9, total: 20 },
-  { type: "mcq", label: "Trắc nghiệm (MCQ)", pct: 72, wrong: 5, total: 18 },
-];
+function cleanReviewPrompt(prompt: string): string {
+  return prompt.replace(/\{\{\s*(\d+)\s*\}\}/g, "______").trim();
+}
 
 function SkillBandChartSvg({
   points,
@@ -105,7 +95,8 @@ function SkillBandChartSvg({
   const padB = 30;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
-  const minY = 3.5;
+  const minDataBand = Math.min(...points.map((p) => p.band));
+  const minY = Math.min(3.5, Math.max(0, Math.floor(minDataBand) - 0.5));
   const maxY = 9.0;
 
   const toX = (idx: number) =>
@@ -122,7 +113,8 @@ function SkillBandChartSvg({
     .join(" ");
 
   const targetY = toY(targetBand);
-  const yTicks = [4.0, 5.5, 7.0, 8.5];
+  const yTicks = minY < 3.5 ? [2.0, 4.0, 6.0, 8.0] : [4.0, 5.5, 7.0, 8.5];
+  const labelStride = points.length > 8 ? Math.ceil(points.length / 7) : 1;
 
   return (
     <div className="w-full overflow-x-auto">
@@ -219,16 +211,18 @@ function SkillBandChartSvg({
               >
                 {pt.band.toFixed(1)}
               </text>
-              <text
-                x={cx}
-                y={height - 8}
-                textAnchor="middle"
-                fontSize={9.5}
-                fill="currentColor"
-                opacity={0.6}
-              >
-                {pt.label}
-              </text>
+              {(idx % labelStride === 0 || idx === points.length - 1) && (
+                <text
+                  x={cx}
+                  y={height - 8}
+                  textAnchor="middle"
+                  fontSize={9.5}
+                  fill="currentColor"
+                  opacity={0.6}
+                >
+                  {pt.label}
+                </text>
+              )}
             </g>
           );
         })}
@@ -257,8 +251,20 @@ export function ProgressDashboardClient({
 
   const [summary, setSummary] = useState<ProgressSummaryPayload>(initialSummary);
   const [history, setHistory] = useState<ProgressHistoryPage>(initialHistory);
-  const latest = initialHistory.items[0];
-  const nextSkill = latest?.skill ?? "reading";
+  const latest = history.items[0] ?? null;
+
+  // Recommend either the first missing skill (to complete all 4) or the weakest estimated skill
+  const skillOrder: Array<{ skill: IeltsSkill; band: number | null }> = [
+    { skill: "reading", band: summary.estimatedBands.reading },
+    { skill: "listening", band: summary.estimatedBands.listening },
+    { skill: "writing", band: summary.estimatedBands.writing },
+    { skill: "speaking", band: summary.estimatedBands.speaking },
+  ];
+  const missingSkill = skillOrder.find((s) => s.band === null)?.skill;
+  const weakestSkill = skillOrder
+    .filter((s): s is { skill: IeltsSkill; band: number } => s.band !== null)
+    .sort((a, b) => a.band - b.band)[0]?.skill;
+  const nextSkill: IeltsSkill = missingSkill ?? weakestSkill ?? latest?.skill ?? "reading";
   const practiceHref = nextSkill === "reading" || nextSkill === "listening" ? "/tests/" + nextSkill : "/" + nextSkill;
   const [skillFilter, setSkillFilter] = useState<HistorySkillFilter>("all");
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -276,6 +282,7 @@ export function ProgressDashboardClient({
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewData, setReviewData] = useState<ProgressAttemptReviewPayload | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const [reviewOnlyWrong, setReviewOnlyWrong] = useState(false);
   const reviewedAnnotations = useAnnotationStorage(`onielts_review_annotations_v1:${reviewData?.id ?? ""}`);
 
   // Clear history modal
@@ -290,6 +297,24 @@ export function ProgressDashboardClient({
     historyRequest.current?.abort();
     reviewRequest.current?.abort();
   }, []);
+
+  // Close open modals on Escape
+  useEffect(() => {
+    if (!clearModalOpen && !reviewLoading && !reviewData && !reviewError) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (clearModalOpen) {
+        setClearModalOpen(false);
+      } else {
+        reviewRequest.current?.abort();
+        setReviewLoading(false);
+        setReviewData(null);
+        setReviewError("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [clearModalOpen, reviewLoading, reviewData, reviewError]);
 
   const fetchHistoryPage = useCallback(
     async (nextSkill: HistorySkillFilter, nextPage: number) => {
@@ -365,6 +390,7 @@ export function ProgressDashboardClient({
     setReviewLoading(true);
     setReviewError("");
     setReviewData(null);
+    setReviewOnlyWrong(false);
     try {
       const res = await fetch(
         `/api/progress/attempt/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`,
@@ -495,266 +521,35 @@ export function ProgressDashboardClient({
     summary.estimatedBands.overall,
     summary.targetBand
   );
+  const completedSkillCount = skillCards.filter((s) => s.band !== null).length;
+  const totalSubmissionsCount =
+    summary.counts.testsCompleted +
+    summary.counts.dailyExamsCompleted +
+    summary.counts.writingCount +
+    summary.counts.speakingCount;
+  const overallProgressPct =
+    summary.estimatedBands.overall !== null && summary.targetBand > 0
+      ? Math.min(100, Math.round((summary.estimatedBands.overall / summary.targetBand) * 100))
+      : 0;
 
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
-      {/* Header + Editable Target Band */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isEn ? "Learning Progress" : "Tiến độ học tập"}
-            </h1>
-            <Badge variant={summary.isPremium ? "default" : "secondary"}>
-              {summary.isPremium ? (
-                <span className="inline-flex items-center gap-1">
-                  <Crown className="h-3 w-3" /> Premium
-                </span>
-              ) : (
-                "Free"
-              )}
-            </Badge>
-          </div>
+  const historyRetryHref = (item: { kind: string; skill: IeltsSkill; testSlug?: string }) => {
+    if (!item.testSlug) return null;
+    if (item.skill === "writing") return `/writing/${item.testSlug}`;
+    if (item.skill === "speaking") return `/speaking/${item.testSlug}`;
+    return `/tests/${item.testSlug}`;
+  };
 
-          <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-            <span>{userName}</span>
-            <span>·</span>
-            {!editingTarget ? (
-              <span className="inline-flex items-center gap-2">
-                <span>
-                  {isEn ? "Target Band:" : "Mục tiêu Band:"}{" "}
-                  <strong className="text-emerald-700 dark:text-emerald-400">
-                    {summary.targetBand.toFixed(1)}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTargetDraft(summary.targetBand);
-                    setEditingTarget(true);
-                  }}
-                  className="rounded-lg border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  {isEn ? "Edit target" : "Đổi mục tiêu"}
-                </button>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5">
-                <select
-                  aria-label="Target Band"
-                  value={targetDraft}
-                  onChange={(e) => setTargetDraft(Number(e.target.value))}
-                  className="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-bold text-slate-900 dark:bg-slate-900 dark:text-white"
-                >
-                  {TARGET_BAND_OPTIONS.map((b) => (
-                    <option key={b} value={b}>
-                      Band {b.toFixed(1)}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={savingTarget}
-                  onClick={handleSaveTarget}
-                >
-                  <Check className="h-3.5 w-3.5" />
-                  {isEn ? "Save" : "Lưu"}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setEditingTarget(false)}
-                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </span>
-            )}
-            {overallGap !== null && (
-              <>
-                <span>·</span>
-                <span className="text-xs font-semibold">
-                  {overallGap <= 0
-                    ? isEn
-                      ? "Target reached!"
-                      : "Đã đạt mục tiêu!"
-                    : isEn
-                    ? `Gap: -${overallGap.toFixed(1)} band`
-                    : `Còn thiếu ${overallGap.toFixed(1)} band`}
-                </span>
-              </>
-            )}
-          </div>
+  const fullRoomReviewHref = (item: { kind: string; id: string; skill: IeltsSkill; testSlug?: string }) => {
+    if (item.kind === "test" && item.testSlug && (item.skill === "reading" || item.skill === "listening")) {
+      return `/tests/${item.testSlug}?attemptId=${encodeURIComponent(item.id)}`;
+    }
+    return null;
+  };
 
-          {statusMsg && (
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              {statusMsg}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/tests">
-            <Button>
-              {isEn ? "Practice Tests" : "Làm thêm đề"}
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setClearModalOpen(true)}
-            className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            {isEn ? "Clear History" : "Xóa lịch sử học"}
-          </Button>
-        </div>
-      </div>
-
-      <section aria-label={isEn ? "Next practice" : "Buổi học tiếp theo"} className="space-y-3">
-        <ResumeStudy key={ownerId} owner={ownerId} en={isEn} placement="progress" />
-        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div className="min-w-0 flex-1 basis-60">
-            <h2 className="font-bold">{latest
-              ? (isEn ? "Review your latest attempt" : "Ôn lại bài vừa làm")
-              : (isEn ? "Start with a Reading passage" : "Bắt đầu với một đoạn Reading")}</h2>
-            <p className="mt-1 break-words text-sm text-slate-600 dark:text-slate-300">
-              {latest?.title || (isEn ? "Choose a test, practise a passage and come back to review your answers."
-                : "Chọn đề, luyện một đoạn rồi quay lại đây để xem đáp án và giải thích.")}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {latest && <Button type="button" className="min-h-11" disabled={reviewLoading || clearing}
-              onClick={() => void handleOpenReview(latest.kind, latest.id)}>
-              <Eye className="size-4" />{isEn ? "Review" : "Xem lại bài"}
-            </Button>}
-            <Link href={practiceHref} prefetch={false} className={buttonVariants({ variant: latest ? "outline" : "default", className: "min-h-11" })}>
-              {isEn ? "Practise " : "Luyện "}{nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}
-            </Link>
-          </div>
-        </Card>
-      </section>
-
-      {/* KPI Row: Streak, Weekly Study Time, Tests Done, Flashcards Learned */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Study Streak" : "Chuỗi ngày học"}</span>
-            <Flame className="h-4 w-4 text-amber-500" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {summary.streakCount} {isEn ? "days" : "ngày"}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {isEn ? "Updated daily (UTC+7)" : "Tính liên tiếp theo giờ VN (UTC+7)"}
-          </p>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Study Time (7 days)" : "Thời gian học tuần này"}</span>
-            <Clock className="h-4 w-4 text-sky-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {formatStudyTime(summary.weeklyStudySeconds, isEn)}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {isEn ? "Tests, Daily Exam, Writing & Speaking" : "Tổng đề thi, Đề mỗi ngày, Writing & Speaking"}
-          </p>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Tests Completed" : "Số đề đã làm"}</span>
-            <BookOpen className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {summary.counts.testsCompleted + summary.counts.dailyExamsCompleted}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {summary.counts.testsCompleted} {isEn ? "full/practice" : "đề luyện"} ·{" "}
-            {summary.counts.dailyExamsCompleted} {isEn ? "daily" : "đề mỗi ngày"} ·{" "}
-            {summary.counts.writingCount + summary.counts.speakingCount} {isEn ? "Onie reviews" : "bài Onie chấm"}
-          </p>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Flashcards Learned" : "Từ Flashcard đã học"}</span>
-            <Layers className="h-4 w-4 text-violet-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {summary.counts.flashcardsLearned}
-            <span className="text-base font-medium text-slate-400">
-              /{summary.counts.flashcardsTotal}
-            </span>
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {isEn ? "Reviewed at least once (SM-2)" : "Số từ đã ôn theo lịch SM-2"}
-          </p>
-        </Card>
-      </div>
-
-      {/* 4 Skill Cards: Estimated Band vs Target Gap */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {skillCards.map((sk) => {
-          const Icon = sk.icon;
-          const gap = calculateBandGap(sk.band, summary.targetBand);
-          return (
-            <Link key={sk.key} href={sk.href}>
-              <Card className="h-full p-5 transition hover:border-emerald-400 hover:shadow-xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    <Icon className="h-4 w-4 text-emerald-600" />
-                    {sk.label}
-                  </span>
-                  {gap !== null ? (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        gap <= 0
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                          : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-                      }`}
-                    >
-                      {gap <= 0
-                        ? isEn
-                          ? "On target"
-                          : "Đạt mục tiêu"
-                        : `-${gap.toFixed(1)} vs ${summary.targetBand.toFixed(1)}`}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-slate-400">
-                      {isEn ? "No band yet" : "Chưa ước tính"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-400">
-                  {sk.band !== null ? sk.band.toFixed(1) : "—"}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {sk.latestText}
-                </p>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* ===================================================================== */}
-      {/* PREMIUM ANALYTICS SECTION: Charts + Question-Type Mistakes + Recs     */}
-      {/* Free users see a blurred preview + Upgrade button; server strips data */}
-      {/* ===================================================================== */}
-      <div className="relative">
-        <div
-          className={
-            summary.isPremium
-              ? "space-y-6"
-              : "space-y-6 select-none pointer-events-none blur-[5px] opacity-75"
-          }
-          aria-hidden={!summary.isPremium}
-        >
+  const renderPremiumAnalytics = () => (
+    <div className="space-y-6">
+      {summary.isPremium ? (
+        <>
           {/* 1. Score Trend Chart */}
           <Card className="p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -795,11 +590,7 @@ export function ProgressDashboardClient({
             </div>
 
             <SkillBandChartSvg
-              points={
-                summary.isPremium && summary.charts
-                  ? summary.charts[chartSkill]
-                  : SAMPLE_BLUR_CHART
-              }
+              points={summary.charts ? summary.charts[chartSkill] : []}
               targetBand={summary.targetBand}
               skillLabel={chartSkill.toUpperCase()}
               isEn={isEn}
@@ -825,80 +616,61 @@ export function ProgressDashboardClient({
                 </div>
               </div>
 
-              {summary.isPremium && summary.questionTypeStats ? (
-                summary.questionTypeStats.length === 0 ? (
-                  <p className="text-sm text-slate-500">
-                    {isEn
-                      ? "Complete at least one Reading or Listening test to analyze accuracy by question type."
-                      : "Hoàn thành ít nhất 1 đề Reading hoặc Listening để phân tích tỷ lệ đúng theo từng dạng câu hỏi."}
-                  </p>
-                ) : (
-                  <div className="space-y-3.5">
-                    {summary.questionTypeStats.map((st, idx) => (
-                      <div key={st.type} className="space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
-                            {idx === 0 && st.wrong > 0 && (
-                              <Badge variant="amber">
-                                {isEn ? "Weakest" : "Hay sai nhất"}
-                              </Badge>
-                            )}
-                            <span>{isEn ? st.labelEn : st.labelVi}</span>
-                          </div>
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`font-bold ${
-                                st.accuracyPercent >= 75
-                                  ? "text-emerald-600"
-                                  : st.accuracyPercent >= 55
-                                  ? "text-amber-600"
-                                  : "text-red-600"
-                              }`}
-                            >
-                              {st.correct}/{st.total} ({st.accuracyPercent}%)
-                            </span>
-                            <Link
-                              href={st.practiceHref}
-                              className="inline-flex items-center gap-0.5 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
-                            >
-                              {isEn ? "Drill" : "Luyện lại"}
-                              <ArrowRight className="h-3 w-3" />
-                            </Link>
-                          </div>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div
-                            className={`h-full rounded-full ${
-                              st.accuracyPercent >= 75
-                                ? "bg-emerald-600"
-                                : st.accuracyPercent >= 55
-                                ? "bg-amber-500"
-                                : "bg-red-500"
-                            }`}
-                            style={{ width: `${st.accuracyPercent}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )
-              ) : (
+              {summary.questionTypeStats && summary.questionTypeStats.length > 0 ? (
                 <div className="space-y-3.5">
-                  {SAMPLE_BLUR_TYPES.map((st) => (
+                  {summary.questionTypeStats.map((st, idx) => (
                     <div key={st.type} className="space-y-1.5">
-                      <div className="flex justify-between text-xs font-semibold">
-                        <span>{st.label}</span>
-                        <span>{st.pct}%</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
+                          {idx === 0 && st.wrong > 0 && (
+                            <Badge variant="amber">
+                              {isEn ? "Weakest" : "Hay sai nhất"}
+                            </Badge>
+                          )}
+                          <span>{isEn ? st.labelEn : st.labelVi}</span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`font-bold ${
+                              st.accuracyPercent >= 75
+                                ? "text-emerald-600"
+                                : st.accuracyPercent >= 55
+                                ? "text-amber-600"
+                                : "text-red-600"
+                            }`}
+                          >
+                            {st.correct}/{st.total} ({st.accuracyPercent}%)
+                          </span>
+                          <Link
+                            href={st.practiceHref}
+                            className="inline-flex items-center gap-0.5 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          >
+                            {isEn ? "Drill" : "Luyện lại"}
+                            <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        </div>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                          className="h-full rounded-full bg-amber-500"
-                          style={{ width: `${st.pct}%` }}
+                          className={`h-full rounded-full ${
+                            st.accuracyPercent >= 75
+                              ? "bg-emerald-600"
+                              : st.accuracyPercent >= 55
+                              ? "bg-amber-500"
+                              : "bg-red-500"
+                          }`}
+                          style={{ width: `${st.accuracyPercent}%` }}
                         />
                       </div>
                     </div>
                   ))}
                 </div>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  {isEn
+                    ? "Complete at least one Reading or Listening test to analyze accuracy by question type."
+                    : "Hoàn thành ít nhất 1 đề Reading hoặc Listening để phân tích tỷ lệ đúng theo từng dạng câu hỏi."}
+                </p>
               )}
             </Card>
 
@@ -910,29 +682,7 @@ export function ProgressDashboardClient({
                 </h2>
               </div>
               <div className="space-y-3">
-                {(summary.isPremium && summary.recommendations
-                  ? summary.recommendations
-                  : [
-                      {
-                        reasonVi: "Dạng True / False / Not Given đang là điểm yếu nhất",
-                        reasonEn: "True / False / Not Given needs attention",
-                        titleVi: "Luyện đề Reading tập trung T/F/NG",
-                        titleEn: "Targeted Reading T/F/NG Test",
-                        skill: "reading" as IeltsSkill,
-                        href: "/tests/reading",
-                        badgeText: "48%",
-                      },
-                      {
-                        reasonVi: "Nâng điểm tiêu chí Lexical Resource & Coherence",
-                        reasonEn: "Improve Lexical Resource & Coherence",
-                        titleVi: "Nộp 1 bài Writing Task 2 để Onie chấm",
-                        titleEn: "Submit a Writing Task 2 essay",
-                        skill: "writing" as IeltsSkill,
-                        href: "/writing",
-                        badgeText: "Writing",
-                      },
-                    ]
-                ).map((rec, idx) => (
+                {(summary.recommendations ?? []).map((rec, idx) => (
                   <Link
                     key={`${rec.href}-${idx}`}
                     href={rec.href}
@@ -957,44 +707,347 @@ export function ProgressDashboardClient({
               </div>
             </Card>
           </div>
+        </>
+      ) : (
+        <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                <Lock className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {isEn
+                    ? "Unlock Progress Charts & Mistake Analytics"
+                    : "Mở khóa Biểu đồ Tiến bộ & Phân tích Dạng câu hay sai"}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {isEn
+                    ? "Track your Band trend across all 4 skills, pinpoint weak question types (T/F/NG, Matching Headings, MCQ...), and get tailored drills."
+                    : "Theo dõi biểu đồ tiến bộ 4 kỹ năng, xem rõ dạng câu bạn hay mất điểm nhất (T/F/NG, Matching Headings, MCQ...) và nhận lộ trình luyện bù."}
+                </p>
+                {summary.lockedMeta.trackedQuestionTypesCount > 0 && (
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    {isEn
+                      ? `${summary.lockedMeta.trackedQuestionTypesCount} question types already tracked from your attempts.`
+                      : `Hệ thống đã ghi nhận sẵn ${summary.lockedMeta.trackedQuestionTypesCount} dạng câu hỏi từ bài làm của bạn.`}
+                  </p>
+                )}
+              </div>
+            </div>
+            <Link href="/pricing" className="shrink-0">
+              <Button>
+                <Crown className="h-4 w-4" />
+                {isEn ? "Upgrade to Premium" : "Khám phá Premium"}
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+      {/* Header + Primary Practice CTA */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {isEn ? "Learning Progress" : "Tiến độ học tập"}
+            </h1>
+            <Badge variant={summary.isPremium ? "default" : "secondary"}>
+              {summary.isPremium ? (
+                <span className="inline-flex items-center gap-1">
+                  <Crown className="h-3 w-3" /> Premium
+                </span>
+              ) : (
+                "Free"
+              )}
+            </Badge>
+          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-400">{userName}</p>
+          {statusMsg && (
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              {statusMsg}
+            </p>
+          )}
         </div>
 
-        {/* Locked Premium Overlay for Free users */}
-        {!summary.isPremium && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center p-4">
-            <Card className="max-w-md border-emerald-300 bg-white/95 p-6 text-center shadow-xl backdrop-blur-xs dark:border-emerald-800 dark:bg-slate-950/95 space-y-3.5">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
-                <Lock className="h-6 w-6" />
+        <Link href="/tests">
+          <Button>
+            {isEn ? "Practice Tests" : "Làm thêm đề"}
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        </Link>
+      </div>
+
+      {/* HERO OVERALL IELTS BAND CARD (4 Skills) */}
+      <Card className="overflow-hidden border-emerald-200/90 bg-gradient-to-br from-emerald-50/80 via-white to-white p-5 sm:p-6 dark:border-emerald-900/70 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
+        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+              <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
+                Overall
+              </span>
+              <span className="text-4xl font-extrabold leading-none tabular-nums">
+                {summary.estimatedBands.overall !== null
+                  ? summary.estimatedBands.overall.toFixed(1)
+                  : "—"}
+              </span>
+              <span className="mt-1 text-[10px] font-medium opacity-85">
+                {completedSkillCount}/4 {isEn ? "skills" : "kỹ năng"}
+              </span>
+            </div>
+
+            <div className="min-w-0 space-y-1.5">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                {completedSkillCount === 4
+                  ? isEn
+                    ? "Estimated IELTS Overall Band (4 Skills)"
+                    : "Điểm IELTS Overall ước tính (đủ 4 kỹ năng)"
+                  : completedSkillCount > 0
+                  ? isEn
+                    ? `Estimated Band (${completedSkillCount}/4 skills completed)`
+                    : `Điểm ước tính tạm thời (${completedSkillCount}/4 kỹ năng)`
+                  : isEn
+                  ? "Complete tests across 4 skills to unlock your Overall Band"
+                  : "Hoàn thành bài ở 4 kỹ năng để ước tính điểm IELTS Overall"}
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                {!editingTarget ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span>
+                      {isEn ? "Target Band:" : "Mục tiêu:"}{" "}
+                      <strong className="text-emerald-700 dark:text-emerald-400">
+                        Band {summary.targetBand.toFixed(1)}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTargetDraft(summary.targetBand);
+                        setEditingTarget(true);
+                      }}
+                      className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      {isEn ? "Edit" : "Đổi mục tiêu"}
+                    </button>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <select
+                      aria-label="Target Band"
+                      value={targetDraft}
+                      onChange={(e) => setTargetDraft(Number(e.target.value))}
+                      className="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-bold text-slate-900 dark:bg-slate-900 dark:text-white"
+                    >
+                      {TARGET_BAND_OPTIONS.map((b) => (
+                        <option key={b} value={b}>
+                          Band {b.toFixed(1)}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={savingTarget}
+                      onClick={handleSaveTarget}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {isEn ? "Save" : "Lưu"}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingTarget(false)}
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                )}
+
+                {overallGap !== null && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      overallGap <= 0
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                        : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                    }`}
+                  >
+                    {overallGap <= 0
+                      ? isEn
+                        ? "Target reached!"
+                        : "Đã đạt mục tiêu!"
+                      : isEn
+                      ? `-${overallGap.toFixed(1)} band to target`
+                      : `Còn thiếu ${overallGap.toFixed(1)} band`}
+                  </span>
+                )}
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                {isEn
-                  ? "Unlock Full Progress Analytics with Premium"
-                  : "Mở khóa Phân tích Chuyên sâu cùng Premium"}
-              </h3>
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                {isEn
-                  ? "Get score trend charts across all 4 skills, question-type mistake breakdowns (T/F/NG, Matching Headings, MCQ...), and personalized next-step recommendations."
-                  : "Xem biểu đồ tiến bộ 4 kỹ năng theo thời gian, phân tích tỷ lệ đúng theo từng dạng câu hỏi (T/F/NG, Matching Headings, MCQ...) và gợi ý bài luyện cá nhân hóa."}
-              </p>
-              {summary.lockedMeta.trackedQuestionTypesCount > 0 && (
-                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+
+              {summary.estimatedBands.overall !== null && (
+                <div className="max-w-sm pt-1">
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all"
+                      style={{ width: `${overallProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+              {completedSkillCount > 0 && completedSkillCount < 4 && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {isEn
-                    ? `We have already tracked ${summary.lockedMeta.trackedQuestionTypesCount} question types from your submissions.`
-                    : `Hệ thống đã ghi nhận ${summary.lockedMeta.trackedQuestionTypesCount} dạng câu hỏi từ bài làm của bạn — sẵn sàng mở khóa!`}
+                    ? "Official IELTS Overall requires all 4 skills (full 40Q tests for Reading/Listening + Onie Writing & Speaking)."
+                    : "Điểm Overall chuẩn IELTS cần đủ 4 kỹ năng (đề đủ 40 câu cho Reading/Listening + bài chấm Writing & Speaking)."}
                 </p>
               )}
-              <div className="pt-1">
-                <Link href="/pricing">
-                  <Button>
-                    <Crown className="h-4 w-4" />
-                    {isEn ? "Upgrade to Premium" : "Nâng cấp Premium ngay"}
-                  </Button>
-                </Link>
-              </div>
-            </Card>
+            </div>
           </div>
-        )}
+
+          {/* Quick next-action buttons */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {latest && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-10"
+                disabled={reviewLoading || clearing}
+                onClick={() => void handleOpenReview(latest.kind, latest.id)}
+              >
+                <Eye className="size-4" />
+                {isEn ? "Review latest" : "Xem bài gần nhất"}
+              </Button>
+            )}
+            <Link
+              href={practiceHref}
+              prefetch={false}
+              className={buttonVariants({ className: "min-h-10" })}
+            >
+              {missingSkill
+                ? isEn
+                  ? `Complete ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
+                  : `Bổ sung ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
+                : isEn
+                ? `Boost ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
+                : `Cải thiện ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </Card>
+
+      <ResumeStudy key={ownerId} owner={ownerId} en={isEn} placement="progress" />
+
+      {/* 4 Skill Cards: Estimated Band vs Target Gap */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {skillCards.map((sk) => {
+          const Icon = sk.icon;
+          const gap = calculateBandGap(sk.band, summary.targetBand);
+          return (
+            <Link key={sk.key} href={sk.href}>
+              <Card className="h-full p-5 transition hover:border-emerald-400 hover:shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <Icon className="h-4 w-4 text-emerald-600" />
+                    {sk.label}
+                  </span>
+                  {gap !== null ? (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        gap <= 0
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                          : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                      }`}
+                    >
+                      {gap <= 0
+                        ? isEn
+                          ? "On target"
+                          : "Đạt mục tiêu"
+                        : `-${gap.toFixed(1)} vs ${summary.targetBand.toFixed(1)}`}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-slate-400">
+                      {isEn ? "No band yet" : "Chưa ước tính"}
+                    </span>
+                  )}
+                </div>
+                <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  {sk.band !== null ? sk.band.toFixed(1) : "—"}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {sk.latestText}
+                </p>
+              </Card>
+            </Link>
+          );
+        })}
       </div>
+
+      {/* KPI Row: Streak, Weekly Study Time, Total Submissions (all 4 skills), Flashcards Learned */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="p-5">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>{isEn ? "Study Streak" : "Chuỗi ngày học"}</span>
+            <Flame className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+            {summary.streakCount} {isEn ? "days" : "ngày"}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {isEn ? "Updated daily (UTC+7)" : "Tính liên tiếp theo ngày (giờ VN)"}
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>{isEn ? "Study Time (7 days)" : "Thời gian học tuần này"}</span>
+            <Clock className="h-4 w-4 text-sky-600" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+            {formatStudyTime(summary.weeklyStudySeconds, isEn)}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {isEn ? "All 4 skills & Daily Exam" : "Tổng Reading, Listening, Writing & Speaking"}
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>{isEn ? "Completed Sessions" : "Tổng bài đã nộp"}</span>
+            <BookOpen className="h-4 w-4 text-emerald-600" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+            {totalSubmissionsCount}
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {summary.counts.testsCompleted + summary.counts.dailyExamsCompleted}{" "}
+            {isEn ? "R/L & Daily" : "R/L & Ngày"} · {summary.counts.writingCount} Writing ·{" "}
+            {summary.counts.speakingCount} Speaking
+          </p>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>{isEn ? "Flashcards Learned" : "Từ Flashcard đã học"}</span>
+            <Layers className="h-4 w-4 text-violet-600" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+            {summary.counts.flashcardsLearned}
+            <span className="text-base font-medium text-slate-400">
+              /{summary.counts.flashcardsTotal}
+            </span>
+          </p>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {isEn ? "Reviewed at least once" : "Số từ đã ôn tập ít nhất 1 lần"}
+          </p>
+        </Card>
+      </div>
+
+      {/* Premium users see charts right above History; Free users see their History FIRST */}
+      {summary.isPremium && renderPremiumAnalytics()}
 
       {/* ===================================================================== */}
       {/* PAGINATED & FILTERABLE ATTEMPT HISTORY (Free & Premium)               */}
@@ -1008,8 +1061,8 @@ export function ProgressDashboardClient({
               </h2>
               <p className="text-xs text-slate-500">
                 {isEn
-                  ? `Showing ${history.items.length} of ${history.total} records (paginated on server)`
-                  : `Hiển thị ${history.items.length}/${history.total} lượt làm bài (phân trang trực tiếp từ server)`}
+                  ? `Showing ${history.items.length} of ${history.total} records`
+                  : `Hiển thị ${history.items.length}/${history.total} lượt làm bài`}
               </p>
             </div>
 
@@ -1061,7 +1114,10 @@ export function ProgressDashboardClient({
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {history.items.map((item) => (
+              {history.items.map((item) => {
+                const retryHref = historyRetryHref(item);
+                const fullReviewHref = fullRoomReviewHref(item);
+                return (
                 <div
                   key={`${item.kind}-${item.id}`}
                   className="flex flex-wrap items-center justify-between gap-3 py-3.5"
@@ -1077,29 +1133,38 @@ export function ProgressDashboardClient({
                     </div>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {item.subtitle} · {formatStudyTime(item.durationSeconds, isEn)} ·{" "}
-                      {new Date(item.completedAt).toLocaleString("vi-VN", {
+                      {new Date(item.completedAt).toLocaleString(isEn ? "en-GB" : "vi-VN", {
                         timeZone: "Asia/Ho_Chi_Minh",
                       })}
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {item.bandScore !== null && item.bandScore > 0 && (
                       <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                         Band {item.bandScore.toFixed(1)}
                       </span>
                     )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void handleOpenReview(item.kind, item.id)}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      {isEn ? "Review" : "Xem lại"}
-                    </Button>
-                    {item.testSlug && (
-                      <Link href={`/tests/${item.testSlug}`}>
+                    {fullReviewHref ? (
+                      <Link href={fullReviewHref}>
+                        <Button type="button" size="sm" variant="outline">
+                          <Eye className="h-3.5 w-3.5" />
+                          {isEn ? "Full Review" : "Xem chữa bài"}
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void handleOpenReview(item.kind, item.id)}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        {isEn ? "Review" : "Xem lại"}
+                      </Button>
+                    )}
+                    {retryHref && (
+                      <Link href={retryHref}>
                         <Button type="button" size="sm" variant="ghost">
                           {isEn ? "Retry" : "Làm lại"}
                         </Button>
@@ -1107,7 +1172,8 @@ export function ProgressDashboardClient({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -1145,7 +1211,7 @@ export function ProgressDashboardClient({
           )}
         </Card>
 
-        {/* Course Progress + Privacy Note */}
+        {/* Course Progress + Privacy Note + Clear History */}
         <div className="lg:col-span-4 space-y-6">
           {showCourseProgress && (
             <Card className="p-6 space-y-4">
@@ -1176,32 +1242,48 @@ export function ProgressDashboardClient({
             </Card>
           )}
 
-          <Card className="p-5 bg-slate-50/70 dark:bg-slate-900/50 space-y-2">
+          <Card className="p-5 bg-slate-50/70 dark:bg-slate-900/50 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
               <Shield className="h-4 w-4 text-emerald-600" />
-              <span>{isEn ? "Privacy by Default" : "Quyền riêng tư mặc định"}</span>
+              <span>{isEn ? "Privacy & History" : "Quyền riêng tư & Dữ liệu học"}</span>
             </div>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               {isEn
-                ? "Only you can view your test history, essays, and recordings. All submissions are private by default and protected by server-side authorization & Row Level Security."
-                : "Chỉ mình bạn xem được lịch sử làm đề, bài Writing và ghi âm Speaking. Mọi bài nộp đều ở chế độ riêng tư mặc định và được bảo vệ quyền trên server."}
+                ? "Only you can view your test history, essays, and recordings. All submissions stay private to your account."
+                : "Chỉ mình bạn xem được lịch sử làm đề, bài Writing và bài nói Speaking trong tài khoản của bạn."}
             </p>
-            <Link
-              href="/daily-exam"
-              className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-            >
-              <CalendarDays className="h-3.5 w-3.5" />
-              {isEn ? "Take Today's Daily Exam" : "Làm Đề thi mỗi ngày hôm nay"}
-            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <Link
+                href="/daily-exam"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+                {isEn ? "Today's Daily Exam" : "Làm Đề thi mỗi ngày"}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setClearModalOpen(true)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {isEn ? "Clear history" : "Xóa lịch sử"}
+              </button>
+            </div>
           </Card>
         </div>
       </div>
+
+      {/* Free users see compact Premium upgrade banner BELOW their History */}
+      {!summary.isPremium && renderPremiumAnalytics()}
 
       {/* ===================================================================== */}
       {/* ATTEMPT REVIEW MODAL (Answers, Correct Keys & Explanations)           */}
       {/* ===================================================================== */}
       {(reviewLoading || reviewData || reviewError) && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={reviewData?.title || (isEn ? "Attempt Review" : "Xem lại bài làm")}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
           onClick={closeReview}
         >
@@ -1209,7 +1291,7 @@ export function ProgressDashboardClient({
             className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
               <div className="min-w-0">
                 <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">
                   {reviewData?.title || (isEn ? "Attempt Review" : "Xem lại bài làm")}
@@ -1217,22 +1299,33 @@ export function ProgressDashboardClient({
                 {reviewData && (
                   <p className="text-xs text-slate-500">
                     {reviewData.rawScore !== undefined && reviewData.maxScore !== undefined
-                      ? `${reviewData.rawScore}/${reviewData.maxScore} câu đúng · `
+                      ? `${reviewData.rawScore}/${reviewData.maxScore} ${isEn ? "correct" : "câu đúng"} · `
                       : ""}
-                    {reviewData.bandScore !== null
+                    {reviewData.bandScore !== null && reviewData.bandScore > 0
                       ? `Band ${reviewData.bandScore.toFixed(1)} · `
                       : ""}
                     {formatStudyTime(reviewData.durationSeconds, isEn)}
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={closeReview}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {reviewData && fullRoomReviewHref(reviewData) && (
+                  <Link href={fullRoomReviewHref(reviewData)!} onClick={closeReview}>
+                    <Button type="button" size="sm">
+                      {isEn ? "Open Full Review" : "Mở phòng chữa bài"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={closeReview}
+                  aria-label={isEn ? "Close" : "Đóng"}
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
@@ -1250,91 +1343,169 @@ export function ProgressDashboardClient({
               )}
 
               {reviewedAnnotations.length > 0 && (
-                <details className="rounded-xl border p-3">
-                  <summary>{isEn ? "Highlights and notes from this attempt" : "Vùng tô và ghi chú của lượt làm"}</summary>
-                  <ul className="mt-2 space-y-2">{reviewedAnnotations.map((item) => (
-                    <li key={item.id}><mark>{item.text}</mark>{item.note && <p>{item.note}</p>}</li>
-                  ))}</ul>
+                <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <summary className="cursor-pointer text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {isEn ? "Highlights and notes from this attempt" : "Vùng tô và ghi chú của lượt làm"} ({reviewedAnnotations.length})
+                  </summary>
+                  <ul className="mt-2 space-y-2 text-xs">
+                    {reviewedAnnotations.map((item) => (
+                      <li key={item.id} className="space-y-1">
+                        <mark className="rounded bg-amber-100 px-1 py-0.5 text-slate-900 dark:bg-amber-900/60 dark:text-amber-100">
+                          {item.text}
+                        </mark>
+                        {item.note && (
+                          <p className="text-slate-600 dark:text-slate-300">{item.note}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </details>
               )}
+
               {/* Objective Test / Daily Exam Question-by-Question Review */}
               {reviewData?.questionDetails && (
                 <div className="space-y-3">
-                  {reviewData.questionDetails.map((q) => {
-                    const explanation = getReviewExplanation(q.explanationVi, q.explanationEn, isEn);
+                  {(() => {
+                    const totalQ = reviewData.questionDetails.length;
+                    const wrongQ = reviewData.questionDetails.filter((q) => !q.isCorrect).length;
+                    const displayed = reviewOnlyWrong
+                      ? reviewData.questionDetails.filter((q) => !q.isCorrect)
+                      : reviewData.questionDetails;
                     return (
-                    <div
-                      key={q.questionId}
-                      className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                        q.isCorrect
-                          ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20"
-                          : "border-red-200 bg-red-50/40 dark:border-red-900/60 dark:bg-red-950/20"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                          {q.isCorrect ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-red-600" />
-                          )}
-                          Câu {q.number} · {getQuestionTypeLabel(q.type, isEn)}
-                        </span>
-                        {q.sectionRef && (
-                          <span className="text-[11px] text-slate-500">{q.sectionRef}</span>
-                        )}
-                      </div>
-                      {q.prompt && (
-                        <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:prompt`} source={`${reviewData.title} · Q${q.number}`}>
-                          <p className="text-slate-700 dark:text-slate-300">{q.prompt}</p>
-                          </AnnotationSurface>
-                          )}
-                      <AnnotationSurface
-                        contextId={`review:${reviewData.id}:${q.questionId}:answers`}
-                        source={`${reviewData.title} · Q${q.number}`}
-                        richText={false}
-                      >
-                        <div className="flex flex-wrap gap-4 pt-1">
-                          <span>
-                            {isEn ? "Your answer:" : "Bạn chọn:"}{" "}
-                            <strong data-annotatable className={q.isCorrect ? "select-text text-emerald-700 dark:text-emerald-400" : "select-text text-red-700 dark:text-red-400"}>
-                              {q.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}
-                            </strong>
-                          </span>
-                          <span>
-                            {isEn ? "Correct key:" : "Đáp án đúng:"}{" "}
-                            <strong data-annotatable className="select-text text-emerald-700 dark:text-emerald-400">
-                              {q.acceptedAnswers.join(" / ")}
-                            </strong>
-                          </span>
-                        </div>
-                      </AnnotationSurface>
-                          {explanation && (
-                          <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:explanation`} source={`${reviewData.title} · Q${q.number}`}>
-                          <div className="rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
-                            <ExplanationMarkdown content={explanation} />
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setReviewOnlyWrong(false)}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                                !reviewOnlyWrong
+                                  ? "bg-emerald-600 text-white"
+                                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                              }`}
+                            >
+                              {isEn ? `All (${totalQ})` : `Tất cả (${totalQ})`}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReviewOnlyWrong(true)}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                                reviewOnlyWrong
+                                  ? "bg-red-600 text-white"
+                                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                              }`}
+                            >
+                              {isEn ? `Wrong / Blank (${wrongQ})` : `Sai / Bỏ trống (${wrongQ})`}
+                            </button>
                           </div>
-                        </AnnotationSurface>
-                      )}
-                    </div>
+                        </div>
+
+                        {displayed.length === 0 ? (
+                          <p className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-center text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
+                            {isEn ? "Perfect score — no wrong answers!" : "Xuất sắc — không có câu sai nào!"}
+                          </p>
+                        ) : (
+                          displayed.map((q) => {
+                            const explanation = getReviewExplanation(q.explanationVi, q.explanationEn, isEn);
+                            return (
+                              <div
+                                key={q.questionId}
+                                className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                                  q.isCorrect
+                                    ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20"
+                                    : "border-red-200 bg-red-50/40 dark:border-red-900/60 dark:bg-red-950/20"
+                                }`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                                    {q.isCorrect ? (
+                                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                    ) : (
+                                      <XCircle className="h-4 w-4 text-red-600" />
+                                    )}
+                                    {isEn ? `Question ${q.number}` : `Câu ${q.number}`} · {getQuestionTypeLabel(q.type, isEn)}
+                                  </span>
+                                  {q.sectionRef && (
+                                    <span className="text-[11px] text-slate-500">{q.sectionRef}</span>
+                                  )}
+                                </div>
+                                {q.prompt && (
+                                  <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:prompt`} source={`${reviewData.title} · Q${q.number}`}>
+                                    <div className="text-slate-700 dark:text-slate-300">
+                                      <ExplanationMarkdown content={cleanReviewPrompt(q.prompt)} />
+                                    </div>
+                                  </AnnotationSurface>
+                                )}
+                                <AnnotationSurface
+                                  contextId={`review:${reviewData.id}:${q.questionId}:answers`}
+                                  source={`${reviewData.title} · Q${q.number}`}
+                                  richText={false}
+                                >
+                                  <div className="flex flex-wrap gap-4 pt-1">
+                                    <span>
+                                      {isEn ? "Your answer:" : "Bạn chọn:"}{" "}
+                                      <strong data-annotatable className={q.isCorrect ? "select-text text-emerald-700 dark:text-emerald-400" : "select-text text-red-700 dark:text-red-400"}>
+                                        {q.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}
+                                      </strong>
+                                    </span>
+                                    <span>
+                                      {isEn ? "Correct key:" : "Đáp án đúng:"}{" "}
+                                      <strong data-annotatable className="select-text text-emerald-700 dark:text-emerald-400">
+                                        {q.acceptedAnswers.join(" / ")}
+                                      </strong>
+                                    </span>
+                                  </div>
+                                </AnnotationSurface>
+                                {explanation && (
+                                  <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:explanation`} source={`${reviewData.title} · Q${q.number}`}>
+                                    <div className="rounded-lg bg-white/80 p-2.5 text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
+                                      <ExplanationMarkdown content={explanation} />
+                                    </div>
+                                  </AnnotationSurface>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </>
                     );
-                  })}
+                  })()}
                 </div>
               )}
 
               {/* Writing Review */}
               {reviewData?.writingReview && (
                 <div className="space-y-4 text-xs">
-                  <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/70">
+                  <div className="rounded-xl bg-slate-50 p-3.5 space-y-2.5 dark:bg-slate-800/70">
                     <p className="font-bold text-slate-900 dark:text-white">
-                      {isEn ? "Prompt" : "Đề bài"} ({reviewData.writingReview.wordCount} từ)
+                      {isEn ? "Prompt" : "Đề bài"} ({reviewData.writingReview.wordCount} {isEn ? "words" : "từ"})
                     </p>
                     <AnnotationSurface contextId={`review:${reviewData.id}:writing:prompt`} source={reviewData.title}>
-                      <p className="mt-1 text-slate-600 dark:text-slate-300">
-                      {reviewData.writingReview.promptText}
+                      <p className="text-slate-600 dark:text-slate-300">
+                        {reviewData.writingReview.promptText}
                       </p>
                     </AnnotationSurface>
+                    {reviewData.writingReview.chartImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={reviewData.writingReview.chartImageUrl}
+                        alt={isEn ? "Task 1 chart" : "Biểu đồ Task 1"}
+                        className="max-h-64 w-auto rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700"
+                      />
+                    )}
                   </div>
+
+                  {reviewData.writingReview.summaryVi && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+                      <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                        {isEn ? "Overall Feedback" : "Nhận xét tổng quan"}
+                      </p>
+                      <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-200">
+                        {reviewData.writingReview.summaryVi}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="grid gap-3 sm:grid-cols-2">
                     {[
                       { label: "Task Response / Achievement", data: reviewData.writingReview.criteria.taskResponse },
@@ -1347,20 +1518,61 @@ export function ProgressDashboardClient({
                           <span>{c.label}</span>
                           <span className="text-emerald-600">Band {c.data.band.toFixed(1)}</span>
                         </div>
-                        <p className="mt-1 text-slate-600 dark:text-slate-400">{c.data.feedbackVi}</p>
+                        <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-400">{c.data.feedbackVi}</p>
                       </div>
                     ))}
                   </div>
+
+                  {(reviewData.writingReview.strengthsVi?.length || reviewData.writingReview.improvementsVi?.length) ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {reviewData.writingReview.strengthsVi && reviewData.writingReview.strengthsVi.length > 0 && (
+                        <div className="rounded-xl bg-emerald-50/60 p-3 dark:bg-emerald-950/30">
+                          <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                            {isEn ? "Strengths" : "Điểm mạnh"}
+                          </p>
+                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-emerald-950 dark:text-emerald-200">
+                            {reviewData.writingReview.strengthsVi.map((s, idx) => (
+                              <li key={idx}>{s}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {reviewData.writingReview.improvementsVi && reviewData.writingReview.improvementsVi.length > 0 && (
+                        <div className="rounded-xl bg-amber-50/70 p-3 dark:bg-amber-950/30">
+                          <p className="font-bold text-amber-800 dark:text-amber-300">
+                            {isEn ? "Key Improvements" : "Cần cải thiện"}
+                          </p>
+                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-amber-950 dark:text-amber-200">
+                            {reviewData.writingReview.improvementsVi.map((imp, idx) => (
+                              <li key={idx}>{imp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+
                   <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
                     <p className="font-bold text-slate-900 dark:text-white">
                       {isEn ? "Your Essay" : "Bài viết của bạn"}
                     </p>
                     <AnnotationSurface contextId={`review:${reviewData.id}:writing:essay`} source={reviewData.title}>
                       <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-300">
-                      {reviewData.writingReview.essayText}
+                        {reviewData.writingReview.essayText}
                       </p>
                     </AnnotationSurface>
                   </div>
+
+                  {reviewData.writingReview.band8Rewrite && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                      <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                        {isEn ? "Band 8+ Reference Version" : "Bài mẫu tham khảo Band 8+"}
+                      </p>
+                      <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200">
+                        {reviewData.writingReview.band8Rewrite}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1373,36 +1585,97 @@ export function ProgressDashboardClient({
                     </p>
                     <AnnotationSurface contextId={`review:${reviewData.id}:speaking:prompt`} source={reviewData.title}>
                       <p className="mt-1 text-slate-600 dark:text-slate-300">
-                      {reviewData.speakingReview.promptText}
+                        {reviewData.speakingReview.promptText}
                       </p>
                     </AnnotationSurface>
                   </div>
+
                   {reviewData.speakingReview.criteria && (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {[
                         { label: "Fluency & Coherence", data: reviewData.speakingReview.criteria.fluencyCoherence },
                         { label: "Lexical Resource", data: reviewData.speakingReview.criteria.lexicalResource },
                         { label: "Grammatical Range", data: reviewData.speakingReview.criteria.grammaticalRange },
-                        { label: "Pronunciation (tham khảo)", data: reviewData.speakingReview.criteria.pronunciation },
+                        {
+                          label: isEn ? "Pronunciation" : "Pronunciation (Phát âm)",
+                          data: reviewData.speakingReview.criteria.pronunciation,
+                        },
                       ].map((c) => (
                         <div key={c.label} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                           <div className="flex justify-between font-bold">
                             <span>{c.label}</span>
                             <span className="text-emerald-600">Band {c.data.band.toFixed(1)}</span>
                           </div>
-                          <p className="mt-1 text-slate-600 dark:text-slate-400">{c.data.feedbackVi}</p>
+                          <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-400">{c.data.feedbackVi}</p>
                         </div>
                       ))}
                     </div>
                   )}
+
+                  {reviewData.speakingReview.pronunciationDetails && (
+                    <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          {isEn ? "Pronunciation Breakdown" : "Chi tiết phát âm"}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                            {isEn ? "Accuracy" : "Độ chuẩn"} {Math.round(reviewData.speakingReview.pronunciationDetails.accuracyScore)}%
+                          </span>
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {isEn ? "Fluency" : "Trôi chảy"} {Math.round(reviewData.speakingReview.pronunciationDetails.fluencyScore)}%
+                          </span>
+                          {typeof reviewData.speakingReview.pronunciationDetails.prosodyScore === "number" && (
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                              {isEn ? "Prosody" : "Ngữ điệu"} {Math.round(reviewData.speakingReview.pronunciationDetails.prosodyScore)}%
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {reviewData.speakingReview.pronunciationDetails.words &&
+                        reviewData.speakingReview.pronunciationDetails.words.length > 0 && (
+                          <p className="leading-7 text-slate-800 dark:text-slate-200">
+                            {reviewData.speakingReview.pronunciationDetails.words.map((w, idx) => (
+                              <span
+                                key={`${w.word}-${idx}`}
+                                title={`${w.word}: ${Math.round(w.accuracyScore)}%${w.ipa ? ` /${w.ipa}/` : ""}`}
+                                className={
+                                  w.accuracyScore < 60
+                                    ? "mr-1 inline-block rounded bg-red-100 px-1 text-red-800 underline decoration-red-400 dark:bg-red-950/70 dark:text-red-200"
+                                    : w.accuracyScore < 80
+                                    ? "mr-1 inline-block rounded bg-amber-100 px-1 text-amber-900 underline decoration-amber-400 dark:bg-amber-950/70 dark:text-amber-200"
+                                    : "mr-1 inline-block"
+                                }
+                              >
+                                {w.word}
+                              </span>
+                            ))}
+                          </p>
+                        )}
+                    </div>
+                  )}
+
                   <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
-                    <p className="font-bold text-slate-900 dark:text-white">Transcript</p>
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      {isEn ? "Your Transcript" : "Nội dung bài nói"}
+                    </p>
                     <AnnotationSurface contextId={`review:${reviewData.id}:speaking:transcript`} source={reviewData.title}>
-                      <p className="mt-1 italic text-slate-700 dark:text-slate-300">
-                      “{reviewData.speakingReview.transcript}”
+                      <p className="mt-1 italic leading-relaxed text-slate-700 dark:text-slate-300">
+                        “{reviewData.speakingReview.transcript}”
                       </p>
                     </AnnotationSurface>
                   </div>
+
+                  {reviewData.speakingReview.improvedAnswer && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                      <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                        {isEn ? "Upgraded Sample Response" : "Gợi ý diễn đạt nâng cao"}
+                      </p>
+                      <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200">
+                        {reviewData.speakingReview.improvedAnswer}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1415,6 +1688,9 @@ export function ProgressDashboardClient({
       {/* ===================================================================== */}
       {clearModalOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEn ? "Clear Learning History" : "Xóa lịch sử học tập"}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
           onClick={() => setClearModalOpen(false)}
         >
@@ -1427,8 +1703,8 @@ export function ProgressDashboardClient({
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               {isEn
-                ? "Select which records to permanently delete from your account. This action cannot be undone."
-                : "Chọn phạm vi dữ liệu muốn xóa vĩnh viễn khỏi tài khoản của bạn. Thao tác này không thể hoàn tác."}
+                ? "Select which records to permanently delete from your account. This action cannot be undone. Note: today's Daily Exam submission is kept to preserve leaderboard fairness."
+                : "Chọn phạm vi dữ liệu muốn xóa vĩnh viễn khỏi tài khoản của bạn. Thao tác này không thể hoàn tác. Lưu ý: bài Đề thi mỗi ngày hôm nay sẽ được giữ lại để đảm bảo công bằng bảng xếp hạng."}
             </p>
             <select
               value={clearScope}
@@ -1442,8 +1718,8 @@ export function ProgressDashboardClient({
             >
               <option value="all">
                 {isEn
-                  ? "All learning history (Tests, Daily Exam, Writing, Speaking & Streak)"
-                  : "Toàn bộ lịch sử học (Đề thi, Đề mỗi ngày, Writing, Speaking & Streak)"}
+                  ? "All learning history (Tests, past Daily Exams, Writing, Speaking & Streak)"
+                  : "Toàn bộ lịch sử học (Đề thi, Đề mỗi ngày cũ, Writing, Speaking & Streak)"}
               </option>
               <option value="tests">
                 {isEn ? "Reading & Listening test attempts only" : "Chỉ lịch sử làm đề Reading & Listening"}
@@ -1455,7 +1731,7 @@ export function ProgressDashboardClient({
                 {isEn ? "Speaking submissions only" : "Chỉ các bài Speaking đã chấm"}
               </option>
               <option value="daily">
-                {isEn ? "Daily Exam attempts only" : "Chỉ lịch sử Đề thi mỗi ngày"}
+                {isEn ? "Past Daily Exam attempts only" : "Chỉ lịch sử Đề thi mỗi ngày các ngày trước"}
               </option>
             </select>
             <div className="flex justify-end gap-2 pt-2">

@@ -18,8 +18,11 @@ import { readStore, updateStore } from "./store";
 import { gradeObjectiveTest, type GradedTestResult } from "./test-grader";
 import { calculateOverallBand } from "./band-calculator";
 import {
+  formatSpeakingPartLabel,
+  formatWritingTaskLabel,
   getQuestionTypeLabel,
   type AdminAnonymousAnalyticsPayload,
+  type CompletedTestBadgeInfo,
   type HistorySkillFilter,
   type ProgressAttemptReviewPayload,
   type ProgressHistoryItem,
@@ -30,6 +33,7 @@ import {
 } from "./progress-shared";
 import type {
   IeltsSkill,
+  IeltsTest,
   SessionUser,
   SpeakingEvaluation,
   WritingEvaluation,
@@ -53,6 +57,162 @@ function averageOrNull(values: number[]): number | null {
   if (values.length === 0) return null;
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
   return roundToHalf(avg);
+}
+
+function isWritingTask1(taskType: string): boolean {
+  const norm = taskType.trim().toLowerCase();
+  return norm === "academic_t1" || norm === "general_t1" || norm === "task_1" || norm === "task_1_academic" || norm === "task_1_general";
+}
+
+function isWritingTask2(taskType: string): boolean {
+  const norm = taskType.trim().toLowerCase();
+  return norm === "task_2" || norm === "academic_t2" || norm === "general_t2";
+}
+
+interface WritingSubLite {
+  id: string;
+  task_type: string;
+  overall_band: number;
+  word_count: number;
+  created_at: string;
+}
+
+interface SpeakingSubLite {
+  id: string;
+  part: string;
+  overall_band: number;
+  audio_duration_sec: number;
+  created_at: string;
+}
+
+/**
+ * Groups paired Task 1 + Task 2 submissions (same batch within 10s) using official
+ * IELTS Writing weighting: (Task 1 + Task 2 * 2) / 3, rounded to nearest 0.5.
+ */
+export function computeWritingSessions(subs: WritingSubLite[]): Array<{
+  band: number;
+  createdAt: string;
+  title: string;
+  taskType: string;
+}> {
+  const valid = subs
+    .filter((w) => Number.isFinite(w.overall_band) && w.overall_band > 0)
+    .slice()
+    .sort((a, b) => {
+      const diff = Date.parse(b.created_at) - Date.parse(a.created_at);
+      if (diff !== 0) return diff;
+      // Deterministic tie-breaker when Task 1 & Task 2 are inserted in the same batch
+      if (isWritingTask2(a.task_type) && !isWritingTask2(b.task_type)) return -1;
+      if (!isWritingTask2(a.task_type) && isWritingTask2(b.task_type)) return 1;
+      return b.id.localeCompare(a.id);
+    });
+
+  const used = new Set<string>();
+  const sessions: Array<{ band: number; createdAt: string; title: string; taskType: string }> = [];
+
+  for (let i = 0; i < valid.length; i++) {
+    const item = valid[i];
+    if (used.has(item.id)) continue;
+    used.add(item.id);
+    const ts = Date.parse(item.created_at);
+
+    // Look for a complementary task submitted in the same test batch (<= 10 seconds apart)
+    let partner: WritingSubLite | null = null;
+    for (let j = i + 1; j < valid.length; j++) {
+      const candidate = valid[j];
+      if (used.has(candidate.id)) continue;
+      if (Math.abs(ts - Date.parse(candidate.created_at)) > 10_000) break;
+      const isPair =
+        (isWritingTask1(item.task_type) && isWritingTask2(candidate.task_type)) ||
+        (isWritingTask2(item.task_type) && isWritingTask1(candidate.task_type));
+      if (isPair) {
+        partner = candidate;
+        break;
+      }
+    }
+
+    if (partner) {
+      used.add(partner.id);
+      const t1 = isWritingTask1(item.task_type) ? item : partner;
+      const t2 = isWritingTask2(item.task_type) ? item : partner;
+      const weighted = roundToHalf((t1.overall_band + t2.overall_band * 2) / 3);
+      sessions.push({
+        band: weighted,
+        createdAt: item.created_at,
+        title: "Writing Task 1 & 2",
+        taskType: "full_test",
+      });
+    } else {
+      sessions.push({
+        band: roundToHalf(item.overall_band),
+        createdAt: item.created_at,
+        title: formatWritingTaskLabel(item.task_type),
+        taskType: item.task_type,
+      });
+    }
+  }
+
+  return sessions;
+}
+
+/**
+ * Groups consecutive Speaking question submissions (<= 30 min gap) into sessions
+ * and balances across Parts present (Part 1, Part 2, Part 3) so a full test
+ * doesn't drop Part 1 & Part 2 when estimating Speaking Band.
+ */
+export function computeSpeakingSessions(subs: SpeakingSubLite[]): Array<{
+  band: number;
+  createdAt: string;
+  title: string;
+  part: string;
+}> {
+  const valid = subs
+    .filter((s) => Number.isFinite(s.overall_band) && s.overall_band > 0)
+    .slice()
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+  const groups: SpeakingSubLite[][] = [];
+  for (const item of valid) {
+    const itemMs = Date.parse(item.created_at);
+    const currentGroup = groups[groups.length - 1];
+    if (!currentGroup) {
+      groups.push([item]);
+      continue;
+    }
+    const lastMs = Date.parse(currentGroup[currentGroup.length - 1].created_at);
+    if (Number.isFinite(itemMs) && Number.isFinite(lastMs) && Math.abs(lastMs - itemMs) <= 30 * 60 * 1000) {
+      currentGroup.push(item);
+    } else {
+      groups.push([item]);
+    }
+  }
+
+  return groups.map((group) => {
+    const byPart = new Map<string, number[]>();
+    for (const row of group) {
+      const p = row.part || "part_1";
+      const arr = byPart.get(p) ?? [];
+      arr.push(row.overall_band);
+      byPart.set(p, arr);
+    }
+    const partAverages = Array.from(byPart.values()).map(
+      (scores) => scores.reduce((a, b) => a + b, 0) / scores.length
+    );
+    const band = roundToHalf(
+      partAverages.reduce((a, b) => a + b, 0) / Math.max(1, partAverages.length)
+    );
+    const distinctParts = Array.from(byPart.keys()).sort();
+    const title =
+      distinctParts.length > 1
+        ? `Speaking (${distinctParts.length} Parts)`
+        : formatSpeakingPartLabel(distinctParts[0] ?? "part_1");
+    return {
+      band,
+      createdAt: group[0].created_at,
+      title,
+      part: distinctParts.length > 1 ? "full_test" : (distinctParts[0] ?? "part_1"),
+    };
+  });
 }
 
 type PracticeTest = {
@@ -334,7 +494,7 @@ export async function getUserProgressSummary(
           sb
             .from("daily_exam_attempts")
             .select(
-              "id, raw_score, band_score, duration_seconds, submitted_at, started_at, is_completed"
+              "id, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, submitted_at, started_at, is_completed"
             )
             .eq("user_id", user.id)
             .eq("is_completed", true)
@@ -393,9 +553,10 @@ export async function getUserProgressSummary(
       dailyAttempts = (dailyRes.data ?? []).map((row) => ({
         id: String(row.id),
         raw_score: Number(row.raw_score ?? 0),
-        max_score: 10,
+        max_score: Number(row.max_score ?? 10),
         band_score: Number(row.band_score ?? 0),
-        breakdown_by_type: {},
+        breakdown_by_type:
+          (row.breakdown_by_type as Record<string, { correct: number; total: number }>) ?? {},
         duration_seconds: Number(row.duration_seconds ?? 0),
         submitted_at: String(row.submitted_at || row.started_at),
       }));
@@ -476,15 +637,18 @@ export async function getUserProgressSummary(
     (a) => a.skill === "listening" && a.max_score >= 40 && a.band_score > 0
   );
 
+  const writingSessions = computeWritingSessions(writingSubs);
+  const speakingSessions = computeSpeakingSessions(speakingSubs);
+
   const readingBand = averageOrNull(fullReading.slice(0, 5).map((a) => a.band_score));
   const listeningBand = averageOrNull(
     fullListening.slice(0, 5).map((a) => a.band_score)
   );
   const writingBand = averageOrNull(
-    writingSubs.slice(0, 5).map((w) => w.overall_band)
+    writingSessions.slice(0, 5).map((w) => w.band)
   );
   const speakingBand = averageOrNull(
-    speakingSubs.slice(0, 5).map((s) => s.overall_band)
+    speakingSessions.slice(0, 5).map((s) => s.band)
   );
 
   const availableBands = [readingBand, listeningBand, writingBand, speakingBand].filter(
@@ -505,15 +669,15 @@ export async function getUserProgressSummary(
 
   const latestReading = attempts.find((a) => a.skill === "reading") ?? null;
   const latestListening = attempts.find((a) => a.skill === "listening") ?? null;
-  const latestWriting = writingSubs[0] ?? null;
-  const latestSpeaking = speakingSubs[0] ?? null;
+  const latestWriting = writingSessions[0] ?? null;
+  const latestSpeaking = speakingSessions[0] ?? null;
 
   // Build Premium analytics ONLY when server verifies canViewPremium
   const allChartPointsCount =
     fullReading.length +
     fullListening.length +
-    writingSubs.length +
-    speakingSubs.length;
+    writingSessions.length +
+    speakingSessions.length;
 
   let charts: ProgressSummaryPayload["charts"] = null;
   let questionTypeStats: QuestionTypeStatItem[] | null = null;
@@ -539,23 +703,23 @@ export async function getUserProgressSummary(
           band: a.band_score,
           title: a.test_title,
         })),
-      writing: writingSubs
+      writing: writingSessions
         .slice(0, 15)
         .reverse()
         .map((w) => ({
-          date: w.created_at,
-          label: formatShortDate(w.created_at),
-          band: w.overall_band,
-          title: w.task_type.toUpperCase(),
+          date: w.createdAt,
+          label: formatShortDate(w.createdAt),
+          band: w.band,
+          title: w.title,
         })),
-      speaking: speakingSubs
+      speaking: speakingSessions
         .slice(0, 15)
         .reverse()
         .map((s) => ({
-          date: s.created_at,
-          label: formatShortDate(s.created_at),
-          band: s.overall_band,
-          title: s.part.replace("_", " ").toUpperCase(),
+          date: s.createdAt,
+          label: formatShortDate(s.createdAt),
+          band: s.band,
+          title: s.title,
         })),
     };
 
@@ -609,8 +773,8 @@ export async function getUserProgressSummary(
     counts: {
       testsCompleted: attempts.length,
       dailyExamsCompleted: dailyAttempts.length,
-      writingCount: writingSubs.length,
-      speakingCount: speakingSubs.length,
+      writingCount: writingSessions.length,
+      speakingCount: speakingSessions.length,
       flashcardsTotal,
       flashcardsLearned,
     },
@@ -642,16 +806,16 @@ export async function getUserProgressSummary(
         : null,
       writing: latestWriting
         ? {
-            band: latestWriting.overall_band,
-            taskType: latestWriting.task_type,
-            completedAt: latestWriting.created_at,
+            band: latestWriting.band,
+            taskType: latestWriting.taskType,
+            completedAt: latestWriting.createdAt,
           }
         : null,
       speaking: latestSpeaking
         ? {
-            band: latestSpeaking.overall_band,
+            band: latestSpeaking.band,
             part: latestSpeaking.part,
-            completedAt: latestSpeaking.created_at,
+            completedAt: latestSpeaking.createdAt,
           }
         : null,
     },
@@ -741,7 +905,7 @@ export async function getUserProgressHistory(
           id: w.id,
           kind: "writing",
           skill: "writing",
-          title: `Writing ${w.task_type.replace("_", " ").toUpperCase()}`,
+          title: formatWritingTaskLabel(w.task_type),
           subtitle: `${w.word_count} từ · ${w.prompt_text.slice(0, 65)}`,
           bandScore: w.overall_band,
           durationSeconds: Math.min(2400, Math.max(300, Math.round((w.word_count / 12) * 60))),
@@ -758,7 +922,7 @@ export async function getUserProgressHistory(
           id: s.id,
           kind: "speaking",
           skill: "speaking",
-          title: `Speaking ${s.part.replace("_", " ").toUpperCase()}`,
+          title: formatSpeakingPartLabel(s.part),
           subtitle: s.prompt_text.slice(0, 75),
           bandScore: s.overall_band,
           durationSeconds: s.audio_duration_sec,
@@ -842,7 +1006,7 @@ export async function getUserProgressHistory(
       id: String(row.id),
       kind: "writing",
       skill: "writing",
-      title: `Writing ${String(row.task_type).replace("_", " ").toUpperCase()}`,
+      title: formatWritingTaskLabel(String(row.task_type)),
       subtitle: `${row.word_count} từ · ${String(row.prompt_text ?? "").slice(0, 65)}`,
       bandScore: Number(row.overall_band ?? 0),
       durationSeconds: Math.min(
@@ -876,7 +1040,7 @@ export async function getUserProgressHistory(
       id: String(row.id),
       kind: "speaking",
       skill: "speaking",
-      title: `Speaking ${String(row.part).replace("_", " ").toUpperCase()}`,
+      title: formatSpeakingPartLabel(String(row.part)),
       subtitle: String(row.prompt_text ?? "").slice(0, 75),
       bandScore: Number(row.overall_band ?? 0),
       durationSeconds: Number(row.audio_duration_sec ?? 0),
@@ -896,7 +1060,7 @@ export async function getUserProgressHistory(
     const { data, count } = await sb
       .from("daily_exam_attempts")
       .select(
-        "id, raw_score, band_score, duration_seconds, submitted_at, started_at, daily_exams(exam_date, title_vi, ielts_tests(slug))",
+        "id, raw_score, max_score, band_score, duration_seconds, submitted_at, started_at, daily_exams(exam_date, title_vi, ielts_tests(slug, skill))",
         { count: "exact" }
       )
       .eq("user_id", userId)
@@ -909,16 +1073,18 @@ export async function getUserProgressHistory(
       const de = row.daily_exams as {
         exam_date?: string;
         title_vi?: string;
-        ielts_tests?: { slug?: string } | null;
+        ielts_tests?: { slug?: string; skill?: IeltsSkill } | null;
       } | null;
+      const maxScore = Number(row.max_score ?? 10);
       return {
         id: String(row.id),
         kind: "daily",
-        skill: "reading",
+        skill: de?.ielts_tests?.skill === "listening" ? "listening" : "reading",
         title: de?.title_vi || `Đề thi mỗi ngày (${de?.exam_date ?? ""})`,
-        subtitle: `${row.raw_score} câu đúng · Đề mỗi ngày`,
+        subtitle: `${row.raw_score}/${maxScore} câu đúng · Đề mỗi ngày`,
         testSlug: de?.ielts_tests?.slug,
         rawScore: Number(row.raw_score ?? 0),
+        maxScore,
         bandScore: Number(row.band_score ?? 0) > 0 ? Number(row.band_score) : null,
         durationSeconds: Number(row.duration_seconds ?? 0),
         completedAt: String(row.submitted_at || row.started_at),
@@ -948,7 +1114,7 @@ export async function getUserProgressHistory(
     sb
       .from("daily_exam_attempts")
       .select(
-        "id, raw_score, band_score, duration_seconds, submitted_at, started_at, daily_exams(exam_date, title_vi, ielts_tests(slug))",
+        "id, raw_score, max_score, band_score, duration_seconds, submitted_at, started_at, daily_exams(exam_date, title_vi, ielts_tests(slug, skill))",
         { count: "exact" }
       )
       .eq("user_id", userId)
@@ -995,16 +1161,18 @@ export async function getUserProgressHistory(
       const de = row.daily_exams as {
         exam_date?: string;
         title_vi?: string;
-        ielts_tests?: { slug?: string } | null;
+        ielts_tests?: { slug?: string; skill?: IeltsSkill } | null;
       } | null;
+      const maxScore = Number(row.max_score ?? 10);
       return {
         id: String(row.id),
         kind: "daily" as const,
-        skill: "reading" as const,
+        skill: (de?.ielts_tests?.skill === "listening" ? "listening" : "reading") as IeltsSkill,
         title: de?.title_vi || `Đề thi mỗi ngày (${de?.exam_date ?? ""})`,
-        subtitle: `${row.raw_score} câu đúng · Đề mỗi ngày`,
+        subtitle: `${row.raw_score}/${maxScore} câu đúng · Đề mỗi ngày`,
         testSlug: de?.ielts_tests?.slug,
         rawScore: Number(row.raw_score ?? 0),
+        maxScore,
         bandScore: Number(row.band_score ?? 0) > 0 ? Number(row.band_score) : null,
         durationSeconds: Number(row.duration_seconds ?? 0),
         completedAt: String(row.submitted_at || row.started_at),
@@ -1014,7 +1182,7 @@ export async function getUserProgressHistory(
       id: String(row.id),
       kind: "writing" as const,
       skill: "writing" as const,
-      title: `Writing ${String(row.task_type).replace("_", " ").toUpperCase()}`,
+      title: formatWritingTaskLabel(String(row.task_type)),
       subtitle: `${row.word_count} từ · ${String(row.prompt_text ?? "").slice(0, 65)}`,
       bandScore: Number(row.overall_band ?? 0),
       durationSeconds: Math.min(
@@ -1028,7 +1196,7 @@ export async function getUserProgressHistory(
       id: String(row.id),
       kind: "speaking" as const,
       skill: "speaking" as const,
-      title: `Speaking ${String(row.part).replace("_", " ").toUpperCase()}`,
+      title: formatSpeakingPartLabel(String(row.part)),
       subtitle: String(row.prompt_text ?? "").slice(0, 75),
       bandScore: Number(row.overall_band ?? 0),
       durationSeconds: Number(row.audio_duration_sec ?? 0),
@@ -1164,13 +1332,23 @@ export async function getUserAttemptReview(
         (s) => s.id === id && s.user_id === userId
       );
       if (!w) return null;
+      const evExt = w.evaluation as WritingEvaluation & {
+        strengthsVi?: string[];
+        improvementsVi?: string[];
+        testSlug?: string;
+        elapsedSeconds?: number;
+      };
       return {
         kind: "writing",
         id: w.id,
-        title: `Writing ${w.task_type.replace("_", " ").toUpperCase()}`,
+        title: formatWritingTaskLabel(w.task_type),
         skill: "writing",
+        testSlug: evExt.testSlug,
         completedAt: w.created_at,
-        durationSeconds: Math.min(2400, Math.max(300, Math.round((w.word_count / 12) * 60))),
+        durationSeconds:
+          typeof evExt.elapsedSeconds === "number" && evExt.elapsedSeconds > 0
+            ? evExt.elapsedSeconds
+            : Math.min(2400, Math.max(300, Math.round((w.word_count / 12) * 60))),
         bandScore: w.overall_band,
         writingReview: {
           taskType: w.task_type,
@@ -1178,7 +1356,10 @@ export async function getUserAttemptReview(
           essayText: w.essay_text,
           wordCount: w.word_count,
           isPublic: w.is_public,
+          chartImageUrl: w.chart_image_url ?? undefined,
           summaryVi: w.evaluation.summaryVi,
+          strengthsVi: evExt.strengthsVi,
+          improvementsVi: evExt.improvementsVi,
           criteria: {
             taskResponse: {
               band: w.evaluation.criteria.taskResponse.band,
@@ -1206,11 +1387,16 @@ export async function getUserAttemptReview(
       (s) => s.id === id && s.user_id === userId
     );
     if (!sp) return null;
+    const spExt = sp.evaluation as SpeakingEvaluation & {
+      testSlug?: string;
+      pronunciationDetails?: NonNullable<ProgressAttemptReviewPayload["speakingReview"]>["pronunciationDetails"];
+    };
     return {
       kind: "speaking",
       id: sp.id,
-      title: `Speaking ${sp.part.replace("_", " ").toUpperCase()}`,
+      title: formatSpeakingPartLabel(sp.part),
       skill: "speaking",
+      testSlug: spExt.testSlug,
       completedAt: sp.created_at,
       durationSeconds: sp.audio_duration_sec,
       bandScore: sp.overall_band,
@@ -1219,6 +1405,9 @@ export async function getUserAttemptReview(
         promptText: sp.prompt_text,
         transcript: sp.transcript,
         isPublic: sp.is_public,
+        strengthsVi: sp.evaluation.strengthsVi,
+        improvementsVi: sp.evaluation.improvementsVi,
+        pronunciationDetails: spExt.pronunciationDetails,
         criteria: sp.evaluation.criteria,
         improvedAnswer: sp.evaluation.improvedAnswer,
       },
@@ -1349,17 +1538,29 @@ export async function getUserAttemptReview(
       .eq("user_id", userId)
       .maybeSingle();
     if (!data) return null;
-    const ev = data.evaluation_json as WritingEvaluation;
+    const ev = data.evaluation_json as (WritingEvaluation & {
+      strengthsVi?: string[];
+      improvementsVi?: string[];
+      testSlug?: string;
+      elapsedSeconds?: number;
+    }) | null;
     return {
       kind: "writing",
       id: String(data.id),
-      title: `Writing ${String(data.task_type).replace("_", " ").toUpperCase()}`,
+      title: formatWritingTaskLabel(String(data.task_type)),
       skill: "writing",
+      testSlug:
+        typeof (data as Record<string, unknown>).test_slug === "string"
+          ? String((data as Record<string, unknown>).test_slug)
+          : ev?.testSlug,
       completedAt: String(data.created_at),
-      durationSeconds: Math.min(
-        2400,
-        Math.max(300, Math.round((Number(data.word_count ?? 150) / 12) * 60))
-      ),
+      durationSeconds:
+        typeof ev?.elapsedSeconds === "number" && ev.elapsedSeconds > 0
+          ? ev.elapsedSeconds
+          : Math.min(
+              2400,
+              Math.max(300, Math.round((Number(data.word_count ?? 150) / 12) * 60))
+            ),
       bandScore: Number(data.overall_band ?? 0),
       writingReview: {
         taskType: String(data.task_type),
@@ -1367,7 +1568,10 @@ export async function getUserAttemptReview(
         essayText: String(data.essay_text),
         wordCount: Number(data.word_count ?? 0),
         isPublic: Boolean(data.is_public),
+        chartImageUrl: typeof data.chart_image_url === "string" ? data.chart_image_url : undefined,
         summaryVi: ev?.summaryVi ?? "",
+        strengthsVi: ev?.strengthsVi,
+        improvementsVi: ev?.improvementsVi,
         criteria: {
           taskResponse: {
             band: ev?.criteria?.taskResponse?.band ?? 0,
@@ -1398,12 +1602,19 @@ export async function getUserAttemptReview(
     .eq("user_id", userId)
     .maybeSingle();
   if (!data) return null;
-  const ev = data.evaluation_json as SpeakingEvaluation;
+  const ev = data.evaluation_json as (SpeakingEvaluation & {
+    testSlug?: string;
+    pronunciationDetails?: NonNullable<ProgressAttemptReviewPayload["speakingReview"]>["pronunciationDetails"];
+  }) | null;
   return {
     kind: "speaking",
     id: String(data.id),
-    title: `Speaking ${String(data.part).replace("_", " ").toUpperCase()}`,
+    title: formatSpeakingPartLabel(String(data.part)),
     skill: "speaking",
+    testSlug:
+      typeof (data as Record<string, unknown>).test_slug === "string"
+        ? String((data as Record<string, unknown>).test_slug)
+        : ev?.testSlug,
     completedAt: String(data.created_at),
     durationSeconds: Number(data.audio_duration_sec ?? 0),
     bandScore: Number(data.overall_band ?? 0),
@@ -1412,10 +1623,234 @@ export async function getUserAttemptReview(
       promptText: String(data.prompt_text),
       transcript: String(data.transcript ?? ""),
       isPublic: Boolean(data.is_public),
-      criteria: ev?.criteria,
+      strengthsVi: ev?.strengthsVi,
+      improvementsVi: ev?.improvementsVi,
+      pronunciationDetails: ev?.pronunciationDetails,
+      criteria: ev?.criteria ?? {
+        fluencyCoherence: { band: 0, feedbackVi: "" },
+        lexicalResource: { band: 0, feedbackVi: "" },
+        grammaticalRange: { band: 0, feedbackVi: "" },
+        pronunciation: { band: 0, feedbackVi: "", referenceNoteVi: "" },
+      },
       improvedAnswer: ev?.improvedAnswer ?? "",
     },
   };
+}
+
+// =============================================================================
+// 3B. EXAM ROOM FULL REVIEW HYDRATION (?attemptId=...)
+// =============================================================================
+export interface ExamRoomReviewAttempt {
+  id: string;
+  answers: Record<string, string>;
+  graded: GradedTestResult;
+  durationSeconds: number;
+}
+
+export async function getUserAttemptForExamRoom(
+  userId: string,
+  attemptId: string,
+  test: IeltsTest
+): Promise<ExamRoomReviewAttempt | null> {
+  if (!userId || !attemptId) return null;
+
+  if (!isSupabaseConfigured()) {
+    const store = readStore();
+    const att = store.test_attempts.find(
+      (a) =>
+        a.id === attemptId &&
+        a.user_id === userId &&
+        (a.test_id === test.id || a.test_slug === test.slug)
+    );
+    if (!att) return null;
+    const answers = (att.answers as Record<string, string>) ?? {};
+    const graded =
+      readGradeSnapshot(att.submission_result) ??
+      gradeObjectiveTest(test, answers, store.band_conversion_tables);
+    return {
+      id: att.id,
+      answers,
+      graded,
+      durationSeconds: Number(att.duration_seconds ?? 0),
+    };
+  }
+
+  if (!isValidUuid(userId) || !isValidUuid(attemptId)) return null;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return null;
+
+  const { data } = await sb
+    .from("test_attempts")
+    .select("id, test_id, answers, submission_result, duration_seconds")
+    .eq("id", attemptId)
+    .eq("user_id", userId)
+    .eq("test_id", test.id)
+    .maybeSingle();
+
+  if (!data) return null;
+  const answers = (data.answers as Record<string, string>) ?? {};
+  const snapshot = readGradeSnapshot(data.submission_result);
+  const graded =
+    snapshot ??
+    gradeObjectiveTest(
+      test,
+      answers,
+      await getBandConversionTables({ skipSeed: true })
+    );
+  return {
+    id: String(data.id),
+    answers,
+    graded,
+    durationSeconds: Number(data.duration_seconds ?? 0),
+  };
+}
+
+// =============================================================================
+// 3C. LIGHTWEIGHT COMPLETED TESTS MAP (FOR CATALOG BADGES)
+// =============================================================================
+export async function getUserCompletedTestsMap(
+  userId: string
+): Promise<Record<string, CompletedTestBadgeInfo>> {
+  const result: Record<string, CompletedTestBadgeInfo> = {};
+  if (!userId) return result;
+
+  const mergeEntry = (entry: CompletedTestBadgeInfo) => {
+    const existing = result[entry.slug];
+    if (!existing) {
+      result[entry.slug] = { ...entry };
+      return;
+    }
+    existing.count += entry.count;
+    // Prefer full-test bandScore over subset practice; otherwise keep most recent
+    if (existing.bandScore === null && entry.bandScore !== null) {
+      existing.bandScore = entry.bandScore;
+    }
+  };
+
+  if (!isSupabaseConfigured()) {
+    const store = readStore();
+    const myAttempts = store.test_attempts
+      .filter((a) => a.user_id === userId)
+      .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at));
+    for (const a of myAttempts) {
+      if (!a.test_slug) continue;
+      const isFull = a.max_score >= 40 && a.band_score > 0;
+      mergeEntry({
+        slug: a.test_slug,
+        skill: a.skill,
+        bandScore: isFull ? a.band_score : null,
+        rawScore: a.raw_score,
+        maxScore: a.max_score,
+        latestAttemptId: a.id,
+        count: 1,
+        completedAt: a.completed_at,
+      });
+    }
+
+    const myWriting = store.writing_submissions
+      .filter((w) => w.user_id === userId && w.overall_band > 0)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    for (const w of myWriting) {
+      const slug = (w.evaluation as WritingEvaluation & { testSlug?: string })?.testSlug;
+      if (!slug) continue;
+      mergeEntry({
+        slug,
+        skill: "writing",
+        bandScore: w.overall_band,
+        count: 1,
+        completedAt: w.created_at,
+      });
+    }
+
+    const mySpeaking = store.speaking_submissions
+      .filter((s) => s.user_id === userId && s.overall_band > 0)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    for (const s of mySpeaking) {
+      const slug = (s.evaluation as SpeakingEvaluation & { testSlug?: string })?.testSlug;
+      if (!slug) continue;
+      mergeEntry({
+        slug,
+        skill: "speaking",
+        bandScore: s.overall_band,
+        count: 1,
+        completedAt: s.created_at,
+      });
+    }
+    return result;
+  }
+
+  if (!isValidUuid(userId)) return result;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return result;
+
+  const [attemptsRes, writingRes, speakingRes] = await Promise.all([
+    sb
+      .from("test_attempts")
+      .select("id, skill, raw_score, max_score, band_score, completed_at, ielts_tests(slug)")
+      .eq("user_id", userId)
+      .order("completed_at", { ascending: false })
+      .limit(200),
+    sb
+      .from("writing_submissions")
+      .select("id, overall_band, created_at, evaluation_json")
+      .eq("user_id", userId)
+      .gt("overall_band", 0)
+      .order("created_at", { ascending: false })
+      .limit(60),
+    sb
+      .from("speaking_submissions")
+      .select("id, overall_band, created_at, evaluation_json")
+      .eq("user_id", userId)
+      .gt("overall_band", 0)
+      .order("created_at", { ascending: false })
+      .limit(120),
+  ]);
+
+  for (const row of attemptsRes.data ?? []) {
+    const rel = row.ielts_tests as { slug?: string } | { slug?: string }[] | null;
+    const slug = Array.isArray(rel) ? rel[0]?.slug : rel?.slug;
+    if (!slug) continue;
+    const maxScore = Number(row.max_score ?? 40);
+    const band = Number(row.band_score ?? 0);
+    mergeEntry({
+      slug: String(slug),
+      skill: row.skill as IeltsSkill,
+      bandScore: maxScore >= 40 && band > 0 ? band : null,
+      rawScore: Number(row.raw_score ?? 0),
+      maxScore,
+      latestAttemptId: String(row.id),
+      count: 1,
+      completedAt: String(row.completed_at),
+    });
+  }
+
+  for (const row of writingRes.data ?? []) {
+    const ev = row.evaluation_json as { testSlug?: unknown } | null;
+    const slug = typeof ev?.testSlug === "string" ? ev.testSlug.trim() : "";
+    if (!slug) continue;
+    mergeEntry({
+      slug,
+      skill: "writing",
+      bandScore: Number(row.overall_band ?? 0) || null,
+      count: 1,
+      completedAt: String(row.created_at),
+    });
+  }
+
+  for (const row of speakingRes.data ?? []) {
+    const ev = row.evaluation_json as { testSlug?: unknown } | null;
+    const slug = typeof ev?.testSlug === "string" ? ev.testSlug.trim() : "";
+    if (!slug) continue;
+    mergeEntry({
+      slug,
+      skill: "speaking",
+      bandScore: Number(row.overall_band ?? 0) || null,
+      count: 1,
+      completedAt: String(row.created_at),
+    });
+  }
+
+  return result;
 }
 
 // =============================================================================

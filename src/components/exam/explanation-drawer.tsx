@@ -46,9 +46,9 @@ export function ExplanationDrawer({
 
   useEffect(() => {
     if (!detail) return;
-    const isMobile = window.innerWidth < 640;
+    const isOverlay = window.innerWidth < 1024;
     const prevOverflow = document.body.style.overflow;
-    if (isMobile) {
+    if (isOverlay) {
       document.body.style.overflow = "hidden";
     }
 
@@ -62,6 +62,8 @@ export function ExplanationDrawer({
             target.isContentEditable)
       );
       if (event.key === "Escape") {
+        // Yield to a higher modal (e.g. GlobalFlashcardModal) if one is currently open
+        if (document.querySelector('[aria-modal="true"]')) return;
         event.preventDefault();
         onClose();
       } else if (!isEditingField && event.key === "ArrowLeft" && prevDetail) {
@@ -75,7 +77,7 @@ export function ExplanationDrawer({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      if (isMobile) {
+      if (isOverlay) {
         document.body.style.overflow = prevOverflow;
       }
       window.removeEventListener("keydown", handleKeyDown);
@@ -84,7 +86,7 @@ export function ExplanationDrawer({
 
   useEffect(() => {
     if (!detail || detail.sectionId || !onSyncReadingEvidence) return;
-    if (typeof window !== "undefined" && window.innerWidth >= 640) {
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
       onSyncReadingEvidence(detail);
     }
     // Sync only when active question changes so we don't re-scroll on unrelated re-renders.
@@ -115,12 +117,12 @@ export function ExplanationDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-end bg-slate-950/40 backdrop-blur-[1px] sm:pointer-events-none sm:items-stretch sm:bg-transparent sm:backdrop-blur-none"
+      className="fixed inset-0 z-50 flex items-end justify-end bg-slate-950/40 backdrop-blur-[1px] lg:pointer-events-none lg:items-stretch lg:bg-transparent lg:backdrop-blur-none"
       role="dialog"
       aria-modal="false"
       aria-labelledby="explanation-drawer-title"
       onClick={() => {
-        if (window.innerWidth < 640) onClose();
+        if (window.innerWidth < 1024) onClose();
       }}
     >
       <div
@@ -129,15 +131,15 @@ export function ExplanationDrawer({
             ? ({ "--drawer-desktop-w": `${desktopWidthPercent}vw` } as CSSProperties)
             : undefined
         }
-        className={`pointer-events-auto flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:h-full sm:max-h-none sm:max-w-[540px] sm:rounded-none sm:border-l sm:border-t-0 ${
+        className={`pointer-events-auto flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-950 lg:h-full lg:max-h-none lg:max-w-[540px] lg:rounded-none lg:border-l lg:border-t-0 ${
           desktopWidthPercent
             ? "lg:w-[var(--drawer-desktop-w)] lg:min-w-[380px] lg:max-w-none"
             : ""
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Mobile drag handle */}
-        <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+        {/* Mobile/tablet drag handle */}
+        <div className="flex justify-center pt-2.5 pb-1 lg:hidden">
           <span className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
 
@@ -248,7 +250,7 @@ export function ExplanationDrawer({
                           type="button"
                           onClick={() => {
                             onListenEvidence(detail, ev);
-                            if (window.innerWidth < 640) onClose();
+                            if (window.innerWidth < 1024) onClose();
                           }}
                           className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900/70 cursor-pointer"
                         >
@@ -326,7 +328,7 @@ export function ExplanationDrawer({
                           type="button"
                           onClick={() => {
                             onLocateEvidence(detail);
-                            if (window.innerWidth < 640) onClose();
+                            if (window.innerWidth < 1024) onClose();
                           }}
                           className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900/70 cursor-pointer"
                         >
@@ -353,7 +355,7 @@ export function ExplanationDrawer({
                         type="button"
                         onClick={() => {
                           onLocateEvidence(detail);
-                          if (window.innerWidth < 640) onClose();
+                          if (window.innerWidth < 1024) onClose();
                         }}
                         className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-emerald-900/70 cursor-pointer"
                       >

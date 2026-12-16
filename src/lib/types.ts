@@ -486,6 +486,10 @@ export interface WritingEvaluation {
   }[];
   band8Rewrite: string;
   summaryVi: string;
+  strengthsVi?: string[];
+  improvementsVi?: string[];
+  testSlug?: string;
+  elapsedSeconds?: number;
 }
 
 export interface WritingSubmission {
@@ -494,6 +498,7 @@ export interface WritingSubmission {
   task_type: "academic_t1" | "general_t1" | "task_2";
   prompt_text: string;
   chart_image_name?: string | null;
+  chart_image_url?: string | null;
   essay_text: string;
   word_count: number;
   overall_band: number;
@@ -534,6 +539,7 @@ export interface SpeakingEvaluation {
     highlightPhrases: SpeakingHighlightPhrase[];
   };
   nextStepTipVi?: string;
+  testSlug?: string;
   pronunciationDetails?: {
     engine: "azure";
     accuracyScore: number;

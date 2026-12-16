@@ -146,9 +146,11 @@ export function TopBar({
                 }`}
               />
               <span>{formatTimer(elapsedSeconds)}</span>
-              <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
-                / {durationMinutes}:00
-              </span>
+              {!isSubmitted && (
+                <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+                  / {durationMinutes}:00
+                </span>
+              )}
             </div>
 
             {!isSubmitted && (
@@ -229,11 +231,10 @@ export function TopBar({
             size="sm"
             variant="outline"
             onClick={onExportPdf}
-            className="hidden sm:inline-flex"
             title="In hoặc xuất đề bài và bài làm ra PDF"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span>Xuất PDF</span>
+            <span className="hidden sm:inline">Xuất PDF</span>
           </Button>
         </div>
       </div>

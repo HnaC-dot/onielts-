@@ -3,8 +3,6 @@
 import React from 'react';
 import {
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   RotateCcw,
   Send,
 } from 'lucide-react';
@@ -16,10 +14,13 @@ export interface BottomNavBarProps {
   part2WordCount: number;
   part1MinWords: number;
   part2MinWords: number;
+  part1Band?: number | null;
+  part2Band?: number | null;
   isSubmitted: boolean;
   isSubmitting: boolean;
   onSelectPart: (part: 1 | 2) => void;
   onSubmitClick: () => void;
+  onEditResubmitClick?: () => void;
   onResetClick: () => void;
 }
 
@@ -29,19 +30,23 @@ export function BottomNavBar({
   part2WordCount,
   part1MinWords,
   part2MinWords,
+  part1Band = null,
+  part2Band = null,
   isSubmitted,
   isSubmitting,
   onSelectPart,
   onSubmitClick,
+  onEditResubmitClick,
   onResetClick,
 }: BottomNavBarProps) {
   const parts: {
     num: 1 | 2;
     wordCount: number;
     minWords: number;
+    band: number | null;
   }[] = [
-    { num: 1, wordCount: part1WordCount, minWords: part1MinWords },
-    { num: 2, wordCount: part2WordCount, minWords: part2MinWords },
+    { num: 1, wordCount: part1WordCount, minWords: part1MinWords, band: part1Band },
+    { num: 2, wordCount: part2WordCount, minWords: part2MinWords, band: part2Band },
   ];
 
   return (
@@ -75,40 +80,26 @@ export function BottomNavBar({
                       : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  {reachedMin && <CheckCircle2 className="h-3 w-3" />}
-                  {part.wordCount} từ
+                  {isSubmitted ? (
+                    part.wordCount > 0 && part.band !== null && part.band > 0 ? (
+                      <>Band {part.band.toFixed(1)}</>
+                    ) : (
+                      <>Chưa làm</>
+                    )
+                  ) : (
+                    <>
+                      {reachedMin && <CheckCircle2 className="h-3 w-3" />}
+                      {part.wordCount} từ
+                    </>
+                  )}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Center: Previous / Next buttons */}
-        <div className="hidden items-center gap-1.5 sm:flex">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={activePart === 1}
-            onClick={() => onSelectPart(1)}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Trước
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={activePart === 2}
-            onClick={() => onSelectPart(2)}
-          >
-            Tiếp theo
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-
-        {/* Right: Submit or Retry */}
-        <div className="flex items-center gap-2">
+        {/* Right: Submit or Edit/Retry */}
+        <div className="flex flex-wrap items-center gap-2">
           {!isSubmitted ? (
             <Button
               type="button"
@@ -121,15 +112,26 @@ export function BottomNavBar({
               Nộp bài
             </Button>
           ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onResetClick}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Làm lại bài mới
-            </Button>
+            <>
+              {onEditResubmitClick && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={onEditResubmitClick}
+                >
+                  Sửa bài &amp; Nộp lại
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onResetClick}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Làm lại từ đầu
+              </Button>
+            </>
           )}
         </div>
       </div>

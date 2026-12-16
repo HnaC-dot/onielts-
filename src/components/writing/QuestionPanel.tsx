@@ -22,6 +22,9 @@ export interface QuestionPanelProps {
   testSlug?: string;
   isSubmitted: boolean;
   unlockedSamples: WritingSample[];
+  cachedTask2Guide?: WritingTask2Guide | null;
+  onTask2GuideLoaded?: (guide: WritingTask2Guide) => void;
+  onPaywallTriggered?: () => void;
 }
 
 export function QuestionPanel({
@@ -29,15 +32,19 @@ export function QuestionPanel({
   testSlug,
   isSubmitted,
   unlockedSamples,
+  cachedTask2Guide = null,
+  onTask2GuideLoaded,
+  onPaywallTriggered,
 }: QuestionPanelProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [imageError, setImageError] = useState(false);
   const [activeSampleIdx, setActiveSampleIdx] = useState(0);
-  const [task2Guide, setTask2Guide] = useState<WritingTask2Guide | null>(null);
+  const [localTask2Guide, setLocalTask2Guide] = useState<WritingTask2Guide | null>(null);
   const [task2Cached, setTask2Cached] = useState(false);
   const [task2Loading, setTask2Loading] = useState(false);
   const [task2Error, setTask2Error] = useState('');
+  const task2Guide = cachedTask2Guide ?? localTask2Guide;
 
   const handleLoadTask2Guide = async () => {
     if (!testSlug || task.partNumber !== 2) return;
@@ -50,6 +57,10 @@ export function QuestionPanel({
         body: JSON.stringify({ testSlug }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 402 && onPaywallTriggered) {
+        onPaywallTriggered();
+        return;
+      }
       if (!res.ok || !data.guide) {
         setTask2Error(
           typeof data.error === 'string'
@@ -58,7 +69,9 @@ export function QuestionPanel({
         );
         return;
       }
-      setTask2Guide(data.guide as WritingTask2Guide);
+      const loaded = data.guide as WritingTask2Guide;
+      setLocalTask2Guide(loaded);
+      onTask2GuideLoaded?.(loaded);
       setTask2Cached(Boolean(data.cached));
     } catch {
       setTask2Error('Lỗi kết nối máy chủ. Vui lòng thử lại.');

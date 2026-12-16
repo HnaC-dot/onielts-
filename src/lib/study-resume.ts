@@ -18,6 +18,23 @@ export function rememberStudy(owner: string | undefined, item: Resume) {
   } catch { /* Disabled or full storage must not interrupt autosave. */ }
 }
 
+export function clearRememberedStudy(owner: string | undefined, slug?: string) {
+  if (!owner) return;
+  try {
+    const key = resumeKey(owner);
+    if (!slug) {
+      localStorage.removeItem(key);
+      return;
+    }
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    const item = JSON.parse(raw) as Partial<Resume> | null;
+    if (item?.slug === slug) {
+      localStorage.removeItem(key);
+    }
+  } catch { /* ignore storage errors */ }
+}
+
 export function readResume(owner: string, storage: StorageReader) {
   if (!owner) return null;
   try {
@@ -28,6 +45,7 @@ export function readResume(owner: string, storage: StorageReader) {
     const { skill, slug, title } = item;
     if (skill === "writing" || skill === "speaking") {
       const draft = JSON.parse(scoped("on-ielts:" + skill + "-session:" + slug) || "null");
+      if (draft?.completed === true) return null;
       const saved = skill === "writing"
         ? draft?.answers?.[1]?.trim() || draft?.answers?.[2]?.trim()
         : draft?.part2Notes?.trim() || Object.keys(draft?.gradedByQuestion ?? {}).length > 0;

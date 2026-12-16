@@ -31,6 +31,7 @@ export interface DiffCompareViewProps {
 
 export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
   const [highlightDiff, setHighlightDiff] = useState(true);
+  const [sideBySide, setSideBySide] = useState(false);
 
   const { originalSegments, revisedSegments } = useMemo(
     () => computeSideBySideDiff(comparison.originalText, comparison.revisedText),
@@ -64,7 +65,15 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSideBySide((v) => !v)}
+            className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+          >
+            <Columns2 className="h-3.5 w-3.5" />
+            {sideBySide ? 'Xếp dọc' : '2 cột'}
+          </button>
           <button
             type="button"
             role="switch"
@@ -113,8 +122,12 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
         </div>
       )}
 
-      {/* 2-Column Original vs. Revised */}
-      <div className="grid divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0 dark:divide-slate-800">
+      {/* Stacked by default inside split pane to prevent narrow 220px columns; optional 2-column on xl+ */}
+      <div
+        className={`grid divide-y divide-slate-200 dark:divide-slate-800 ${
+          sideBySide ? 'xl:grid-cols-2 xl:divide-x xl:divide-y-0' : 'grid-cols-1'
+        }`}
+      >
         {/* Original Column */}
         <div className="flex flex-col p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -155,7 +168,7 @@ export function DiffCompareView({ comparison, onClose }: DiffCompareViewProps) {
                   seg.type === 'added' ? (
                     <ins
                       key={idx}
-                      className="rounded bg-emerald-100 px-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-950/90 dark:text-emerald-200"
+                      className="rounded bg-emerald-100 px-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-900/80 dark:text-emerald-100"
                     >
                       {seg.text}
                     </ins>

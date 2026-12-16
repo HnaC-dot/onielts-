@@ -910,13 +910,31 @@ export function AnnotatablePassage({
 
                       let bodyNode: React.ReactNode;
                       if (coveringAnn?.annotation) {
-                        bodyNode = renderUserMark(
+                        const userNode = renderUserMark(
                           `${coveringAnn.annotation.id}-${sliceStart}`,
                           coveringAnn.annotation,
                           content,
                           coveringAnn.end === sliceEnd,
                           isActiveEv
                         );
+                        bodyNode =
+                          coveringEv.length > 0 ? (
+                            <span
+                              data-evidence-span="true"
+                              data-evidence-questions={coveringEv
+                                .map((e) => e.questionNumber)
+                                .join(",")}
+                              className={
+                                isActiveEv
+                                  ? "border-b-2 border-emerald-600 box-decoration-clone"
+                                  : "border-b-2 border-emerald-500/80 box-decoration-clone"
+                              }
+                            >
+                              {userNode}
+                            </span>
+                          ) : (
+                            userNode
+                          );
                       } else if (coveringEv.length > 0) {
                         bodyNode = (
                           <span

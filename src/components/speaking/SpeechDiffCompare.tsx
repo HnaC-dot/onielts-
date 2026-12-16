@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Columns2,
-  Download,
   Eye,
   EyeOff,
   Loader2,
@@ -26,33 +25,40 @@ import type {
 } from '@/lib/speaking.types';
 
 function getSuggestedTargetBands(currentBand: number): {
-  primary: [number, number];
+  primary: number[];
   recommended: number;
   extra: number[];
+  isMaxBand: boolean;
 } {
   const rounded = Math.round(currentBand * 2) / 2;
   if (rounded <= 4.5) {
-    return { primary: [5.0, 5.5], recommended: 5.0, extra: [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0] };
+    return { primary: [5.0, 5.5], recommended: 5.0, extra: [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0], isMaxBand: false };
   }
   if (rounded === 5.0) {
-    return { primary: [5.5, 6.0], recommended: 5.5, extra: [6.5, 7.0, 7.5, 8.0, 8.5, 9.0] };
+    return { primary: [5.5, 6.0], recommended: 5.5, extra: [6.5, 7.0, 7.5, 8.0, 8.5, 9.0], isMaxBand: false };
   }
   if (rounded === 5.5) {
-    return { primary: [6.0, 6.5], recommended: 6.5, extra: [7.0, 7.5, 8.0, 8.5, 9.0] };
+    return { primary: [6.0, 6.5], recommended: 6.5, extra: [7.0, 7.5, 8.0, 8.5, 9.0], isMaxBand: false };
   }
   if (rounded === 6.0) {
-    return { primary: [6.5, 7.0], recommended: 7.0, extra: [7.5, 8.0, 8.5, 9.0] };
+    return { primary: [6.5, 7.0], recommended: 7.0, extra: [7.5, 8.0, 8.5, 9.0], isMaxBand: false };
   }
   if (rounded === 6.5) {
-    return { primary: [7.0, 7.5], recommended: 7.5, extra: [8.0, 8.5, 9.0] };
+    return { primary: [7.0, 7.5], recommended: 7.5, extra: [8.0, 8.5, 9.0], isMaxBand: false };
   }
   if (rounded === 7.0) {
-    return { primary: [7.5, 8.0], recommended: 7.5, extra: [8.5, 9.0] };
+    return { primary: [7.5, 8.0], recommended: 7.5, extra: [8.5, 9.0], isMaxBand: false };
   }
   if (rounded === 7.5) {
-    return { primary: [8.0, 8.5], recommended: 8.0, extra: [9.0] };
+    return { primary: [8.0, 8.5], recommended: 8.0, extra: [9.0], isMaxBand: false };
   }
-  return { primary: [8.5, 9.0], recommended: 8.5, extra: [] };
+  if (rounded === 8.0) {
+    return { primary: [8.5, 9.0], recommended: 8.5, extra: [], isMaxBand: false };
+  }
+  if (rounded === 8.5) {
+    return { primary: [9.0], recommended: 9.0, extra: [], isMaxBand: false };
+  }
+  return { primary: [9.0], recommended: 9.0, extra: [], isMaxBand: true };
 }
 
 export interface SpeechDiffCompareProps {
@@ -61,6 +67,7 @@ export interface SpeechDiffCompareProps {
   activeTargetBand?: number | null;
   comparison: SpeechRevisionComparison | null;
   loadingMode: SpeechRevisionMode | null;
+  isFreeUser?: boolean;
   onRequestMode: (mode: SpeechRevisionMode, targetBand?: number) => void;
   onClose: () => void;
 }
@@ -71,14 +78,18 @@ export function SpeechDiffCompare({
   activeTargetBand = null,
   comparison,
   loadingMode,
+  isFreeUser = false,
   onRequestMode,
   onClose,
 }: SpeechDiffCompareProps) {
   const [highlightDiff, setHighlightDiff] = useState(true);
   const [playingVoice, setPlayingVoice] = useState<'female' | null>(null);
-  const [downloadingVoice, setDownloadingVoice] = useState<'female' | null>(
-    null
-  );
+
+  useEffect(() => {
+    return () => {
+      stopBrowserSpeech();
+    };
+  }, []);
 
   const bandSuggestion = useMemo(
     () => getSuggestedTargetBands(currentBand),
@@ -89,14 +100,17 @@ export function SpeechDiffCompare({
     bandSuggestion.recommended
   );
   const currentRoundedBand = Math.round(currentBand * 2) / 2;
-  const effectiveTargetBand =
-    selectedTargetBand > currentRoundedBand
-      ? selectedTargetBand
-      : bandSuggestion.recommended;
+  const effectiveTargetBand = bandSuggestion.isMaxBand
+    ? 9.0
+    : selectedTargetBand > currentRoundedBand
+    ? selectedTargetBand
+    : bandSuggestion.recommended;
 
   const diff = useMemo(() => {
     if (!comparison) return null;
-    return computeSideBySideDiff(comparison.originalText, comparison.revisedText);
+    return computeSideBySideDiff(comparison.originalText, comparison.revisedText, {
+      ignoreCaseAndPunctuation: true,
+    });
   }, [comparison]);
 
   const handlePlay = () => {
@@ -110,19 +124,6 @@ export function SpeechDiffCompare({
     speakTextWithVoice(comparison.revisedText, 'female', () => {
       setPlayingVoice(null);
     });
-  };
-
-  const handleDownload = () => {
-    if (!comparison?.femaleAudioUrl) return;
-    setDownloadingVoice('female');
-    try {
-      const a = document.createElement('a');
-      a.href = comparison.femaleAudioUrl;
-      a.download = `speaking-q${comparison.questionNumber}-${comparison.mode}-female.mp3`;
-      a.click();
-    } finally {
-      setDownloadingVoice(null);
-    }
   };
 
   const actions: {
@@ -158,11 +159,18 @@ export function SpeechDiffCompare({
       {/* Compact Revision Toolbar + Manual Target Band Selector */}
       <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-white">
-            Nâng cấp bài nói
-          </h4>
+          <div className="flex items-center gap-2">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-white">
+              Nâng cấp bài nói
+            </h4>
+            {isFreeUser && (
+              <Badge variant="outline" className="text-[10px] font-bold">
+                Premium
+              </Badge>
+            )}
+          </div>
 
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {actions.map((action) => {
               const Icon = action.icon;
               const isSelected = selectedMode === action.mode;
@@ -172,13 +180,13 @@ export function SpeechDiffCompare({
                   type="button"
                   title={action.desc}
                   onClick={() => setSelectedMode(action.mode)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                     isSelected
                       ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
                       : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
-                  <Icon className="h-3 w-3" />
+                  <Icon className="h-3.5 w-3.5" />
                   <span>{action.shortLabel}</span>
                 </button>
               );
@@ -186,13 +194,13 @@ export function SpeechDiffCompare({
           </div>
         </div>
 
-        <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+        <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
           {actions.find((a) => a.mode === selectedMode)?.desc}
         </p>
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               Mục tiêu:
             </span>
             {bandSuggestion.primary.map((band) => {
@@ -203,16 +211,16 @@ export function SpeechDiffCompare({
                   key={band}
                   type="button"
                   onClick={() => setSelectedTargetBand(band)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold tabular-nums transition cursor-pointer ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition cursor-pointer ${
                     isSelected
                       ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
                       : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   }`}
                 >
                   <span>Band {band.toFixed(1)}</span>
-                  {isRecommended && (
+                  {isRecommended && !bandSuggestion.isMaxBand && (
                     <span
-                      className={`text-[9px] font-semibold ${
+                      className={`text-[10px] font-semibold ${
                         isSelected ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-400'
                       }`}
                     >
@@ -236,7 +244,7 @@ export function SpeechDiffCompare({
                     setSelectedTargetBand(val);
                   }
                 }}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 outline-none hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
+                className="min-h-9 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 outline-none hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
               >
                 <option value="" disabled>
                   Khác...
@@ -254,7 +262,7 @@ export function SpeechDiffCompare({
             type="button"
             disabled={Boolean(loadingMode)}
             onClick={() => onRequestMode(selectedMode, effectiveTargetBand)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
               isViewingCurrent
                 ? 'border border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
                 : 'bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
@@ -270,7 +278,11 @@ export function SpeechDiffCompare({
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Nâng lên Band {effectiveTargetBand.toFixed(1)}</span>
+                <span>
+                  {bandSuggestion.isMaxBand
+                    ? 'Tinh chỉnh Band 9.0'
+                    : `Nâng lên Band ${effectiveTargetBand.toFixed(1)}`}
+                </span>
               </>
             )}
           </button>
@@ -331,7 +343,7 @@ export function SpeechDiffCompare({
             </div>
           </div>
 
-          <div className="grid divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0 dark:divide-slate-800">
+          <div className="grid divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-800">
             {/* Left: Original Speech */}
             <div className="p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -375,7 +387,7 @@ export function SpeechDiffCompare({
                       seg.type === 'added' ? (
                         <ins
                           key={idx}
-                          className="rounded bg-emerald-100 px-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-950/90 dark:text-emerald-200"
+                          className="rounded bg-emerald-100 px-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-900/70 dark:text-emerald-100"
                         >
                           {seg.text}
                         </ins>
@@ -386,7 +398,7 @@ export function SpeechDiffCompare({
                   : comparison.revisedText}
               </div>
 
-              {/* Neural Female Audio Playback */}
+              {/* Audio Playback */}
               <div className="flex flex-wrap gap-1.5 border-t border-emerald-200/60 pt-3 dark:border-emerald-900/50">
                 <Button
                   type="button"
@@ -399,24 +411,8 @@ export function SpeechDiffCompare({
                   ) : (
                     <Volume2 className="h-3.5 w-3.5" />
                   )}
-                  {playingVoice === 'female' ? 'Dừng' : 'Nghe giọng nữ'}
+                  {playingVoice === 'female' ? 'Dừng' : 'Nghe giọng đọc'}
                 </Button>
-                {comparison.femaleAudioUrl && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={downloadingVoice === 'female'}
-                    onClick={handleDownload}
-                  >
-                    {downloadingVoice === 'female' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Download className="h-3.5 w-3.5" />
-                    )}
-                    Tải audio
-                  </Button>
-                )}
               </div>
             </div>
           </div>

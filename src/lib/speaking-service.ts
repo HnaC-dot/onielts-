@@ -15,6 +15,7 @@ export interface PersistedSpeakingState {
   elapsedSeconds: number;
   part2Notes: string;
   gradedByQuestion: Record<number, SpeakingDraftResult>;
+  completed?: boolean;
   updatedAt: string;
 }
 
@@ -36,6 +37,7 @@ const ttsAudioCache = new Map<string, string>();
 let activeAudioEl: HTMLAudioElement | null = null;
 let activeTtsAbort: AbortController | null = null;
 let activePlaybackToken = 0;
+let activeEndCallback: (() => void) | null = null;
 
 export class SpeakingAiServiceError extends Error {
   status: number;
@@ -259,7 +261,11 @@ function speakWithBrowserFallback(
   }
 
   const finish = () => {
-    if (token === activePlaybackToken) onEnd?.();
+    if (token === activePlaybackToken) {
+      const cb = activeEndCallback;
+      activeEndCallback = null;
+      cb?.();
+    }
   };
   utterance.onend = finish;
   utterance.onerror = finish;
@@ -278,7 +284,7 @@ function cacheTtsUrl(key: string, url: string) {
   ttsAudioCache.set(key, url);
 }
 
-function playCachedAudioUrl(url: string, token: number, onEnd?: () => void) {
+function playCachedAudioUrl(url: string, token: number) {
   const audio = new Audio(url);
   activeAudioEl = audio;
   const finish = () => {
@@ -286,7 +292,9 @@ function playCachedAudioUrl(url: string, token: number, onEnd?: () => void) {
       activeAudioEl = null;
     }
     if (token === activePlaybackToken) {
-      onEnd?.();
+      const cb = activeEndCallback;
+      activeEndCallback = null;
+      cb?.();
     }
   };
   audio.onended = finish;
@@ -340,11 +348,12 @@ export function speakTextWithVoice(
 
   stopBrowserSpeech();
   const token = ++activePlaybackToken;
+  activeEndCallback = onEnd ?? null;
   const cacheKey = cleaned.slice(0, 2500);
 
   const cached = ttsAudioCache.get(cacheKey);
   if (cached) {
-    playCachedAudioUrl(cached, token, onEnd);
+    playCachedAudioUrl(cached, token);
     return;
   }
 
@@ -375,7 +384,7 @@ export function speakTextWithVoice(
 
       const url = URL.createObjectURL(blob);
       cacheTtsUrl(cacheKey, url);
-      playCachedAudioUrl(url, token, onEnd);
+      playCachedAudioUrl(url, token);
     } catch {
       if (token !== activePlaybackToken || controller.signal.aborted) return;
       speakWithBrowserFallback(cleaned, voiceGender, token, onEnd);
@@ -400,5 +409,10 @@ export function stopBrowserSpeech(): void {
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
+  }
+  if (activeEndCallback) {
+    const cb = activeEndCallback;
+    activeEndCallback = null;
+    cb();
   }
 }

@@ -362,7 +362,7 @@ export function QuestionGroupRenderer({
         )}
         {detail.evidence?.map(e => <div key={e.transcriptId}>
           <p data-annotatable>{e.text}</p>
-          {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>Listen to Evidence</button>}
+          {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>{isEn ? "Listen to Evidence" : "Nghe dẫn chứng"}</button>}
         </div>)}
         {detail.distractors?.map((option, i) => {
           const distractorText = getReviewExplanation(option.explanation_vi, option.explanation_en, isEn);
@@ -977,6 +977,23 @@ export function QuestionGroupRenderer({
                     const isSelected = judgementLabels
                       ? normalizeJudgementLabel(val) === judgementLabels[optIdx]
                       : val === parts.value;
+                    const isCorrectOption = Boolean(
+                      detail &&
+                        detail.acceptedAnswers.some((acc) => {
+                          if (judgementLabels) {
+                            return normalizeJudgementLabel(acc) === judgementLabels[optIdx];
+                          }
+                          const normAcc = acc.trim().toLowerCase();
+                          return (
+                            normAcc === parts.value.trim().toLowerCase() ||
+                            normAcc === parts.letter.trim().toLowerCase() ||
+                            normAcc === parts.label.trim().toLowerCase()
+                          );
+                        })
+                    );
+                    const isWrongSelected = Boolean(detail && isSelected && !detail.isCorrect);
+                    const isCorrectSelected = Boolean(detail && isSelected && detail.isCorrect);
+                    const isMissedCorrect = Boolean(detail && !isSelected && !detail.isCorrect && isCorrectOption);
                     return (
                       <button
                         key={rawOpt}
@@ -985,16 +1002,24 @@ export function QuestionGroupRenderer({
                         aria-checked={isSelected}
                         disabled={isLocked}
                         onClick={() => { if (!hasOptionTextSelection()) onAnswerChange(q.id, parts.value); }}
-                        className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
-                          isSelected
+                        className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+                          isLocked ? "cursor-default" : "cursor-pointer"
+                        } ${
+                          isWrongSelected
+                            ? "border-red-500 bg-red-50 text-red-950 dark:border-red-500/80 dark:bg-red-950/50 dark:text-red-100"
+                            : isMissedCorrect
+                            ? "border-dashed border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:border-emerald-500/80 dark:bg-emerald-950/40 dark:text-emerald-100"
+                            : isCorrectSelected || (!detail && isSelected)
                             ? "border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-100"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-600"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 disabled:hover:border-slate-200 disabled:hover:bg-white dark:border-slate-700/80 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-600"
                         }`}
                       >
                         {!judgementLabels && (
                           <span
                             className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                              isSelected
+                              isWrongSelected
+                                ? "bg-red-600 text-white"
+                                : isCorrectSelected || isMissedCorrect || (!detail && isSelected)
                                 ? "bg-emerald-600 text-white"
                                 : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                             }`}
@@ -1005,18 +1030,31 @@ export function QuestionGroupRenderer({
                         <span
                           aria-hidden="true"
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                            isSelected
+                            isWrongSelected
+                              ? "border-red-600 dark:border-red-400"
+                              : isCorrectSelected || isMissedCorrect || (!detail && isSelected)
                               ? "border-emerald-600 dark:border-emerald-400"
                               : "border-slate-300 dark:border-slate-600"
                           }`}
                         >
                           {isSelected && (
-                            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                isWrongSelected
+                                  ? "bg-red-600 dark:bg-red-400"
+                                  : "bg-emerald-600 dark:bg-emerald-400"
+                              }`}
+                            />
                           )}
                         </span>
-                        <span data-annotatable data-annotation-choice className="select-text leading-snug">
+                        <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">
                           {renderFormattedText(cleanReadingBankText(parts.label))}
                         </span>
+                        {isMissedCorrect && (
+                          <span className="shrink-0 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {isEn ? "Key" : "Đáp án"}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -1329,6 +1367,14 @@ export function QuestionGroupRenderer({
                       </td>
                       {columns.map((col) => {
                         const isSelected = val === col.id;
+                        const isCorrectCol = Boolean(
+                          detail &&
+                            detail.acceptedAnswers.some(
+                              (acc) => acc.trim().toLowerCase() === col.id.trim().toLowerCase()
+                            )
+                        );
+                        const isWrongSelected = Boolean(detail && isSelected && !detail.isCorrect);
+                        const isMissedCorrect = Boolean(detail && !isSelected && !detail.isCorrect && isCorrectCol);
                         return (
                           <td
                             key={col.id}
@@ -1345,21 +1391,32 @@ export function QuestionGroupRenderer({
                               }
                               disabled={isLocked}
                               onClick={() => onAnswerChange(q.id, col.id)}
-                              className={`flex h-11 w-full min-w-[44px] items-center justify-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
-                                isSelected
+                              className={`flex h-11 w-full min-w-[44px] items-center justify-center transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+                                isLocked ? "cursor-default" : "cursor-pointer"
+                              } ${
+                                isWrongSelected
+                                  ? "bg-red-50/90 dark:bg-red-950/50"
+                                  : isMissedCorrect || (isSelected && (!detail || detail.isCorrect))
                                   ? "bg-emerald-50/80 dark:bg-emerald-950/50"
-                                  : "hover:bg-slate-100/70 dark:hover:bg-slate-800/50"
+                                  : "hover:bg-slate-100/70 disabled:hover:bg-transparent dark:hover:bg-slate-800/50"
                               }`}
                             >
                               <span
                                 className={`flex h-5 w-5 items-center justify-center rounded-full border-2 transition ${
-                                  isSelected
+                                  isWrongSelected
+                                    ? "border-red-600 bg-red-600 dark:border-red-400 dark:bg-red-500"
+                                    : isSelected && (!detail || detail.isCorrect)
                                     ? "border-emerald-600 bg-emerald-600 dark:border-emerald-400 dark:bg-emerald-500"
+                                    : isMissedCorrect
+                                    ? "border-dashed border-emerald-600 bg-emerald-100 dark:border-emerald-400 dark:bg-emerald-950"
                                     : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900"
                                 }`}
                               >
                                 {isSelected && (
                                   <span className="h-2 w-2 rounded-full bg-white" />
+                                )}
+                                {isMissedCorrect && (
+                                  <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
                                 )}
                               </span>
                             </button>
@@ -1946,9 +2003,13 @@ export function QuestionGroupRenderer({
                   value={val}
                   onChange={(e) => onAnswerChange(q.id, e.target.value)}
                   aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
-                  placeholder={isEn ? "Type your answer..." : "Nhập câu trả lời..."}
+                  placeholder={isLocked ? "" : isEn ? "Type your answer..." : "Nhập câu trả lời..."}
                   className={`min-h-[44px] w-full max-w-md rounded-xl border px-3.5 py-2 text-sm font-medium transition focus:outline-none ${
-                    warning.exceeded
+                    detail
+                      ? detail.isCorrect
+                        ? "border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-100"
+                        : "border-red-400 bg-red-50/70 text-red-950 dark:border-red-700 dark:bg-red-950/40 dark:text-red-100"
+                      : warning.exceeded
                       ? "border-amber-500 bg-amber-50/50 text-slate-900 ring-2 ring-amber-400/30 dark:bg-amber-950/30 dark:text-white"
                       : "border-slate-200 bg-white text-slate-900 focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   }`}
@@ -2023,10 +2084,25 @@ export function QuestionGroupRenderer({
       setActiveDiagramQuestion(question.id);
       onAnswerChange(question.id, next);
     };
-    const controlClass = "w-14 rounded border border-slate-500 bg-white px-1 py-0.5 text-xs text-slate-950";
+    const detail = detailById.get(question.id);
+    const controlClass = `w-14 rounded border px-1 py-0.5 text-xs ${
+      detail
+        ? detail.isCorrect
+          ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-950"
+          : "border-red-500 bg-red-50 font-semibold text-red-950"
+        : "border-slate-500 bg-white text-slate-950"
+    }`;
     return (
       <div onFocus={() => setActiveDiagramQuestion(question.id)}
-        className={`flex items-center gap-1 rounded bg-white p-1 text-xs text-slate-950 shadow ${activeDiagramQuestion === question.id ? "ring-2 ring-emerald-600" : "ring-1 ring-slate-400"}`}>
+        className={`flex items-center gap-1 rounded bg-white p-1 text-xs text-slate-950 shadow ${
+          detail
+            ? detail.isCorrect
+              ? "ring-2 ring-emerald-600"
+              : "ring-2 ring-red-500"
+            : activeDiagramQuestion === question.id
+            ? "ring-2 ring-emerald-600"
+            : "ring-1 ring-slate-400"
+        }`}>
         <span className="font-bold">{spot.markerLabel || question.number}</span>
         {options.length ? (
           <select aria-label={label} className={controlClass} disabled={isLocked} value={value}
@@ -2038,6 +2114,11 @@ export function QuestionGroupRenderer({
         ) : (
           <input aria-label={label} className={controlClass} disabled={isLocked} value={value}
             onChange={(e) => setValue(e.target.value)} />
+        )}
+        {detail && !detail.isCorrect && detail.acceptedAnswers[0] && (
+          <span className="rounded bg-emerald-600 px-1 py-0.5 text-[10px] font-bold text-white" title={detail.acceptedAnswers.join(" / ")}>
+            {detail.acceptedAnswers[0]}
+          </span>
         )}
       </div>
     );

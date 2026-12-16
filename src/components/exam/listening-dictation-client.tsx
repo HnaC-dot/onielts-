@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Headphones, ListChecks, Loader2, RotateCcw, Volume2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Headphones, ListChecks, Loader2, RotateCcw, Volume2 } from "lucide-react";
 import { resolveDictationCuePlayback, type ClozeCue, type ClozePart, type DictationPlayback } from "@/lib/listening/dictation";
 import { activeListeningCue } from "@/lib/listening/playback";
 import { scopeExamStorageKey } from "@/lib/exam-session";
@@ -157,6 +157,17 @@ export function ListeningDictationClient({
   );
   const checkedCount = results ? Object.keys(results).length : 0;
   const score = results ? Object.values(results).filter((r) => r.correct).length : 0;
+  const accuracyPct = checkedCount > 0 ? Math.round((score / checkedCount) * 100) : 0;
+  const wrongBlanks = useMemo(
+    () =>
+      results
+        ? blankLocations.filter(({ number }) => {
+            const r = results[number];
+            return Boolean(r && !r.correct);
+          })
+        : [],
+    [results, blankLocations],
+  );
   const uncheckedFilledCount = useMemo(
     () =>
       Object.entries(answers).filter(
@@ -454,6 +465,14 @@ export function ListeningDictationClient({
       />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
+          <Link
+            href="/tests/listening"
+            onClick={flushDraftAndPause}
+            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-400"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            {isEn ? "Listening Tests" : "Kho đề Listening"}
+          </Link>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {isEn
@@ -645,14 +664,50 @@ export function ListeningDictationClient({
       )}
 
       {results && checkedCount > 0 && (
-        <p
+        <div
           role="status"
-          className="text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-4 py-3 text-sm ${
+            accuracyPct >= 80
+              ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-200"
+              : accuracyPct >= 50
+              ? "border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200"
+              : "border-red-200 bg-red-50/70 text-red-900 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200"
+          }`}
         >
-          {isEn
-            ? `Dictation score · ${score}/${checkedCount} checked (${score}/${total} total blanks)`
-            : `Điểm nghe chép · ${score}/${checkedCount} câu đã kiểm tra (${score}/${total} tổng số ô)`}
-        </p>
+          <div className="space-y-0.5">
+            <p className="font-bold">
+              {isEn
+                ? `Dictation score · ${score}/${checkedCount} checked (${accuracyPct}%) · ${score}/${total} total blanks`
+                : `Điểm nghe chép · ${score}/${checkedCount} câu đã kiểm tra (${accuracyPct}%) · ${score}/${total} tổng số ô`}
+            </p>
+            {checkedCount < total && (
+              <p className="text-xs opacity-85">
+                {isEn
+                  ? "Only blanks you filled in are graded. Fill in the remaining blanks and click Check again to verify them."
+                  : "Chỉ các ô bạn đã điền mới được chấm. Hãy nghe điền tiếp các ô còn trống rồi bấm Kiểm tra lại để đối chiếu."}
+              </p>
+            )}
+          </div>
+          {wrongBlanks.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const nextWrong =
+                  wrongBlanks.find((item) => item.number > (focusedBlank ?? 0)) ??
+                  wrongBlanks[0];
+                if (nextWrong) {
+                  jumpToBlank(nextWrong.partIdx, nextWrong.number, true);
+                }
+              }}
+            >
+              {isEn
+                ? `Review wrong blanks (${wrongBlanks.length})`
+                : `Nghe lại câu sai (${wrongBlanks.length})`}
+            </Button>
+          )}
+        </div>
       )}
 
       {hasEmptyDictation ? (

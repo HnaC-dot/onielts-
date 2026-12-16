@@ -197,9 +197,17 @@ export default async function HomePage() {
                   {authState.user && <ResumeStudy key={authState.user.id} owner={authState.user.id} en={isEn} placement="home" />}
                   <HomeActions
                     primary={standardActions ? freeAction : { label: primaryLabel, href: primaryHref }}
-                    secondary={standardActions ? (showDemo ? sampleAction : upgradeAction) : freeAction}
+                    secondary={
+                      standardActions
+                        ? authState.user
+                          ? { label: isEn ? "View Learning Progress" : "Xem Tiến độ 4 kỹ năng", href: "/progress" }
+                          : showDemo
+                          ? sampleAction
+                          : upgradeAction
+                        : freeAction
+                    }
                   />
-                  {standardActions && !member && (
+                  {standardActions && !authState.user && (
                     <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                       {isEn ? "Want to try right away with no sign-in? Open " : "Muốn dùng thử ngay không cần đăng nhập? Mở "}
                       <Link href={listeningHubHref("video")} className="font-semibold text-emerald-700 underline underline-offset-4 hover:text-emerald-800 dark:text-emerald-400">

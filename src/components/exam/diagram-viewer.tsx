@@ -120,7 +120,7 @@ export function DiagramViewer({ diagram, isEn, renderHotspot }: DiagramViewerPro
       {diagram.caption && <figcaption className="text-sm text-slate-600 dark:text-slate-300">{diagram.caption}</figcaption>}
       {hasHotspots && (
         <button type="button" aria-pressed={showHotspots} onClick={() => setShowHotspots((old) => !old)}
-          className="rounded border px-2 py-1 text-xs">
+          className="rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700 cursor-pointer">
           {showHotspots ? "✓ " : ""}{words.hot}
         </button>
       )}
@@ -131,7 +131,7 @@ export function DiagramViewer({ diagram, isEn, renderHotspot }: DiagramViewerPro
           <button type="button" title={words.minus} aria-label={words.minus} onClick={() => setView((old) => zoomDiagram(old, old.scale / 1.25))}><Minus /></button>
           <button type="button" title={words.plus} aria-label={words.plus} onClick={() => setView((old) => zoomDiagram(old, old.scale * 1.25))}><Plus /></button>
           <button type="button" title={words.reset} aria-label={words.reset} onClick={() => setView(INITIAL_DIAGRAM_VIEW)}><RotateCcw /></button>
-          {hasHotspots && <button type="button" aria-pressed={showHotspots} onClick={() => setShowHotspots((old) => !old)} className="rounded border px-2 py-1 text-xs">{words.hot}</button>}
+          {hasHotspots && <button type="button" aria-pressed={showHotspots} onClick={() => setShowHotspots((old) => !old)} className="rounded border border-slate-300 px-2 py-1 text-xs dark:border-slate-700 cursor-pointer">{words.hot}</button>}
           <button type="button" title={words.close} aria-label={words.close} onClick={() => dialog.current?.close()} className="ml-auto"><X /></button>
         </div>
         <div className="grid h-[68dvh] touch-none place-items-center overflow-hidden rounded bg-slate-100 dark:bg-slate-950"

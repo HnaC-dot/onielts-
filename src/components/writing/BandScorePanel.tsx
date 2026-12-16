@@ -3,13 +3,14 @@
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade } from "@/components/study-upgrade";
 import React, { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
-  ArrowRight,
   BookMarked,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Crown,
   FileDown,
   Loader2,
   Repeat,
@@ -69,8 +70,16 @@ function getScoreTone(score: number): string {
   return 'bg-amber-500 text-white';
 }
 
+function localizeRepetition(value: string): string {
+  const norm = value.trim().toLowerCase();
+  if (norm === 'low') return 'Thấp (tốt)';
+  if (norm === 'moderate' || norm === 'medium') return 'Trung bình';
+  if (norm === 'high') return 'Cao (nên đa dạng từ)';
+  return value;
+}
+
 function getSuggestedTargetBands(currentBand: number): {
-  primary: [number, number];
+  primary: number[];
   recommended: number;
   extra: number[];
 } {
@@ -96,7 +105,10 @@ function getSuggestedTargetBands(currentBand: number): {
   if (rounded === 7.5) {
     return { primary: [8.0, 8.5], recommended: 8.0, extra: [9.0] };
   }
-  return { primary: [8.5, 9.0], recommended: 8.5, extra: [] };
+  if (rounded === 8.0) {
+    return { primary: [8.5, 9.0], recommended: 8.5, extra: [] };
+  }
+  return { primary: [9.0], recommended: 9.0, extra: [] };
 }
 
 export function BandScorePanel({
@@ -137,19 +149,7 @@ export function BandScorePanel({
   }, [inlineIssues, selectedIssueKey]);
 
   const essayWordCount = useMemo(() => countWords(submittedEssay), [submittedEssay]);
-
-  const handleOpenPolished = () => {
-    const willOpen = activeRevisionMode !== 'polished';
-    onRequestRevision('polished');
-    if (willOpen) {
-      window.setTimeout(() => {
-        revisionSectionRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
-      }, 120);
-    }
-  };
+  const isTaskBlank = essayWordCount === 0 && taskResult.overallBand <= 0;
 
   const renderHighlightedAnswer = () => {
     if (!submittedEssay.trim()) {
@@ -238,6 +238,7 @@ export function BandScorePanel({
 
   const hasEssay = essayWordCount >= 10;
   const isBand8Plus = taskResult.overallBand >= 8.0;
+  const isBand9 = Math.round(taskResult.overallBand * 2) / 2 >= 9.0;
   const bandSuggestion = useMemo(
     () => getSuggestedTargetBands(taskResult.overallBand),
     [taskResult.overallBand]
@@ -250,10 +251,11 @@ export function BandScorePanel({
   );
   const effectiveMode: RevisionMode = isBand8Plus ? 'enhanced' : selectedRevisionMode;
   const currentRoundedBand = Math.round(taskResult.overallBand * 2) / 2;
-  const effectiveTargetBand =
-    selectedTargetBand > currentRoundedBand
-      ? selectedTargetBand
-      : bandSuggestion.recommended;
+  const effectiveTargetBand = isBand9
+    ? 9.0
+    : selectedTargetBand > currentRoundedBand
+    ? selectedTargetBand
+    : bandSuggestion.recommended;
   const activeCriterion = useMemo(
     () => criteriaList.find((c) => c.key === activeCriterionKey) ?? null,
     [criteriaList, activeCriterionKey]
@@ -299,101 +301,97 @@ export function BandScorePanel({
         },
       ];
 
-  return (
-    <div className="space-y-5">
-      {/* 1. Brief Image Description (Task 1 Only — shown right at top after submit) */}
-      {partNumber === 1 && (taskResult.imageDescription || hasTask1Image) && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900/70">
-          <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-            Mô tả biểu đồ tham chiếu (Onie đọc từ ảnh)
+  const renderCriterionDetailBox = (criterion: CriterionItem) => (
+    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4 text-xs shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-bold text-slate-900 dark:text-white">
+          {criterion.title} ({criterion.data.score.toFixed(1)})
+        </p>
+        <button
+          type="button"
+          onClick={() => setActiveCriterionKey(null)}
+          className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 cursor-pointer"
+        >
+          Thu gọn
+        </button>
+      </div>
+      <p className="text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+        {criterion.data.comment}
+      </p>
+
+      {criterion.data.strengths && criterion.data.strengths.length > 0 && (
+        <div className="rounded-lg bg-emerald-50/60 p-3 dark:bg-emerald-950/30">
+          <p className="mb-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            Điểm mạnh
           </p>
-          <p className="mt-2 text-sm leading-7 text-slate-800 dark:text-slate-200">
-            {taskResult.imageDescription ||
-              'Hệ thống dùng dữ liệu trực quan từ biểu đồ/bảng Task 1 làm căn cứ chấm tiêu chí Task Achievement.'}
-          </p>
-          <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-            Lưu ý: Với biểu đồ phức tạp, mô tả tự động trên có thể chênh lệch nhẹ so với chi tiết nhỏ trên hình.
-          </p>
+          <ul className="space-y-1.5 text-xs leading-relaxed text-emerald-950 dark:text-emerald-200">
+            {criterion.data.strengths.map((s, idx) => (
+              <li key={idx} className="flex items-start gap-1.5">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
-      {/* 2. Task Answer Card with Inline Highlights + Quick Polish */}
-      <div className="relative rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-bold text-slate-900 dark:text-white">
-              Bài viết Task {partNumber} của bạn
-            </span>
-            <span>·</span>
-            <span>{essayWordCount} từ</span>
-            {inlineIssues.length > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
-                {inlineIssues.length} chỗ cần xem (bấm vùng tô hồng)
-              </span>
-            )}
-          </div>
-
-          {hasEssay && !isBand8Plus && (
-            <button
-              type="button"
-              disabled={loadingRevisionMode === 'polished'}
-              onClick={handleOpenPolished}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600 disabled:opacity-60 cursor-pointer"
-            >
-              {loadingRevisionMode === 'polished' ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Đang sửa bài...</span>
-                </>
-              ) : activeRevisionMode === 'polished' ? (
-                <span>Ẩn bản sửa lỗi</span>
-              ) : (
-                <>
-                  <span>Xem bản sửa lỗi</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </>
-              )}
-            </button>
-          )}
+      {criterion.data.improvements && criterion.data.improvements.length > 0 && (
+        <div className="rounded-lg bg-amber-50/70 p-3 dark:bg-amber-950/30">
+          <p className="mb-1 text-xs font-bold text-amber-800 dark:text-amber-300">
+            Gợi ý cải thiện
+          </p>
+          <ul className="space-y-1.5 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+            {criterion.data.improvements.map((imp, idx) => (
+              <li key={idx} className="flex items-start gap-1.5">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>{imp}</span>
+              </li>
+            ))}
+          </ul>
         </div>
+      )}
+    </div>
+  );
 
-        <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
-          {renderHighlightedAnswer()}
-        </div>
-
-        {selectedIssue && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-100">
-            <div className="space-y-0.5">
-              <p className="font-bold">
-                &ldquo;{selectedIssue.text}&rdquo; → {selectedIssue.suggestion}
-              </p>
-              <p className="text-[11px] text-rose-800 dark:text-rose-300">
-                {selectedIssue.reason}
+  return (
+    <div className="space-y-5">
+      {/* 1. BandScoreCard + 4 IELTS Criteria FIRST (score immediately visible on submit) */}
+      {isTaskBlank ? (
+        <Card className="p-5 space-y-3 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Bạn chưa viết bài cho Task {partNumber}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Điểm tổng thể hiện tại ({overallTestBand.toFixed(1)}) chỉ phản ánh Task còn lại đã nộp. Bạn có thể bấm <strong>Sửa bài &amp; Nộp lại</strong> bên dưới để hoàn thành đủ cả 2 Task.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setSelectedIssueKey(null)}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-900/60 cursor-pointer"
+            <Link
+              href="/progress"
+              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
             >
-              Đóng
-            </button>
+              Xem Tiến độ →
+            </Link>
           </div>
-        )}
-      </div>
-
-      {/* 3. BandScoreCard + 4 IELTS Criteria (collapsible to maximize review space) */}
-      {scoreSummaryCollapsed ? (
+        </Card>
+      ) : scoreSummaryCollapsed ? (
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
-              Band {taskResult.overallBand.toFixed(1)}
+              Task {partNumber}: {taskResult.overallBand.toFixed(1)}
             </span>
             <span className="font-semibold text-slate-700 dark:text-slate-200">
               {criteriaList.map((c) => `${c.shortCode} ${c.data.score.toFixed(1)}`).join(' · ')}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/progress"
+              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              Tiến độ →
+            </Link>
             <button
               type="button"
               onClick={onExportDocx}
@@ -413,224 +411,237 @@ export function BandScorePanel({
           </div>
         </div>
       ) : (
-      <>
-      <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
-        <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
-                  Task {partNumber}
-                </span>
-                <span className="text-3xl font-extrabold leading-none">
-                  {taskResult.overallBand.toFixed(1)}
-                </span>
-                <span className="mt-0.5 text-[10px] font-medium opacity-85">
-                  +/- 0.5
-                </span>
-              </div>
+        <>
+          <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
+            <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
+                      Task {partNumber}
+                    </span>
+                    <span className="text-3xl font-extrabold leading-none">
+                      {taskResult.overallBand.toFixed(1)}
+                    </span>
+                    <span className="mt-0.5 text-[10px] font-medium opacity-85">
+                      +/- 0.5
+                    </span>
+                  </div>
 
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                    {isMocked
-                      ? `Điểm mô phỏng: ${overallTestBand.toFixed(1)}`
-                      : `Band Writing tổng thể: ${overallTestBand.toFixed(1)}`}
-                  </h2>
-                  <Badge variant={isMocked ? 'secondary' : 'default'}>
-                    {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí'}
-                  </Badge>
-                </div>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Điểm Task {partNumber} hiện tại:{' '}
-                  <strong className="text-slate-900 dark:text-white">
-                    {taskResult.overallBand.toFixed(1)}
-                  </strong>{' '}
-                  · Trọng số IELTS Writing: Task 1 (1/3) + Task 2 (2/3).
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onExportDocx}
-                className="shrink-0"
-              >
-                <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                Xuất kết quả (.docx)
-              </Button>
-              <button
-                type="button"
-                onClick={() => setScoreSummaryCollapsed(true)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-              >
-                Thu gọn bảng điểm
-                <ChevronUp className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* 3 Quick Metrics */}
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Độ đa dạng từ vựng
-              </div>
-              <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                {taskResult.summaryMetrics.vocabularyComplexity}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
-                Lỗi ngữ pháp
-              </div>
-              <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                {taskResult.summaryMetrics.grammarMistakes} lỗi phát hiện
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <Repeat className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                Mức độ lặp từ
-              </div>
-              <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                {taskResult.summaryMetrics.vocabularyRepetition}
-              </p>
-            </div>
-          </div>
-        </div>
-      </Card>
-      <StudyUpgrade skill="writing" usage={usage} />
-
-      {/* 2. Compact 2x2 IELTS Criteria Grid */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
-            Bảng điểm 4 tiêu chí — Task {partNumber}
-          </h3>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Bấm ô để xem chi tiết
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {criteriaList.map((item) => {
-            const isOpen = activeCriterionKey === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => toggleCriterion(item.key)}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-                  isOpen
-                    ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
-                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${getScoreTone(
-                      item.data.score
-                    )}`}
-                  >
-                    {item.data.score.toFixed(1)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                      {item.title}{' '}
-                      <span className="font-medium text-slate-400 dark:text-slate-500">
-                        ({item.shortCode})
-                      </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
+                        {isMocked
+                          ? `Điểm mô phỏng: ${overallTestBand.toFixed(1)}`
+                          : `Band Writing tổng: ${overallTestBand.toFixed(1)}`}
+                      </h2>
+                      <Badge variant={isMocked ? 'secondary' : 'default'}>
+                        {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí'}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                      Task {partNumber}:{' '}
+                      <strong className="text-slate-900 dark:text-white">
+                        {taskResult.overallBand.toFixed(1)}
+                      </strong>{' '}
+                      · Trọng số chuẩn: Task 1 (1/3) + Task 2 (2/3).
                     </p>
                   </div>
                 </div>
 
-                <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
-                    isOpen ? 'rotate-180 text-emerald-600' : ''
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    href="/progress"
+                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    Xem Tiến độ →
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onExportDocx}
+                    className="shrink-0"
+                  >
+                    <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    Xuất .docx
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setScoreSummaryCollapsed(true)}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                  >
+                    Thu gọn
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
 
-        {activeCriterion && (
-          <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-bold text-slate-900 dark:text-white">
-                {activeCriterion.title} ({activeCriterion.data.score.toFixed(1)})
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveCriterionKey(null)}
-                className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 cursor-pointer"
-              >
-                Thu gọn
-              </button>
+              {/* 3 Quick Metrics */}
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                    Độ đa dạng từ vựng
+                  </div>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                    {taskResult.summaryMetrics.vocabularyComplexity}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
+                    Lỗi ngữ pháp (Onie AI)
+                  </div>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                    {taskResult.summaryMetrics.grammarMistakes} lỗi phát hiện
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <Repeat className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                    Mức độ lặp từ
+                  </div>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                    {localizeRepetition(taskResult.summaryMetrics.vocabularyRepetition)}
+                  </p>
+                </div>
+              </div>
             </div>
-            <p className="leading-relaxed text-slate-700 dark:text-slate-300">
-              {activeCriterion.data.comment}
-            </p>
+          </Card>
 
-            {activeCriterion.data.strengths && activeCriterion.data.strengths.length > 0 && (
-              <div className="rounded-lg bg-emerald-50/60 p-2.5 dark:bg-emerald-950/30">
-                <p className="mb-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                  Điểm mạnh
-                </p>
-                <ul className="space-y-1 text-[11px] leading-relaxed text-emerald-950 dark:text-emerald-200">
-                  {activeCriterion.data.strengths.map((s, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5">
-                      <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span>{s}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {/* Compact 2x2 IELTS Criteria Grid (opens directly under item on mobile, below grid on sm+) */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                Bảng điểm 4 tiêu chí — Task {partNumber}
+              </h3>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Bấm tiêu chí để xem nhận xét
+              </span>
+            </div>
 
-            {activeCriterion.data.improvements && activeCriterion.data.improvements.length > 0 && (
-              <div className="rounded-lg bg-amber-50/70 p-2.5 dark:bg-amber-950/30">
-                <p className="mb-1 text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                  Gợi ý cải thiện
-                </p>
-                <ul className="space-y-1 text-[11px] leading-relaxed text-amber-950 dark:text-amber-200">
-                  {activeCriterion.data.improvements.map((imp, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5">
-                      <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
-                      <span>{imp}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {criteriaList.map((item) => {
+                const isOpen = activeCriterionKey === item.key;
+                return (
+                  <React.Fragment key={item.key}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleCriterion(item.key)}
+                      className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                        isOpen
+                          ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${getScoreTone(
+                            item.data.score
+                          )}`}
+                        >
+                          {item.data.score.toFixed(1)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                            {item.title}{' '}
+                            <span className="font-medium text-slate-500 dark:text-slate-400">
+                              ({item.shortCode})
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                          isOpen ? 'rotate-180 text-emerald-600' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="sm:hidden">{renderCriterionDetailBox(item)}</div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+
+            {activeCriterion && (
+              <div className="hidden sm:block">{renderCriterionDetailBox(activeCriterion)}</div>
             )}
           </div>
-        )}
-      </div>
-      </>
+        </>
       )}
 
-      {/* 5. Compact Essay Revision & Target Band Selector (manual AI trigger) */}
+      {/* 2. Task Answer Card with Quick Surface Highlights */}
+      {!isTaskBlank && (
+        <div className="relative rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-bold text-slate-900 dark:text-white">
+                Bài viết Task {partNumber} của bạn
+              </span>
+              <span>·</span>
+              <span>{essayWordCount} từ</span>
+              {inlineIssues.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
+                  {inlineIssues.length} lỗi chính tả/diễn đạt (bấm vùng tô hồng)
+                </span>
+              )}
+            </div>
+          </div>
+
+          {selectedIssue && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-100">
+              <div className="space-y-0.5">
+                <p className="font-bold">
+                  &ldquo;{selectedIssue.text}&rdquo; → {selectedIssue.suggestion}
+                </p>
+                <p className="text-xs text-rose-800 dark:text-rose-300">
+                  {selectedIssue.reason}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedIssueKey(null)}
+                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-900/60 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+
+          <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
+            {renderHighlightedAnswer()}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Unified Essay Revision & Target Band Selector */}
       {hasEssay && (
       <div ref={revisionSectionRef} className="space-y-2.5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-white">
-              {isBand8Plus
-                ? `Nâng cấp từ vựng — Task ${partNumber}`
-                : `Sửa & nâng cấp bài viết — Task ${partNumber}`}
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-800 dark:text-white">
+                {isBand8Plus
+                  ? `Tinh chỉnh từ vựng C1–C2 — Task ${partNumber}`
+                  : `Sửa & nâng cấp bài viết — Task ${partNumber}`}
+              </h3>
+              {usage && !usage.isPremium && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+                  <Crown className="h-3 w-3" />
+                  Premium
+                </span>
+              )}
+            </div>
 
-            {/* Compact Mode Pills */}
-            <div className="flex flex-wrap items-center gap-1">
+            {/* Mode Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
               {revisionActions.map((action) => {
                 const Icon = action.icon;
                 const isSelected = effectiveMode === action.mode;
@@ -640,13 +651,13 @@ export function BandScorePanel({
                     type="button"
                     title={action.desc}
                     onClick={() => setSelectedRevisionMode(action.mode)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                       isSelected
                         ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
                         : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
-                    <Icon className="h-3 w-3" />
+                    <Icon className="h-3.5 w-3.5" />
                     <span>{action.shortLabel}</span>
                   </button>
                 );
@@ -654,30 +665,30 @@ export function BandScorePanel({
             </div>
           </div>
 
-          <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
             {revisionActions.find((a) => a.mode === effectiveMode)?.desc}
           </p>
 
           {/* Target Band Selector + Explicit AI Call Button */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
             {effectiveMode === 'polished' ? (
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Sửa trực tiếp lỗi ngữ pháp &amp; diễn đạt trên bài gốc.
               </span>
             ) : (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Mục tiêu:
                 </span>
                 {bandSuggestion.primary.map((band) => {
                   const isSelected = effectiveTargetBand === band;
-                  const isRecommended = band === bandSuggestion.recommended;
+                  const isRecommended = band === bandSuggestion.recommended && !isBand9;
                   return (
                     <button
                       key={band}
                       type="button"
                       onClick={() => setSelectedTargetBand(band)}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold tabular-nums transition cursor-pointer ${
+                      className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold tabular-nums transition cursor-pointer ${
                         isSelected
                           ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
                           : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
@@ -686,7 +697,7 @@ export function BandScorePanel({
                       <span>Band {band.toFixed(1)}</span>
                       {isRecommended && (
                         <span
-                          className={`text-[9px] font-semibold ${
+                          className={`text-[10px] font-semibold ${
                             isSelected ? 'text-emerald-100' : 'text-emerald-600 dark:text-emerald-400'
                           }`}
                         >
@@ -710,7 +721,7 @@ export function BandScorePanel({
                         setSelectedTargetBand(val);
                       }
                     }}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 outline-none hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
+                    className="min-h-9 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 outline-none hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
                   >
                     <option value="" disabled>
                       Khác...
@@ -741,7 +752,7 @@ export function BandScorePanel({
                       effectiveMode === 'polished' ? undefined : effectiveTargetBand
                     )
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-60 ${
                     isViewingCurrent
                       ? 'border border-emerald-600 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
                       : 'bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
@@ -758,6 +769,11 @@ export function BandScorePanel({
                     <>
                       <Wand2 className="h-3.5 w-3.5" />
                       <span>Sửa lỗi ngay</span>
+                    </>
+                  ) : isBand9 ? (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Tinh chỉnh Band 9.0</span>
                     </>
                   ) : (
                     <>
@@ -787,6 +803,24 @@ export function BandScorePanel({
         )}
       </div>
       )}
+
+      {/* 4. Optional Task 1 Reference Chart Description (collapsible so it never buries the score) */}
+      {partNumber === 1 && (taskResult.imageDescription || hasTask1Image) && (
+        <details className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs dark:border-slate-800 dark:bg-slate-900/70">
+          <summary className="cursor-pointer font-bold text-slate-700 hover:text-emerald-700 dark:text-slate-200 dark:hover:text-emerald-300">
+            Mô tả biểu đồ tham chiếu (Onie đọc từ ảnh)
+          </summary>
+          <p className="mt-2 text-sm leading-7 text-slate-800 dark:text-slate-200">
+            {taskResult.imageDescription ||
+              'Hệ thống dùng dữ liệu trực quan từ biểu đồ/bảng Task 1 làm căn cứ chấm tiêu chí Task Achievement.'}
+          </p>
+          <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            Lưu ý: Với biểu đồ phức tạp, mô tả tự động trên có thể chênh lệch nhẹ so với chi tiết nhỏ trên hình.
+          </p>
+        </details>
+      )}
+
+      <StudyUpgrade skill="writing" usage={usage} />
 
       <RelatedTestsCard
         tests={relatedTests}
