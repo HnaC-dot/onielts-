@@ -34,13 +34,13 @@ function Comparison({ original, revised, en, mark }: {
       <div className="min-w-0 rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
         <h3 className="mb-2 text-xs font-bold text-slate-600 dark:text-slate-300">{en ? "Original" : "Bản gốc"}</h3>
         <p lang="en" className="leading-7">{!diff ? original : diff.originalSegments.map((s, i) =>
-          s.type === "removed" ? <del key={i} className="bg-rose-100 text-rose-950">{s.text}</del> : s.text
+          s.type === "removed" ? <del key={i} className="bg-rose-100 text-rose-950 dark:bg-rose-950/80 dark:text-rose-200">{s.text}</del> : s.text
         )}</p>
       </div>
       <div className="min-w-0 rounded-xl bg-emerald-50/70 p-4 dark:bg-emerald-950/50">
         <h3 className="mb-2 text-xs font-bold text-emerald-900 dark:text-emerald-300">{en ? "Revision" : "Bản viết lại"}</h3>
         <p lang="en" className="leading-7">{!diff ? revised : diff.revisedSegments.map((s, i) =>
-          s.type === "added" ? <ins key={i} className="bg-emerald-200 text-emerald-950">{s.text}</ins> : s.text
+          s.type === "added" ? <ins key={i} className="bg-emerald-200 text-emerald-950 dark:bg-emerald-900/80 dark:text-emerald-100">{s.text}</ins> : s.text
         )}</p>
       </div>
     </div>

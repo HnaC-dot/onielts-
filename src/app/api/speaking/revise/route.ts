@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveGeminiModel,
   sanitizeUserDataForPrompt,
@@ -114,6 +115,7 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       cacheTtlMs: 30 * 60 * 1000,
       maxOutputTokens: 2048,
       systemPrompt: `You are an IELTS Speaking Band 9 coach helping a Vietnamese learner improve their spoken English response.

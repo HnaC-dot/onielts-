@@ -1,9 +1,5 @@
 import type { DictationLesson, LearnVideo } from "./types";
-import { dictationLessonHref, LISTENING_TABS, type ListeningTab } from "./public-navigation";
-
-export function listeningTab(value?: string): ListeningTab {
-  return LISTENING_TABS.find((tab) => tab === value) ?? "dictation";
-}
+import { dictationLessonHref, type ListeningTab } from "./public-navigation";
 
 const videoTopics = [
   { pattern: /\b(?:listening|nghe)\b/iu, vi: "Luyện nghe", en: "Listening" },

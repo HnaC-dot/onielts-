@@ -134,6 +134,23 @@ export function mapFaqRow(row: Record<string, unknown>): FaqItem {
   };
 }
 
+async function loadSiteGeneralSettingsCrossInstance(): Promise<SiteGeneralSettings> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) return DEFAULT_SITE_GENERAL_SETTINGS;
+  const { data, error } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", "general")
+    .maybeSingle();
+  if (error || !data?.value || typeof data.value !== "object") {
+    return DEFAULT_SITE_GENERAL_SETTINGS;
+  }
+  return {
+    ...DEFAULT_SITE_GENERAL_SETTINGS,
+    ...(data.value as Partial<SiteGeneralSettings>),
+  };
+}
+
 export const getSiteGeneralSettings = cache(
   async (): Promise<SiteGeneralSettings> => {
     if (!isSupabaseConfigured()) {
@@ -145,6 +162,22 @@ export const getSiteGeneralSettings = cache(
     return withServerTtlCache(
       "cms:site_general",
       async () => {
+        if (
+          process.env.NODE_ENV !== "test" &&
+          typeof unstable_cache === "function" &&
+          Boolean(createSupabaseAdminClient())
+        ) {
+          try {
+            const cached = unstable_cache(
+              loadSiteGeneralSettingsCrossInstance,
+              ["cms-site-general-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: 600, tags: ["cms-settings"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
         try {
           const sb = await getReadSb();
           if (!sb) return DEFAULT_SITE_GENERAL_SETTINGS;
@@ -164,7 +197,7 @@ export const getSiteGeneralSettings = cache(
           return DEFAULT_SITE_GENERAL_SETTINGS;
         }
       },
-      60_000
+      300_000
     );
   }
 );
@@ -219,25 +252,52 @@ export async function getStaticPageBySlug(
     return found;
   }
 
-  await ensureSystemContentSeeded();
-  const sb = await getReadSb();
-  if (!sb) {
-    return DEFAULT_STATIC_PAGES.find((p) => p.slug === clean) ?? null;
-  }
+  const loadPage = async (): Promise<StaticPageItem | null> => {
+    await ensureSystemContentSeeded();
+    const sb = await getReadSb();
+    if (!sb) {
+      return DEFAULT_STATIC_PAGES.find((p) => p.slug === clean) ?? null;
+    }
 
-  const { data, error } = await sb
-    .from("static_pages")
-    .select("*")
-    .eq("slug", clean)
-    .maybeSingle();
-  if (error || !data) {
-    return includeUnpublished
-      ? null
-      : DEFAULT_STATIC_PAGES.find((p) => p.slug === clean) ?? null;
-  }
-  const mapped = mapStaticPageRow(data as Record<string, unknown>);
-  if (!includeUnpublished && mapped.status === "draft") return null;
-  return mapped;
+    const { data, error } = await sb
+      .from("static_pages")
+      .select("id, slug, title_vi, title_en, body_vi, body_en, sections_vi, sections_en, status, seo_meta, updated_at, created_at")
+      .eq("slug", clean)
+      .maybeSingle();
+    if (error || !data) {
+      return includeUnpublished
+        ? null
+        : DEFAULT_STATIC_PAGES.find((p) => p.slug === clean) ?? null;
+    }
+    const mapped = mapStaticPageRow(data as Record<string, unknown>);
+    if (!includeUnpublished && mapped.status === "draft") return null;
+    return mapped;
+  };
+
+  if (includeUnpublished) return loadPage();
+  return withServerTtlCache(
+    `cms:static_page:${clean}`,
+    async () => {
+      if (
+        process.env.NODE_ENV !== "test" &&
+        typeof unstable_cache === "function" &&
+        Boolean(createSupabaseAdminClient())
+      ) {
+        try {
+          const cached = unstable_cache(
+            loadPage,
+            ["cms-static-page-v1", clean, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 600, tags: ["cms-pages"] }
+          );
+          return await cached();
+        } catch {
+          // Fall through outside Next cache context
+        }
+      }
+      return loadPage();
+    },
+    300_000
+  );
 }
 
 export async function getPublicFaqs(category?: string): Promise<FaqItem[]> {
@@ -259,30 +319,57 @@ async function readPublicFaqs(category?: string): Promise<FaqItem[]> {
     return category ? all.filter((f) => f.category === category) : all;
   }
 
-  await ensureSystemContentSeeded();
-  const sb = await getReadSb();
-  if (!sb) {
-    return category
-      ? DEFAULT_FAQS.filter((f) => f.category === category)
-      : DEFAULT_FAQS;
-  }
+  const loadFaqs = async (): Promise<FaqItem[]> => {
+    await ensureSystemContentSeeded();
+    const sb = await getReadSb();
+    if (!sb) {
+      return category
+        ? DEFAULT_FAQS.filter((f) => f.category === category)
+        : DEFAULT_FAQS;
+    }
 
-  let query = sb
-    .from("faqs")
-    .select("*")
-    .eq("is_published", true)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-  if (category) {
-    query = query.eq("category", category);
-  }
-  const { data, error } = await query;
-  if (error || !data || data.length === 0) {
-    return category
-      ? DEFAULT_FAQS.filter((f) => f.category === category)
-      : DEFAULT_FAQS;
-  }
-  return data.map((r) => mapFaqRow(r as Record<string, unknown>));
+    let query = sb
+      .from("faqs")
+      .select("id, question_vi, question_en, answer_vi, answer_en, category, sort_order, is_published, created_at")
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (category) {
+      query = query.eq("category", category);
+    }
+    const { data, error } = await query;
+    if (error || !data || data.length === 0) {
+      return category
+        ? DEFAULT_FAQS.filter((f) => f.category === category)
+        : DEFAULT_FAQS;
+    }
+    return data.map((r) => mapFaqRow(r as Record<string, unknown>));
+  };
+
+  const cacheScope = category ?? "__all__";
+  return withServerTtlCache(
+    `cms:faqs:${cacheScope}`,
+    async () => {
+      if (
+        process.env.NODE_ENV !== "test" &&
+        typeof unstable_cache === "function" &&
+        Boolean(createSupabaseAdminClient())
+      ) {
+        try {
+          const cached = unstable_cache(
+            loadFaqs,
+            ["cms-faqs-v1", cacheScope, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 600, tags: ["cms-faqs"] }
+          );
+          return await cached();
+        } catch {
+          // Fall through outside Next cache context
+        }
+      }
+      return loadFaqs();
+    },
+    300_000
+  );
 }
 
 export function mapSeoRedirectRow(row: Record<string, unknown>): SeoRedirectItem {
@@ -373,19 +460,46 @@ export async function listPublicStaticPages(): Promise<StaticPageItem[]> {
   if (!isSupabaseConfigured()) {
     return readStore().static_pages.filter((p) => p.status === "published");
   }
-  await ensureSystemContentSeeded();
-  const sb = await getReadSb();
-  if (!sb) {
-    return DEFAULT_STATIC_PAGES.filter((p) => p.status === "published");
-  }
-  const { data, error } = await sb
-    .from("static_pages")
-    .select("*")
-    .eq("status", "published")
-    .order("slug", { ascending: true });
-  if (error || !data || data.length === 0) {
-    return DEFAULT_STATIC_PAGES.filter((p) => p.status === "published");
-  }
-  return data.map((r) => mapStaticPageRow(r as Record<string, unknown>));
+
+  const loadPages = async (): Promise<StaticPageItem[]> => {
+    await ensureSystemContentSeeded();
+    const sb = await getReadSb();
+    if (!sb) {
+      return DEFAULT_STATIC_PAGES.filter((p) => p.status === "published");
+    }
+    const { data, error } = await sb
+      .from("static_pages")
+      .select("id, slug, title_vi, title_en, body_vi, body_en, sections_vi, sections_en, status, seo_meta, updated_at, created_at")
+      .eq("status", "published")
+      .order("slug", { ascending: true });
+    if (error || !data || data.length === 0) {
+      return DEFAULT_STATIC_PAGES.filter((p) => p.status === "published");
+    }
+    return data.map((r) => mapStaticPageRow(r as Record<string, unknown>));
+  };
+
+  return withServerTtlCache(
+    "cms:static_pages:published",
+    async () => {
+      if (
+        process.env.NODE_ENV !== "test" &&
+        typeof unstable_cache === "function" &&
+        Boolean(createSupabaseAdminClient())
+      ) {
+        try {
+          const cached = unstable_cache(
+            loadPages,
+            ["cms-static-pages-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 600, tags: ["cms-pages"] }
+          );
+          return await cached();
+        } catch {
+          // Fall through outside Next cache context
+        }
+      }
+      return loadPages();
+    },
+    300_000
+  );
 }
 

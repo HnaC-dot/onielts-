@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Local mock data store & Playwright artifacts
+# Local mock data store, temporary output & Playwright artifacts
 .local-data/
-*.tsbuildinfo
+output/
 !.env.example

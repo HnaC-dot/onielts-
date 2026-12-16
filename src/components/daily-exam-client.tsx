@@ -103,6 +103,16 @@ export function DailyExamClient({
   if (started && attempt && (!attempt.is_completed || stayInReview)) {
     return (
       <div>
+        {error && (
+          <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
+            <div
+              role="alert"
+              className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+            >
+              {error}
+            </div>
+          </div>
+        )}
         {attempt.is_completed && stayInReview && (
           <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
@@ -263,10 +273,10 @@ export function DailyExamClient({
                     <span
                       className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                         idx === 0
-                          ? "bg-amber-100 text-amber-800"
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                           : idx === 1
-                          ? "bg-slate-200 text-slate-800"
-                          : "bg-emerald-50 text-emerald-800"
+                          ? "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                          : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                       }`}
                     >
                       #{idx + 1}

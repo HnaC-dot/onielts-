@@ -13,6 +13,7 @@ import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/
 import { readTestIndex } from "@/lib/test-index";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const importRequestSchema = z.object({
   mode: z.enum(["validate", "import"]).default("validate"),

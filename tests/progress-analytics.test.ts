@@ -129,13 +129,11 @@ describe("Learning Progress (/progress) & Admin Anonymous Analytics", () => {
     expect(unauthorized).toBeNull();
   });
 
-  it("6. Post-submit links to /progress exist on Test, Daily Exam, Writing, Speaking & User Avatar menu", () => {
+  it("6. Post-submit links to /progress exist on Test, Daily Exam & User Avatar menu", () => {
     for (const rel of [
       "src/components/site-header.tsx",
       "src/components/test-engine-client.tsx",
       "src/components/daily-exam-client.tsx",
-      "src/components/writing-checker-client.tsx",
-      "src/components/speaking-checker-client.tsx",
     ]) {
       const src = fs.readFileSync(path.join(root, rel), "utf8");
       expect(src, `${rel} should link to /progress`).toContain('href="/progress"');

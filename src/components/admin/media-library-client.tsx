@@ -371,7 +371,7 @@ export function MediaLibraryClient({
                       {asset.width && asset.height
                         ? ` · ${asset.width}×${asset.height}px`
                         : ""}{" "}
-                      · {new Date(asset.created_at).toLocaleDateString("vi-VN")}
+                      · {new Date(asset.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                     </p>
 
                     {/* Alt Text Inline Editor */}

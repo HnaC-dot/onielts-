@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { CheckCircle2, Loader2, Mic, Sparkles, Square, Volume2 } from "lucide-react";
@@ -11,9 +11,13 @@ import {
   pickSupportedAudioMimeType,
   speakEnglish,
 } from "@/lib/audio-recorder";
+import { convertAudioBlobToWav } from "@/lib/audio-wav";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+
+const MAX_PRONUNCIATION_AUDIO_BYTES = 2_800_000;
+const MAX_PRONUNCIATION_RECORD_MS = 20_000;
 
 interface PronResult {
   referenceScore: number;
@@ -35,16 +39,53 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
   const [errorMsg, setErrorMsg] = useState("");
   const [loginRequired, setLoginRequired] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const autoStopTimerRef = useRef<number | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const unmountedRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      if (autoStopTimerRef.current !== null) {
+        window.clearTimeout(autoStopTimerRef.current);
+        autoStopTimerRef.current = null;
+      }
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const toggleRecord = async () => {
     if (isRecording) {
+      if (autoStopTimerRef.current !== null) {
+        window.clearTimeout(autoStopTimerRef.current);
+        autoStopTimerRef.current = null;
+      }
       recorderRef.current?.stop();
       setIsRecording(false);
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current = stream;
       const mime = pickSupportedAudioMimeType();
       const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       chunksRef.current = [];
@@ -52,14 +93,31 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       rec.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || mime || "audio/webm" });
+        if (autoStopTimerRef.current !== null) {
+          window.clearTimeout(autoStopTimerRef.current);
+          autoStopTimerRef.current = null;
+        }
         stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        if (unmountedRef.current) return;
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || mime || "audio/webm" });
+        const nextUrl = URL.createObjectURL(blob);
+        if (audioUrlRef.current) {
+          URL.revokeObjectURL(audioUrlRef.current);
+        }
+        audioUrlRef.current = nextUrl;
         setAudioBlob(blob);
-        setAudioUrl(URL.createObjectURL(blob));
+        setAudioUrl(nextUrl);
       };
       recorderRef.current = rec;
       rec.start();
       setIsRecording(true);
+      autoStopTimerRef.current = window.setTimeout(() => {
+        if (recorderRef.current && recorderRef.current.state !== "inactive") {
+          recorderRef.current.stop();
+        }
+        setIsRecording(false);
+      }, MAX_PRONUNCIATION_RECORD_MS);
     } catch {
       setIsRecording(false);
     }
@@ -73,8 +131,18 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
       let audioBase64: string | undefined;
       let audioMimeType: string | undefined;
       if (audioBlob) {
-        audioBase64 = await blobToBase64(audioBlob);
-        audioMimeType = normalizeAudioMimeForGemini(audioBlob.type);
+        const wavBlob = await convertAudioBlobToWav(audioBlob, MAX_PRONUNCIATION_AUDIO_BYTES);
+        const preparedBlob = wavBlob ?? audioBlob;
+        if (preparedBlob.size > MAX_PRONUNCIATION_AUDIO_BYTES) {
+          setErrorMsg(
+            isEn
+              ? "Recording is too large (max ~2.8 MB). Please record a shorter sentence."
+              : "Bản ghi âm quá dài (tối đa ~2,8 MB). Vui lòng thu âm ngắn hơn."
+          );
+          return;
+        }
+        audioBase64 = await blobToBase64(preparedBlob);
+        audioMimeType = wavBlob ? "audio/wav" : normalizeAudioMimeForGemini(preparedBlob.type);
       }
       const res = await fetch("/api/pronunciation/check", {
         method: "POST",

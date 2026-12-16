@@ -79,7 +79,8 @@ export default function HomeMascot({ en }: { en: boolean }) {
   useEffect(() => {
     if (hidden || open) return;
     let timer: number | undefined;
-    function onActivity() {
+    let lastActivityAt = 0;
+    function scheduleIdle() {
       if (timer !== undefined) window.clearTimeout(timer);
       else {
         setIdle(false);
@@ -90,8 +91,16 @@ export default function HomeMascot({ en }: { en: boolean }) {
         setIdle(true);
       }, IDLE_MS);
     }
+    function onActivity(event?: Event) {
+      if (event?.type === "pointermove") {
+        const now = Date.now();
+        if (now - lastActivityAt < 500) return;
+        lastActivityAt = now;
+      }
+      scheduleIdle();
+    }
     const events = ["pointermove", "pointerdown", "keydown", "scroll", "click"];
-    onActivity();
+    scheduleIdle();
     for (const event of events) window.addEventListener(event, onActivity, { passive: true });
     return () => {
       window.clearTimeout(timer);
@@ -129,7 +138,9 @@ export default function HomeMascot({ en }: { en: boolean }) {
 
   useEffect(() => {
     if (!open) return;
-    dialog.current?.showModal();
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+    }
     heading.current?.focus();
   }, [open, screen]);
 
@@ -175,7 +186,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
       </button>
       <button type="button" aria-label={hideLabel} title={hideLabel}
         onClick={() => { remember(HIDDEN_KEY); setHidden(true); }}
-        className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs transition-opacity duration-150 hover:bg-white hover:text-emerald-700 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-emerald-600 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
+        className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs transition-opacity duration-150 hover:bg-white hover:text-emerald-700 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:bg-slate-900/90 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800 dark:hover:text-emerald-400 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
         <X aria-hidden className="size-3.5" />
       </button>
       {open && (

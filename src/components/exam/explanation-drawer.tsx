@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Headphones, MapPin, X } from "lucide-
 import { condenseReviewExplanation, parseStructuredExplanation } from "@/lib/exam-evidence";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import type { QuestionGradeDetail } from "@/lib/test-grader";
-import { ExplanationMarkdown } from "./explanation-markdown";
+import { ExplanationMarkdown, renderExplanationInline } from "./explanation-markdown";
 
 export interface ExplanationDrawerProps {
   detail: QuestionGradeDetail | null;
@@ -53,13 +53,21 @@ export function ExplanationDrawer({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isEditingField = Boolean(
+        target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+      );
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
-      } else if (event.key === "ArrowLeft" && prevDetail) {
+      } else if (!isEditingField && event.key === "ArrowLeft" && prevDetail) {
         event.preventDefault();
         onSelectDetail(prevDetail);
-      } else if (event.key === "ArrowRight" && nextDetail) {
+      } else if (!isEditingField && event.key === "ArrowRight" && nextDetail) {
         event.preventDefault();
         onSelectDetail(nextDetail);
       }
@@ -281,7 +289,9 @@ export function ExplanationDrawer({
                         {distractorText ? (
                           <>
                             {" · "}
-                            <span lang={distractorLang}>{distractorText}</span>
+                            <span lang={distractorLang}>
+                              {renderExplanationInline(distractorText)}
+                            </span>
                           </>
                         ) : null}
                       </div>
@@ -326,7 +336,7 @@ export function ExplanationDrawer({
                       )}
                     </div>
                     <p className="mt-1.5 italic text-slate-700 dark:text-slate-200">
-                      “{structuredReading.quote}”
+                      “{renderExplanationInline(structuredReading.quote)}”
                     </p>
                   </div>
                   {structuredReading.reasoning && (
@@ -343,7 +353,7 @@ export function ExplanationDrawer({
                         type="button"
                         onClick={() => {
                           onLocateEvidence(detail);
-                          onClose();
+                          if (window.innerWidth < 640) onClose();
                         }}
                         className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-emerald-900/70 cursor-pointer"
                       >

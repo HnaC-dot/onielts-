@@ -343,13 +343,13 @@ export default function AuthPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.error || "Không thể gửi mã OTP");
+        setErrorMsg(data.error || (isEn ? "Could not send OTP code." : "Không thể gửi mã OTP"));
         setTurnstileReset((n) => n + 1);
         return;
       }
       setOtpSent(true);
       setTurnstileReset((n) => n + 1);
-      setStatusMsg(data.message || "Đã gửi email đăng nhập.");
+      setStatusMsg(data.message || (isEn ? "Sign-in email sent." : "Đã gửi email đăng nhập."));
     } catch {
       setErrorMsg(isEn ? "Server connection error." : "Lỗi kết nối máy chủ.");
     } finally {
@@ -369,7 +369,7 @@ export default function AuthPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.error || "Mã OTP không hợp lệ");
+        setErrorMsg(data.error || (isEn ? "Invalid OTP code." : "Mã OTP không hợp lệ"));
         return;
       }
       drainVerifiedAuthAnalytics();
@@ -394,7 +394,7 @@ export default function AuthPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.error || "Chế độ dùng thử không khả dụng.");
+        setErrorMsg(data.error || (isEn ? "Demo mode is unavailable." : "Chế độ dùng thử không khả dụng."));
         return;
       }
       router.push(getNextPath());

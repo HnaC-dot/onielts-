@@ -1,4 +1,4 @@
-import React from "react";
+import React, { cache } from "react";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getAuthState } from "@/lib/auth";
@@ -6,12 +6,14 @@ import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
 import { SPEAKING_PILOT_SLUG } from "@/lib/speaking-pilot";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
-import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
+import { toSpeakingTest } from "@/lib/speaking-catalog";
 import { buildSpeakingFaqs } from "@/lib/speaking-seo";
 import { getTestSource } from "@/lib/test-sources";
 import type { SpeakingPartNumber } from "@/lib/speaking.types";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
 import { SpeakingTestWorkspace } from "@/components/speaking/SpeakingTestWorkspace";
+
+const getPublishedSpeakingRow = cache((slug: string) => getIeltsTestBySlug(slug, false));
 
 export async function generateMetadata({
   params,
@@ -19,11 +21,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [test, rawRow, locale] = await Promise.all([
-    getSpeakingTestBySlug(slug),
-    getIeltsTestBySlug(slug, false),
+  const [rawRow, locale] = await Promise.all([
+    getPublishedSpeakingRow(slug),
     getLocale(),
   ]);
+  const test = rawRow?.is_published ? toSpeakingTest(rawRow) : null;
   if (!test) notFound();
 
   const topics = test.parts
@@ -78,10 +80,8 @@ export default async function SpeakingTestPage({
     getLocale(),
     getAuthState(),
   ]);
-  const [test, rawRow] = await Promise.all([
-    getSpeakingTestBySlug(slug),
-    getIeltsTestBySlug(slug, false),
-  ]);
+  const rawRow = await getPublishedSpeakingRow(slug);
+  const test = rawRow?.is_published ? toSpeakingTest(rawRow) : null;
   if (!test) notFound();
 
   const isEn = locale === "en";

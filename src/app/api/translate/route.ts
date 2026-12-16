@@ -17,7 +17,7 @@ const bodySchema = z.object({
 async function handleTranslate(req: Request, rawText: string) {
   const user = await getCurrentUser();
   const clientKey = getRequestClientKey(req, user?.id);
-  const rate = await checkRateLimit(clientKey, 60, 60_000);
+  const rate = await checkRateLimit(`text-translate:${clientKey}`, 60, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Quá nhiều yêu cầu dịch, vui lòng đợi vài giây." },

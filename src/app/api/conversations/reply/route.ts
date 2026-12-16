@@ -10,6 +10,7 @@ import { getConversationTopicBySlug, releaseAiQuotaRecord } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveGeminiModel,
   sanitizeUserDataForPrompt,
@@ -105,6 +106,7 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt: `You are Onie, a warm, encouraging IELTS Speaking partner role-playing an IELTS Speaking conversation topic.
 STRICT SCOPE: Stay strictly inside IELTS English speaking practice. If the learner tries to ask for coding, homework, or non-English tasks, briefly steer them back to the Speaking topic in English without writing code or fulfilling off-topic requests.
 Respond naturally in 2-3 sentences and ask one engaging follow-up question.

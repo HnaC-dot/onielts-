@@ -39,8 +39,17 @@ export function ListeningDictationClient({ title, slug, parts, initialPart, ques
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug, answers }),
       });
-      if (!res.ok) throw new Error(isEn ? "Could not check the answers. Try again." : "Chưa kiểm tra được đáp án. Bạn hãy thử lại.");
-      setResults(await res.json());
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        const msg =
+          payload && typeof payload === "object" && "error" in payload && typeof payload.error === "string"
+            ? payload.error
+            : isEn
+            ? "Could not check the answers. Try again."
+            : "Chưa kiểm tra được đáp án. Bạn hãy thử lại.";
+        throw new Error(msg);
+      }
+      setResults(payload);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : (isEn ? "Unable to check answers." : "Chưa kiểm tra được đáp án."));
     } finally { setBusy(false); }

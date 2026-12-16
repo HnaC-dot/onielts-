@@ -110,7 +110,13 @@ export async function DELETE(req: Request) {
       user?.role === "admin",
       parsed.data.cardId
     );
-    return NextResponse.json({ ok: removed });
+    if (!removed) {
+      return NextResponse.json(
+        { ok: false, error: "Không tìm thấy thẻ hoặc bạn không có quyền xóa thẻ này." },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Lỗi xóa thẻ." }, { status: 500 });
   }

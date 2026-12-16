@@ -355,8 +355,13 @@ function ExamSession({
   const discarded = useRef(false);
   const [questionId, setQuestionId] = useState("");
   useEffect(() => {
-    if (dialog) dialogRef.current?.showModal();
-    else dialogRef.current?.close();
+    if (dialog) {
+      if (dialogRef.current && !dialogRef.current.open) {
+        dialogRef.current.showModal();
+      }
+    } else if (dialogRef.current?.open) {
+      dialogRef.current.close();
+    }
   }, [dialog]);
   const [restoredInfo, setRestoredInfo] = useState<{
     answeredCount: number;
@@ -1763,7 +1768,7 @@ function ExamSession({
         : undefined;
       if (targetSection && targetEvidence) {
         setTranscriptJump({ sectionId: targetSection.id, cueId: targetEvidence.transcriptId });
-        setListeningEvidence(targetEvidence);
+        setListeningEvidence({ ...targetEvidence });
       }
     }
     setTimeout(() => {
@@ -2196,7 +2201,9 @@ function ExamSession({
                   openGuestSubmitModal();
                   return;
                 }
-                submitDialogRef.current?.showModal();
+                if (submitDialogRef.current && !submitDialogRef.current.open) {
+                  submitDialogRef.current.showModal();
+                }
               }}
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -2268,7 +2275,13 @@ function ExamSession({
               exam={listeningExam}
               hideTranscript={isListeningReview}
               autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
-              initialTime={listeningExam && draftReady ? initialAudioTime : 0}
+              initialTime={
+                listeningExam && draftReady
+                  ? initialAudioTime
+                  : practiceMode === "group" && activeGroupEntry
+                  ? listeningSection.audioGroupStarts?.[activeGroupEntry.group.id] ?? 0
+                  : 0
+              }
               onProgress={seconds => {
                 if (listeningExam) {
                   listeningTime.current = seconds;
@@ -2281,7 +2294,9 @@ function ExamSession({
                 const next = effectiveSectionIdx + 1;
                 if (next < test.sections.length) switchSection(next, true);
                 else if (!isAuthenticated && !isPreview && !isDaily) openGuestSubmitModal();
-                else submitDialogRef.current?.showModal();
+                else if (submitDialogRef.current && !submitDialogRef.current.open) {
+                  submitDialogRef.current.showModal();
+                }
               }}
             />
           </div>
@@ -2944,13 +2959,13 @@ function ExamSession({
                   <div className="flex items-center gap-2 text-xs">
                     <Headphones className="h-4 w-4 text-emerald-600" />
                     <select
-                      aria-label="Playback speed"
+                      aria-label={isEn ? "Playback speed" : "Tốc độ phát"}
                       value={audioRate}
                       onChange={(e) => setAudioRate(Number(e.target.value))}
                       className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900"
                     >
                       <option value={0.85}>0.85x</option>
-                      <option value={1.0}>1.0x (Chuẩn)</option>
+                      <option value={1.0}>{isEn ? "1.0x (Normal)" : "1.0x (Chuẩn)"}</option>
                       <option value={1.15}>1.15x</option>
                       <option value={1.25}>1.25x</option>
                     </select>
@@ -3343,7 +3358,7 @@ function ExamSession({
                   const targetEvidence = findListeningAnswerEvidence(reviewAudio.transcript ?? [], detail);
                   if (!targetEvidence) return;
                   setTranscriptJump({ sectionId: currentSection.id, cueId: targetEvidence.transcriptId });
-                  setListeningEvidence(targetEvidence);
+                  setListeningEvidence({ ...targetEvidence });
                 } : undefined}
                 onListenEvidence={isListening ? (detail, evidence) => {
                   const index = test.sections.findIndex(section => section.id === detail.sectionId);
@@ -3385,14 +3400,14 @@ function ExamSession({
       </dialog>
 
       {/* Bottom Question Navigator (Scoped to Full / Part / Group) */}
-      <Card className={`shrink-0 ${focusMode ? "p-3" : "p-4"}`}>
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <Card className={`shrink-0 ${focusMode ? "p-2.5 sm:p-3" : "p-4"}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 ${focusMode ? "mb-1.5 sm:mb-2.5" : "mb-2.5"}`}>
           <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
             <FileText className="h-4 w-4 text-emerald-600" />
             {isEn ? "Question Navigator" : "Bảng chuyển nhanh câu hỏi"} (
             {scopedAnsweredCount}/{scopedQuestions.length})
           </span>
-          <div className="flex flex-wrap items-center gap-3 text-[11px]">
+          <div className={`${focusMode ? "hidden sm:flex" : "flex"} flex-wrap items-center gap-3 text-[11px]`}>
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />{" "}
               {isEn ? "Answered" : "Đã làm"}
@@ -3408,7 +3423,7 @@ function ExamSession({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className={focusMode ? "flex gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap" : "flex flex-wrap gap-1.5"}>
           {navigatorItems.map(({ q, secIdx }) => {
             const answered = Object.hasOwn(scopedAnswers, q.id);
             const isFlagged = Boolean(flagged[q.id]);
@@ -3435,7 +3450,7 @@ function ExamSession({
                 key={q.id}
                 type="button"
                 onClick={() => jumpToQuestion(q.id, secIdx)}
-                className={`relative flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold transition cursor-pointer ${cls} ${
+                className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition cursor-pointer ${cls} ${
                   secIdx === effectiveSectionIdx
                     ? "ring-1 ring-emerald-500/40"
                     : "opacity-85"

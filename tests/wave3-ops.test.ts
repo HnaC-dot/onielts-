@@ -1,15 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { POST as speakingSubmit } from "@/app/api/speaking/submit/route";
-import { POST as speakingEvaluate } from "@/app/api/speaking/evaluate/route";
 import { POST as listening } from "@/app/api/admin/listening/route";
 import { POST as media } from "@/app/api/admin/media/route";
-import { POST as describeImage } from "@/app/api/writing/describe-image/route";
 import { readBoundedBody, readJsonBody } from "@/lib/request-json";
 import { getAdminDashboardSummary } from "@/lib/admin-auth";
 import { listAdminUsers } from "@/lib/cms-system";
 import { getUserAttemptReview } from "@/lib/progress-analytics";
-import { generateVisionText } from "@/lib/ai";
 import { logError } from "@/lib/logger";
 import sitemap from "@/app/sitemap";
 
@@ -22,7 +19,7 @@ vi.mock("@/lib/auth", () => ({
   getCurrentUser: async () => ({ id: uid, role }),
 }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: async () => ({ allowed: true }), getRequestClientKey: () => "mock" }));
-vi.mock("@/lib/ai", () => ({ aiDeadline: () => Date.now() + 50_000, generateVisionText: vi.fn(async () => null), isGeminiConfigured: () => true }));
+vi.mock("@/lib/ai", () => ({ aiDeadline: () => Date.now() + 50_000 }));
 vi.mock("@/lib/writing-catalog", () => ({
   getWritingTestBySlug: async () => ({ slug: "test", tasks: [{
     imageUrl: "https://test.supabase.co/figure.png", promptParagraphs: ["Sales graph"],
@@ -125,7 +122,7 @@ describe("Signed CMS uploads", () => {
 });
 
 it.each([
-  ["speaking/submit", speakingSubmit], ["speaking/evaluate", speakingEvaluate], ["listening", listening],
+  ["speaking/submit", speakingSubmit], ["listening", listening],
 ] as const)("refuses oversized %s requests before reading the body", async (_, route) => {
   const request = post({});
   request.headers.set("content-length", "4000001");
@@ -215,11 +212,4 @@ it("uses the submission snapshot instead of grading against revised questions", 
   const result = await getUserAttemptReview(uid, "test", uid);
   expect(result?.questionDetails?.[0].acceptedAnswers).toEqual(["old"]);
   expect(requests.some(u => u.pathname.endsWith("band_conversion_tables"))).toBe(false);
-});
-
-it("labels a null vision response as fallback", async () => {
-  vi.stubGlobal("fetch", async () => new Response("mock", { headers: { "content-type": "image/png" } }));
-  const res = await describeImage(post({ testSlug: "test" }));
-  expect(generateVisionText).toHaveBeenCalled();
-  expect(await res.json()).toMatchObject({ description: "Sales graph", source: "fallback" });
 });

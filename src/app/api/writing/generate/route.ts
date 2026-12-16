@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveGeminiModel,
   sanitizeUserDataForPrompt,
@@ -96,6 +97,7 @@ export async function POST(req: Request) {
       skill: "writing",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt:
         "You are a Band 9.0 IELTS Writing author. Write a 100% original Band 9 model response for the requested task type and topic, plus a concise Vietnamese outline, 5 C1/C2 vocabulary phrases with Vietnamese meanings, and an examiner note in Vietnamese.",
       userPrompt: `Task Type: ${taskType}\nStance/Style:\n${sanitizeUserDataForPrompt(stance, 120)}\nTopic:\n${safeTopic}`,

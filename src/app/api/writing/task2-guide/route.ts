@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveAiModel,
   sanitizeUserDataForPrompt,
@@ -253,6 +254,7 @@ export async function POST(req: Request) {
       skill: "writing",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt: WRITING_TASK2_SYSTEM_PROMPT,
       skipJsonSchemaHint: true,
       userPrompt: `IELTS Writing Task 2 Prompt:\n${sanitizeUserDataForPrompt(promptText, 2000)}\n\nGenerate the structured Band 8.0–8.5 breakdown and model essay as strict JSON. Remember: body_1.method_used and body_2.method_used MUST be TWO DIFFERENT methods from the 4 allowed methods.`,

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import {
   CheckCircle2,
@@ -46,8 +46,38 @@ export function DictationClient({
   const [isRecording, setIsRecording] = useState(false);
   const [shadowAudioUrl, setShadowAudioUrl] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const shadowAudioUrlRef = useRef<string | null>(null);
+  const unmountedRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
   const sentenceAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      if (sentenceAudioRef.current) {
+        sentenceAudioRef.current.pause();
+        sentenceAudioRef.current = null;
+      }
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      if (shadowAudioUrlRef.current) {
+        URL.revokeObjectURL(shadowAudioUrlRef.current);
+        shadowAudioUrlRef.current = null;
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const lesson = lessons.find((l) => l.slug === lessonSlug) ?? lessons[0];
   if (!lesson) return null;
@@ -66,6 +96,10 @@ export function DictationClient({
     setTyped("");
     setDiff(null);
     setShowAnswer(false);
+    if (shadowAudioUrlRef.current) {
+      URL.revokeObjectURL(shadowAudioUrlRef.current);
+      shadowAudioUrlRef.current = null;
+    }
     setShadowAudioUrl(null);
   };
 
@@ -101,6 +135,11 @@ export function DictationClient({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current = stream;
       const mime = pickSupportedAudioMimeType();
       const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       chunksRef.current = [];
@@ -108,9 +147,16 @@ export function DictationClient({
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       rec.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || mime || "audio/webm" });
         stream.getTracks().forEach((t) => t.stop());
-        setShadowAudioUrl(URL.createObjectURL(blob));
+        streamRef.current = null;
+        if (unmountedRef.current) return;
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || mime || "audio/webm" });
+        const nextUrl = URL.createObjectURL(blob);
+        if (shadowAudioUrlRef.current) {
+          URL.revokeObjectURL(shadowAudioUrlRef.current);
+        }
+        shadowAudioUrlRef.current = nextUrl;
+        setShadowAudioUrl(nextUrl);
       };
       recorderRef.current = rec;
       rec.start();

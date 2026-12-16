@@ -35,8 +35,8 @@ import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "600", "700"],
-  preload: false,
+  weight: ["400", "500", "600", "700", "800"],
+  preload: true,
   variable: "--font-be-vietnam-pro",
   display: "swap",
 });
@@ -77,6 +77,8 @@ export async function generateMetadata(): Promise<Metadata> {
     gscCandidate && GSC_TOKEN_REGEX.test(gscCandidate) ? gscCandidate : "";
   const faviconUrl = appearance.branding.faviconUrl?.trim();
 
+  const isPreviewDeployment = process.env.VERCEL_ENV === "preview";
+
   return {
     metadataBase: new URL(baseUrl),
     title: {
@@ -91,18 +93,27 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     keywords: seo.defaultKeywords.length > 0 ? seo.defaultKeywords.map(onieLabel) : undefined,
     icons: faviconUrl
-      ? { icon: faviconUrl, shortcut: faviconUrl, apple: "/icon-192.png" }
-      : { apple: "/icon-192.png" },
+      ? {
+          icon: faviconUrl,
+          shortcut: faviconUrl,
+        }
+      : {
+          icon: [
+            { url: "/favicon.ico", sizes: "48x48" },
+            { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+            { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+            { url: "/icon.svg", type: "image/svg+xml" },
+          ],
+        },
     appleWebApp: {
       capable: true,
       title: siteName,
       statusBarStyle: "default",
     },
     verification: gscToken ? { google: gscToken } : undefined,
-    robots: {
-      index: true,
-      follow: true,
-    },
+    robots: isPreviewDeployment
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
   };
 }
 
@@ -128,11 +139,15 @@ export default async function RootLayout({
     : { config: publishedAppearance, isPreviewingDraft: false };
   const serverNowMs = getServerNowMs();
 
-  const mergedMessages = applyUiTextOverrides(
-    messages as Record<string, unknown>,
-    appearance.uiTexts,
-    locale
-  );
+  // `src/i18n/request.ts` already applies published/preview uiTexts to `messages`;
+  // only re-apply when an admin preview draft diverges from the initial request pass.
+  const mergedMessages = isPreviewingDraft
+    ? applyUiTextOverrides(
+        messages as Record<string, unknown>,
+        appearance.uiTexts,
+        locale
+      )
+    : messages;
 
   const sameAs = [
     appearance.footer.socialYoutube,
@@ -202,11 +217,7 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning className={beVietnamPro.variable}>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="48x48" />
-        <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48" />
-        <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/icon-192.png" sizes="192x192" />
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         {googleFontHref && (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />

@@ -244,7 +244,7 @@ export function PricingClient({
   };
   return (
     <div className="space-y-5 sm:space-y-7">
-      {paid && <p role="status" className="rounded-xl bg-emerald-50 p-4 font-semibold text-emerald-900">
+      {paid && <p role="status" className="rounded-xl bg-emerald-50 p-4 font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
         {isEn ? "Payment confirmed. Thank you!" : "Đã xác nhận thanh toán. Cảm ơn bạn!"}
       </p>}
       {user?.isPremium && (
@@ -300,7 +300,7 @@ export function PricingClient({
                     </span>
                     <span className="mt-1 flex min-h-5 flex-wrap items-center gap-1">
                       {best ? <BestValuePlanBadge isEn={isEn} /> : plan.is_popular ?
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">{isEn ? "Popular" : "Phổ biến"}</span>
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200">{isEn ? "Popular" : "Phổ biến"}</span>
                         : plan.original_price_vnd > total ?
                         <span className="text-xs text-slate-500 line-through dark:text-slate-400">{formatVnd(plan.original_price_vnd)}</span> : null}
                     </span>
@@ -342,7 +342,7 @@ export function PricingClient({
               </p>
             )}
             {promoErr && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{promoErr}</p>}
-            {checkoutErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{checkoutErr}</p>}
+            {checkoutErr && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">{checkoutErr}</p>}
             {selected && quote ? (
               <div className="flex flex-col gap-3 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
                 <div aria-live="polite">

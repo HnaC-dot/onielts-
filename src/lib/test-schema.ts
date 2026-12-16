@@ -334,13 +334,6 @@ export const speakingTestSchema = z.object({
   path: ["speakingPrompts"], message: "Speaking test needs a complete exam or practice prompts",
 });
 
-export const ieltsTestSchema = z.union([
-  fullReadingTestSchema,
-  fullListeningTestSchema,
-  writingTestSchema,
-  speakingTestSchema,
-]);
-
 export function validateIeltsTest(test: IeltsTest) {
   switch (test.skill) {
     case "reading":

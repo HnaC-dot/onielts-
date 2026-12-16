@@ -16,6 +16,7 @@ export const PROTECTED_ROBOTS_DISALLOW = [
   "/progress",
   "/referral",
   "/flashcards",
+  "/demo",
 ] as const;
 
 export const RESERVED_REDIRECT_PREFIXES = [

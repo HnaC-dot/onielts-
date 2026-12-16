@@ -7,11 +7,30 @@ import { INITIAL_DIAGRAM_VIEW, panDiagram, zoomDiagram, type DiagramPoint } from
 import { TestDiagramSvg } from "../test-diagram-svg";
 
 export function DiagramArtwork({ diagram }: { diagram: QuestionGroupDiagram }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const alt = diagram.alt?.trim() || diagram.label?.trim() || "Diagram";
-  if (diagram.imageUrl?.trim()) {
+  const imageUrl = diagram.imageUrl?.trim();
+  if (imageUrl && failedUrl !== imageUrl) {
     // Arbitrary CMS media URLs and SVGs are rendered at their intrinsic aspect ratio.
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={diagram.imageUrl} alt={alt} draggable={false} loading="lazy" decoding="async" className="block max-w-full select-none" />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={imageUrl}
+        alt={alt}
+        draggable={false}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedUrl(imageUrl)}
+        className="block max-w-full select-none"
+      />
+    );
+  }
+  if (imageUrl && failedUrl === imageUrl) {
+    return (
+      <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+        {alt}
+      </div>
+    );
   }
   return diagram.svgType ? (
     <span role="img" aria-label={alt} className="block w-full min-w-0">

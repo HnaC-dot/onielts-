@@ -25,8 +25,8 @@ export const onRequestError: Instrumentation.onRequestError = async (
   context
 ) => {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { logError } = await import("./lib/logger");
-    logError("next.unhandled_request_error", error, {
+    const { logErrorAsync } = await import("./lib/logger");
+    await logErrorAsync("next.unhandled_request_error", error, {
       path: request.path,
       method: request.method,
       routerKind: context.routerKind,

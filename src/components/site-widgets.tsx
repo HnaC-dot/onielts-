@@ -20,8 +20,8 @@ import {
 import {
   isSafeNavHref,
   isWithinScheduleWindow,
-  type SiteAppearanceConfig,
-} from "@/lib/appearance-shared";
+} from "@/lib/appearance-runtime";
+import type { SiteAppearanceConfig } from "@/lib/appearance-shared";
 
 interface SiteWidgetsProps {
   widgets: SiteAppearanceConfig["widgets"];
@@ -63,6 +63,8 @@ export function SiteWidgets({
   // Suppress floating overlays/popups/cookie banners inside timed IELTS exam rooms so they never block submit or palette bars
   const isExamRoomRoute =
     pathname === "/daily-exam" ||
+    pathname === "/demo/writing" ||
+    pathname.startsWith("/demo/writing/") ||
     (pathname.startsWith("/tests/") &&
       pathname !== "/tests/reading" &&
       pathname !== "/tests/listening") ||
@@ -78,10 +80,13 @@ export function SiteWidgets({
   const [cookieOpen, setCookieOpen] = useState(false);
   const [exitingPreview, setExitingPreview] = useState(false);
 
+  const effectivePopupOpen = !suppressOverlays && popupOpen;
+  const effectiveCookieOpen = !suppressOverlays && cookieOpen;
+
   const todayKey = new Date(serverNowMs).toISOString().slice(0, 10);
 
   const bannerActive =
-    !isAdminOrAuthRoute &&
+    !suppressOverlays &&
     !bannerDismissed &&
     widgets.topBanner.enabled &&
     isWithinScheduleWindow(
@@ -362,10 +367,10 @@ export function SiteWidgets({
 
       {children}
 
-      {pathname === "/" && !popupOpen && !cookieOpen && <HomeMascot en={isEn} />}
+      {pathname === "/" && !effectivePopupOpen && !effectiveCookieOpen && <HomeMascot en={isEn} />}
 
       {/* Scheduled Popup Notice */}
-      {popupOpen && (popupTitle || popupBody) && (
+      {effectivePopupOpen && (popupTitle || popupBody) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
           onClick={dismissPopup}
@@ -444,7 +449,9 @@ export function SiteWidgets({
       {/* Floating Messenger & Zalo Buttons (bottom-left to avoid overlapping Mentor button on bottom-right) */}
       {showFloatingChat && (
         <div
-          className="fixed bottom-5 left-5 z-40 flex flex-col gap-2.5"
+          className={`fixed left-5 z-40 flex flex-col gap-2.5 transition-all ${
+            effectiveCookieOpen && cookieText ? "bottom-28 sm:bottom-5" : "bottom-5"
+          }`}
           aria-label={
             isEn
               ? widgets.floatingChat.tooltipEn || "Support Chat"
@@ -489,7 +496,7 @@ export function SiteWidgets({
       )}
 
       {/* Cookie Consent Banner */}
-      {cookieOpen && cookieText && (
+      {effectiveCookieOpen && cookieText && (
         <div className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">

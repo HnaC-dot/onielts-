@@ -552,7 +552,12 @@ export async function updateCmsTest(
   }
   const normalized = normalizeTestPayload({
     ...parsed.data,
-    speakingExam: parsed.data.speakingExam ?? (parsed.data.skill === "speaking" ? existing.speakingExam : undefined),
+    writingExam:
+      parsed.data.writingExam ??
+      (parsed.data.skill === "writing" ? existing.writingExam : undefined),
+    speakingExam:
+      parsed.data.speakingExam ??
+      (parsed.data.skill === "speaking" ? existing.speakingExam : undefined),
   });
 
   if (normalized.is_published) {
@@ -725,16 +730,67 @@ export async function duplicateCmsTest(
     return { ok: false, status: 404, error: "Không tìm thấy đề thi để nhân bản." };
   }
 
+  if (existing.listening) {
+    return {
+      ok: false,
+      status: 409,
+      error:
+        "Đề Listening phiên bản 1 cần nhân bản/chỉnh sửa bằng cách nhập lại JSON tại /admin/tests/listening để giữ đủ audio và transcript.",
+    };
+  }
+
   const suffix = Date.now().toString().slice(-4);
   const nextSlug = `${slugifyVi(existing.slug).slice(0, 75)}-ban-sao-${suffix}`;
-  const clonedSections = existing.sections.map((s, sIdx) => ({
-    ...s,
-    id: `${nextSlug}-s${sIdx + 1}`,
-    questions: s.questions.map((q) => ({
-      ...q,
-      id: `${nextSlug}-q${q.number}`,
-    })),
-  }));
+  const usedQuestionIds = new Set<string>();
+  const clonedSections = existing.sections.map((s, sIdx) => {
+    const nextSectionId = `${nextSlug}-s${sIdx + 1}`;
+    const questionIdMap = new Map<string, string>();
+    const groupIdMap = new Map<string, string>();
+
+    const nextQuestions = s.questions.map((q, qIdx) => {
+      let nextQId = `${nextSlug}-q${q.number}`;
+      if (usedQuestionIds.has(nextQId)) {
+        nextQId = `${nextSlug}-s${sIdx + 1}-q${q.number}-${qIdx + 1}`;
+      }
+      usedQuestionIds.add(nextQId);
+      questionIdMap.set(q.id, nextQId);
+      return {
+        ...q,
+        id: nextQId,
+      };
+    });
+
+    const nextGroups = s.groups?.map((g, gIdx) => {
+      const nextGId = `${nextSectionId}-g${gIdx + 1}`;
+      groupIdMap.set(g.id, nextGId);
+      return {
+        ...g,
+        id: nextGId,
+        questionIds: g.questionIds.map((oldId) => questionIdMap.get(oldId) ?? oldId),
+        diagram: g.diagram
+          ? {
+              ...g.diagram,
+              hotspots: g.diagram.hotspots?.map((spot) => ({
+                ...spot,
+                questionId: spot.questionId
+                  ? (questionIdMap.get(spot.questionId) ?? spot.questionId)
+                  : spot.questionId,
+              })),
+            }
+          : undefined,
+      };
+    });
+
+    return {
+      ...s,
+      id: nextSectionId,
+      groups: nextGroups,
+      questions: nextQuestions.map((q) => ({
+        ...q,
+        groupId: q.groupId ? (groupIdMap.get(q.groupId) ?? q.groupId) : q.groupId,
+      })),
+    };
+  });
 
   return createCmsTest(
     {

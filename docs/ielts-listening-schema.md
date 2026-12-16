@@ -28,6 +28,7 @@ Each UTF-8 JSON file represents one test. Use [the JSON Schema](../schemas/ielts
 | audioUrl | URL string | Required. HTTP(S) or same-origin absolute path. Cambridge uses a different audio URL for each Part. |
 | fallbackAudioUrls | URL array | Optional. Up to five alternate encodings or locations for the same Part and timeline, in priority order. |
 | audioDuration | number | Required. Positive length in seconds including silence, up to 7,200. |
+| audioContentStart | number | Optional. Seconds from `0` to `7,200` marking where spoken exam content begins after intro instructions (enables Skip Intro in the Listening player). |
 | transcript | cue array | Required. Nonempty, ordered, non-overlapping. |
 | groups | group array | Required. Nonempty and ordered by question position. |
 
@@ -94,6 +95,7 @@ The importer retains the original type in `listeningType` for result breakdowns 
 | explanation_vi, explanation_en | string | Required. Both languages. |
 | evidence | object array | Optional, with a preview warning when omitted. Each item requires `transcriptId` from the same Part. Optional `text`, `startTime`, `endTime` must match the cue exactly. |
 | distractors | object array | Optional. Each item contains `value`, `explanation_vi`, `explanation_en`. For choice questions, use an incorrect option ID. |
+| dictation | object array | Optional (1–10 items). Per-question dictation clips referencing a `transcriptId` and target `phrase`, with optional `questionNumber` and `playback: { startTime, endTime }`. |
 | points | integer | Optional. Defaults to one point per position. Only `1` is supported. |
 
 For Choose TWO, use one group with one question containing two positions and two distinct correct IDs. The importer creates one internal question per position. The first keeps the supplied ID. Later IDs use `question.id--position`. Duplicate selections score at most once, in any order. Text answers are compared case-insensitively after whitespace normalization. List exact acceptable variants separately. The test rejects answers exceeding the word limit. A forty-position submission uses the existing configurable Listening estimated band table.

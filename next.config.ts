@@ -26,7 +26,7 @@ const CSP_REPORT_ONLY = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.ytimg.com https://*.supabase.co https://*.r2.dev https://www.googletagmanager.com https://*.google-analytics.com",
   "media-src 'self' blob: https://*.supabase.co https://*.r2.dev",
-  "connect-src 'self' https://*.supabase.co https://*.r2.dev https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://challenges.cloudflare.com https://accounts.google.com",
+  "connect-src 'self' https://*.supabase.co https://*.r2.dev https://api.dictionaryapi.dev https://api.datamuse.com https://translate.googleapis.com https://api.mymemory.translated.net https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com https://challenges.cloudflare.com https://accounts.google.com",
   "frame-src 'self' https://challenges.cloudflare.com https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com",
   "worker-src 'self' blob:",
 ].join("; ");

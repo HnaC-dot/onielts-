@@ -75,8 +75,9 @@ export function SelectionTranslatePopover({
         // Fall through to direct browser CORS fallback
       }
 
+      const isSingleWord = !/\s/.test(normalized);
       const needsFallback =
-        !merged.translation || (merged.mode === "word" && !merged.ipa);
+        !merged.translation || (merged.mode === "word" && isSingleWord && !merged.ipa);
 
       if (needsFallback) {
         const direct = await translateSelectionText(normalized).catch(() => null);

@@ -227,8 +227,6 @@ describe("GD4 — Final Production Polish: OAuth Hardening, SSR Perf, PWA & Lear
 
     it("uses safe .json().catch(...) across hardened learner interactive clients", () => {
       const learnerFiles = [
-        "src/components/writing-checker-client.tsx",
-        "src/components/speaking-checker-client.tsx",
         "src/components/ai-tool-workbench.tsx",
         "src/app/writing/generator/page.tsx",
         "src/components/flashcards-client.tsx",

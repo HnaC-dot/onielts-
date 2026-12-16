@@ -32,6 +32,7 @@ export function QuestionPanel({
 }: QuestionPanelProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [imageError, setImageError] = useState(false);
   const [activeSampleIdx, setActiveSampleIdx] = useState(0);
   const [task2Guide, setTask2Guide] = useState<WritingTask2Guide | null>(null);
   const [task2Cached, setTask2Cached] = useState(false);
@@ -137,23 +138,35 @@ export function QuestionPanel({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setZoom(1);
-              setLightboxOpen(true);
-            }}
-            className="group relative block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:border-emerald-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-200 cursor-zoom-in"
-            aria-label="Mở ảnh biểu đồ ở chế độ phóng to"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={task.imageUrl}
-              alt={task.imageAlt || `IELTS Writing Task 1 visual`}
-              decoding="async"
-              className="mx-auto max-h-[380px] min-h-[180px] w-full object-contain transition duration-200 group-hover:scale-[1.01] dark:brightness-95"
-            />
-          </button>
+          {imageError ? (
+            <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              <p className="font-semibold">Không thể tải ảnh biểu đồ từ máy chủ lưu trữ.</p>
+              {(task.imageDescription || task.imageAlt) && (
+                <p className="mt-1 text-slate-700 dark:text-slate-300">
+                  {task.imageDescription || task.imageAlt}
+                </p>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1);
+                setLightboxOpen(true);
+              }}
+              className="group relative block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:border-emerald-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-200 cursor-zoom-in"
+              aria-label="Mở ảnh biểu đồ ở chế độ phóng to"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={task.imageUrl}
+                alt={task.imageAlt || `IELTS Writing Task 1 visual`}
+                decoding="async"
+                onError={() => setImageError(true)}
+                className="mx-auto max-h-[380px] min-h-[180px] w-full object-contain transition duration-200 group-hover:scale-[1.01] dark:brightness-95"
+              />
+            </button>
+          )}
         </div>
       )}
 
@@ -362,7 +375,7 @@ export function QuestionPanel({
           </div>
 
           <div
-            className="mx-auto flex flex-1 w-full max-w-5xl items-center justify-center overflow-auto rounded-2xl border border-slate-700 bg-white p-4"
+            className="mx-auto flex flex-1 w-full max-w-5xl overflow-auto rounded-2xl border border-slate-700 bg-white p-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -370,10 +383,10 @@ export function QuestionPanel({
               src={task.imageUrl}
               alt={task.imageAlt || 'Biểu đồ Task 1'}
               style={{
-                transform: `scale(${zoom})`,
-                transformOrigin: 'center center',
+                width: `${Math.round(zoom * 100)}%`,
+                maxWidth: zoom > 1 ? 'none' : '100%',
               }}
-              className="max-h-full max-w-full object-contain transition-transform duration-150"
+              className="m-auto h-auto object-contain transition-[width] duration-150"
             />
           </div>
         </div>

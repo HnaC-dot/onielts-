@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveGeminiModel,
   sanitizeUserDataForPrompt,
@@ -114,6 +115,7 @@ export async function POST(req: Request) {
       skill: "writing",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       cacheTtlMs: 30 * 60 * 1000,
       maxOutputTokens: 3072,
       systemPrompt: `You are an expert IELTS Writing editor helping a Vietnamese IELTS learner improve their Task ${partNumber} essay.

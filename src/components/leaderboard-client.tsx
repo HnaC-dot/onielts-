@@ -122,11 +122,11 @@ export function LeaderboardClient({
                       <span
                         className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${
                           idx === 0
-                            ? "bg-amber-100 text-amber-800"
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                             : idx === 1
-                            ? "bg-slate-200 text-slate-800"
+                            ? "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
                             : idx === 2
-                            ? "bg-orange-100 text-orange-800"
+                            ? "bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300"
                             : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                         }`}
                       >

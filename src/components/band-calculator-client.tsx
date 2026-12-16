@@ -274,7 +274,7 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
               </h2>
               <Badge variant="secondary">0–40</Badge>
             </div>
-            <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="max-h-72 overflow-auto rounded-xl border border-slate-200 dark:border-slate-800">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   <tr>

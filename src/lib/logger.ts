@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { after } from "next/server";
 
 export type LogLevel = "info" | "warn" | "error";
 
@@ -18,24 +19,57 @@ const REDACTED_KEYS = new Set([
   "signature",
 ]);
 
-function sanitizeMeta(meta?: Record<string, unknown>): Record<string, unknown> | undefined {
-  if (!meta) return undefined;
+function isSensitiveKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  return (
+    REDACTED_KEYS.has(lower) ||
+    lower.includes("secret") ||
+    lower.includes("token") ||
+    lower.includes("password") ||
+    lower.includes("api_key") ||
+    lower.includes("apikey")
+  );
+}
+
+function truncateStack(stack?: string, maxLines = 6, maxChars = 1200): string | undefined {
+  if (!stack) return undefined;
+  const trimmed = stack.split("\n").slice(0, maxLines).join("\n");
+  return trimmed.length > maxChars ? `${trimmed.slice(0, maxChars)}…` : trimmed;
+}
+
+function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
+  if (value === null || value === undefined) return value;
+  if (typeof value === "string") {
+    return value.length > 500 ? `${value.slice(0, 500)}…` : value;
+  }
+  if (typeof value !== "object") return value;
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: value.message,
+      ...(value.stack ? { stack: truncateStack(value.stack) } : {}),
+    };
+  }
+  if (depth >= 5) return "[MAX_DEPTH]";
+  if (seen.has(value)) return "[CIRCULAR]";
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.slice(0, 25).map((item) => sanitizeValue(item, depth + 1, seen));
+  }
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(meta)) {
-    const lower = k.toLowerCase();
-    if (REDACTED_KEYS.has(lower) || lower.includes("secret") || lower.includes("token")) {
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (isSensitiveKey(k)) {
       out[k] = "[REDACTED]";
-      continue;
-    }
-    if (v instanceof Error) {
-      out[k] = { name: v.name, message: v.message };
-    } else if (typeof v === "string" && v.length > 500) {
-      out[k] = `${v.slice(0, 500)}…`;
     } else {
-      out[k] = v;
+      out[k] = sanitizeValue(v, depth + 1, seen);
     }
   }
   return out;
+}
+
+export function sanitizeMeta(meta?: Record<string, unknown>): Record<string, unknown> | undefined {
+  if (!meta) return undefined;
+  return sanitizeValue(meta, 0, new WeakSet<object>()) as Record<string, unknown>;
 }
 
 export function createRequestId(): string {
@@ -69,17 +103,51 @@ export function logWarn(event: string, meta?: Record<string, unknown>) {
   emit("warn", event, meta);
 }
 
+function buildErrorInfo(err?: unknown): Record<string, unknown> {
+  if (err instanceof Error) {
+    return {
+      errorName: err.name,
+      errorMessage: err.message,
+      ...(err.stack ? { errorStack: truncateStack(err.stack) } : {}),
+    };
+  }
+  if (err !== undefined) {
+    return { errorMessage: String(err) };
+  }
+  return {};
+}
+
+function scheduleSentryCapture(err: Error, context: Record<string, unknown>) {
+  try {
+    if (typeof after === "function") {
+      after(async () => {
+        await captureSentryException(err, context);
+      });
+      return;
+    }
+  } catch {
+    // Outside Next.js request scope (e.g., startup instrumentation or tests); fall back below.
+  }
+  void captureSentryException(err, context);
+}
+
 export function logError(event: string, err?: unknown, meta?: Record<string, unknown>) {
-  const errInfo =
-    err instanceof Error
-      ? { errorName: err.name, errorMessage: err.message }
-      : err !== undefined
-      ? { errorMessage: String(err) }
-      : {};
-  emit("error", event, { ...errInfo, ...(meta ?? {}) });
+  emit("error", event, { ...buildErrorInfo(err), ...(meta ?? {}) });
 
   if (err instanceof Error) {
-    void captureSentryException(err, { event, ...(meta ?? {}) });
+    scheduleSentryCapture(err, { event, ...(meta ?? {}) });
+  }
+}
+
+export async function logErrorAsync(
+  event: string,
+  err?: unknown,
+  meta?: Record<string, unknown>
+): Promise<void> {
+  emit("error", event, { ...buildErrorInfo(err), ...(meta ?? {}) });
+
+  if (err instanceof Error) {
+    await captureSentryException(err, { event, ...(meta ?? {}) });
   }
 }
 
@@ -122,7 +190,10 @@ export async function captureSentryException(
           },
         ],
       },
-      extra: sanitizeMeta(context),
+      extra: {
+        ...(sanitizeMeta(context) ?? {}),
+        ...(err.stack ? { stack: truncateStack(err.stack, 12, 2000) } : {}),
+      },
     });
 
     const controller = new AbortController();

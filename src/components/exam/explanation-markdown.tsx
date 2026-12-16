@@ -13,7 +13,7 @@ export function renderExplanationInline(text: string): React.ReactNode {
   if (!text) return null;
   const nodes: React.ReactNode[] = [];
   const regex =
-    /\\\*|`([^`\n]+)`|\*\*((?:\\\*|[^*\n]|\*(?!\*))+?)\*\*|\*(?!\*)((?:\\\*|[^*\n]|\*\*[^*\n]+?\*\*)+?)\*(?!\*)/g;
+    /\\\*|`([^`\n]+)`|\*\*\*((?:\\\*|[^*\n])+?)\*\*\*|\*\*((?:\\\*|[^*\n]|\*(?!\*))+?)\*\*|\*(?!\*)((?:\\\*|[^*\n]|\*\*[^*\n]+?\*\*)+?)\*(?!\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -35,14 +35,20 @@ export function renderExplanationInline(text: string): React.ReactNode {
       );
     } else if (match[2] !== undefined) {
       nodes.push(
-        <strong key={key++} className="font-semibold text-slate-900 dark:text-white">
-          {renderExplanationInline(match[2])}
+        <strong key={key++} className="font-semibold italic text-slate-900 dark:text-white">
+          <em>{renderExplanationInline(match[2])}</em>
         </strong>
       );
     } else if (match[3] !== undefined) {
       nodes.push(
-        <em key={key++} className="italic">
+        <strong key={key++} className="font-semibold text-slate-900 dark:text-white">
           {renderExplanationInline(match[3])}
+        </strong>
+      );
+    } else if (match[4] !== undefined) {
+      nodes.push(
+        <em key={key++} className="italic">
+          {renderExplanationInline(match[4])}
         </em>
       );
     }

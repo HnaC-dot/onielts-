@@ -6,16 +6,6 @@ import { trackEvent } from "@/lib/analytics";
 import { buttonVariants } from "./ui/button";
 import { cn } from "@/lib/utils";
 
-export function PremiumTextLink({ label }: { label: string }) {
-  return (
-    <Link href="/pricing" id="hero-premium-cta"
-      onClick={() => trackEvent("home_cta_click", { destination: "premium", position: 3 })}
-      className="ml-1 inline-block font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300">
-      {label}
-    </Link>
-  );
-}
-
 type Action = { label: string; href: string };
 
 export function HomeActions({ primary, secondary }: { primary: Action; secondary: Action }) {

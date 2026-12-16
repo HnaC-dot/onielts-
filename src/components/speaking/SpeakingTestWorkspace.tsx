@@ -101,7 +101,8 @@ function SamplesPanel({
       return;
     }
     stopSampleAudio();
-    const audioUrl = activeSample.femaleAudioUrl?.trim() || null;
+    const audioUrl =
+      activeSample.femaleAudioUrl?.trim() || activeSample.maleAudioUrl?.trim() || null;
     if (audioUrl) {
       const audio = new Audio(audioUrl);
       sampleAudioRef.current = audio;
@@ -322,8 +323,9 @@ export function SpeakingTestWorkspace({
   const [revisionsCache, setRevisionsCache] = useState<
     Partial<Record<string, SpeechRevisionComparison>>
   >({});
-  const [loadingRevisionMode, setLoadingRevisionMode] =
-    useState<SpeechRevisionMode | null>(null);
+  const [loadingRevisionByQ, setLoadingRevisionByQ] = useState<
+    Partial<Record<number, SpeechRevisionMode | null>>
+  >({});
   const [scoreSummaryCollapsed, setScoreSummaryCollapsed] = useState(false);
   const [restoredAudioByQ, setRestoredAudioByQ] = useState<
     Record<number, PendingGuestSpeakingAudio | null>
@@ -838,7 +840,7 @@ export function SpeakingTestWorkspace({
     }
 
     setSubmitError(null);
-    setLoadingRevisionMode(mode);
+    setLoadingRevisionByQ((prev) => ({ ...prev, [qNum]: mode }));
     setActiveRevisionByQ((prev) => ({
       ...prev,
       [qNum]: { mode, targetBand: normalizedBand },
@@ -868,7 +870,7 @@ export function SpeakingTestWorkspace({
           : 'Không thể tạo bản nâng cấp bài nói lúc này. Vui lòng thử lại sau.'
       );
     } finally {
-      setLoadingRevisionMode(null);
+      setLoadingRevisionByQ((prev) => ({ ...prev, [qNum]: null }));
     }
   };
 
@@ -1052,7 +1054,7 @@ export function SpeakingTestWorkspace({
             activeMode={activeRevisionMode}
             activeTargetBand={activeRevisionTargetBand}
             comparison={activeRevisionComparison}
-            loadingMode={loadingRevisionMode}
+            loadingMode={loadingRevisionByQ[currentQuestion.questionNumber] ?? null}
             onRequestMode={(mode, targetBand) => void handleRequestRevision(mode, targetBand)}
             onClose={() =>
               setActiveRevisionByQ((prev) => ({
@@ -1282,7 +1284,7 @@ export function SpeakingTestWorkspace({
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
             Ôn IELTS · {test.source} · SPEAKING
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">{test.title}</h1>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{test.title}</p>
           {averageBand !== null && (
             <p className="mt-1 text-sm font-bold text-emerald-700">
               Average Overall Band: {averageBand.toFixed(1)} (+/- 0.5)

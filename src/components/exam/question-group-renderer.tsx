@@ -43,7 +43,7 @@ import {
 import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { DiagramViewer } from "./diagram-viewer";
-import { ExplanationMarkdown } from "./explanation-markdown";
+import { ExplanationMarkdown, renderExplanationInline } from "./explanation-markdown";
 
 export interface QuestionGroupRendererProps {
   group: QuestionGroup;
@@ -371,7 +371,7 @@ export function QuestionGroupRenderer({
             <div key={i}>
               <span data-annotatable>
                 <strong>{option.value}</strong>
-                {distractorText ? <> · <span lang={distractorLang}>{distractorText}</span></> : null}
+                {distractorText ? <> · <span lang={distractorLang}>{renderExplanationInline(distractorText)}</span></> : null}
               </span>
             </div>
           );
@@ -416,7 +416,7 @@ export function QuestionGroupRenderer({
               {locateButton}
             </div>
             <p className="mt-0.5 italic text-slate-700 dark:text-slate-200">
-              “{structured.quote}”
+              “{renderExplanationInline(structured.quote)}”
             </p>
           </div>
           {structured.reasoning && (
@@ -1668,8 +1668,11 @@ export function QuestionGroupRenderer({
 
     if (display?.kind === "table" && display.table) {
       const { title, headers, rows } = display.table;
+      const headerHasBlank = headers.some((h) => /\{\{\d+\}\}/.test(h));
       const canStackOnMobile =
-        headers.length >= 2 && rows.every((row) => row.length === headers.length);
+        !headerHasBlank &&
+        headers.length >= 2 &&
+        rows.every((row) => row.length === headers.length);
       return (
         <div>
           {!canStackOnMobile && (

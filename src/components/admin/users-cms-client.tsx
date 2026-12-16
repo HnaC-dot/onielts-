@@ -326,7 +326,7 @@ export function UsersCmsClient({
                               {u.role === "admin"
                                 ? "Toàn quyền Admin"
                                 : u.premium_expires_at
-                                ? `Hết hạn: ${new Date(u.premium_expires_at).toLocaleDateString("vi-VN")}`
+                                ? `Hết hạn: ${new Date(u.premium_expires_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`
                                 : "Đang hoạt động"}
                             </p>
                           </div>
@@ -479,7 +479,7 @@ export function UsersCmsClient({
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-slate-500">
-                      {new Date(o.paid_at || o.created_at).toLocaleString("vi-VN")}
+                      {new Date(o.paid_at || o.created_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                     </td>
                   </tr>
                 ))

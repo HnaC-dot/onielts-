@@ -99,7 +99,7 @@ export function ReferralClient({
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white">{r.referred_email}</p>
                   <p className="text-slate-500">
-                    {new Date(r.created_at).toLocaleDateString("vi-VN")}
+                    {new Date(r.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                   </p>
                 </div>
                 <Badge variant={r.status === "converted_premium" ? "default" : "secondary"}>

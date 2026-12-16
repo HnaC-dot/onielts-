@@ -11,6 +11,7 @@ import {
 import { getVietnamDateString } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const scheduleActionSchema = z.discriminatedUnion("action", [
   z.object({

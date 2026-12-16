@@ -110,8 +110,9 @@ export function WritingTestWorkspace({
   const [revisionsCache, setRevisionsCache] = useState<
     Partial<Record<string, RevisionComparison>>
   >({});
-  const [loadingRevisionMode, setLoadingRevisionMode] =
-    useState<RevisionMode | null>(null);
+  const [loadingRevisionByPart, setLoadingRevisionByPart] = useState<
+    Partial<Record<1 | 2, RevisionMode | null>>
+  >({});
 
   // Hydration guard so initial empty state doesn't overwrite localStorage
   const hydratedRef = useRef(false);
@@ -470,24 +471,25 @@ export function WritingTestWorkspace({
       return;
     }
 
+    const requestPart = activePart;
     setSubmitError(null);
-    setLoadingRevisionMode(mode);
+    setLoadingRevisionByPart((prev) => ({ ...prev, [requestPart]: mode }));
     setActiveRevisionByPart((prev) => ({
       ...prev,
-      [activePart]: { mode, targetBand: normalizedBand },
+      [requestPart]: { mode, targetBand: normalizedBand },
     }));
     try {
-      const essay = answers[activePart];
+      const essay = answers[requestPart];
       const comparison =
         mode === 'polished'
-          ? await requestPolishedWriting(activePart, essay)
+          ? await requestPolishedWriting(requestPart, essay)
           : mode === 'naturalness'
-          ? await requestNaturalness(activePart, essay, normalizedBand)
-          : await requestEnhancedEssay(activePart, essay, normalizedBand);
+          ? await requestNaturalness(requestPart, essay, normalizedBand)
+          : await requestEnhancedEssay(requestPart, essay, normalizedBand);
 
       setRevisionsCache((prev) => ({ ...prev, [cacheKey]: comparison }));
     } catch (err) {
-      setActiveRevisionByPart((prev) => ({ ...prev, [activePart]: null }));
+      setActiveRevisionByPart((prev) => ({ ...prev, [requestPart]: null }));
       if (err instanceof WritingAiServiceError && err.limitReached) {
         setPaywallReason('premium_feature');
         setPaywallOpen(true);
@@ -498,7 +500,7 @@ export function WritingTestWorkspace({
           : 'Không thể tạo bản sửa bài với Onie lúc này. Vui lòng thử lại sau.'
       );
     } finally {
-      setLoadingRevisionMode(null);
+      setLoadingRevisionByPart((prev) => ({ ...prev, [requestPart]: null }));
     }
   };
 
@@ -608,6 +610,7 @@ export function WritingTestWorkspace({
           rightPane={
             grading && activeTaskGrading ? (
               <BandScorePanel
+                key={activePart}
                 partNumber={activePart}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
@@ -618,7 +621,7 @@ export function WritingTestWorkspace({
                 activeRevisionMode={activeRevisionMode}
                 activeRevisionTargetBand={activeRevisionTargetBand}
                 revisionData={activeRevisionData}
-                loadingRevisionMode={loadingRevisionMode}
+                loadingRevisionMode={loadingRevisionByPart[activePart] ?? null}
                 onRequestRevision={handleRequestRevision}
                 onCloseRevision={() =>
                   setActiveRevisionByPart((prev) => ({
@@ -817,7 +820,7 @@ export function WritingTestWorkspace({
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
             Ôn IELTS · {test.source} · {test.module.toUpperCase()}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">{test.title}</h1>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{test.title}</p>
           {grading && (
             <p className="mt-1 text-sm font-bold text-emerald-700">
               {isMockedGrade

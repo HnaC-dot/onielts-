@@ -6,9 +6,10 @@ import {
   requireStaff,
   verifySameOrigin,
 } from "@/lib/admin-auth";
-import { adminUpdateBandRow, getBandConversionTables } from "@/lib/db";
+import { adminUpdateBandRows, getBandConversionTables } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 const bandUpdateSchema = z.object({
   rows: z
@@ -69,13 +70,7 @@ export async function PATCH(req: Request) {
     }
   }
 
-  for (const row of parsed.data.rows) {
-    await adminUpdateBandRow(row.id, {
-      min_raw: row.min_raw,
-      max_raw: row.max_raw,
-      band_score: row.band_score,
-    });
-  }
+  await adminUpdateBandRows(parsed.data.rows);
 
   await recordAuditLog({
     actor: guard.user,

@@ -62,8 +62,11 @@ export function validateProductionEnv(
     if (get("PAYOS_SANDBOX") === "true") {
       warnings.push("PAYOS_SANDBOX=true is set in production (ignored by runtime, remove it).");
     }
+    if (get("ENABLE_AUTO_SEED") === "1" || get("ENABLE_AUTO_SEED") === "true") {
+      warnings.push("ENABLE_AUTO_SEED is enabled in production — disable after initial seeding.");
+    }
     if (get("AUTO_SEED_ON_BOOT") === "true") {
-      warnings.push("AUTO_SEED_ON_BOOT=true is set in production (ignored by runtime, remove it).");
+      warnings.push("AUTO_SEED_ON_BOOT=true is set in production (legacy unused flag, remove it).");
     }
     if (!get("RESEND_API_KEY")) {
       warnings.push("RESEND_API_KEY is unset — transactional emails (receipts, contact alerts, reminders) are disabled.");

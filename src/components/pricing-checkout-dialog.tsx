@@ -110,7 +110,7 @@ export function PricingCheckoutDialog({
               {isEn ? " before completing your transfer." : " trước khi chuyển khoản."}
             </p>
             {checkout.expectedVnd !== checkout.amountVnd && (
-              <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-950">
+              <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-950 dark:bg-amber-950/50 dark:text-amber-200">
                 {isEn ? `This order differs from the displayed total of ${formatVnd(checkout.expectedVnd)}. Review the order amount before paying.`
                   : `Số tiền của đơn khác với mức ${formatVnd(checkout.expectedVnd)} vừa hiển thị. Vui lòng kiểm tra lại trước khi thanh toán.`}
               </p>
@@ -123,7 +123,7 @@ export function PricingCheckoutDialog({
                 {formatVnd(checkout.amountVnd)}
               </p>
               {checkout.discountVnd > 0 && (
-                <p className="text-xs text-emerald-600">
+                <p className="text-xs text-emerald-600 dark:text-emerald-400">
                   {isEn ? "Saved" : "Đã giảm"} {formatVnd(checkout.discountVnd)} ({checkout.promoCode})
                 </p>
               )}

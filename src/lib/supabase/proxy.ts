@@ -81,7 +81,12 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     error,
   } = await supabase.auth.getUser();
   if (error && error.name !== "AuthSessionMissingError") {
-    console.error("[proxy.updateSession] supabase.auth.getUser failed", {
+    const expectedExpiredSession =
+      error.code === "refresh_token_not_found" ||
+      error.code === "refresh_token_already_used" ||
+      error.code === "session_not_found";
+    const logFn = expectedExpiredSession ? console.warn : console.error;
+    logFn("[proxy.updateSession] supabase.auth.getUser failed", {
       pathname: request.nextUrl.pathname,
       errorName: error.name,
       status: error.status ?? null,
@@ -99,7 +104,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
     const { data: profile } = await supabase
       .from("profiles")
-      .select("*")
+      .select("role, is_locked")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -130,7 +135,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     if (pathname !== "/admin") {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("*")
+        .select("role, is_locked")
         .eq("id", user.id)
         .maybeSingle();
 

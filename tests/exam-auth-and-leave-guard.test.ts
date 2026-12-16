@@ -99,14 +99,15 @@ describe("Exam Room Authentication & Leave-Exam Guard", () => {
       for (const rel of [
         "src/app/api/tests/submit/route.ts",
         "src/app/api/tests/listening-dictation/route.ts",
-        "src/app/api/writing/evaluate/route.ts",
-        "src/app/api/writing/describe-image/route.ts",
-        "src/app/api/speaking/evaluate/route.ts",
+        "src/app/api/writing/submit/route.ts",
+        "src/app/api/speaking/submit/route.ts",
         "src/app/api/speaking/pilot-feedback/route.ts",
       ]) {
         const src = readSrc(rel);
         expect(src, `${rel} must check getCurrentUser()`).toContain("getCurrentUser()");
-        expect(src, `${rel} must return status 401 when unauthenticated`).toContain("status: 401");
+        expect(src, `${rel} must return status 401 when unauthenticated`).toMatch(
+          /buildAuthRequiredResponse\(|status:\s*401/
+        );
       }
     });
   });

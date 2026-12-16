@@ -47,8 +47,3 @@ export async function getPublicTestDestination(slug: string): Promise<PublicTest
     30_000
   );
 }
-
-export async function isPublishedTestSlug(slug: string): Promise<boolean | undefined> {
-  const destination = await getPublicTestDestination(slug);
-  return destination === undefined ? undefined : destination !== null;
-}

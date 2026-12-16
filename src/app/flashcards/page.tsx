@@ -2,6 +2,7 @@ import React from "react";
 import { getLocale } from "next-intl/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getFlashcardsForUser } from "@/lib/db";
+import { getServerNowMs } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { FlashcardsClient } from "@/components/flashcards-client";
 
@@ -20,6 +21,7 @@ export default async function FlashcardsPage() {
   const [locale, user] = await Promise.all([getLocale(), getCurrentUser()]);
   const isEn = locale === "en";
   const { sets, cards } = await getFlashcardsForUser(user?.id ?? null);
+  const serverNowMs = getServerNowMs();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
@@ -36,7 +38,11 @@ export default async function FlashcardsPage() {
         </p>
       </div>
 
-      <FlashcardsClient initialSets={sets} initialCards={cards} />
+      <FlashcardsClient
+        initialSets={sets}
+        initialCards={cards}
+        serverNowMs={serverNowMs}
+      />
     </div>
   );
 }

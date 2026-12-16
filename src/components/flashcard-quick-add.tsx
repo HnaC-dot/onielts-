@@ -67,6 +67,8 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
   const [selection, setSelection] = useState<FlashcardSelection | null>(null);
   const [signInUrl, setSignInUrl] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const autofillReqIdRef = useRef(0);
+  const autofillAbortRef = useRef<AbortController | null>(null);
 
   const loadSets = useCallback(async () => {
     try {
@@ -85,6 +87,10 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     async (word: string) => {
       const cleaned = word.trim();
       if (!cleaned) return;
+      const reqId = ++autofillReqIdRef.current;
+      autofillAbortRef.current?.abort();
+      const controller = new AbortController();
+      autofillAbortRef.current = controller;
       setIsAutofilling(true);
       setAutofillNotice("");
       setErrorMsg("");
@@ -93,12 +99,14 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
         let pos = "";
         let meaningVi = "";
         let example = "";
+        let serverFailed = false;
 
         try {
           const res = await fetch("/api/flashcards/autofill", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ word: cleaned }),
+            signal: controller.signal,
           });
           if (res.ok) {
             const data = (await res.json().catch(() => ({}))) as {
@@ -111,14 +119,21 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
             pos = typeof data.partOfSpeech === "string" ? data.partOfSpeech.trim() : "";
             meaningVi = typeof data.meaningVi === "string" ? data.meaningVi.trim() : "";
             example = typeof data.example === "string" ? data.example.trim() : "";
+          } else {
+            serverFailed = true;
           }
         } catch {
-          // Fall through to direct browser dictionary lookup
+          serverFailed = true;
         }
 
-        // If server IP was rate-limited or returned incomplete data, try direct browser CORS lookup
-        if (!ipa || !meaningVi) {
+        if (reqId !== autofillReqIdRef.current) return;
+
+        // Only trigger direct browser CORS fallback if server failed, meaning is missing,
+        // or a single-word lookup is missing IPA (multi-word phrases normally have no IPA).
+        const isSingleWord = !/\s/.test(cleaned);
+        if (serverFailed || !meaningVi || (isSingleWord && !ipa)) {
           const direct = await lookupFreeDictionary(cleaned).catch(() => null);
+          if (reqId !== autofillReqIdRef.current) return;
           if (direct) {
             if (!ipa && direct.ipa) ipa = direct.ipa.trim();
             if (!pos && direct.partOfSpeech) pos = direct.partOfSpeech.trim();
@@ -126,6 +141,8 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
             if (!example && direct.example) example = direct.example.trim();
           }
         }
+
+        if (reqId !== autofillReqIdRef.current) return;
 
         if (!ipa && !pos && !meaningVi && !example) {
           setAutofillNotice(t("notFoundNotice"));
@@ -138,9 +155,13 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
         setDefinitionEn("");
         setExampleSentence((prev) => (prev.trim() ? prev : example));
       } catch {
-        setAutofillNotice(t("notFoundNotice"));
+        if (reqId === autofillReqIdRef.current) {
+          setAutofillNotice(t("notFoundNotice"));
+        }
       } finally {
-        setIsAutofilling(false);
+        if (reqId === autofillReqIdRef.current) {
+          setIsAutofilling(false);
+        }
       }
     },
     [t]
@@ -148,6 +169,9 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
 
   const openModalWithTerm = useCallback(
     (initialTerm: string, detail?: FlashcardSelection) => {
+      autofillReqIdRef.current += 1;
+      autofillAbortRef.current?.abort();
+      setIsAutofilling(false);
       const cleaned = initialTerm.trim().slice(0, 100);
       setFloatingBtn(null);
       setTranslatePopover(null);
@@ -251,18 +275,25 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
   }, watchesSelection && floatingBtn !== null);
 
   useEffect(() => {
-    if (!floatingBtn) return;
+    if (!floatingBtn && !isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFloatingBtn(null);
+      if (event.key === "Escape") {
+        if (isOpen) setIsOpen(false);
+        else setFloatingBtn(null);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [floatingBtn]);
+  }, [floatingBtn, isOpen]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!term.trim() || (!selection && !definitionVi.trim())) {
-      setErrorMsg("Vui lòng nhập từ vựng và nghĩa tiếng Việt.");
+      setErrorMsg(
+        isEn
+          ? "Please enter a word and its Vietnamese meaning."
+          : "Vui lòng nhập từ vựng và nghĩa tiếng Việt."
+      );
       return;
     }
     setIsSaving(true);
@@ -290,14 +321,17 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
           try { sessionStorage.setItem(pendingKey, JSON.stringify({ term, ...selection, context: exampleSentence })); } catch {}
           setSignInUrl(`/auth?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         }
-        setErrorMsg(d.error || "Lưu thất bại");
+        setErrorMsg(d.error || (isEn ? "Failed to save flashcard." : "Lưu thất bại"));
         return;
       }
       const data = await res.json().catch(() => ({}));
       setNotice({ cardId: data.duplicate ? undefined : data.card?.id, duplicate: data.duplicate });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("onielts:flashcard-saved", { detail: data }));
+      }
       setIsOpen(false);
     } catch {
-      setErrorMsg("Lỗi kết nối máy chủ.");
+      setErrorMsg(isEn ? "Server connection error." : "Lỗi kết nối máy chủ.");
     } finally {
       setIsSaving(false);
     }
@@ -317,12 +351,12 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
   return (
     <>
       {notice && !isOpen && (
-        <div role="status" className="fixed bottom-4 right-4 z-[75] rounded-xl border bg-white px-4 py-3 text-sm shadow-lg dark:bg-slate-900">
+        <div role="status" className="fixed bottom-4 right-4 z-[75] rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-lg dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
           {notice.duplicate ? (isEn ? "Already saved" : "Thẻ đã có") : (isEn ? "Saved" : "Đã lưu")}
           {notice.cardId && <button type="button" className="ml-3 min-h-11 underline" onClick={() => void undoSave(notice.cardId!)}>
             {isEn ? "Undo" : "Hoàn tác"}</button>}
           <button type="button" aria-label={isEn ? "Dismiss" : "Đóng"} className="ml-3 min-h-11 min-w-8" onClick={() => setNotice(null)}>×</button>
-          {errorMsg && <p className="text-xs text-red-700">{errorMsg}</p>}
+          {errorMsg && <p className="text-xs text-red-700 dark:text-red-400">{errorMsg}</p>}
         </div>
       )}
       {floatingBtn?.position && !isOpen && !translatePopover && (
@@ -395,8 +429,11 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
           aria-modal="true"
           aria-labelledby="flashcard-modal-title"
           data-no-flashcard-popup="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsOpen(false);
+          }}
         >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2
@@ -434,7 +471,7 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
                     }}
                     placeholder="e.g. mitigate"
                     required
-                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                   <Button
                     type="button"
@@ -461,7 +498,7 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {t("phoneticLabel")}

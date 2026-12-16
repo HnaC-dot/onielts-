@@ -72,10 +72,6 @@ function loadTurnstileScript(): Promise<void> {
   return scriptLoadPromise;
 }
 
-export function isTurnstileSiteKeyConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
-}
-
 interface TurnstileWidgetProps {
   onToken: (token: string) => void;
   onExpire?: () => void;

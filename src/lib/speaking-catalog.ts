@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getIeltsTestBySlug, getPublishedSpeakingExams } from "./db";
 import { sortTestsByCollection } from "./test-ordering";
 import { getTestSource } from "./test-sources";
@@ -23,7 +24,7 @@ export async function getSpeakingTestCatalog(): Promise<SpeakingTest[]> {
     .flatMap(({ test }) => toSpeakingTest(test) ?? []);
 }
 
-export async function getSpeakingTestBySlug(slug: string): Promise<SpeakingTest | null> {
-  const row = await getIeltsTestBySlug(slug, true);
+export const getSpeakingTestBySlug = cache(async (slug: string): Promise<SpeakingTest | null> => {
+  const row = await getIeltsTestBySlug(slug, false);
   return row?.is_published ? toSpeakingTest(row) : null;
-}
+});

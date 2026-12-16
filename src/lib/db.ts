@@ -386,28 +386,46 @@ export async function adminUpdateBandRow(
   id: string,
   patch: { min_raw: number; max_raw: number; band_score: number }
 ): Promise<void> {
+  await adminUpdateBandRows([{ id, ...patch }]);
+}
+
+export async function adminUpdateBandRows(
+  rows: Array<{ id: string; min_raw: number; max_raw: number; band_score: number }>
+): Promise<void> {
+  if (rows.length === 0) return;
   if (!isSupabaseConfigured()) {
     updateStore((store) => {
-      const row = store.band_conversion_tables.find((r) => r.id === id);
-      if (row) {
-        row.min_raw = patch.min_raw;
-        row.max_raw = Math.max(patch.min_raw, patch.max_raw);
-        row.band_score = patch.band_score;
+      for (const patch of rows) {
+        const row = store.band_conversion_tables.find((r) => r.id === patch.id);
+        if (row) {
+          row.min_raw = patch.min_raw;
+          row.max_raw = Math.max(patch.min_raw, patch.max_raw);
+          row.band_score = patch.band_score;
+        }
       }
     });
     return;
   }
   const admin = createSupabaseAdminClient();
   if (!admin) return;
-  await admin
-    .from("band_conversion_tables")
-    .update({
-      min_raw: patch.min_raw,
-      max_raw: Math.max(patch.min_raw, patch.max_raw),
-      band_score: patch.band_score,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const now = new Date().toISOString();
+  const CHUNK_SIZE = 10;
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + CHUNK_SIZE);
+    await Promise.all(
+      chunk.map((patch) =>
+        admin
+          .from("band_conversion_tables")
+          .update({
+            min_raw: patch.min_raw,
+            max_raw: Math.max(patch.min_raw, patch.max_raw),
+            band_score: patch.band_score,
+            updated_at: now,
+          })
+          .eq("id", patch.id)
+      )
+    );
+  }
 }
 
 // =============================================================================
@@ -1269,44 +1287,6 @@ export async function saveTestAttempt(input: {
   };
 }
 
-export async function getUserTestAttempts(userId: string | null): Promise<TestAttempt[]> {
-  if (!isSupabaseConfigured()) {
-    const uid = userId ?? "demo-free-001";
-    return readStore().test_attempts.filter((a) => a.user_id === uid);
-  }
-  if (!isValidUuid(userId)) return [];
-  const sb = await createSupabaseServerClient();
-  if (!sb) return [];
-
-  const { data } = await sb
-    .from("test_attempts")
-    .select("*, ielts_tests(slug, title_vi)")
-    .eq("user_id", userId)
-    .order("completed_at", { ascending: false })
-    .limit(100);
-
-  if (!data) return [];
-  return data.map((row) => {
-    const joined = row.ielts_tests as { slug?: string; title_vi?: string } | null;
-    return {
-      id: String(row.id),
-      user_id: String(row.user_id),
-      test_id: String(row.test_id),
-      test_slug: String(joined?.slug ?? ""),
-      test_title: String(joined?.title_vi ?? "IELTS Test"),
-      skill: row.skill as TestAttempt["skill"],
-      answers: (row.answers as Record<string, string>) ?? {},
-      raw_score: Number(row.raw_score),
-      max_score: Number(row.max_score),
-      band_score: Number(row.band_score),
-      breakdown_by_type:
-        (row.breakdown_by_type as Record<string, { correct: number; total: number }>) ?? {},
-      duration_seconds: Number(row.duration_seconds),
-      completed_at: String(row.completed_at),
-    };
-  });
-}
-
 // =============================================================================
 // 4. DAILY EXAMS & LEADERBOARDS
 // =============================================================================
@@ -1445,6 +1425,95 @@ export async function getPublicLeaderboard(vnDate: string) {
     showingDemoData: dailyIsDemo || streakIsDemo,
   };
 }
+
+async function loadDailyLeaderboardCrossInstance(
+  vnDate: string
+): Promise<DailyExamAttempt[]> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return [];
+
+  const { data: scheduledRow, error: scheduleError } = await admin
+    .from("daily_exams")
+    .select("id")
+    .eq("exam_date", vnDate)
+    .maybeSingle();
+
+  if (scheduleError || !scheduledRow?.id) return [];
+
+  const { data: lbRows } = await admin
+    .from("daily_exam_attempts")
+    .select(
+      "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed"
+    )
+    .eq("daily_exam_id", String(scheduledRow.id))
+    .eq("is_completed", true)
+    .order("raw_score", { ascending: false })
+    .order("duration_seconds", { ascending: true })
+    .limit(50);
+
+  return (lbRows ?? []).map((r, index) => ({
+    id: "daily-" + (index + 1),
+    exam_date: vnDate,
+    test_slug: "",
+    user_id: "",
+    display_name: leaderboardName(r.display_name),
+    started_at: String(r.started_at ?? ""),
+    submitted_at: r.submitted_at ? String(r.submitted_at) : null,
+    answers: {},
+    raw_score: Number(r.raw_score ?? 0),
+    max_score: Number(r.max_score ?? 13) || 13,
+    band_score: Number(r.band_score ?? 0),
+    duration_seconds: Number(r.duration_seconds ?? 0),
+    is_completed: Boolean(r.is_completed),
+  }));
+}
+
+/**
+ * Lightweight cached daily leaderboard reader for the Homepage (`/`).
+ * Never fetches `ielts_tests.select("*")` JSONB payloads.
+ */
+export const getDailyLeaderboardForDate = cache(
+  async (vnDate: string): Promise<DailyExamAttempt[]> => {
+    if (!isSupabaseConfigured()) {
+      return readStore()
+        .daily_exam_attempts.filter((a) => a.exam_date === vnDate && a.is_completed)
+        .sort(
+          (a, b) => b.raw_score - a.raw_score || a.duration_seconds - b.duration_seconds
+        )
+        .slice(0, 50)
+        .map((a) => ({
+          ...a,
+          display_name: leaderboardName(a.display_name),
+          user_id: isValidUuid(a.user_id) ? "" : a.user_id,
+          answers: {},
+        }));
+    }
+
+    return withServerTtlCache(
+      `daily_leaderboard:${vnDate}`,
+      async () => {
+        if (
+          process.env.NODE_ENV !== "test" &&
+          typeof unstable_cache === "function" &&
+          Boolean(createSupabaseAdminClient())
+        ) {
+          try {
+            const cached = unstable_cache(
+              () => loadDailyLeaderboardCrossInstance(vnDate),
+              ["daily-leaderboard-v1", vnDate, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: 180, tags: ["daily-leaderboard"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        return loadDailyLeaderboardCrossInstance(vnDate);
+      },
+      120_000
+    );
+  }
+);
 
 export async function getDailyExamState(
   vnDate: string, userId: string | null, options?: { starting: boolean }
@@ -2163,97 +2232,6 @@ export async function adminUpdateUser(input: {
 // =============================================================================
 // 6. ORDERS & PAYMENT FULFILLMENT
 // =============================================================================
-export async function createOrderRecord(input: {
-  userId: string;
-  plan: PricingPlan;
-  orderCode: number;
-  provider: OrderRecord["provider"];
-  amountVnd: number;
-  discountVnd: number;
-  promoCode: string | null;
-  checkoutUrl: string;
-  qrCode: string;
-}): Promise<OrderRecord> {
-  if (!isSupabaseConfigured()) {
-    return updateStore((draft) => {
-      const record: OrderRecord = {
-        id: `ord-${Date.now()}`,
-        user_id: input.userId,
-        plan_id: input.plan.id,
-        plan_slug: input.plan.slug,
-        duration_months: input.plan.duration_months,
-        order_code: input.orderCode,
-        provider: input.provider,
-        amount_vnd: input.amountVnd,
-        discount_vnd: input.discountVnd,
-        promo_code: input.promoCode,
-        status: "pending",
-        checkout_url: input.checkoutUrl,
-        qr_code: input.qrCode,
-        webhook_event_id: null,
-        paid_at: null,
-        created_at: new Date().toISOString(),
-      };
-      draft.orders.unshift(record);
-      return record;
-    });
-  }
-
-  const admin = createSupabaseAdminClient();
-  const sb = admin ?? (await createSupabaseServerClient());
-  if (!sb) throw new Error("Database unavailable");
-
-  let planUuid = isValidUuid(input.plan.id) ? input.plan.id : null;
-  if (!planUuid) {
-    const { data: planRow } = await sb
-      .from("pricing_plans")
-      .select("id")
-      .eq("slug", input.plan.slug)
-      .maybeSingle();
-    planUuid = planRow?.id ? String(planRow.id) : null;
-  }
-
-  const { data, error } = await sb
-    .from("orders")
-    .insert({
-      user_id: input.userId,
-      plan_id: planUuid,
-      order_code: input.orderCode,
-      provider: input.provider,
-      amount_vnd: input.amountVnd,
-      discount_vnd: input.discountVnd,
-      promo_code: input.promoCode,
-      status: "pending",
-      checkout_url: input.checkoutUrl,
-      qr_code: input.qrCode,
-    })
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    throw new Error(error?.message || "Cannot create order");
-  }
-
-  return {
-    id: String(data.id),
-    user_id: String(data.user_id),
-    plan_id: String(data.plan_id ?? ""),
-    plan_slug: input.plan.slug,
-    duration_months: input.plan.duration_months,
-    order_code: Number(data.order_code),
-    provider: data.provider as OrderRecord["provider"],
-    amount_vnd: Number(data.amount_vnd),
-    discount_vnd: Number(data.discount_vnd ?? 0),
-    promo_code: data.promo_code ? String(data.promo_code) : null,
-    status: data.status as OrderRecord["status"],
-    checkout_url: data.checkout_url ? String(data.checkout_url) : null,
-    qr_code: data.qr_code ? String(data.qr_code) : null,
-    webhook_event_id: data.webhook_event_id ? String(data.webhook_event_id) : null,
-    paid_at: data.paid_at ? String(data.paid_at) : null,
-    created_at: String(data.created_at),
-  };
-}
-
 export interface CreateAtomicOrderResult {
   ok: boolean;
   status: number;
@@ -3490,39 +3468,6 @@ export async function saveSpeakingSubmission(input: {
   };
 }
 
-export async function getUserSpeakingSubmissions(
-  userId: string | null
-): Promise<SpeakingSubmission[]> {
-  if (!isSupabaseConfigured()) {
-    const uid = userId ?? "demo-free-001";
-    return readStore().speaking_submissions.filter((s) => s.user_id === uid);
-  }
-  if (!isValidUuid(userId)) return [];
-  const sb = await createSupabaseServerClient();
-  if (!sb) return [];
-
-  const { data } = await sb
-    .from("speaking_submissions")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(50);
-
-  if (!data) return [];
-  return data.map((d) => ({
-    id: String(d.id),
-    user_id: String(d.user_id),
-    part: d.part as SpeakingSubmission["part"],
-    prompt_text: String(d.prompt_text),
-    audio_duration_sec: Number(d.audio_duration_sec),
-    transcript: String(d.transcript),
-    overall_band: Number(d.overall_band),
-    evaluation: d.evaluation_json as SpeakingEvaluation,
-    is_public: Boolean(d.is_public),
-    created_at: String(d.created_at),
-  }));
-}
-
 // =============================================================================
 // 9. FLASHCARDS (SM-2)
 // =============================================================================
@@ -3902,8 +3847,8 @@ export async function deleteFlashcardItem(
   if (!sb) return false;
   let q = sb.from("flashcards").delete().eq("id", cardId);
   if (!isAdmin) q = q.eq("user_id", userId);
-  const { error } = await q;
-  return !error;
+  const { data, error } = await q.select("id");
+  return !error && Array.isArray(data) && data.length > 0;
 }
 
 // =============================================================================

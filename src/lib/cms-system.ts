@@ -1,6 +1,6 @@
 import "server-only";
 import { logError } from "./logger";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { invalidateServerCache } from "./server-ttl-cache";
 import { BEST_VALUE_PLAN_SLUG } from "./pricing-plans";
 import {
@@ -60,6 +60,13 @@ type Actor = Pick<SessionUser, "id" | "email" | "role">;
 
 function safeRevalidate(paths: string[]) {
   invalidateServerCache("cms:");
+  try {
+    revalidateTag("cms-settings", { expire: 0 });
+    revalidateTag("cms-pages", { expire: 0 });
+    revalidateTag("cms-faqs", { expire: 0 });
+  } catch {
+    // ignore outside Next request context
+  }
   for (const p of paths) {
     try {
       revalidatePath(p);

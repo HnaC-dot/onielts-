@@ -156,9 +156,6 @@ export function isAiConfigured(): boolean {
   );
 }
 
-/** Backward-compatible alias used across routes. */
-export const isGeminiConfigured = isAiConfigured;
-
 /**
  * Local-dev ONLY opt-in mock mode.
  * Always returns false in production regardless of env flags.
@@ -557,30 +554,6 @@ export async function generateStructuredAi<T>(
     "AI_PROVIDER_ERROR",
     "Onie đang quá tải hoặc tạm gián đoạn. Vui lòng thử lại sau ít phút — lượt sử dụng của bạn không bị trừ."
   );
-}
-
-export interface VisionTextRequest {
-  feature: string;
-  skill?: string | null;
-  userId: string;
-  prompt: string;
-  mimeType: string;
-  base64Data: string;
-  maxOutputTokens?: number;
-  timeoutMs?: number;
-  temperature?: number;
-}
-
-/**
- * Vision helper: DeepSeek (`deepseek-chat`) is text-only, so returns `null` cleanly
- * allowing callers (e.g. Writing Task 1 chart description) to use their deterministic
- * text/prompt fallback without failing.
- */
-export async function generateVisionText(
-  _req: VisionTextRequest
-): Promise<string | null> {
-  void _req;
-  return null;
 }
 
 // =============================================================================

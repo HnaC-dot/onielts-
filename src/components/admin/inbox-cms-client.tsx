@@ -197,7 +197,7 @@ export function InboxCmsClient({
                       </div>
                       <p className="mt-1 text-xs text-slate-500">
                         Từ <strong>{c.name}</strong>{c.email && ` (${c.email})`} ·{" "}
-                        {new Date(c.created_at).toLocaleString("vi-VN")}
+                        {new Date(c.created_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -341,7 +341,7 @@ export function InboxCmsClient({
                       </p>
                       <p className="text-[11px] text-slate-400">
                         {fr.email ? `${fr.email} · ` : ""}
-                        {new Date(fr.created_at).toLocaleDateString("vi-VN")}
+                        {new Date(fr.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                       </p>
                     </div>
 

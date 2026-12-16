@@ -288,7 +288,7 @@ export function AdminShell({
     <div className="mx-auto flex w-full max-w-[1440px] flex-1">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-950">
-        <div className="sticky top-16 h-[calc(100vh-4rem)]">
+        <div className="sticky top-16 h-[calc(100dvh-4rem)]">
           {renderSidebarContent()}
         </div>
       </aside>
@@ -312,16 +312,16 @@ export function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col bg-slate-50/50 dark:bg-slate-950/30">
         {/* Top Admin Sub-header with Global Quick Search + Shared Page Title */}
         <div className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 dark:border-slate-800 dark:bg-slate-950/90">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label={isEn ? "Open admin menu" : "Mở menu quản trị"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden dark:border-slate-800 dark:text-slate-200 cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div ref={searchBoxRef} className="relative w-64 sm:w-80 md:w-96">
+            <div ref={searchBoxRef} className="relative min-w-0 flex-1 max-w-64 sm:max-w-80 md:max-w-96">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="search"

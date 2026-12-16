@@ -341,6 +341,12 @@ export function doesAnswerExceedWordLimit(
     return numericCount > 2 || totalWords > maxWords + 2;
   }
 
+  if (wordLimit.numberMode === "word_only" && !wordLimit.allowNumber) {
+    if (tokens.some((tok) => NUMERIC_TOKEN_REGEX.test(tok.replace(/[.,!?]+$/, "")))) {
+      return true;
+    }
+  }
+
   return totalWords > maxWords;
 }
 

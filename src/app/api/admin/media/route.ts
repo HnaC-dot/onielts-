@@ -5,6 +5,7 @@ import { logError } from "@/lib/logger";
 import { handleSignedMedia, listMediaAssets, uploadMediaAsset } from "@/lib/cms-media";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function GET(req: Request) {
   const guard = await requireStaff("editor");

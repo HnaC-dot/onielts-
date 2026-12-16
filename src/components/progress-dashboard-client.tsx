@@ -1297,7 +1297,7 @@ export function ProgressDashboardClient({
                         <div className="flex flex-wrap gap-4 pt-1">
                           <span>
                             {isEn ? "Your answer:" : "Bạn chọn:"}{" "}
-                            <strong data-annotatable className={q.isCorrect ? "select-text text-emerald-700" : "select-text text-red-700"}>
+                            <strong data-annotatable className={q.isCorrect ? "select-text text-emerald-700 dark:text-emerald-400" : "select-text text-red-700 dark:text-red-400"}>
                               {q.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}
                             </strong>
                           </span>

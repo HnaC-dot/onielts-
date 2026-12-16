@@ -19,7 +19,7 @@ const bodySchema = z
 async function handleLookup(req: Request, rawInput: string) {
   const user = await getCurrentUser();
   const clientKey = getRequestClientKey(req, user?.id);
-  const rate = await checkRateLimit(clientKey, 60, 60_000);
+  const rate = await checkRateLimit(`fc-autofill:${clientKey}`, 60, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Quá nhiều yêu cầu tra cứu, vui lòng đợi vài giây." },

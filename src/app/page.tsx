@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import {
   getBlogPosts,
-  getDailyExamState,
+  getDailyLeaderboardForDate,
   getDictationLessons,
   getIeltsTestSummaries,
   getLearnVideos,
@@ -92,7 +92,7 @@ export default async function HomePage() {
 
   const [
     publishedTests,
-    dailyState,
+    dailyLeaderboard,
     writingExercises,
     pronunciationSounds,
     dictationLessons,
@@ -103,7 +103,7 @@ export default async function HomePage() {
       ? getIeltsTestSummaries(false)
       : Promise.resolve([]),
     enabledIds.has("dailyExam")
-      ? getDailyExamState(vnToday, null)
+      ? getDailyLeaderboardForDate(vnToday)
       : Promise.resolve(null),
     enabledIds.has("writingExercises")
       ? getWritingExercises()
@@ -364,8 +364,8 @@ export default async function HomePage() {
       }
 
       case "dailyExam": {
-        if (!dailyState) return null;
-        const topDaily = dailyState.leaderboard.slice(0, limit);
+        if (!dailyLeaderboard) return null;
+        const topDaily = dailyLeaderboard.slice(0, limit);
         const primaryLabel = pickText(
           sec.ctaPrimaryVi,
           sec.ctaPrimaryEn,

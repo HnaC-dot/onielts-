@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { checkUsageLimit, reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveAiModel,
   sanitizeUserDataForPrompt,
@@ -253,6 +254,7 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt: SPEAKING_GENERATE_SYSTEM_PROMPT,
       skipJsonSchemaHint: true,
       userPrompt: `Speaking Part: ${part}\nTopic:\n${safeTopic}`,

@@ -840,7 +840,7 @@ export function AdminClient(props: AdminClientProps) {
                         </td>
                         <td className="py-3 pr-3">
                           {u.premium_expires_at
-                            ? new Date(u.premium_expires_at).toLocaleDateString("vi-VN")
+                            ? new Date(u.premium_expires_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
                             : "Free"}
                         </td>
                         <td className="py-3 flex flex-wrap gap-1.5">

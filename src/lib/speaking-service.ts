@@ -111,6 +111,15 @@ export async function submitSpeakingAnswer(
     payload.audioBlob,
     MAX_SPEAKING_UPLOAD_BYTES - 64_000
   );
+  const isRawWav =
+    (payload.audioBlob.type || '').toLowerCase().includes('wav') ||
+    inferAudioFilename(payload.audioBlob).toLowerCase().endsWith('.wav');
+  if (!wavBlob && !isRawWav) {
+    throw new SpeakingAiServiceError(
+      'Không thể chuyển tệp âm thanh sang chuẩn PCM WAV trên trình duyệt (hoặc tệp quá dài). Vui lòng thu âm trực tiếp dưới 3 phút hoặc chọn tệp .m4a/.mp3/.wav nhỏ hơn 3,5 MB.',
+      { status: 415 }
+    );
+  }
   const uploadBlob = wavBlob ?? payload.audioBlob;
   const uploadName = wavBlob ? 'recording.wav' : inferAudioFilename(payload.audioBlob);
 
@@ -241,7 +250,11 @@ function speakWithBrowserFallback(
 
   if (englishVoices.length > 0) {
     const femaleRegex = /sonia|libby|samantha|serena|martha|karen|kate|victoria|moira|susan|zira|female/i;
-    const preferred = englishVoices.find((v) => femaleRegex.test(v.name));
+    const maleRegex = /ryan|daniel|arthur|oliver|george|alex|david|mark|fred|thomas|male/i;
+    const preferred =
+      voiceGender === 'male'
+        ? englishVoices.find((v) => maleRegex.test(v.name))
+        : englishVoices.find((v) => femaleRegex.test(v.name));
     utterance.voice = preferred ?? englishVoices[0];
   }
 

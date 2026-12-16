@@ -121,12 +121,10 @@ describe("Overnight Go-Live Audit Regression Suite", () => {
     expect(countWords("Hello world — test / 2026")).toBe(4);
   });
 
-  it("enforces authenticated session and atomic quota on all 13 Gemini AI routes (zero anonymous AI spend)", () => {
+  it("enforces authenticated session and atomic quota on all 11 active AI routes (zero anonymous AI spend)", () => {
     const aiRoutes = [
-      "src/app/api/writing/evaluate/route.ts",
       "src/app/api/writing/submit/route.ts",
       "src/app/api/writing/revise/route.ts",
-      "src/app/api/speaking/evaluate/route.ts",
       "src/app/api/speaking/submit/route.ts",
       "src/app/api/speaking/revise/route.ts",
       "src/app/api/writing/generate/route.ts",

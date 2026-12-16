@@ -81,9 +81,8 @@ jobs:
           rclone copyto "$work/SHA256SUMS" "$dst/SHA256SUMS"
           for bucket in cms-media speaking-audio writing-charts; do
             src="source:$bucket"
-            dest="$dst/storage/$bucket"
-            rclone copy "$src" "$dest" --fast-list --transfers 8
-            rclone check "$src" "$dest" --one-way
+            dest="offsite:${BACKUP_S3_BUCKET}/storage-mirror/$bucket"
+            rclone sync "$src" "$dest" --fast-list --transfers 8 --size-only
           done
           printf '{"snapshot":"%s","completedAt":"%s"}\n' "$stamp" "$(date -u +%FT%TZ)" > "$work/complete.json"
           rclone copyto "$work/complete.json" "$dst/complete.json"

@@ -526,6 +526,13 @@ export function YouTubeDictationPlayer({
         }
         playerRef.current = null;
       }
+      if (dictAudioRef.current) {
+        dictAudioRef.current.pause();
+        dictAudioRef.current = null;
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
       setPlayerReady(false);
     };
   }, [videoId, computeCueBounds, playSentenceAt]);

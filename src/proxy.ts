@@ -164,8 +164,8 @@ export async function proxy(request: NextRequest) {
 
   const response = await updateSession(request);
 
-  // 3. Enforce X-Robots-Tag: noindex, nofollow on /admin, /auth, /api, and personal pages
-  if (isNoindexRoutePath(pathname)) {
+  // 3. Enforce X-Robots-Tag: noindex, nofollow on preview deployments, /admin, /auth, /api, /demo, and personal pages
+  if (process.env.VERCEL_ENV === "preview" || isNoindexRoutePath(pathname)) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 

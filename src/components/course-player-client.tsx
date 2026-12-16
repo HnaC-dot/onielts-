@@ -270,7 +270,7 @@ export function CoursePlayerClient({
                           : isCorrectOpt
                           ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
                           : isPicked
-                          ? "border-red-500 bg-red-50 text-red-800"
+                          ? "border-red-500 bg-red-50 text-red-800 dark:bg-red-950/60 dark:text-red-200"
                           : "border-slate-200 opacity-60 dark:border-slate-800"
                       }`}
                     >

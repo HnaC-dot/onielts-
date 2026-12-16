@@ -185,7 +185,7 @@ export function ProfileClient({
               {isEn ? "Premium access to Onie until: " : "Bạn có thể dùng Onie theo hạn mức Premium đến ngày "}
               <strong className="text-emerald-700 dark:text-emerald-400">
                 {user.premium_expires_at
-                  ? new Date(user.premium_expires_at).toLocaleDateString("vi-VN")
+                  ? new Date(user.premium_expires_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
                   : "Không giới hạn"}
               </strong>
             </p>

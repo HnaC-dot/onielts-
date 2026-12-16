@@ -45,7 +45,9 @@ async function runPremiumReminders(req: Request) {
       .abortSignal(AbortSignal.timeout(3000));
     if (today.error || today.count == null) throw new Error("Reminder quota unavailable");
     // Leave headroom for other transactional mail on the shared free account.
-    let remaining = Math.max(0, 90 - today.count);
+    const rawCap = Number.parseInt(process.env.RESEND_REMINDER_DAILY_CAP ?? "", 10);
+    const dailyCap = Number.isFinite(rawCap) ? Math.min(90, Math.max(1, rawCap)) : 90;
+    let remaining = Math.max(0, dailyCap - today.count);
 
     // Prioritize final-day reminders, then T-7 through T-5.
     windows: for (const [phase, lower, upper, cooldown] of [

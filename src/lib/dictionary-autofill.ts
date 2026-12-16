@@ -19,7 +19,8 @@ interface GoogleTranslateParsed {
   hasDictEntries: boolean;
 }
 
-const FETCH_TIMEOUT_MS = 5000;
+const FETCH_TIMEOUT_MS = 2500;
+const LOOKUP_BUDGET_MS = 9500;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 500;
 
@@ -421,10 +422,12 @@ export function combineVietnameseMeanings(
 
 async function fetchJsonWithTimeout(
   url: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  timeoutMs = FETCH_TIMEOUT_MS
 ): Promise<unknown | null> {
+  if (timeoutMs <= 100) return null;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   const headers: Record<string, string> = { Accept: "application/json" };
   // On server-side (Node/Vercel), send a standard browser User-Agent so free endpoints don't drop bare fetch calls
   if (typeof window === "undefined") {
@@ -450,37 +453,40 @@ async function fetchJsonWithTimeout(
 
 async function fetchFreeDictionaryEntry(
   word: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  deadlineMs: number
 ): Promise<FreeDictionaryParsed> {
   const url = `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`;
-  const json = await fetchJsonWithTimeout(url, fetchImpl);
+  const json = await fetchJsonWithTimeout(url, fetchImpl, Math.min(FETCH_TIMEOUT_MS, deadlineMs - Date.now()));
   return extractDictionaryData(json);
 }
 
 async function fetchDatamuseEntry(
   word: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  deadlineMs: number
 ): Promise<FreeDictionaryParsed> {
   const url = `https://api.datamuse.com/words?sp=${encodeURIComponent(word)}&md=p,r&ipa=1&max=1`;
-  const json = await fetchJsonWithTimeout(url, fetchImpl);
+  const json = await fetchJsonWithTimeout(url, fetchImpl, Math.min(FETCH_TIMEOUT_MS, deadlineMs - Date.now()));
   return extractDatamuseData(json, word);
 }
 
 async function fetchFreeDictionaryWithFallback(
   word: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  deadlineMs: number
 ): Promise<FreeDictionaryParsed> {
-  const direct = await fetchFreeDictionaryEntry(word, fetchImpl);
-  if (direct.ipa) {
+  const direct = await fetchFreeDictionaryEntry(word, fetchImpl, deadlineMs);
+  if (direct.ipa || Date.now() >= deadlineMs - 200) {
     return direct;
   }
 
   const candidates = getInflectionRootCandidates(word);
   const merged: FreeDictionaryParsed = { ...direct };
 
-  if (candidates.length > 0) {
+  if (candidates.length > 0 && Date.now() < deadlineMs - 200) {
     const settled = await Promise.allSettled(
-      candidates.map((candidate) => fetchFreeDictionaryEntry(candidate, fetchImpl))
+      candidates.map((candidate) => fetchFreeDictionaryEntry(candidate, fetchImpl, deadlineMs))
     );
 
     for (const result of settled) {
@@ -495,17 +501,20 @@ async function fetchFreeDictionaryWithFallback(
     }
   }
 
-  // Fallback to Datamuse for IPA/POS if Free Dictionary API returned no IPA (e.g. datacenter rate limit)
-  if (!merged.ipa && !word.includes(" ")) {
+  // Fallback to Datamuse in parallel for IPA/POS if Free Dictionary API returned no IPA
+  if (!merged.ipa && !word.includes(" ") && Date.now() < deadlineMs - 200) {
     const datamuseTargets = [word, ...candidates.slice(0, 2)];
-    for (const target of datamuseTargets) {
-      const dm = await fetchDatamuseEntry(target, fetchImpl);
-      if (dm.found) {
-        if (!merged.ipa && dm.ipa) merged.ipa = dm.ipa;
-        if (!merged.partOfSpeech && dm.partOfSpeech) merged.partOfSpeech = dm.partOfSpeech;
-        merged.found = true;
-        if (merged.ipa) break;
+    const settled = await Promise.allSettled(
+      datamuseTargets.map((target) => fetchDatamuseEntry(target, fetchImpl, deadlineMs))
+    );
+    for (const result of settled) {
+      if (result.status !== "fulfilled" || !result.value.found) continue;
+      if (!merged.ipa && result.value.ipa) merged.ipa = result.value.ipa;
+      if (!merged.partOfSpeech && result.value.partOfSpeech) {
+        merged.partOfSpeech = result.value.partOfSpeech;
       }
+      merged.found = true;
+      if (merged.ipa) break;
     }
   }
 
@@ -514,20 +523,22 @@ async function fetchFreeDictionaryWithFallback(
 
 async function fetchGoogleTranslate(
   word: string,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  deadlineMs: number
 ): Promise<GoogleTranslateParsed> {
   const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q=${encodeURIComponent(word)}`;
-  const json = await fetchJsonWithTimeout(url, fetchImpl);
+  const json = await fetchJsonWithTimeout(url, fetchImpl, Math.min(FETCH_TIMEOUT_MS, deadlineMs - Date.now()));
   return extractGoogleTranslateData(json);
 }
 
 async function fetchMyMemoryTranslate(
   word: string,
   hasDictionaryHit: boolean,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  deadlineMs: number
 ): Promise<string> {
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|vi`;
-  const json = await fetchJsonWithTimeout(url, fetchImpl);
+  const json = await fetchJsonWithTimeout(url, fetchImpl, Math.min(FETCH_TIMEOUT_MS, deadlineMs - Date.now()));
   return extractMyMemoryMeaning(json, word, hasDictionaryHit);
 }
 
@@ -551,10 +562,11 @@ export async function lookupFreeDictionary(
   }
 
   const fetchImpl = options?.fetchImpl ?? fetch;
+  const deadlineMs = Date.now() + LOOKUP_BUDGET_MS;
 
   const [dictSettled, translateSettled] = await Promise.allSettled([
-    fetchFreeDictionaryWithFallback(word, fetchImpl),
-    fetchGoogleTranslate(word, fetchImpl),
+    fetchFreeDictionaryWithFallback(word, fetchImpl, deadlineMs),
+    fetchGoogleTranslate(word, fetchImpl, deadlineMs),
   ]);
 
   const dict: FreeDictionaryParsed =
@@ -576,9 +588,9 @@ export async function lookupFreeDictionary(
   const partOfSpeech = dict.partOfSpeech || fallbackPosFromTranslate;
   let meaningVi = combineVietnameseMeanings(translate, word, partOfSpeech, dict.found);
 
-  // Fallback to MyMemory if Google Translate was blocked/empty
-  if (!meaningVi) {
-    meaningVi = await fetchMyMemoryTranslate(word, dict.found, fetchImpl);
+  // Fallback to MyMemory if Google Translate was blocked/empty and budget remains
+  if (!meaningVi && Date.now() < deadlineMs - 200) {
+    meaningVi = await fetchMyMemoryTranslate(word, dict.found, fetchImpl, deadlineMs);
   }
 
   const result: DictionaryAutofillResult = {

@@ -337,14 +337,20 @@ export function AnnotatablePassage({
     null
   );
   const [copiedToast, setCopiedToast] = useState(false);
-  const [hintDismissed, setHintDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return window.sessionStorage.getItem("onielts_passage_hint_dismissed") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [hintDismissed, setHintDismissed] = useState(false);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      try {
+        if (window.sessionStorage.getItem("onielts_passage_hint_dismissed") === "1") {
+          setHintDismissed(true);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   const parsedParagraphs = useMemo(
     () =>

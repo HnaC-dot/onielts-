@@ -36,6 +36,7 @@ export default function TextToSpeechPage() {
     loadVoices();
     window.speechSynthesis.onvoiceschanged = loadVoices;
     return () => {
+      window.speechSynthesis.onvoiceschanged = null;
       window.speechSynthesis.cancel();
     };
   }, []);

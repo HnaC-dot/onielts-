@@ -860,7 +860,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMsg(data.error || "Lưu đề thi thất bại.");
         toast.error(data.error || "Lưu đề thi thất bại.");
@@ -892,6 +892,10 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       } else {
         router.refresh();
       }
+    } catch {
+      const msg = "Lỗi kết nối máy chủ khi lưu đề thi. Vui lòng thử lại.";
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -905,7 +909,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         method: "DELETE",
       });
       if (!res.ok) {
-        toast.error("Không thể xóa đề thi.");
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || "Không thể xóa đề thi.");
         return;
       }
       try {
@@ -917,6 +922,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       toast.success("Đã xóa đề thi.");
       router.push("/admin/tests");
       router.refresh();
+    } catch {
+      toast.error("Lỗi kết nối máy chủ khi xóa đề thi.");
     } finally {
       setDeleting(false);
       setDeleteOpen(false);
@@ -928,6 +935,22 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
 
   return (
     <div className="space-y-5">
+      {isEdit && initialTest?.listening && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <span>
+            <strong>Đề Listening phiên bản 1:</strong> Đề này chứa transcript, mốc audio và câu dẫn chứng chuyên biệt nên không lưu được từ trình sửa cũ. Vui lòng chỉnh sửa JSON tại trình quản lý Listening chuyên dụng.
+          </span>
+          <Link
+            href="/admin/tests/listening"
+            className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+          >
+            Mở /admin/tests/listening
+          </Link>
+        </div>
+      )}
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

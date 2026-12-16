@@ -6,6 +6,8 @@ import { listListeningImports, publishListeningImport, readListeningSource, save
 import { MAX_LISTENING_UPLOAD, readListeningFiles, validateListeningFiles } from "@/lib/listening/import-files";
 import { listeningSchema } from "@/lib/listening/schema";
 
+export const maxDuration = 60;
+
 const noStore = { "Cache-Control": "private, no-store" };
 export async function GET(req: Request) {
   const guard = await requireStaff("editor");

@@ -386,10 +386,10 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
     expect(adminCheck.limit).toBeNull();
   });
 
-  it("verifies ALL 9 AI API routes enforce atomic reserveUsageLimit and fail-closed error handling", () => {
+  it("verifies ALL active AI API routes enforce atomic reserveUsageLimit and fail-closed error handling", () => {
     const aiRoutes = [
-      "src/app/api/writing/evaluate/route.ts",
-      "src/app/api/speaking/evaluate/route.ts",
+      "src/app/api/writing/submit/route.ts",
+      "src/app/api/speaking/submit/route.ts",
       "src/app/api/writing/generate/route.ts",
       "src/app/api/speaking/generate/route.ts",
       "src/app/api/conversations/reply/route.ts",
@@ -410,18 +410,6 @@ describe("GD1 — AI Fail-Closed Safety, Zero-TOCTOU Quota & Premium Daily Cap",
         "buildAiErrorResponse("
       );
     }
-
-    // Writing & Speaking evaluate must never persist mocked evaluations
-    const writingEvalSrc = fs.readFileSync(
-      path.resolve(process.cwd(), "src/app/api/writing/evaluate/route.ts"),
-      "utf-8"
-    );
-    const speakingEvalSrc = fs.readFileSync(
-      path.resolve(process.cwd(), "src/app/api/speaking/evaluate/route.ts"),
-      "utf-8"
-    );
-    expect(writingEvalSrc).toContain("aiRes.mocked");
-    expect(speakingEvalSrc).toContain("aiRes.mocked");
 
     // Writing & Speaking essay/speech revision upgrades require paid Premium (or Admin)
     for (const rel of [

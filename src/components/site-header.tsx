@@ -23,16 +23,15 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
-import { DynamicMenuIcon } from "./admin/icon-registry";
+import { PublicMenuIcon as DynamicMenuIcon } from "./public-menu-icon";
 import { Button, buttonVariants } from "./ui/button";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import {
   DEFAULT_BRANDING_CONFIG,
   DEFAULT_PUBLIC_HEADER_MENU,
   isSafeNavHref,
-  type BrandingConfig,
-  type PublicHeaderMenuItem,
-} from "@/lib/appearance-shared";
+} from "@/lib/appearance-runtime";
+import type { BrandingConfig, PublicHeaderMenuItem } from "@/lib/appearance-shared";
 import { internalNavigationPath, LISTENING_HUB } from "@/lib/public-navigation";
 import type { AuthResolutionStatus, SessionUser } from "@/lib/types";
 
@@ -66,7 +65,7 @@ export function SiteHeader({
   const isEn = locale === "en";
   const router = useRouter();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -406,11 +405,11 @@ export function SiteHeader({
           <button
             type="button"
             id="header-theme-btn"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             aria-label="Toggle theme"
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
-            {mounted && theme === "dark" ? (
+            {mounted && resolvedTheme === "dark" ? (
               <Sun className="h-4 w-4 text-amber-400" />
             ) : (
               <Moon className="h-4 w-4" />

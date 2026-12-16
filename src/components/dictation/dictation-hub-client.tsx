@@ -35,16 +35,11 @@ interface DictationHubClientProps {
 function formatPublishedDate(iso: string, isEn: boolean): string {
   const ts = Date.parse(iso);
   if (!Number.isFinite(ts)) return "";
-  const diffMs = Date.now() - ts;
-  const diffHours = Math.floor(diffMs / 3_600_000);
-  if (diffHours < 1) return isEn ? "Just now" : "Vừa đăng";
-  if (diffHours < 24) return isEn ? `${diffHours}h ago` : `${diffHours} giờ trước`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return isEn ? `${diffDays}d ago` : `${diffDays} ngày trước`;
   return new Date(ts).toLocaleDateString(isEn ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
   });
 }
 

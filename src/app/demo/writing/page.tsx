@@ -4,14 +4,20 @@ import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
+import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { FREE_LIMITS } from "@/lib/usage-limits";
 import { demoEnabled, essay, getFeedback, getNotes, prompt, revisions, wordCount } from "@/content/demo/writing";
 import { WritingDemo } from "@/components/demo/writing-demo";
 
-export const metadata: Metadata = {
-  title: "Writing Task 2 · Bài chấm mẫu",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPublicPageMetadata({
+    title: "Writing Task 2 · Bài chấm mẫu",
+    description:
+      "Bài chấm mẫu IELTS Writing Task 2 minh họa cách trợ lý Onie chấm điểm theo 4 tiêu chí và gạch chân sửa lỗi trực tiếp.",
+    pathname: "/demo/writing",
+    noindex: true,
+  });
+}
 
 export default async function WritingDemoPage({ searchParams }: {
   searchParams: Promise<{ from?: string | string[] }>;
@@ -26,7 +32,7 @@ export default async function WritingDemoPage({ searchParams }: {
         <ChevronLeft className="size-4" aria-hidden />{en ? "Home" : "Trang chủ"}
       </Link>
       <div className="my-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
-        <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-900">Writing Task 2</span>
+        <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200">Writing Task 2</span>
         <span className="text-slate-600 dark:text-slate-300">{wordCount} {en ? "words" : "từ"} · {en ? "No credits used" : "Không trừ lượt chấm"}</span>
       </div>
       <h1 className="text-balance text-2xl font-bold tracking-tight sm:text-4xl">

@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveAiModel,
   sanitizeUserDataForPrompt,
@@ -100,6 +101,7 @@ export async function POST(req: Request) {
       skill: "speaking",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt:
         "You are Onie, an English phonetics coach helping Vietnamese IELTS learners practice specific IPA sounds. Provide an encouraging reference accuracy score (0-100), estimated pronunciation band (4.0-9.0), and specific mouth/tongue advice in Vietnamese. Always label labelVi as 'điểm tham khảo'.",
       userPrompt: `Target IPA sound:\n${sanitizeUserDataForPrompt(symbol, 20)}\nTarget sentence:\n${sanitizeUserDataForPrompt(targetSentence, 500)}${speechTelemetry}`,

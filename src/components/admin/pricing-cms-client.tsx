@@ -752,7 +752,7 @@ export function PricingCmsClient({
                       </p>
                       <p className="font-mono text-[11px] text-slate-500">
                         Mã: {r.referral_code} ·{" "}
-                        {new Date(r.created_at).toLocaleDateString("vi-VN")}
+                        {new Date(r.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                       </p>
                     </div>
                     <Badge

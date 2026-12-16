@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import {
+  aiDeadline,
   generateStructuredAi,
   getActiveGeminiModel,
   sanitizeUserDataForPrompt,
@@ -76,6 +77,7 @@ export async function POST(req: Request) {
       skill: "writing",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt:
         "You are an IELTS Writing tutor giving brief, motivating Vietnamese feedback on a learner's sentence rewrite compared against the original weak sentence and a Band 8 model.",
       userPrompt: `Original weak sentence:\n${sanitizeUserDataForPrompt(weakSentence, 500)}\n\nTarget Band 8 model:\n${sanitizeUserDataForPrompt(band8Model, 800)}\n\nLearner rewrite:\n${sanitizeUserDataForPrompt(userRewrite, 800)}`,

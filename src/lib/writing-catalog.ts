@@ -1,11 +1,12 @@
 import "server-only";
+import { cache } from "react";
 import { getIeltsTestBySlug, getPublishedWritingExams } from "./db";
 import { sortTestsByCollection } from "./test-ordering";
 import { getTestSource } from "./test-sources";
 import type { IeltsTest } from "./types";
 import type { WritingTest } from "./writing.types";
 
-function toPublishedWritingTest(test: IeltsTest | null): WritingTest | null {
+export function toPublishedWritingTest(test: IeltsTest | null): WritingTest | null {
   if (!test?.is_published || test.skill !== "writing" || !test.writingExam) return null;
   return {
     slug: test.slug,
@@ -25,6 +26,6 @@ export async function getWritingTestCatalog(): Promise<WritingTest[]> {
     .flatMap(({ test }) => toPublishedWritingTest(test) ?? []);
 }
 
-export async function getWritingTestBySlug(slug: string): Promise<WritingTest | null> {
-  return toPublishedWritingTest(await getIeltsTestBySlug(slug));
-}
+export const getWritingTestBySlug = cache(async (slug: string): Promise<WritingTest | null> => {
+  return toPublishedWritingTest(await getIeltsTestBySlug(slug, false));
+});

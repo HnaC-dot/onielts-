@@ -118,7 +118,7 @@ export function TestsImportClient() {
           content,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "Không thể kiểm tra dữ liệu.");
         return;
@@ -131,6 +131,8 @@ export function TestsImportClient() {
           `Dữ liệu hợp lệ! Sẵn sàng nhập ${data.validCount} đề thi vào trạng thái Nháp.`
         );
       }
+    } catch {
+      toast.error("Lỗi kết nối máy chủ khi kiểm tra dữ liệu. Vui lòng thử lại.");
     } finally {
       setValidating(false);
     }
@@ -149,16 +151,24 @@ export function TestsImportClient() {
           content,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || "Nhập hàng loạt thất bại.");
         return;
       }
-      setCreatedTests(data.created ?? []);
-      setImportErrors(data.failed ?? []);
-      toast.success(
-        `Đã nhập thành công ${data.createdCount} đề thi vào trạng thái Nháp!`
-      );
+      const created = Array.isArray(data.created) ? data.created : [];
+      const failed = Array.isArray(data.failed) ? data.failed : [];
+      setCreatedTests(created);
+      setImportErrors(failed);
+      if (created.length > 0) {
+        toast.success(
+          `Đã nhập thành công ${data.createdCount ?? created.length} đề thi vào trạng thái Nháp!`
+        );
+      } else if (failed.length > 0) {
+        toast.error(`Nhập thất bại ${failed.length} đề thi. Xem chi tiết bên dưới.`);
+      }
+    } catch {
+      toast.error("Lỗi kết nối máy chủ khi nhập đề thi. Vui lòng thử lại.");
     } finally {
       setImporting(false);
     }
@@ -353,7 +363,7 @@ export function TestsImportClient() {
                 <AlertCircle className="h-4 w-4" />
                 Phát hiện {report.errors.length} lỗi — cần sửa toàn bộ trước khi nhập:
               </div>
-              <div className="max-h-60 overflow-y-auto">
+              <div className="max-h-60 overflow-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-red-200 text-red-700 dark:border-red-900 dark:text-red-300">
@@ -457,15 +467,21 @@ export function TestsImportClient() {
               </div>
             ))}
           </div>
-          {importErrors.length > 0 && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              {importErrors.map((f, i) => (
-                <p key={i}>
-                  • {f.slug}: {f.error}
-                </p>
-              ))}
-            </div>
-          )}
+        </Card>
+      )}
+
+      {importErrors.length > 0 && (
+        <Card className="border-red-200 bg-red-50/70 p-4 space-y-2 dark:border-red-900 dark:bg-red-950/30">
+          <p className="text-xs font-bold text-red-800 dark:text-red-300">
+            Có {importErrors.length} đề không thể nhập:
+          </p>
+          <div className="space-y-1 text-xs text-red-700 dark:text-red-300">
+            {importErrors.map((f, i) => (
+              <p key={i}>
+                • {f.slug}: {f.error}
+              </p>
+            ))}
+          </div>
         </Card>
       )}
     </div>

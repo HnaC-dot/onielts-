@@ -220,7 +220,7 @@ export function PagesCmsClient({
                   <Badge>/{activePage.slug}</Badge>
                   <p className="mt-1 text-[11px] text-slate-500">
                     Cập nhật lần cuối:{" "}
-                    {new Date(activePage.updated_at).toLocaleString("vi-VN")}
+                    {new Date(activePage.updated_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

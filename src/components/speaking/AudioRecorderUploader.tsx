@@ -13,8 +13,10 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MAX_AUDIO_BYTES, pickSupportedAudioMimeType } from '@/lib/audio-recorder';
+import { pickSupportedAudioMimeType } from '@/lib/audio-recorder';
 import type { PendingGuestSpeakingAudio } from '@/lib/speaking-guest-audio';
+
+const MAX_SPEAKING_UPLOAD_FILE_BYTES = 3_500_000;
 
 export interface AudioRecorderUploaderProps {
   minRecordingSeconds: number;
@@ -159,8 +161,11 @@ export function AudioRecorderUploader({
   }, [restoredAudio]);
 
   // Cleanup on unmount
+  const unmountedRef = useRef(false);
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
@@ -230,6 +235,7 @@ export function AudioRecorderUploader({
       };
 
       recorder.onstop = () => {
+        if (unmountedRef.current) return;
         const effectiveMime =
           recorder.mimeType ||
           selectedMime ||
@@ -305,9 +311,9 @@ export function AudioRecorderUploader({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > MAX_AUDIO_BYTES) {
+    if (file.size > MAX_SPEAKING_UPLOAD_FILE_BYTES) {
       setMicError(
-        'Tệp âm thanh vượt quá 10 MB. Vui lòng chọn tệp gọn hơn (khuyến nghị dưới 3,5 MB dạng .m4a hoặc .mp3).'
+        'Tệp âm thanh vượt quá 3,5 MB. Vui lòng chọn tệp gọn hơn (dưới 3,5 MB dạng .m4a, .mp3 hoặc .wav).'
       );
       return;
     }

@@ -1,14 +1,16 @@
-import React from "react";
+import React, { cache } from "react";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getAuthState } from "@/lib/auth";
 import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
-import { getWritingTestBySlug } from "@/lib/writing-catalog";
+import { toPublishedWritingTest } from "@/lib/writing-catalog";
 import { getTestSource } from "@/lib/test-sources";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
 import { WritingTestWorkspace } from "@/components/writing/WritingTestWorkspace";
+
+const getPublishedWritingRow = cache((slug: string) => getIeltsTestBySlug(slug, false));
 
 export async function generateMetadata({
   params,
@@ -16,10 +18,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [test, rawRow] = await Promise.all([
-    getWritingTestBySlug(slug),
-    getIeltsTestBySlug(slug, false),
-  ]);
+  const rawRow = await getPublishedWritingRow(slug);
+  const test = toPublishedWritingTest(rawRow);
   if (!test) notFound();
 
   const task1 = test.tasks[0];
@@ -58,10 +58,8 @@ export default async function WritingTestPage({
     getLocale(),
     getAuthState(),
   ]);
-  const [test, rawRow] = await Promise.all([
-    getWritingTestBySlug(slug),
-    getIeltsTestBySlug(slug, false),
-  ]);
+  const rawRow = await getPublishedWritingRow(slug);
+  const test = toPublishedWritingTest(rawRow);
   if (!test) notFound();
 
   const isEn = locale === "en";

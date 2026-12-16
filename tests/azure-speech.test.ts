@@ -85,10 +85,6 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
       path.join(root, "src/app/api/speaking/submit/route.ts"),
       "utf8"
     );
-    const evalSrc = fs.readFileSync(
-      path.join(root, "src/app/api/speaking/evaluate/route.ts"),
-      "utf8"
-    );
     const azureLibSrc = fs.readFileSync(
       path.join(root, "src/lib/azure-speech.ts"),
       "utf8"
@@ -104,7 +100,6 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
     expect(ttsSrc).toContain("synthesizeAzureSpeechMp3(");
 
     expect(submitSrc).toContain("assessPronunciationWithAzure(");
-    expect(evalSrc).toContain("assessPronunciationWithAzure(");
     expect(speakingSvcSrc).toContain("/api/speaking/tts");
     expect(speakingSvcSrc).toContain("convertAudioBlobToWav(");
 

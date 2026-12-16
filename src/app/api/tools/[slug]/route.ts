@@ -6,6 +6,7 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { reserveUsageLimit } from "@/lib/usage-limits";
 import { getGeneralAiTool } from "@/lib/ai-tools-config";
 import {
+  aiDeadline,
   buildGeneralToolMock,
   generateStructuredAi,
   generalToolOutputSchema,
@@ -117,6 +118,7 @@ export async function POST(
       skill: "general_tool",
       userId: user.id,
       reservationId: reservation.reservationId,
+      deadlineMs: aiDeadline(maxDuration),
       systemPrompt: tool.systemPrompt,
       userPrompt: `Selected options: ${optionsSummary || "default"}\n\nLearner text:\n${safeInput}`,
       schema: generalToolOutputSchema,

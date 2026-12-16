@@ -84,7 +84,10 @@ export function ListeningAdmin({ initialItems, initialSource }: { initialItems: 
     try {
       const response = await fetch(api, { method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: item.id, published: !item.published }) });
-      if (!response.ok) throw new Error((await response.json()).error);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Không thể cập nhật trạng thái đề.");
+      }
       await refresh();
     } catch (e) { setError((e as Error).message); }
   }
@@ -163,9 +166,17 @@ export function ListeningAdmin({ initialItems, initialSource }: { initialItems: 
         </> : <Link className="text-sm underline" href={`/admin/tests/${item.id}`}>Chỉnh sửa</Link>}
         <Button size="sm" variant="outline" onClick={async () => {
           if (!window.confirm("Xóa đề và các lượt làm liên quan?")) return;
-          const response = await fetch(`/api/admin/tests/${item.id}`, { method: "DELETE" });
-          if (response.ok) await refresh().catch(e => setError(e.message));
-          else setError((await response.json()).error ?? "Không thể xóa đề");
+          setError("");
+          try {
+            const response = await fetch(`/api/admin/tests/${item.id}`, { method: "DELETE" });
+            if (response.ok) await refresh();
+            else {
+              const data = await response.json().catch(() => ({}));
+              setError(data.error ?? "Không thể xóa đề");
+            }
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Lỗi kết nối khi xóa đề.");
+          }
         }}>Xóa</Button>
       </div>)}
     </Card>
