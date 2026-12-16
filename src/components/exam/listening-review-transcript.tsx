@@ -88,7 +88,22 @@ export function ListeningReviewTranscript({ cues, script, jump, details, playerR
 
     if (inline) {
       return (
-        <span key={cue.id} data-review-cue={cue.id} data-jump-target={jumpTarget || undefined} data-answer-evidence={questionNumbers?.length ? "true" : undefined}>
+        <span
+          key={cue.id}
+          data-review-cue={cue.id}
+          data-jump-target={jumpTarget || undefined}
+          data-answer-evidence={questionNumbers?.length ? "true" : undefined}
+          className={active ? "rounded-sm bg-emerald-50/80 dark:bg-emerald-950/50" : undefined}
+        >
+          <button
+            type="button"
+            onClick={play}
+            aria-label={isEn ? "Play this line" : "Nghe đoạn này"}
+            title={isEn ? "Play this line" : "Nghe đoạn này"}
+            className="me-1 inline-flex h-5 w-5 align-middle items-center justify-center rounded-full border border-slate-200 bg-white text-emerald-700 transition hover:border-emerald-500 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+          >
+            <Play className="h-2.5 w-2.5 fill-current" aria-hidden />
+          </button>
           <span
             role="button"
             tabIndex={0}

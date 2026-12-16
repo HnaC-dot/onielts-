@@ -5,10 +5,14 @@ import { useLocale } from "next-intl";
 import {
   BookmarkPlus,
   CheckCircle2,
+  FolderPlus,
   Layers,
+  Loader2,
+  Pencil,
   RotateCw,
   Trash2,
   Volume2,
+  X,
 } from "lucide-react";
 import type { FlashcardItem, FlashcardSet } from "@/lib/types";
 import { computeNextSm2 } from "@/lib/srs";
@@ -47,6 +51,31 @@ export function FlashcardsClient({
   const [flipped, setFlipped] = useState(false);
   const [isGrading, setIsGrading] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [editingCard, setEditingCard] = useState<FlashcardItem | null>(null);
+  const [editTerm, setEditTerm] = useState("");
+  const [editPhonetic, setEditPhonetic] = useState("");
+  const [editPos, setEditPos] = useState("");
+  const [editDefVi, setEditDefVi] = useState("");
+  const [editExample, setEditExample] = useState("");
+  const [editSetId, setEditSetId] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const [setModalMode, setSetModalMode] = useState<"create" | "rename" | null>(null);
+  const [setTitleDraft, setSetTitleDraft] = useState("");
+  const [savingSet, setSavingSet] = useState(false);
+  const [confirmDeleteSet, setConfirmDeleteSet] = useState<FlashcardSet | null>(null);
+  const [deletingSet, setDeletingSet] = useState(false);
+
+  const userOwnedSets = useMemo(
+    () => sets.filter((s) => s.user_id !== "public"),
+    [sets]
+  );
+
+  const activeSet = useMemo(
+    () => (selectedSetId === "all" ? null : sets.find((s) => s.id === selectedSetId) ?? null),
+    [sets, selectedSetId]
+  );
+  const activeSetIsEditable = Boolean(activeSet && activeSet.user_id !== "public");
 
   const publicSetIds = useMemo(
     () => new Set(sets.filter((s) => s.user_id === "public").map((s) => s.id)),
@@ -224,6 +253,153 @@ export function FlashcardsClient({
     }
   };
 
+  const openEditModal = (card: FlashcardItem) => {
+    if (isPublicCard(card)) return;
+    setActionError("");
+    setEditingCard(card);
+    setEditTerm(card.term);
+    setEditPhonetic(card.phonetic || "");
+    setEditPos(card.part_of_speech || "");
+    setEditDefVi(card.definition_vi || "");
+    setEditExample(card.example_sentence || "");
+    setEditSetId(card.set_id);
+  };
+
+  const handleSaveCardEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCard || savingEdit) return;
+    const cleanTerm = editTerm.trim();
+    const cleanDef = editDefVi.trim();
+    if (!cleanTerm || !cleanDef) {
+      setActionError(
+        isEn
+          ? "Please enter both the term and Vietnamese meaning."
+          : "Vui lòng nhập đầy đủ từ vựng và nghĩa tiếng Việt."
+      );
+      return;
+    }
+    setSavingEdit(true);
+    setActionError("");
+    try {
+      const res = await fetch(`/api/flashcards/${encodeURIComponent(editingCard.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          term: cleanTerm,
+          phonetic: editPhonetic.trim(),
+          part_of_speech: editPos.trim(),
+          definition_vi: cleanDef,
+          example_sentence: editExample.trim(),
+          ...(editSetId && editSetId !== editingCard.set_id ? { set_id: editSetId } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.card) {
+        setActionError(
+          data.error ||
+            (isEn ? "Could not update flashcard." : "Không thể cập nhật thẻ lúc này.")
+        );
+        return;
+      }
+      setCards((prev) => prev.map((c) => (c.id === editingCard.id ? data.card : c)));
+      setEditingCard(null);
+    } catch {
+      setActionError(
+        isEn
+          ? "Network error while updating flashcard."
+          : "Lỗi kết nối máy chủ khi cập nhật thẻ."
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleSubmitSetModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setModalMode || savingSet) return;
+    const cleanTitle = setTitleDraft.trim();
+    if (!cleanTitle) return;
+
+    setSavingSet(true);
+    setActionError("");
+    try {
+      const isCreate = setModalMode === "create";
+      const res = await fetch("/api/flashcards/sets", {
+        method: isCreate ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          isCreate
+            ? { title: cleanTitle }
+            : { setId: activeSet?.id, title: cleanTitle }
+        ),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.set) {
+        setActionError(
+          data.error ||
+            (isEn ? "Could not save deck." : "Không thể lưu bộ thẻ lúc này.")
+        );
+        return;
+      }
+      if (isCreate) {
+        setSets((prev) => [data.set, ...prev]);
+        setSelectedSetId(data.set.id);
+        setReviewMode(false);
+        setReviewQueue([]);
+      } else {
+        setSets((prev) => prev.map((s) => (s.id === data.set.id ? data.set : s)));
+      }
+      setSetModalMode(null);
+      setSetTitleDraft("");
+    } catch {
+      setActionError(
+        isEn
+          ? "Network error while saving deck."
+          : "Lỗi kết nối máy chủ khi lưu bộ thẻ."
+      );
+    } finally {
+      setSavingSet(false);
+    }
+  };
+
+  const handleConfirmDeleteSet = async () => {
+    if (!confirmDeleteSet || deletingSet) return;
+    setDeletingSet(true);
+    setActionError("");
+    try {
+      const res = await fetch("/api/flashcards/sets", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ setId: confirmDeleteSet.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        setActionError(
+          data.error ||
+            (isEn ? "Could not delete deck." : "Không thể xóa bộ thẻ lúc này.")
+        );
+        return;
+      }
+      const deletedId = confirmDeleteSet.id;
+      setSets((prev) => prev.filter((s) => s.id !== deletedId));
+      setCards((prev) => prev.filter((c) => c.set_id !== deletedId));
+      if (selectedSetId === deletedId) {
+        setSelectedSetId("all");
+      }
+      setReviewMode(false);
+      setReviewQueue([]);
+      setConfirmDeleteSet(null);
+    } catch {
+      setActionError(
+        isEn
+          ? "Network error while deleting deck."
+          : "Lỗi kết nối máy chủ khi xóa bộ thẻ."
+      );
+    } finally {
+      setDeletingSet(false);
+    }
+  };
+
   const reviewCountLabel = dueCards.length > 0 ? dueCards.length : visibleCards.length;
 
   return (
@@ -279,6 +455,19 @@ export function FlashcardsClient({
             type="button"
             variant="outline"
             size="sm"
+            onClick={() => {
+              setActionError("");
+              setSetTitleDraft("");
+              setSetModalMode("create");
+            }}
+          >
+            <FolderPlus className="h-4 w-4 text-emerald-600" />
+            {isEn ? "New Deck" : "Tạo bộ thẻ"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => openAddFlashcardModal("")}
           >
             <BookmarkPlus className="h-4 w-4 text-emerald-600" />
@@ -306,6 +495,42 @@ export function FlashcardsClient({
           </Button>
         </div>
       </div>
+
+      {/* Selected Deck Management Strip (Rename / Delete user-owned deck) */}
+      {activeSet && activeSetIsEditable && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-slate-900 dark:text-white">
+              {activeSet.title}
+            </span>
+            <Badge variant="secondary">
+              {visibleCards.length} {isEn ? "cards" : "thẻ"}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActionError("");
+                setSetTitleDraft(activeSet.title);
+                setSetModalMode("rename");
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {isEn ? "Rename Deck" : "Đổi tên bộ"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteSet(activeSet)}
+              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {isEn ? "Delete Deck" : "Xóa bộ"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* SM-2 SPACED REPETITION FLIP CARD ARENA */}
       {reviewMode && currentReviewCard ? (
@@ -430,14 +655,26 @@ export function FlashcardsClient({
                         <Volume2 className="h-4 w-4" />
                       </button>
                       {!cardIsPublic && (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(card.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 cursor-pointer"
-                          aria-label={isEn ? "Delete" : "Xóa thẻ"}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(card)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/30 cursor-pointer"
+                            aria-label={isEn ? "Edit card" : "Sửa thẻ"}
+                            title={isEn ? "Edit card" : "Sửa thẻ"}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(card.id)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 cursor-pointer"
+                            aria-label={isEn ? "Delete" : "Xóa thẻ"}
+                            title={isEn ? "Delete" : "Xóa thẻ"}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -467,6 +704,237 @@ export function FlashcardsClient({
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Edit Flashcard Modal */}
+      {editingCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-flashcard-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => !savingEdit && setEditingCard(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <h2 id="edit-flashcard-title" className="text-base font-bold text-slate-900 dark:text-white">
+                {isEn ? "Edit Flashcard" : "Chỉnh sửa thẻ Flashcard"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingCard(null)}
+                aria-label={isEn ? "Close" : "Đóng"}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveCardEdit} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isEn ? "Term *" : "Từ vựng *"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={editTerm}
+                  onChange={(e) => setEditTerm(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    IPA
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={editPhonetic}
+                    onChange={(e) => setEditPhonetic(e.target.value)}
+                    placeholder="/.../"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isEn ? "Part of speech" : "Từ loại"}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={editPos}
+                    onChange={(e) => setEditPos(e.target.value)}
+                    placeholder="noun / verb / adj"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isEn ? "Vietnamese meaning *" : "Nghĩa tiếng Việt *"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={400}
+                  value={editDefVi}
+                  onChange={(e) => setEditDefVi(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isEn ? "Example sentence" : "Câu ví dụ"}
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={editExample}
+                  onChange={(e) => setEditExample(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              {userOwnedSets.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isEn ? "Deck" : "Bộ thẻ"}
+                  </label>
+                  <select
+                    value={editSetId}
+                    onChange={(e) => setEditSetId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {userOwnedSets.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setEditingCard(null)}>
+                  {isEn ? "Cancel" : "Hủy"}
+                </Button>
+                <Button type="submit" disabled={savingEdit}>
+                  {savingEdit && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {isEn ? "Save Changes" : "Lưu thay đổi"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Rename Deck Modal */}
+      {setModalMode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="deck-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => !savingSet && setSetModalMode(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h2 id="deck-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+                {setModalMode === "create"
+                  ? isEn
+                    ? "Create Flashcard Deck"
+                    : "Tạo bộ thẻ mới"
+                  : isEn
+                  ? "Rename Flashcard Deck"
+                  : "Đổi tên bộ thẻ"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSetModalMode(null)}
+                aria-label={isEn ? "Close" : "Đóng"}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSubmitSetModal} className="mt-4 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isEn ? "Deck name *" : "Tên bộ thẻ *"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={setTitleDraft}
+                  onChange={(e) => setSetTitleDraft(e.target.value)}
+                  placeholder={isEn ? "e.g., Reading Passage 1 Vocabulary" : "VD: Từ vựng IELTS Reading Cam 21"}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setSetModalMode(null)}>
+                  {isEn ? "Cancel" : "Hủy"}
+                </Button>
+                <Button type="submit" disabled={savingSet || !setTitleDraft.trim()}>
+                  {savingSet && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {setModalMode === "create"
+                    ? isEn
+                      ? "Create Deck"
+                      : "Tạo bộ thẻ"
+                    : isEn
+                    ? "Save Name"
+                    : "Lưu tên mới"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Deck Modal */}
+      {confirmDeleteSet && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-deck-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => !deletingSet && setConfirmDeleteSet(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="delete-deck-title" className="text-base font-bold text-slate-900 dark:text-white">
+              {isEn ? "Delete this flashcard deck?" : "Xóa bộ thẻ Flashcard này?"}
+            </h2>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {isEn
+                ? `Deck "${confirmDeleteSet.title}" and all ${cards.filter((c) => c.set_id === confirmDeleteSet.id).length} cards inside it will be permanently deleted.`
+                : `Bộ thẻ "${confirmDeleteSet.title}" cùng toàn bộ ${cards.filter((c) => c.set_id === confirmDeleteSet.id).length} thẻ bên trong sẽ bị xóa vĩnh viễn.`}
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setConfirmDeleteSet(null)}>
+                {isEn ? "Cancel" : "Hủy"}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deletingSet}
+                onClick={() => void handleConfirmDeleteSet()}
+              >
+                {deletingSet && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isEn ? "Delete Deck" : "Xóa vĩnh viễn"}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -22,10 +22,14 @@ import { calculateCriterionBand } from "@/lib/band-calculator";
 import { finalizeAiQuotaRecord, releaseAiQuotaRecord, saveWritingSubmissions, type WritingSubmissionInput } from "@/lib/db";
 import { getWritingTestBySlug } from "@/lib/writing-catalog";
 import { countWords } from "@/lib/writing-diff";
-import { detectWritingInlineIssues } from "@/lib/writing-inline-issues";
+import {
+  detectWritingInlineIssues,
+  mergeWritingInlineIssues,
+} from "@/lib/writing-inline-issues";
 import type {
   GradingResult,
   TaskGradingResult,
+  WritingAiInlineIssue,
   WritingTask,
 } from "@/lib/writing.types";
 
@@ -34,6 +38,7 @@ export const maxDuration = 60;
 const submitRequestSchema = z.object({
   testSlug: z.string().trim().min(1).max(200),
   elapsedSeconds: z.number().min(0).max(86_400).optional().default(0),
+  practicePart: z.union([z.literal(1), z.literal(2)]).optional(),
   answers: z
     .array(
       z.object({
@@ -53,10 +58,18 @@ const criterionAiSchema = z.object({
   improvements: z.array(z.string()).max(3).optional().default([]),
 });
 
+const inlineIssueAiSchema = z.object({
+  quote: z.string().trim().min(1).max(160),
+  suggestion: z.string().trim().min(1).max(200),
+  reason: z.string().trim().min(4).max(200),
+  category: z.enum(["grammar", "spelling", "lexical"]).optional().default("grammar"),
+});
+
 const taskAiSchema = z.object({
   vocabularyComplexity: z.string().min(2).max(60),
   grammarMistakes: z.number().int().min(0).max(200),
   vocabularyRepetition: z.enum(["Low", "Moderate", "High"]),
+  inlineIssues: z.array(inlineIssueAiSchema).max(10).optional().default([]),
   criteria: z.object({
     taskResponse: criterionAiSchema,
     coherenceCohesion: criterionAiSchema,
@@ -83,6 +96,7 @@ function buildEmptyTaskResult(
       grammarMistakes: 0,
       vocabularyRepetition: "Low",
     },
+    inlineIssues: [],
     criteria: {
       taskResponse: { score: 0, comment: unattemptedNote },
       coherenceCohesion: { score: 0, comment: unattemptedNote },
@@ -102,10 +116,17 @@ function buildMockTaskAi(
   const minWords = partNumber === 1 ? 150 : 250;
   const ratio = Math.min(1, wc / minWords);
   const base = ratio >= 1 ? 6.5 : ratio >= 0.65 ? 6.0 : 5.5;
+  const localIssues = detectWritingInlineIssues(essay);
   return {
     vocabularyComplexity: base >= 6.5 ? "B2 - Upper Intermediate" : "B1 - Intermediate",
-    grammarMistakes: detectWritingInlineIssues(essay).length,
+    grammarMistakes: localIssues.length,
     vocabularyRepetition: base >= 6.5 ? "Moderate" : "High",
+    inlineIssues: localIssues.map((item) => ({
+      quote: item.text,
+      suggestion: item.suggestion,
+      reason: item.reason,
+      category: item.category ?? "grammar",
+    })),
     criteria: {
       taskResponse: {
         score: base,
@@ -137,6 +158,7 @@ function buildMockTaskAi(
 
 function normalizeTaskGrading(
   partNumber: 1 | 2,
+  essay: string,
   aiTask: z.infer<typeof taskAiSchema>,
   taskMeta: WritingTask,
   imageDescription: string | null
@@ -147,14 +169,25 @@ function normalizeTaskGrading(
   const gra = roundHalfBand(aiTask.criteria.grammaticalRangeAccuracy.score);
   const overallBand = calculateCriterionBand(ta, cc, lr, gra).band;
 
+  // Verify AI inline issues verbatim against the essay and merge with local surface checks
+  // so summaryMetrics.grammarMistakes and the highlighted spans in BandScorePanel match 100%.
+  const resolvedIssues = mergeWritingInlineIssues(essay, aiTask.inlineIssues);
+  const normalizedInlineIssues: WritingAiInlineIssue[] = resolvedIssues.map((item) => ({
+    quote: item.text,
+    suggestion: item.suggestion,
+    reason: item.reason,
+    category: item.category ?? "grammar",
+  }));
+
   return {
     partNumber,
     overallBand,
     summaryMetrics: {
       vocabularyComplexity: aiTask.vocabularyComplexity,
-      grammarMistakes: aiTask.grammarMistakes,
+      grammarMistakes: normalizedInlineIssues.length,
       vocabularyRepetition: aiTask.vocabularyRepetition,
     },
+    inlineIssues: normalizedInlineIssues,
     criteria: {
       taskResponse: {
         score: ta,
@@ -227,18 +260,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Không tìm thấy đề thi Writing này." }, { status: 404 });
   }
 
-  const part1Essay = (parsedData.answers.find((a) => a.partNumber === 1)?.essay ?? "").trim();
-  const part2Essay = (parsedData.answers.find((a) => a.partNumber === 2)?.essay ?? "").trim();
+  const onlyPart = parsedData.practicePart ?? null;
+  const part1Essay =
+    onlyPart === 2 ? "" : (parsedData.answers.find((a) => a.partNumber === 1)?.essay ?? "").trim();
+  const part2Essay =
+    onlyPart === 1 ? "" : (parsedData.answers.find((a) => a.partNumber === 2)?.essay ?? "").trim();
   const part1Words = countWords(part1Essay);
   const part2Words = countWords(part2Essay);
   const hasPart1 = part1Words >= 10;
   const hasPart2 = part2Words >= 10;
 
   if (!hasPart1 && !hasPart2) {
-    return NextResponse.json(
-      { error: "Vui lòng viết tối thiểu 10 từ cho ít nhất một bài (Task 1 hoặc Task 2) trước khi gửi Onie chấm." },
-      { status: 400 }
-    );
+    const emptyMsg =
+      onlyPart === 1
+        ? "Vui lòng viết tối thiểu 10 từ cho Task 1 trước khi gửi Onie chấm."
+        : onlyPart === 2
+        ? "Vui lòng viết tối thiểu 10 từ cho Task 2 trước khi gửi Onie chấm."
+        : "Vui lòng viết tối thiểu 10 từ cho ít nhất một bài (Task 1 hoặc Task 2) trước khi gửi Onie chấm.";
+    return NextResponse.json({ error: emptyMsg }, { status: 400 });
   }
 
   const reservation = await reserveUsageLimit({
@@ -264,6 +303,9 @@ export async function POST(req: Request) {
   "vocabularyComplexity": "B1 - Intermediate" | "B2 - Upper Intermediate" | "C1 - Advanced" | "C2 - Proficient",
   "grammarMistakes": number,
   "vocabularyRepetition": "Low" | "Moderate" | "High",
+  "inlineIssues": [
+    { "quote": "exact short phrase verbatim from essay (<=10 words)", "suggestion": "corrected phrase", "reason": "short Vietnamese reason (<=18 words)", "category": "grammar" | "spelling" | "lexical" }
+  ],
   "criteria": {
     "taskResponse": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=35 words)", "strengths": ["1-2 short Vietnamese bullets"], "improvements": ["1-2 short Vietnamese bullets"] },
     "coherenceCohesion": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=35 words)", "strengths": ["1-2 short Vietnamese bullets"], "improvements": ["1-2 short Vietnamese bullets"] },
@@ -293,7 +335,7 @@ export async function POST(req: Request) {
         userId: user.id,
         deadlineMs,
         temperature: 0.25,
-        maxOutputTokens: 1100,
+        maxOutputTokens: 1500,
         systemPrompt: `You are a certified IELTS Writing Examiner grading a Vietnamese learner's Task ${partNumber} essay (${moduleLabel}).
 Grade strictly against official IELTS descriptors: ${criterion1Label}, Coherence & Cohesion, Lexical Resource, Grammatical Range & Accuracy.
 Rules:
@@ -302,7 +344,8 @@ Rules:
    - Each criterion \`comment\`: strictly 1–2 concise Vietnamese sentences (max ~35 words), citing 1–2 concrete phrases/errors from the essay.
    - \`strengths\`: 1–2 short bullets (max 15 words each). Never repeat \`comment\`.
    - \`improvements\`: 1–2 actionable bullets (max 18 words each). Never repeat \`comment\`.
-3. If Band >= 8.0, keep \`improvements\` focused strictly on subtle C1–C2 lexical precision or collocation polish.`,
+3. If Band >= 8.0, keep \`improvements\` focused strictly on subtle C1–C2 lexical precision or collocation polish.
+4. For \`inlineIssues\`, list up to 6 concrete grammar, spelling, or unnatural phrasing errors found in the essay (quote the exact short substring verbatim <=10 words, give a concise fix and short Vietnamese reason; return [] if no concrete errors). Set \`grammarMistakes\` equal to the number of listed issues.`,
         userPrompt,
         schema: taskAiSchema,
         jsonSchemaHint: taskJsonSchemaHint,
@@ -323,12 +366,12 @@ Rules:
 
     const part1Result =
       hasPart1 && part1AiRes
-        ? normalizeTaskGrading(1, part1AiRes.data, task1Meta, resolvedTask1ImageDesc)
+        ? normalizeTaskGrading(1, part1Essay, part1AiRes.data, task1Meta, resolvedTask1ImageDesc)
         : buildEmptyTaskResult(1, task1Meta, resolvedTask1ImageDesc);
 
     const part2Result =
       hasPart2 && part2AiRes
-        ? normalizeTaskGrading(2, part2AiRes.data, task2Meta, null)
+        ? normalizeTaskGrading(2, part2Essay, part2AiRes.data, task2Meta, null)
         : buildEmptyTaskResult(2, task2Meta, null);
 
     // Official IELTS Writing weighting (Task 2 counts 2x Task 1 when both are attempted)
@@ -383,7 +426,20 @@ Rules:
       return out.slice(0, 6);
     };
 
-    const elapsedSecSafe = Math.max(0, Math.round(parsedData.elapsedSeconds || 0));
+    const mapInlineErrorsForStorage = (issues?: WritingAiInlineIssue[]) =>
+      (issues ?? []).map((item) => ({
+        original: item.quote,
+        correction: item.suggestion,
+        category:
+          item.category === "lexical"
+            ? ("vocabulary" as const)
+            : item.category === "spelling"
+            ? ("spelling" as const)
+            : ("grammar" as const),
+        explanationVi: item.reason,
+      }));
+
+    const elapsedSecSafe = Math.max(1, Math.round(parsedData.elapsedSeconds || 1));
     const submissions: WritingSubmissionInput[] = [];
     if (hasPart1) {
       submissions.push({
@@ -417,14 +473,14 @@ Rules:
               feedbackEn: "",
             },
           },
-          inlineErrors: [],
+          inlineErrors: mapInlineErrorsForStorage(part1Result.inlineIssues),
           vocabUpgrades: [],
           band8Rewrite: task1Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
           summaryVi: part1Result.criteria.taskResponse.comment,
           strengthsVi: collectBullets(part1Result.criteria, "strengths"),
           improvementsVi: collectBullets(part1Result.criteria, "improvements"),
           testSlug: test.slug,
-          elapsedSeconds: hasPart2 ? Math.round(elapsedSecSafe / 3) : elapsedSecSafe,
+          elapsedSeconds: hasPart2 ? Math.max(1, Math.round(elapsedSecSafe / 3)) : elapsedSecSafe,
         },
       });
     }
@@ -459,14 +515,14 @@ Rules:
               feedbackEn: "",
             },
           },
-          inlineErrors: [],
+          inlineErrors: mapInlineErrorsForStorage(part2Result.inlineIssues),
           vocabUpgrades: [],
           band8Rewrite: task2Meta.samples[0]?.paragraphs.join("\n\n") ?? "",
           summaryVi: part2Result.criteria.taskResponse.comment,
           strengthsVi: collectBullets(part2Result.criteria, "strengths"),
           improvementsVi: collectBullets(part2Result.criteria, "improvements"),
           testSlug: test.slug,
-          elapsedSeconds: hasPart1 ? Math.round((elapsedSecSafe * 2) / 3) : elapsedSecSafe,
+          elapsedSeconds: hasPart1 ? Math.max(1, Math.round((elapsedSecSafe * 2) / 3)) : elapsedSecSafe,
         },
       });
     }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
+import { isValidUuid } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-json";
 import { readStore, updateStore } from "@/lib/store";
@@ -52,10 +53,30 @@ function isMissingProgressTableError(
   if (!error) return false;
   if (error.code === "42P01" || error.code === "PGRST205") return true;
   const msg = (error.message ?? "").toLowerCase();
-  return (
+  if (
     msg.includes("youtube_dictation_progress") &&
     (msg.includes("does not exist") || msg.includes("could not find the table"))
-  );
+  ) {
+    return true;
+  }
+  // Missing SQL GRANT on youtube_dictation_progress (before migration 0027 is applied).
+  // Strictly excludes RLS policy denials (e.g. locked accounts via active_account_required).
+  if (
+    error.code === "42501" &&
+    msg.includes("permission denied") &&
+    !msg.includes("row-level security")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function isRlsPolicyDeniedError(
+  error: { code?: string; message?: string } | null
+): boolean {
+  if (!error) return false;
+  const msg = (error.message ?? "").toLowerCase();
+  return error.code === "42501" && msg.includes("row-level security");
 }
 
 export async function GET(req: Request) {
@@ -103,6 +124,13 @@ export async function GET(req: Request) {
     );
   }
 
+  if (!isValidUuid(user.id)) {
+    return NextResponse.json(
+      { ok: true, authenticated: true, progress: null },
+      { headers: NO_STORE_HEADERS }
+    );
+  }
+
   const sb = await createSupabaseServerClient();
   if (!sb) {
     return NextResponse.json(
@@ -122,9 +150,21 @@ export async function GET(req: Request) {
 
   if (error) {
     if (isMissingProgressTableError(error)) {
+      if (error.code === "42501") {
+        console.warn("[dictation.progress] GET table grant missing — apply migration 0027", {
+          code: error.code,
+          message: error.message,
+        });
+      }
       return NextResponse.json(
         { ok: true, authenticated: true, progress: null, tablePending: true },
         { headers: NO_STORE_HEADERS }
+      );
+    }
+    if (isRlsPolicyDeniedError(error)) {
+      return NextResponse.json(
+        { ok: false, error: "Tài khoản không có quyền truy cập tiến độ lúc này." },
+        { status: 403, headers: NO_STORE_HEADERS }
       );
     }
     console.error("[dictation.progress] GET failed", {
@@ -246,6 +286,13 @@ export async function PUT(req: Request) {
     );
   }
 
+  if (!isValidUuid(user.id)) {
+    return NextResponse.json(
+      { ok: false, error: "Phiên đăng nhập không hợp lệ để lưu tiến độ." },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
   const sb = await createSupabaseServerClient();
   if (!sb) {
     return NextResponse.json(
@@ -270,9 +317,21 @@ export async function PUT(req: Request) {
 
   if (error) {
     if (isMissingProgressTableError(error)) {
+      if (error.code === "42501") {
+        console.warn("[dictation.progress] PUT table grant missing — apply migration 0027", {
+          code: error.code,
+          message: error.message,
+        });
+      }
       return NextResponse.json(
         { ok: true, tablePending: true },
         { headers: NO_STORE_HEADERS }
+      );
+    }
+    if (isRlsPolicyDeniedError(error)) {
+      return NextResponse.json(
+        { ok: false, error: "Tài khoản không có quyền lưu tiến độ lúc này." },
+        { status: 403, headers: NO_STORE_HEADERS }
       );
     }
     console.error("[dictation.progress] PUT failed", {

@@ -38,7 +38,60 @@ export function WritingExercisesClient({
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const active = exercises.find((e) => e.slug === activeSlug) ?? exercises[0];
-  if (!active) return null;
+  if (!active) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/writing"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          >
+            {isEn ? "Onie Writing Checker" : "Chấm Writing với Onie"}
+          </Link>
+          <Link
+            href="/writing/generator"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          >
+            {isEn ? "Band 9 Generator" : "Tạo bài mẫu Band 9"}
+          </Link>
+          <Link
+            href="/writing/exercises"
+            className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white"
+          >
+            {isEn ? "Sentence Exercises" : "Bài tập nâng cấp câu"}
+          </Link>
+        </div>
+
+        <Card className="p-8 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <Sparkles className="h-6 w-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              {isEn
+                ? "Sentence upgrade exercises are being updated"
+                : "Bài tập nâng cấp câu đang được cập nhật"}
+            </h2>
+            <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-slate-400">
+              {isEn
+                ? "No sentence upgrade sets are published yet. You can practise full IELTS Writing Task 1 & Task 2 tests with Onie grading right now."
+                : "Hiện chưa có bộ bài tập nâng cấp câu nào được xuất bản. Bạn có thể vào luyện đề IELTS Writing Task 1 & Task 2 chuẩn máy tính hoặc tạo bài mẫu Band 9 ngay."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link href="/writing">
+              <Button>{isEn ? "Go to IELTS Writing Tests" : "Làm đề IELTS Writing"}</Button>
+            </Link>
+            <Link href="/writing/generator">
+              <Button variant="outline">
+                {isEn ? "Band 9 Sample Generator" : "Tạo bài mẫu Band 9"}
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   const handleCheck = async (sentenceId: string, weakSentence: string, band8Model: string) => {
     const userRewrite = (answers[sentenceId] ?? "").trim();

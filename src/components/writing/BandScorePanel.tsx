@@ -24,7 +24,7 @@ import { Card } from '@/components/ui/card';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 import { DiffCompareView } from './DiffCompareView';
 import {
-  detectWritingInlineIssues,
+  mergeWritingInlineIssues,
   type WritingInlineIssue,
 } from '@/lib/writing-inline-issues';
 import { countWords } from '@/lib/writing-diff';
@@ -37,6 +37,7 @@ import type {
 
 export interface BandScorePanelProps {
   partNumber: 1 | 2;
+  practicePart?: 1 | 2 | null;
   taskResult: TaskGradingResult;
   overallTestBand: number;
   isMocked?: boolean;
@@ -113,6 +114,7 @@ function getSuggestedTargetBands(currentBand: number): {
 
 export function BandScorePanel({
   partNumber,
+  practicePart = null,
   taskResult,
   overallTestBand,
   isMocked = false,
@@ -136,9 +138,15 @@ export function BandScorePanel({
   const revisionSectionRef = useRef<HTMLDivElement | null>(null);
 
   const inlineIssues = useMemo(
-    () => detectWritingInlineIssues(submittedEssay),
-    [submittedEssay]
+    () => mergeWritingInlineIssues(submittedEssay, taskResult.inlineIssues),
+    [submittedEssay, taskResult.inlineIssues]
   );
+
+  // Use the actual highlighted issue count whenever inlineIssues is populated by the grader,
+  // preventing the KPI metric and the highlighted essay badge from ever contradicting each other.
+  const displayedIssueCount = Array.isArray(taskResult.inlineIssues)
+    ? inlineIssues.length
+    : Math.max(inlineIssues.length, taskResult.summaryMetrics.grammarMistakes);
 
   const selectedIssue: WritingInlineIssue | null = useMemo(() => {
     if (!selectedIssueKey) return null;
@@ -444,7 +452,10 @@ export function BandScorePanel({
                       <strong className="text-slate-900 dark:text-white">
                         {taskResult.overallBand.toFixed(1)}
                       </strong>{' '}
-                      · Trọng số chuẩn: Task 1 (1/3) + Task 2 (2/3).
+                      ·{' '}
+                      {practicePart
+                        ? `Chế độ luyện riêng Task ${practicePart}.`
+                        : 'Trọng số chuẩn: Task 1 (1/3) + Task 2 (2/3).'}
                     </p>
                   </div>
                 </div>
@@ -492,10 +503,10 @@ export function BandScorePanel({
                 <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
-                    Lỗi ngữ pháp (Onie AI)
+                    Lỗi ngữ pháp &amp; diễn đạt
                   </div>
                   <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                    {taskResult.summaryMetrics.grammarMistakes} lỗi phát hiện
+                    {displayedIssueCount} lỗi phát hiện
                   </p>
                 </div>
 
@@ -589,7 +600,7 @@ export function BandScorePanel({
               <span>{essayWordCount} từ</span>
               {inlineIssues.length > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-950/70 dark:text-rose-300">
-                  {inlineIssues.length} lỗi chính tả/diễn đạt (bấm vùng tô hồng)
+                  {inlineIssues.length} lỗi phát hiện (bấm vùng tô hồng)
                 </span>
               )}
             </div>

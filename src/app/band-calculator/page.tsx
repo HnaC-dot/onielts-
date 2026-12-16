@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { ArrowRight } from "lucide-react";
 import { getBandConversionTables } from "@/lib/db";
+import { normalizeBandConversionRows } from "@/lib/band-calculator";
 import {
   buildBreadcrumbJsonLd,
   buildFaqPageJsonLd,
@@ -32,10 +33,11 @@ export async function generateMetadata() {
 }
 
 export default async function BandCalculatorPage() {
-  const [locale, rows] = await Promise.all([
+  const [locale, rawRows] = await Promise.all([
     getLocale(),
     getBandConversionTables(),
   ]);
+  const rows = normalizeBandConversionRows(rawRows);
   const isEn = locale === "en";
 
   const listeningRows = rows

@@ -4,6 +4,7 @@ import {
   calculateOverallBand,
   calculateWritingFromTasks,
   convertRawToBand,
+  normalizeBandConversionRows,
   roundIeltsBand,
 } from "@/lib/band-calculator";
 import { DEFAULT_BAND_CONVERSIONS } from "@/lib/seed-data";
@@ -60,6 +61,30 @@ describe("IELTS Band Calculator — Official Rounding Rules", () => {
     expect(convertRawToBand(30, "reading_general", DEFAULT_BAND_CONVERSIONS)).toBe(6.0);
     expect(convertRawToBand(40, "reading_general", DEFAULT_BAND_CONVERSIONS)).toBe(9.0);
     expect(convertRawToBand(39, "reading_general", DEFAULT_BAND_CONVERSIONS)).toBe(8.5);
+  });
+
+  it("maps 0/40 blank submissions to Band 0.0 and 1/40 to Band 1.0 (including legacy DB tables)", () => {
+    expect(convertRawToBand(0, "listening", DEFAULT_BAND_CONVERSIONS)).toBe(0.0);
+    expect(convertRawToBand(0, "reading_academic", DEFAULT_BAND_CONVERSIONS)).toBe(0.0);
+    expect(convertRawToBand(0, "reading_general", DEFAULT_BAND_CONVERSIONS)).toBe(0.0);
+    expect(convertRawToBand(1, "listening", DEFAULT_BAND_CONVERSIONS)).toBe(1.0);
+    expect(convertRawToBand(1, "reading_academic", DEFAULT_BAND_CONVERSIONS)).toBe(1.0);
+    expect(convertRawToBand(2, "listening", DEFAULT_BAND_CONVERSIONS)).toBe(2.0);
+    expect(convertRawToBand(2, "reading_general", DEFAULT_BAND_CONVERSIONS)).toBe(1.0);
+    expect(convertRawToBand(3, "reading_general", DEFAULT_BAND_CONVERSIONS)).toBe(2.0);
+
+    // Even if production DB still contains legacy 0..3 -> 2.0 rows before migration 0027 runs
+    const legacyRows = [
+      { id: "old-l", skill: "listening" as const, min_raw: 0, max_raw: 3, band_score: 2.0 },
+      { id: "old-ra", skill: "reading_academic" as const, min_raw: 0, max_raw: 3, band_score: 2.0 },
+      { id: "old-rg", skill: "reading_general" as const, min_raw: 0, max_raw: 5, band_score: 2.0 },
+    ];
+    expect(convertRawToBand(0, "listening", legacyRows)).toBe(0.0);
+    expect(convertRawToBand(0, "reading_academic", legacyRows)).toBe(0.0);
+    expect(convertRawToBand(0, "reading_general", legacyRows)).toBe(0.0);
+    expect(convertRawToBand(1, "listening", legacyRows)).toBe(1.0);
+    expect(convertRawToBand(2, "listening", legacyRows)).toBe(2.0);
+    expect(normalizeBandConversionRows(legacyRows).filter((r) => r.min_raw === 0 && r.band_score === 0)).toHaveLength(3);
   });
 
   it("applies Writing 1/3 Task 1 + 2/3 Task 2 weighting and 4-criterion Speaking average", () => {

@@ -10,7 +10,7 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), geolocation=(), interest-cohort=(), microphone=(self)",
+    value: "camera=(), geolocation=(), microphone=(self)",
   },
   { key: "X-DNS-Prefetch-Control", value: "on" },
 ];

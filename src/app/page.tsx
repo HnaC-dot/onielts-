@@ -1,4 +1,5 @@
 import { ResumeStudy } from "@/components/resume-study";
+import { BlogCover } from "@/components/blog-cover";
 import { onieFeatureText, onieLabel, oniePost } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
@@ -670,23 +671,19 @@ export default async function HomePage() {
               >
                 <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-300 hover:shadow-md">
                   <div>
-                    {post.cover_image_url && (
-                      <div className="h-36 w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={post.cover_image_url}
-                          alt={
-                            post.seo_meta?.coverImageAlt ||
-                            (isEn ? post.title_en : post.title_vi)
-                          }
-                          width={1200}
-                          height={630}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    )}
+                    <BlogCover
+                      coverImageUrl={post.cover_image_url}
+                      alt={
+                        post.seo_meta?.coverImageAlt ||
+                        (isEn ? post.title_en : post.title_vi)
+                      }
+                      title={isEn ? post.title_en : post.title_vi}
+                      category={post.category}
+                      slug={post.slug}
+                      isEn={isEn}
+                      variant="compact"
+                      loading="lazy"
+                    />
                     <div className="p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">

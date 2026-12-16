@@ -6,9 +6,11 @@ import { ConversationsClient } from "@/components/conversations-client";
 
 export async function generateMetadata() {
   const topics = await getConversationTopics(false);
+  const topicText =
+    topics.length > 0 ? `qua ${topics.length} chủ đề thực tế` : "qua các tình huống thực tế";
   return buildPublicPageMetadata({
     title: "Luyện IELTS Speaking qua hội thoại với Onie",
-    description: `Thực hành giao tiếp và phản xạ Speaking IELTS qua ${topics.length} chủ đề thực tế có đầu vào/đầu ra giọng nói và gợi ý nâng cấp câu trả lời từng lượt.`,
+    description: `Thực hành giao tiếp và phản xạ Speaking IELTS ${topicText} có đầu vào/đầu ra giọng nói và gợi ý nâng cấp câu trả lời từng lượt.`,
     pathname: "/conversations",
     type: "website",
   });

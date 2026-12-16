@@ -89,10 +89,10 @@ export function BrandLogo({
       </svg>
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+          <span className="whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white">
             {renderStyledSiteName(siteName)}
           </span>
-          <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="hidden text-[10px] font-medium text-slate-500 sm:block dark:text-slate-400">
             {(() => {
               const raw = (
                 process.env.NEXT_PUBLIC_SITE_URL ||

@@ -13,7 +13,11 @@ import {
 import { listeningHubHref } from "@/lib/public-navigation";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { YouTubeDictationPlayer } from "@/components/dictation/youtube-dictation-player";
-import { buildYouTubeThumbnailUrl, type DictationCue } from "@/lib/youtube-dictation";
+import {
+  buildYouTubeThumbnailUrl,
+  repairDanglingDictationCues,
+  type DictationCue,
+} from "@/lib/youtube-dictation";
 import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata({
@@ -62,8 +66,8 @@ export default async function VideoDetailPage({
     { name: video.title_vi, pathname: `/videos/${video.slug}` },
   ]);
 
-  const initialCues: DictationCue[] = [];
-  const initialTranslations: Record<number, string> = {};
+  const rawInitialCues: DictationCue[] = [];
+  const rawInitialTranslations: Record<number, string> = {};
   for (const line of video.transcript ?? []) {
     const text = (line.en ?? "").trim();
     if (!text) continue;
@@ -72,8 +76,8 @@ export default async function VideoDetailPage({
       Number.isFinite(line.endSec) && line.endSec > start
         ? line.endSec
         : start + 5;
-    const idx = initialCues.length;
-    initialCues.push({
+    const idx = rawInitialCues.length;
+    rawInitialCues.push({
       index: idx,
       start,
       end,
@@ -81,8 +85,19 @@ export default async function VideoDetailPage({
       text,
     });
     const vi = (line.vi ?? "").trim();
-    if (vi) initialTranslations[idx] = vi;
+    if (vi) rawInitialTranslations[idx] = vi;
   }
+
+  const videoContext = [
+    video.title_en,
+    video.title_vi,
+    video.description_en,
+    video.description_vi,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const { cues: initialCues, translations: initialTranslations } =
+    repairDanglingDictationCues(rawInitialCues, rawInitialTranslations, videoContext);
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">

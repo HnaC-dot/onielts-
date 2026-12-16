@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   CheckCircle2,
   RotateCcw,
@@ -10,6 +11,8 @@ import { Button } from '@/components/ui/button';
 
 export interface BottomNavBarProps {
   activePart: 1 | 2;
+  practicePart?: 1 | 2 | null;
+  fullTestHref?: string;
   part1WordCount: number;
   part2WordCount: number;
   part1MinWords: number;
@@ -26,6 +29,8 @@ export interface BottomNavBarProps {
 
 export function BottomNavBar({
   activePart,
+  practicePart = null,
+  fullTestHref,
   part1WordCount,
   part2WordCount,
   part1MinWords,
@@ -39,7 +44,7 @@ export function BottomNavBar({
   onEditResubmitClick,
   onResetClick,
 }: BottomNavBarProps) {
-  const parts: {
+  const allParts: {
     num: 1 | 2;
     wordCount: number;
     minWords: number;
@@ -48,6 +53,10 @@ export function BottomNavBar({
     { num: 1, wordCount: part1WordCount, minWords: part1MinWords, band: part1Band },
     { num: 2, wordCount: part2WordCount, minWords: part2MinWords, band: part2Band },
   ];
+  const parts =
+    practicePart && fullTestHref
+      ? allParts.filter((p) => p.num === practicePart)
+      : allParts;
 
   return (
     <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900">
@@ -96,6 +105,14 @@ export function BottomNavBar({
               </button>
             );
           })}
+          {practicePart && fullTestHref && (
+            <Link
+              href={fullTestHref}
+              className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-white hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:text-emerald-300"
+            >
+              Chuyển sang đủ 2 Task
+            </Link>
+          )}
         </div>
 
         {/* Right: Submit or Edit/Retry */}

@@ -63,9 +63,11 @@ export default async function WritingTestPage({
   if (!test) notFound();
 
   const isEn = locale === "en";
-  const initialPart: 1 | 2 = query.part === "2" ? 2 : 1;
+  const practicePart: 1 | 2 | null =
+    query.part === "1" ? 1 : query.part === "2" ? 2 : null;
+  const initialPart: 1 | 2 = practicePart ?? 1;
   const returnPath = buildExamReturnPath(`/writing/${test.slug}`, {
-    part: query.part === "2" ? "2" : undefined,
+    part: query.part === "1" || query.part === "2" ? query.part : undefined,
   });
 
   const allPublished = await getIeltsTestSummaries(false).catch(() => []);
@@ -94,6 +96,7 @@ export default async function WritingTestPage({
           isAuthenticated={false}
           test={test}
           initialPart={1}
+          practicePart={1}
           relatedTests={related}
         />
       );
@@ -134,5 +137,14 @@ export default async function WritingTestPage({
     );
   }
 
-  return <WritingTestWorkspace key={authState.user.id} draftOwnerId={authState.user.id} test={test} initialPart={initialPart} relatedTests={related} />;
+  return (
+    <WritingTestWorkspace
+      key={`${authState.user.id}-${practicePart ?? "full"}`}
+      draftOwnerId={authState.user.id}
+      test={test}
+      initialPart={initialPart}
+      practicePart={practicePart}
+      relatedTests={related}
+    />
+  );
 }

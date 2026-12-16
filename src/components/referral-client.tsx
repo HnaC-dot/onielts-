@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, Copy, Gift, Users } from "lucide-react";
 import type { ReferralRecord } from "@/lib/types";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -20,13 +21,37 @@ export function ReferralClient({
   const locale = useLocale();
   const isEn = locale === "en";
   const [copied, setCopied] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const shareUrl = `${siteBaseUrl.replace(/\/+$/, "")}/auth?ref=${referralCode}`;
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    const ok = await copyTextToClipboard(shareUrl);
+    if (ok) {
+      setCopied(true);
+      setCopyFeedback({
+        tone: "success",
+        text: isEn
+          ? "Referral link copied to clipboard."
+          : "Đã sao chép liên kết giới thiệu vào bộ nhớ tạm.",
+      });
+      setTimeout(() => setCopied(false), 1800);
+      return;
+    }
+
+    setCopied(false);
+    inputRef.current?.focus();
+    inputRef.current?.select();
+    setCopyFeedback({
+      tone: "error",
+      text: isEn
+        ? "Browser blocked clipboard access — the link is selected above, press Ctrl+C / Cmd+C to copy."
+        : "Trình duyệt chặn tự sao chép — liên kết đã được bôi đen, hãy nhấn Ctrl+C / Cmd+C để sao chép.",
+    });
   };
 
   const convertedCount = referrals.filter((r) => r.status === "converted_premium").length;
@@ -52,16 +77,30 @@ export function ReferralClient({
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
+            ref={inputRef}
             type="text"
             readOnly
             value={shareUrl}
+            onClick={(e) => e.currentTarget.select()}
             className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           />
-          <Button type="button" onClick={handleCopy}>
+          <Button type="button" onClick={() => void handleCopy()}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copied ? (isEn ? "Copied!" : "Đã sao chép!") : isEn ? "Copy Link" : "Sao chép link"}
           </Button>
         </div>
+        {copyFeedback && (
+          <p
+            role={copyFeedback.tone === "error" ? "alert" : "status"}
+            className={`text-xs font-medium ${
+              copyFeedback.tone === "error"
+                ? "text-amber-800 dark:text-amber-300"
+                : "text-emerald-700 dark:text-emerald-400"
+            }`}
+          >
+            {copyFeedback.text}
+          </p>
+        )}
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">

@@ -9,7 +9,10 @@ export async function generateMetadata() {
   const totalSentences = exercises.reduce((sum, e) => sum + e.sentences.length, 0);
   return buildPublicPageMetadata({
     title: "Bài tập nâng cấp câu viết IELTS (Band 5.5 → 8.0+)",
-    description: `${exercises.length} bộ bài tập nâng cấp câu viết học thuật (${totalSentences} câu thực hành) kèm gợi ý từ vựng, câu mẫu Band 8+ và chấm điểm với Onie.`,
+    description:
+      exercises.length > 0
+        ? `${exercises.length} bộ bài tập nâng cấp câu viết học thuật (${totalSentences} câu thực hành) kèm gợi ý từ vựng, câu mẫu Band 8+ và chấm điểm với Onie.`
+        : "Bài tập nâng cấp câu viết học thuật IELTS kèm gợi ý từ vựng, câu mẫu Band 8+ và chấm điểm với Onie.",
     pathname: "/writing/exercises",
     type: "website",
   });

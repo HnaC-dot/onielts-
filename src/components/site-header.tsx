@@ -223,14 +223,14 @@ export function SiteHeader({
       ref={headerRef}
       className="print:hidden sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
     >
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 xl:gap-3">
           <Link
             href="/"
-            className="min-w-0 max-w-full xl:max-w-48 xl:shrink-0"
+            className="shrink-0 xl:max-w-48"
             aria-label={branding.siteName || "Ôn IELTS"}
           >
-            <BrandLogo branding={branding} className="max-w-full [&_img]:max-w-full [&>span]:min-w-0 [&>span>span]:truncate max-[360px]:[&>span]:hidden" />
+            <BrandLogo branding={branding} className="max-w-full [&_img]:max-w-full max-[320px]:[&>span]:hidden" />
           </Link>
 
           {/* Tablet and narrow windows use the full navigation drawer. */}
@@ -381,7 +381,7 @@ export function SiteHeader({
             id="header-search-btn"
             onClick={() => setSearchOpen(true)}
             aria-label={t("searchPlaceholder")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 cursor-pointer shrink-0"
+            className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white sm:w-auto sm:px-2.5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 cursor-pointer shrink-0"
           >
             <Search className="h-4 w-4" />
             <span className="hidden 2xl:inline max-w-[96px] truncate">
@@ -395,19 +395,19 @@ export function SiteHeader({
             id="header-locale-btn"
             onClick={toggleLocale}
             title="Switch Vietnamese / English"
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-2.5 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <Globe className="h-3.5 w-3.5 text-emerald-600" />
+            <Globe className="hidden h-3.5 w-3.5 text-emerald-600 min-[400px]:inline" />
             {locale.toUpperCase()}
           </button>
 
-          {/* Theme toggle */}
+          {/* Theme toggle (moved into mobile drawer below sm to preserve brand logo space) */}
           <button
             type="button"
             id="header-theme-btn"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             aria-label="Toggle theme"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm:inline-flex dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             {mounted && resolvedTheme === "dark" ? (
               <Sun className="h-4 w-4 text-amber-400" />
@@ -425,7 +425,7 @@ export function SiteHeader({
                 aria-label={isEn ? "Account menu" : "Menu tài khoản"}
                 aria-expanded={avatarOpen}
                 onClick={() => setAvatarOpen((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pl-1.5 pr-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:gap-2 sm:py-1 sm:pl-1.5 sm:pr-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">
                   {user.full_name.slice(0, 1).toUpperCase()}
@@ -689,6 +689,30 @@ export function SiteHeader({
                 </Link>
               </>
             )}
+          </div>
+
+          {/* Mobile quick theme toggle inside drawer */}
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:hidden dark:border-slate-800 dark:bg-slate-900">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              {isEn ? "Appearance" : "Giao diện sáng / tối"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+            >
+              {mounted && resolvedTheme === "dark" ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  {isEn ? "Light" : "Sáng"}
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5" />
+                  {isEn ? "Dark" : "Tối"}
+                </>
+              )}
+            </button>
           </div>
 
           {!user && authStatus === "profile_error" ? (

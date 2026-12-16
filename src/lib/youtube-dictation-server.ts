@@ -7,6 +7,7 @@ import {
   decodeHtmlEntities,
   mergeTranscriptCues,
   parseYouTubeRssXml,
+  repairDanglingDictationCues,
   type DictationChannelConfig,
   type DictationCue,
   type RawTranscriptCue,
@@ -521,10 +522,11 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
   const cached = await readCachedTranscript(videoId);
   if (cached?.cues && cached.cues.length > 0) {
     const video = cached.video ?? (await fetchYouTubeVideoMeta(videoId));
+    const repaired = repairDanglingDictationCues(cached.cues, undefined, video.title);
     return {
       ok: true,
       video,
-      cues: cached.cues,
+      cues: repaired.cues,
       source: "cache",
       blockedOrUnavailable: false,
     };
@@ -592,7 +594,7 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
     }
   }
 
-  const cues = mergeTranscriptCues(rawCues);
+  const cues = mergeTranscriptCues(rawCues, { contextText: video.title });
   if (cues.length === 0) {
     return {
       ok: false,

@@ -1,7 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
 import { onieFeatureText, oniePost } from "@/lib/onie-copy";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
+import { BlogCover } from "@/components/blog-cover";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -204,23 +204,21 @@ export default async function BlogDetailPage({
       </nav>
 
       <Card className="overflow-hidden">
-        {post.cover_image_url && (
-          <div className="aspect-[1200/630] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-            <img
-              src={post.cover_image_url}
-              alt={
-                post.seo_meta?.coverImageAlt ||
-                post.seo_meta?.ogImageAlt ||
-                articleTitle
-              }
-              width={1200}
-              height={630}
-              fetchPriority="high"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        )}
+        <BlogCover
+          coverImageUrl={post.cover_image_url}
+          alt={
+            post.seo_meta?.coverImageAlt ||
+            post.seo_meta?.ogImageAlt ||
+            articleTitle
+          }
+          title={articleTitle}
+          category={post.category}
+          slug={post.slug}
+          isEn={isEn}
+          variant="hero"
+          loading="eager"
+          fetchPriority="high"
+        />
 
         <div className="p-6 sm:p-10 space-y-6">
           <div className="space-y-3">

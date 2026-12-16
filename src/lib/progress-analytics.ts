@@ -69,6 +69,28 @@ function isWritingTask2(taskType: string): boolean {
   return norm === "task_2" || norm === "academic_t2" || norm === "general_t2";
 }
 
+/**
+ * Resolves the real elapsed duration of a Writing submission from
+ * `evaluation_json.elapsedSeconds`. Falls back to a bounded word-count estimate
+ * only for legacy rows stored before elapsedSeconds tracking existed, keeping
+ * Summary (weekly study time), History rows, and Attempt Review 100% consistent.
+ */
+export function resolveWritingDurationSeconds(
+  elapsedSeconds: unknown,
+  wordCount: number
+): number {
+  const parsed =
+    typeof elapsedSeconds === "number"
+      ? elapsedSeconds
+      : typeof elapsedSeconds === "string" && elapsedSeconds.trim() !== ""
+      ? Number(elapsedSeconds)
+      : NaN;
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return Math.min(86_400, Math.round(parsed));
+  }
+  return Math.min(2400, Math.max(300, Math.round((Math.max(0, wordCount) / 12) * 60)));
+}
+
 interface WritingSubLite {
   id: string;
   task_type: string;
@@ -380,6 +402,7 @@ export async function getUserProgressSummary(
     task_type: string;
     overall_band: number;
     word_count: number;
+    elapsed_seconds?: number | null;
     created_at: string;
   };
   type LightSpeaking = {
@@ -394,6 +417,10 @@ export async function getUserProgressSummary(
   let dailyAttempts: LightDaily[] = [];
   let writingSubs: LightWriting[] = [];
   let speakingSubs: LightSpeaking[] = [];
+  let testsTotalCount = 0;
+  let dailyTotalCount = 0;
+  let writingTotalCount = 0;
+  let speakingTotalCount = 0;
   let flashcardsTotal = 0;
   let flashcardsLearned = 0;
   const typeTotals: Record<string, { correct: number; total: number }> = {};
@@ -439,6 +466,7 @@ export async function getUserProgressSummary(
         task_type: w.task_type,
         overall_band: w.overall_band,
         word_count: w.word_count,
+        elapsed_seconds: w.evaluation?.elapsedSeconds ?? null,
         created_at: w.created_at,
       }));
 
@@ -452,6 +480,11 @@ export async function getUserProgressSummary(
         audio_duration_sec: s.audio_duration_sec,
         created_at: s.created_at,
       }));
+
+    testsTotalCount = attempts.length;
+    dailyTotalCount = dailyAttempts.length;
+    writingTotalCount = writingSubs.length;
+    speakingTotalCount = speakingSubs.length;
 
     const userCards = store.flashcards.filter((c) => c.user_id === user.id);
     flashcardsTotal = userCards.length;
@@ -486,7 +519,8 @@ export async function getUserProgressSummary(
           sb
             .from("test_attempts")
             .select(
-              "id, test_id, skill, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, completed_at, ielts_tests(slug, title_vi, title_en, is_published)"
+              "id, test_id, skill, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, completed_at, ielts_tests(slug, title_vi, title_en, is_published)",
+              { count: "exact" }
             )
             .eq("user_id", user.id)
             .order("completed_at", { ascending: false })
@@ -494,7 +528,8 @@ export async function getUserProgressSummary(
           sb
             .from("daily_exam_attempts")
             .select(
-              "id, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, submitted_at, started_at, is_completed"
+              "id, raw_score, max_score, band_score, breakdown_by_type, duration_seconds, submitted_at, started_at, is_completed",
+              { count: "exact" }
             )
             .eq("user_id", user.id)
             .eq("is_completed", true)
@@ -502,13 +537,18 @@ export async function getUserProgressSummary(
             .limit(100),
           sb
             .from("writing_submissions")
-            .select("id, task_type, overall_band, word_count, created_at")
+            .select(
+              "id, task_type, overall_band, word_count, created_at, elapsed_seconds:evaluation_json->>elapsedSeconds",
+              { count: "exact" }
+            )
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(100),
           sb
             .from("speaking_submissions")
-            .select("id, part, overall_band, audio_duration_sec, created_at")
+            .select("id, part, overall_band, audio_duration_sec, created_at", {
+              count: "exact",
+            })
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(100),
@@ -561,13 +601,18 @@ export async function getUserProgressSummary(
         submitted_at: String(row.submitted_at || row.started_at),
       }));
 
-      writingSubs = (wrRes.data ?? []).map((row) => ({
-        id: String(row.id),
-        task_type: String(row.task_type),
-        overall_band: Number(row.overall_band ?? 0),
-        word_count: Number(row.word_count ?? 0),
-        created_at: String(row.created_at),
-      }));
+      writingSubs = (wrRes.data ?? []).map((row) => {
+        const rawElapsed = (row as Record<string, unknown>).elapsed_seconds;
+        const parsedElapsed = rawElapsed != null && String(rawElapsed).trim() !== "" ? Number(rawElapsed) : null;
+        return {
+          id: String(row.id),
+          task_type: String(row.task_type),
+          overall_band: Number(row.overall_band ?? 0),
+          word_count: Number(row.word_count ?? 0),
+          elapsed_seconds: parsedElapsed !== null && Number.isFinite(parsedElapsed) ? parsedElapsed : null,
+          created_at: String(row.created_at),
+        };
+      });
 
       speakingSubs = (spRes.data ?? []).map((row) => ({
         id: String(row.id),
@@ -576,6 +621,11 @@ export async function getUserProgressSummary(
         audio_duration_sec: Number(row.audio_duration_sec ?? 0),
         created_at: String(row.created_at),
       }));
+
+      testsTotalCount = attRes.count ?? attempts.length;
+      dailyTotalCount = dailyRes.count ?? dailyAttempts.length;
+      writingTotalCount = wrRes.count ?? writingSubs.length;
+      speakingTotalCount = spRes.count ?? speakingSubs.length;
 
       flashcardsTotal = fcTotalRes.count ?? 0;
       flashcardsLearned = fcLearnedRes.count ?? 0;
@@ -625,7 +675,7 @@ export async function getUserProgressSummary(
     writingSubs
       .filter((w) => Date.parse(w.created_at) >= sevenDaysMs)
       .reduce(
-        (sum, w) => sum + Math.min(2400, Math.max(300, Math.round((w.word_count / 12) * 60))),
+        (sum, w) => sum + resolveWritingDurationSeconds(w.elapsed_seconds, w.word_count),
         0
       );
 
@@ -771,10 +821,10 @@ export async function getUserProgressSummary(
     streakCount: Number(user.streak_count ?? 0),
     weeklyStudySeconds,
     counts: {
-      testsCompleted: attempts.length,
-      dailyExamsCompleted: dailyAttempts.length,
-      writingCount: writingSessions.length,
-      speakingCount: speakingSessions.length,
+      testsCompleted: testsTotalCount,
+      dailyExamsCompleted: dailyTotalCount,
+      writingCount: writingTotalCount,
+      speakingCount: speakingTotalCount,
       flashcardsTotal,
       flashcardsLearned,
     },
@@ -908,7 +958,10 @@ export async function getUserProgressHistory(
           title: formatWritingTaskLabel(w.task_type),
           subtitle: `${w.word_count} từ · ${w.prompt_text.slice(0, 65)}`,
           bandScore: w.overall_band,
-          durationSeconds: Math.min(2400, Math.max(300, Math.round((w.word_count / 12) * 60))),
+          durationSeconds: resolveWritingDurationSeconds(
+            w.evaluation?.elapsedSeconds,
+            w.word_count
+          ),
           completedAt: w.created_at,
           isPublic: w.is_public,
         });
@@ -994,9 +1047,12 @@ export async function getUserProgressHistory(
   if (skill === "writing") {
     const { data, count } = await sb
       .from("writing_submissions")
-      .select("id, task_type, prompt_text, word_count, overall_band, is_public, created_at", {
-        count: "exact",
-      })
+      .select(
+        "id, task_type, prompt_text, word_count, overall_band, is_public, created_at, elapsed_seconds:evaluation_json->>elapsedSeconds",
+        {
+          count: "exact",
+        }
+      )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .range(offset, offset + pageSize - 1);
@@ -1009,9 +1065,9 @@ export async function getUserProgressHistory(
       title: formatWritingTaskLabel(String(row.task_type)),
       subtitle: `${row.word_count} từ · ${String(row.prompt_text ?? "").slice(0, 65)}`,
       bandScore: Number(row.overall_band ?? 0),
-      durationSeconds: Math.min(
-        2400,
-        Math.max(300, Math.round((Number(row.word_count ?? 150) / 12) * 60))
+      durationSeconds: resolveWritingDurationSeconds(
+        (row as Record<string, unknown>).elapsed_seconds,
+        Number(row.word_count ?? 150)
       ),
       completedAt: String(row.created_at),
       isPublic: Boolean(row.is_public),
@@ -1123,9 +1179,12 @@ export async function getUserProgressHistory(
       .limit(fetchLimit),
     sb
       .from("writing_submissions")
-      .select("id, task_type, prompt_text, word_count, overall_band, is_public, created_at", {
-        count: "exact",
-      })
+      .select(
+        "id, task_type, prompt_text, word_count, overall_band, is_public, created_at, elapsed_seconds:evaluation_json->>elapsedSeconds",
+        {
+          count: "exact",
+        }
+      )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(fetchLimit),
@@ -1185,9 +1244,9 @@ export async function getUserProgressHistory(
       title: formatWritingTaskLabel(String(row.task_type)),
       subtitle: `${row.word_count} từ · ${String(row.prompt_text ?? "").slice(0, 65)}`,
       bandScore: Number(row.overall_band ?? 0),
-      durationSeconds: Math.min(
-        2400,
-        Math.max(300, Math.round((Number(row.word_count ?? 150) / 12) * 60))
+      durationSeconds: resolveWritingDurationSeconds(
+        (row as Record<string, unknown>).elapsed_seconds,
+        Number(row.word_count ?? 150)
       ),
       completedAt: String(row.created_at),
       isPublic: Boolean(row.is_public),
@@ -1345,10 +1404,10 @@ export async function getUserAttemptReview(
         skill: "writing",
         testSlug: evExt.testSlug,
         completedAt: w.created_at,
-        durationSeconds:
-          typeof evExt.elapsedSeconds === "number" && evExt.elapsedSeconds > 0
-            ? evExt.elapsedSeconds
-            : Math.min(2400, Math.max(300, Math.round((w.word_count / 12) * 60))),
+        durationSeconds: resolveWritingDurationSeconds(
+          evExt.elapsedSeconds,
+          w.word_count
+        ),
         bandScore: w.overall_band,
         writingReview: {
           taskType: w.task_type,
@@ -1554,13 +1613,10 @@ export async function getUserAttemptReview(
           ? String((data as Record<string, unknown>).test_slug)
           : ev?.testSlug,
       completedAt: String(data.created_at),
-      durationSeconds:
-        typeof ev?.elapsedSeconds === "number" && ev.elapsedSeconds > 0
-          ? ev.elapsedSeconds
-          : Math.min(
-              2400,
-              Math.max(300, Math.round((Number(data.word_count ?? 150) / 12) * 60))
-            ),
+      durationSeconds: resolveWritingDurationSeconds(
+        ev?.elapsedSeconds,
+        Number(data.word_count ?? 150)
+      ),
       bandScore: Number(data.overall_band ?? 0),
       writingReview: {
         taskType: String(data.task_type),
@@ -1757,6 +1813,7 @@ export async function getUserCompletedTestsMap(
         slug,
         skill: "writing",
         bandScore: w.overall_band,
+        latestAttemptId: w.id,
         count: 1,
         completedAt: w.created_at,
       });
@@ -1772,6 +1829,7 @@ export async function getUserCompletedTestsMap(
         slug,
         skill: "speaking",
         bandScore: s.overall_band,
+        latestAttemptId: s.id,
         count: 1,
         completedAt: s.created_at,
       });
@@ -1792,18 +1850,18 @@ export async function getUserCompletedTestsMap(
       .limit(200),
     sb
       .from("writing_submissions")
-      .select("id, overall_band, created_at, evaluation_json")
+      .select("id, task_type, overall_band, created_at, test_slug:evaluation_json->>testSlug")
       .eq("user_id", userId)
       .gt("overall_band", 0)
       .order("created_at", { ascending: false })
-      .limit(60),
+      .limit(100),
     sb
       .from("speaking_submissions")
-      .select("id, overall_band, created_at, evaluation_json")
+      .select("id, overall_band, created_at, test_slug:evaluation_json->>testSlug")
       .eq("user_id", userId)
       .gt("overall_band", 0)
       .order("created_at", { ascending: false })
-      .limit(120),
+      .limit(150),
   ]);
 
   for (const row of attemptsRes.data ?? []) {
@@ -1825,26 +1883,28 @@ export async function getUserCompletedTestsMap(
   }
 
   for (const row of writingRes.data ?? []) {
-    const ev = row.evaluation_json as { testSlug?: unknown } | null;
-    const slug = typeof ev?.testSlug === "string" ? ev.testSlug.trim() : "";
+    const rawSlug = (row as Record<string, unknown>).test_slug;
+    const slug = typeof rawSlug === "string" ? rawSlug.trim() : "";
     if (!slug) continue;
     mergeEntry({
       slug,
       skill: "writing",
       bandScore: Number(row.overall_band ?? 0) || null,
+      latestAttemptId: String(row.id),
       count: 1,
       completedAt: String(row.created_at),
     });
   }
 
   for (const row of speakingRes.data ?? []) {
-    const ev = row.evaluation_json as { testSlug?: unknown } | null;
-    const slug = typeof ev?.testSlug === "string" ? ev.testSlug.trim() : "";
+    const rawSlug = (row as Record<string, unknown>).test_slug;
+    const slug = typeof rawSlug === "string" ? rawSlug.trim() : "";
     if (!slug) continue;
     mergeEntry({
       slug,
       skill: "speaking",
       bandScore: Number(row.overall_band ?? 0) || null,
+      latestAttemptId: String(row.id),
       count: 1,
       completedAt: String(row.created_at),
     });

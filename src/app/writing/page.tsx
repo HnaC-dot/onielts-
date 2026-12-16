@@ -7,6 +7,7 @@ import { ArrowRight, Clock, PenTool } from "lucide-react";
 import { buildBreadcrumbJsonLd, buildCollectionItemListJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { getCatalogCards } from "@/lib/catalog-cards";
+import { getWritingExercises } from "@/lib/db";
 import { CatalogPagination } from "@/components/exam/catalog-pagination";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -26,10 +27,11 @@ export default async function WritingCatalogPage({
 }: {
   searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
 }) {
-  const [locale, params, tests] = await Promise.all([
+  const [locale, params, tests, writingExercises] = await Promise.all([
     getLocale(),
     searchParams,
     getCatalogCards("writing"),
+    getWritingExercises(false),
   ]);
   const isEn = locale === "en";
   const { filter: selectedSource, canonical, pagination } = catalogSelection(tests, t => t.source, params, "source", "/writing", process.env.IELTS_CATALOG_PAGINATION === "off");
@@ -86,9 +88,11 @@ export default async function WritingCatalogPage({
 
         <CatalogDisclosure label={isEn ? "Helpful tools" : "Công cụ hỗ trợ"}>
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/writing/exercises" className={collectionLinkClass(false)}>
-              {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
-            </Link>
+            {writingExercises.length > 0 && (
+              <Link href="/writing/exercises" className={collectionLinkClass(false)}>
+                {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
+              </Link>
+            )}
             <Link href="/band-calculator" className={collectionLinkClass(false)}>
               {isEn ? "Band Calculator" : "Tính Band"}
             </Link>

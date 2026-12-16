@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import { oniePost } from "@/lib/onie-copy";
 import React from "react";
 import Link from "next/link";
@@ -8,6 +7,7 @@ import { getBlogPosts } from "@/lib/db";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { BlogNewsletterBox } from "@/components/blog-article-widgets";
+import { BlogCover } from "@/components/blog-cover";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -116,23 +116,20 @@ export default async function BlogIndexPage({
             <Link key={post.id} href={`/blog/${post.slug}`}>
               <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-400 hover:shadow-md">
                 <div>
-                  {post.cover_image_url && (
-                    <div className="aspect-[1200/630] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-                      <img
-                        src={post.cover_image_url}
-                        alt={
-                          post.seo_meta?.coverImageAlt ||
-                          (isEn ? post.title_en : post.title_vi)
-                        }
-                        width={1200}
-                        height={630}
-                        loading={idx < 3 ? "eager" : "lazy"}
-                        fetchPriority={idx === 0 ? "high" : undefined}
-                        decoding="async"
-                        className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
-                      />
-                    </div>
-                  )}
+                  <BlogCover
+                    coverImageUrl={post.cover_image_url}
+                    alt={
+                      post.seo_meta?.coverImageAlt ||
+                      (isEn ? post.title_en : post.title_vi)
+                    }
+                    title={isEn ? post.title_en : post.title_vi}
+                    category={post.category}
+                    slug={post.slug}
+                    isEn={isEn}
+                    variant="card"
+                    loading={idx < 3 ? "eager" : "lazy"}
+                    fetchPriority={idx === 0 ? "high" : undefined}
+                  />
                   <div className="p-6 pb-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">

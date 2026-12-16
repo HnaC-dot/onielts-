@@ -8,13 +8,17 @@ import { getCourses, getUserCourseProgress } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export async function generateMetadata() {
   const courses = await getCourses(false);
   const totalLessons = courses.reduce((sum, c) => sum + c.lessons.length, 0);
   return buildPublicPageMetadata({
     title: "Khóa học tự học IELTS theo lộ trình (5.0 → 7.5+)",
-    description: `${courses.length} khóa học IELTS nguyên bản (${totalLessons} bài học) có lưu tiến độ từng bài, tóm tắt cốt lõi và bài kiểm tra nhanh sau mỗi bài.`,
+    description:
+      courses.length > 0
+        ? `${courses.length} khóa học IELTS nguyên bản (${totalLessons} bài học) có lưu tiến độ từng bài, tóm tắt cốt lõi và bài kiểm tra nhanh sau mỗi bài.`
+        : "Các khóa học tự học IELTS theo lộ trình 5.0 → 7.5+ có lưu tiến độ từng bài, tóm tắt cốt lõi và bài kiểm tra nhanh sau mỗi bài.",
     pathname: "/courses",
     type: "website",
   });
@@ -42,8 +46,33 @@ export default async function CoursesIndexPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        {courses.map((course) => {
+      {courses.length === 0 ? (
+        <Card className="p-8 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <BookOpen className="h-6 w-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              {isEn ? "IELTS courses are being updated" : "Khóa học IELTS đang được cập nhật"}
+            </h2>
+            <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-slate-400">
+              {isEn
+                ? "No structured courses are published right now. Explore our full IELTS practice tests and daily exams while new lessons are being prepared."
+                : "Hiện chưa có khóa học nào được xuất bản. Bạn có thể luyện tập ngay với kho đề thi IELTS 4 kỹ năng và Đề thi mỗi ngày trong lúc chờ cập nhật."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link href="/tests">
+              <Button>{isEn ? "Browse IELTS Tests" : "Xem kho đề IELTS"}</Button>
+            </Link>
+            <Link href="/daily-exam">
+              <Button variant="outline">{isEn ? "Daily Exam" : "Làm đề thi mỗi ngày"}</Button>
+            </Link>
+          </div>
+        </Card>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-3">
+          {courses.map((course) => {
             const prog = courseProgress.find((p) => p.course_id === course.id);
             const pct = prog?.progress_percent ?? 0;
 
@@ -105,7 +134,8 @@ export default async function CoursesIndexPage() {
               </Link>
             );
           })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

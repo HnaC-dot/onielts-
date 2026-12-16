@@ -35,8 +35,49 @@ export function calculateOverallBand(scores: {
 }
 
 /**
+ * Normalizes legacy default conversion rows where `min_raw = 0` mapped to Band 2.0
+ * so public display tables always align with official IELTS Band 0.0 for 0/40.
+ */
+export function normalizeBandConversionRows(
+  table: BandConversionRow[]
+): BandConversionRow[] {
+  const out: BandConversionRow[] = [];
+  for (const row of table) {
+    if (
+      (row.skill === "listening" || row.skill === "reading_academic") &&
+      row.min_raw === 0 &&
+      row.max_raw === 3 &&
+      Number(row.band_score) === 2.0
+    ) {
+      out.push(
+        { ...row, min_raw: 2, max_raw: 3, band_score: 2.0 },
+        { id: `${row.id}-10`, skill: row.skill, min_raw: 1, max_raw: 1, band_score: 1.0 },
+        { id: `${row.id}-00`, skill: row.skill, min_raw: 0, max_raw: 0, band_score: 0.0 }
+      );
+      continue;
+    }
+    if (
+      row.skill === "reading_general" &&
+      row.min_raw === 0 &&
+      row.max_raw === 5 &&
+      Number(row.band_score) === 2.0
+    ) {
+      out.push(
+        { ...row, min_raw: 3, max_raw: 5, band_score: 2.0 },
+        { id: `${row.id}-10`, skill: row.skill, min_raw: 1, max_raw: 2, band_score: 1.0 },
+        { id: `${row.id}-00`, skill: row.skill, min_raw: 0, max_raw: 0, band_score: 0.0 }
+      );
+      continue;
+    }
+    out.push(row);
+  }
+  return out;
+}
+
+/**
  * Convert raw score (0..40) to IELTS Band using database-configured conversion table.
  * If test has fewer than 40 questions, scales proportionally to /40 before lookup.
+ * Official IELTS rule: 0 correct answers (or unattempted) always yields Band 0.0.
  */
 export function convertRawToBand(
   rawScore: number,
@@ -44,12 +85,20 @@ export function convertRawToBand(
   table: BandConversionRow[] = DEFAULT_BAND_CONVERSIONS,
   maxRaw: number = 40
 ): number {
+  if (!Number.isFinite(rawScore) || rawScore <= 0) {
+    return 0.0;
+  }
+
   const normalizedRaw =
     maxRaw === 40 || maxRaw <= 0
       ? Math.max(0, Math.min(40, Math.round(rawScore)))
       : Math.max(0, Math.min(40, Math.round((rawScore / maxRaw) * 40)));
 
-  const rows = table.filter((r) => r.skill === skill);
+  if (normalizedRaw <= 0) {
+    return 0.0;
+  }
+
+  const rows = normalizeBandConversionRows(table).filter((r) => r.skill === skill);
   const match = rows.find(
     (r) => normalizedRaw >= r.min_raw && normalizedRaw <= r.max_raw
   );

@@ -19,6 +19,7 @@ import {
   WritingAiServiceError,
 } from '@/lib/writing-service';
 import { PaywallModal } from '@/components/paywall-modal';
+import { invalidateCompletedTestsCache } from '@/components/exam/completed-test-badge';
 import { GuestPartLoginModal } from '@/components/exam/guest-part-login-modal';
 import type {
   GradingResult,
@@ -60,21 +61,29 @@ export interface WritingTestWorkspaceProps {
   isAuthenticated?: boolean;
   test: WritingTest;
   initialPart?: 1 | 2;
+  practicePart?: 1 | 2 | null;
   relatedTests?: RelatedExamLink[];
 }
+
+const MIN_SUBMIT_WORDS = 10;
 
 export function WritingTestWorkspace({
   draftOwnerId,
   isAuthenticated = true,
   test,
   initialPart = 1,
+  practicePart = null,
   relatedTests,
 }: WritingTestWorkspaceProps) {
+  const isSinglePart = practicePart === 1 || practicePart === 2;
+  const effectiveDurationMinutes = isSinglePart
+    ? test.tasks[practicePart - 1].recommendedMinutes
+    : test.durationMinutes || 60;
   const storageKey = useMemo(() => scopeExamStorageKey(draftOwnerId, getStorageKey(test.slug)), [draftOwnerId, test.slug]);
-  const limitSeconds = (test.durationMinutes || 60) * 60;
+  const limitSeconds = effectiveDurationMinutes * 60;
 
   // Core exam state
-  const [activePart, setActivePart] = useState<1 | 2>(initialPart);
+  const [activePart, setActivePart] = useState<1 | 2>(practicePart ?? initialPart);
   const [answers, setAnswers] = useState<Record<1 | 2, string>>({
     1: '',
     2: '',
@@ -168,7 +177,7 @@ export function WritingTestWorkspace({
                 timeUpShownRef.current = true;
               }
             }
-            if (initialPart === 1 && (parsed.activePart === 1 || parsed.activePart === 2)) {
+            if (!practicePart && initialPart === 1 && (parsed.activePart === 1 || parsed.activePart === 2)) {
               setActivePart(parsed.activePart);
             }
           }
@@ -205,7 +214,7 @@ export function WritingTestWorkspace({
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [storageKey, gradedSnapshotKey, draftOwnerId, isAuthenticated, test.slug, limitSeconds, initialPart]);
+  }, [storageKey, gradedSnapshotKey, draftOwnerId, isAuthenticated, test.slug, limitSeconds, initialPart, practicePart]);
 
   const persistDraftNow = useCallback(() => {
     if (!hydratedRef.current || grading || typeof window === 'undefined') return;
@@ -366,9 +375,18 @@ export function WritingTestWorkspace({
   const part2Task = test.tasks[1];
   const part1WordCount = useMemo(() => countWords(answers[1]), [answers]);
   const part2WordCount = useMemo(() => countWords(answers[2]), [answers]);
+  const activePartWordCount = activePart === 1 ? part1WordCount : part2WordCount;
+  const hasMinWordsToSubmit = isSinglePart
+    ? (practicePart === 1 ? part1WordCount : part2WordCount) >= MIN_SUBMIT_WORDS
+    : part1WordCount >= MIN_SUBMIT_WORDS || part2WordCount >= MIN_SUBMIT_WORDS;
 
   // Execute grading submission
   const executeSubmit = useCallback(async () => {
+    if (!hasMinWordsToSubmit) {
+      setTimeUpModalOpen(false);
+      setShortWarningOpen(true);
+      return;
+    }
     setTimeUpModalOpen(false);
     setShortWarningOpen(false);
     setSubmitError(null);
@@ -377,14 +395,18 @@ export function WritingTestWorkspace({
     try {
       const existingImageDesc = test.tasks[0]?.imageDescription?.trim() || null;
       persistDraftNow();
+      const submittedAnswers: Array<{ partNumber: 1 | 2; essay: string }> = isSinglePart
+        ? [{ partNumber: practicePart, essay: answers[practicePart] }]
+        : [
+            { partNumber: 1, essay: answers[1] },
+            { partNumber: 2, essay: answers[2] },
+          ];
       const { grading: result, ...receipt } = await submitWritingTest(
         {
           testSlug: test.slug,
           elapsedSeconds,
-          answers: [
-            { partNumber: 1, essay: answers[1] },
-            { partNumber: 2, essay: answers[2] },
-          ],
+          ...(isSinglePart ? { practicePart } : {}),
+          answers: submittedAnswers,
         },
         test,
         existingImageDesc
@@ -392,6 +414,7 @@ export function WritingTestWorkspace({
 
       setIsFocusLocked(false);
       setGrading(result);
+      invalidateCompletedTestsCache();
       setIsMockedGrade(Boolean(receipt.mocked));
       setGradeUsage(receipt.mocked ? null : receipt.usage ?? null);
       recordEvaluation("writing", receipt.usage, receipt.mocked);
@@ -414,7 +437,7 @@ export function WritingTestWorkspace({
       trackSubmitTest({
         testSlug: test.slug,
         skill: 'writing',
-        mode: 'full',
+        mode: isSinglePart ? (practicePart === 1 ? 'part_1' : 'part_2') : 'full',
         bandScore: result.overallBand,
       });
       clearConfirmedWritingDraft(receipt, storageKey);
@@ -434,7 +457,7 @@ export function WritingTestWorkspace({
     } finally {
       setIsSubmitting(false);
     }
-  }, [test, elapsedSeconds, answers, activePart, storageKey, gradedSnapshotKey, persistDraftNow]);
+  }, [test, elapsedSeconds, answers, activePart, storageKey, gradedSnapshotKey, persistDraftNow, hasMinWordsToSubmit, isSinglePart, practicePart]);
 
   const handleSelectPart = (part: 1 | 2) => {
     if (!isAuthenticated && part === 2) {
@@ -460,6 +483,20 @@ export function WritingTestWorkspace({
         description:
           'Bài viết Task 1 của bạn đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập. Đăng nhập nhanh (Google/Email, miễn phí 100%) để nộp bài và nhận nhận xét chi tiết 4 tiêu chí.',
       });
+      return;
+    }
+    if (!hasMinWordsToSubmit) {
+      setShortWarningOpen(true);
+      return;
+    }
+    if (isSinglePart) {
+      const targetWords = practicePart === 1 ? part1WordCount : part2WordCount;
+      const minWarn = Math.min(practicePart === 1 ? 50 : 80, currentTask.minWords);
+      if (targetWords < minWarn) {
+        setShortWarningOpen(true);
+        return;
+      }
+      void executeSubmit();
       return;
     }
     // Warn if either task is completely empty (so learner doesn't accidentally burn a credit)
@@ -611,7 +648,7 @@ export function WritingTestWorkspace({
           source={test.source}
           module={test.module}
           elapsedSeconds={elapsedSeconds}
-          durationMinutes={test.durationMinutes}
+          durationMinutes={effectiveDurationMinutes}
           isPaused={isPaused}
           isSubmitted={Boolean(grading)}
           overallBand={grading ? grading.overallBand : null}
@@ -695,6 +732,7 @@ export function WritingTestWorkspace({
               <BandScorePanel
                 key={activePart}
                 partNumber={activePart}
+                practicePart={practicePart}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
                 isMocked={isMockedGrade}
@@ -731,6 +769,8 @@ export function WritingTestWorkspace({
 
         <BottomNavBar
           activePart={activePart}
+          practicePart={isAuthenticated ? practicePart : null}
+          fullTestHref={isAuthenticated && isSinglePart ? `/writing/${test.slug}` : undefined}
           part1WordCount={part1WordCount}
           part2WordCount={part2WordCount}
           part1MinWords={part1Task.minWords}
@@ -838,7 +878,10 @@ export function WritingTestWorkspace({
                   Hết thời gian làm bài
                 </h2>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                  Đã hết {test.durationMinutes} phút làm bài. Bạn có muốn nộp ngay không?
+                  Đã hết {effectiveDurationMinutes} phút làm bài.{' '}
+                  {hasMinWordsToSubmit
+                    ? 'Bạn có muốn nộp ngay không?'
+                    : 'Bạn cần viết tối thiểu 10 từ để hệ thống chấm bài.'}
                 </p>
               </div>
             </div>
@@ -851,9 +894,11 @@ export function WritingTestWorkspace({
               >
                 Chưa, viết tiếp
               </Button>
-              <Button type="button" onClick={() => void executeSubmit()}>
-                Nộp bài ngay
-              </Button>
+              {hasMinWordsToSubmit && (
+                <Button type="button" onClick={() => void executeSubmit()}>
+                  Nộp bài ngay
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -878,14 +923,49 @@ export function WritingTestWorkspace({
                     id="short-warning-title"
                     className="text-base font-bold text-slate-900 dark:text-white"
                   >
-                    {part1WordCount === 0 || part2WordCount === 0
+                    {!hasMinWordsToSubmit
+                      ? isSinglePart
+                        ? activePartWordCount === 0
+                          ? `Task ${practicePart} đang bỏ trống`
+                          : `Task ${practicePart} chưa đủ tối thiểu ${MIN_SUBMIT_WORDS} từ`
+                        : part1WordCount === 0 && part2WordCount === 0
+                        ? 'Cả 2 Task đều đang bỏ trống'
+                        : `Bài viết chưa đủ tối thiểu ${MIN_SUBMIT_WORDS} từ`
+                      : isSinglePart
+                      ? `Bài làm Task ${practicePart} còn khá ngắn`
+                      : part1WordCount === 0 || part2WordCount === 0
                       ? 'Một trong 2 Task đang bỏ trống'
                       : 'Bài làm còn khá ngắn'}
                   </h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    Hiện tại Task 1 có <strong>{part1WordCount} từ</strong> (tối thiểu{' '}
-                    {part1Task.minWords}) và Task 2 có <strong>{part2WordCount} từ</strong>{' '}
-                    (tối thiểu {part2Task.minWords}). Bạn vẫn muốn nộp ngay để Onie chấm điểm chứ?
+                    {!hasMinWordsToSubmit ? (
+                      isSinglePart ? (
+                        <>
+                          Hiện tại Task {practicePart} có{' '}
+                          <strong>{activePartWordCount} từ</strong> (tối thiểu{' '}
+                          {currentTask.minWords}). Vui lòng viết ít nhất{' '}
+                          <strong>{MIN_SUBMIT_WORDS} từ</strong> trước khi nộp để tránh lãng phí lượt chấm Onie.
+                        </>
+                      ) : (
+                        <>
+                          Hiện tại Task 1 có <strong>{part1WordCount} từ</strong> và Task 2 có{' '}
+                          <strong>{part2WordCount} từ</strong>. Vui lòng viết ít nhất{' '}
+                          <strong>{MIN_SUBMIT_WORDS} từ</strong> cho Task 1 hoặc Task 2 trước khi nộp bài.
+                        </>
+                      )
+                    ) : isSinglePart ? (
+                      <>
+                        Hiện tại Task {practicePart} có{' '}
+                        <strong>{activePartWordCount} từ</strong> (khuyến nghị tối thiểu{' '}
+                        {currentTask.minWords} từ). Bạn vẫn muốn nộp ngay để Onie chấm điểm chứ?
+                      </>
+                    ) : (
+                      <>
+                        Hiện tại Task 1 có <strong>{part1WordCount} từ</strong> (tối thiểu{' '}
+                        {part1Task.minWords}) và Task 2 có <strong>{part2WordCount} từ</strong>{' '}
+                        (tối thiểu {part2Task.minWords}). Bạn vẫn muốn nộp ngay để Onie chấm điểm chứ?
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -902,14 +982,16 @@ export function WritingTestWorkspace({
             <div className="mt-6 flex items-center justify-end gap-2.5">
               <Button
                 type="button"
-                variant="outline"
+                variant={hasMinWordsToSubmit ? 'outline' : 'default'}
                 onClick={() => setShortWarningOpen(false)}
               >
-                Quay lại viết tiếp
+                {hasMinWordsToSubmit ? 'Quay lại viết tiếp' : 'Quay lại viết bài'}
               </Button>
-              <Button type="button" onClick={() => void executeSubmit()}>
-                Vẫn nộp bài
-              </Button>
+              {hasMinWordsToSubmit && (
+                <Button type="button" onClick={() => void executeSubmit()}>
+                  Vẫn nộp bài
+                </Button>
+              )}
             </div>
           </div>
         </div>

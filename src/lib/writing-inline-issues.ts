@@ -1,9 +1,13 @@
+import type { WritingAiInlineIssue } from './writing.types';
+
 export interface WritingInlineIssue {
   start: number;
   end: number;
   text: string;
   suggestion: string;
   reason: string;
+  category?: 'grammar' | 'spelling' | 'lexical';
+  source?: 'ai' | 'local';
 }
 
 const COMMON_TYPOS: Record<string, string> = {
@@ -88,6 +92,8 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
       text: essay.slice(start, end),
       suggestion: 'Xóa ký tự gõ nhầm / sửa thành từ tiếng Anh chuẩn',
       reason: 'Phát hiện ký tự không thuộc tiếng Anh (lỗi gõ dấu)',
+      category: 'spelling',
+      source: 'local',
     });
   }
 
@@ -100,6 +106,8 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
       text: match[0],
       suggestion: match[1],
       reason: 'Từ bị lặp liền kề',
+      category: 'grammar',
+      source: 'local',
     });
   }
 
@@ -113,6 +121,8 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
       text: 'i',
       suggestion: 'I',
       reason: 'Đại từ "I" trong tiếng Anh luôn phải viết hoa',
+      category: 'grammar',
+      source: 'local',
     });
   }
 
@@ -128,6 +138,8 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
         text: match[0],
         suggestion: fix,
         reason: `Lỗi chính tả phổ biến — gợi ý: "${fix}"`,
+        category: 'spelling',
+        source: 'local',
       });
     }
   }
@@ -142,6 +154,8 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
         text: match[0],
         suggestion: rule.suggestion,
         reason: rule.reason,
+        category: 'lexical',
+        source: 'local',
       });
     }
   }
@@ -158,4 +172,92 @@ export function detectWritingInlineIssues(essay: string): WritingInlineIssue[] {
   }
 
   return merged;
+}
+
+function findNonOverlappingSpan(
+  essay: string,
+  essayLower: string,
+  quote: string,
+  occupied: Array<{ start: number; end: number }>
+): { start: number; end: number } | null {
+  const needle = quote.trim();
+  if (!needle) return null;
+
+  const overlaps = (start: number, end: number) =>
+    occupied.some((span) => start < span.end && end > span.start);
+
+  // 1. Exact substring match first
+  let searchFrom = 0;
+  while (searchFrom < essay.length) {
+    const idx = essay.indexOf(needle, searchFrom);
+    if (idx === -1) break;
+    const end = idx + needle.length;
+    if (!overlaps(idx, end)) {
+      return { start: idx, end };
+    }
+    searchFrom = idx + 1;
+  }
+
+  // 2. Case-insensitive fallback match
+  const needleLower = needle.toLowerCase();
+  searchFrom = 0;
+  while (searchFrom < essayLower.length) {
+    const idx = essayLower.indexOf(needleLower, searchFrom);
+    if (idx === -1) break;
+    const end = idx + needleLower.length;
+    if (!overlaps(idx, end)) {
+      return { start: idx, end };
+    }
+    searchFrom = idx + 1;
+  }
+
+  return null;
+}
+
+/**
+ * Merges AI-reported concrete grammar/spelling/phrasing issues (verified verbatim against
+ * the essay text) with local surface checks so the summary metric count and inline pink
+ * highlights always match 100% without overlaps or hallucinated spans.
+ */
+export function mergeWritingInlineIssues(
+  essay: string,
+  aiIssues?: WritingAiInlineIssue[] | null
+): WritingInlineIssue[] {
+  if (!essay.trim()) return [];
+
+  const matched: WritingInlineIssue[] = [];
+  const occupied: Array<{ start: number; end: number }> = [];
+  const essayLower = essay.toLowerCase();
+
+  for (const item of aiIssues ?? []) {
+    const quote = item?.quote?.trim();
+    const suggestion = item?.suggestion?.trim();
+    const reason = item?.reason?.trim();
+    if (!quote || !suggestion || !reason) continue;
+    const span = findNonOverlappingSpan(essay, essayLower, quote, occupied);
+    if (!span) continue;
+    occupied.push(span);
+    matched.push({
+      start: span.start,
+      end: span.end,
+      text: essay.slice(span.start, span.end),
+      suggestion,
+      reason,
+      category: item.category ?? 'grammar',
+      source: 'ai',
+    });
+  }
+
+  const localIssues = detectWritingInlineIssues(essay);
+  for (const local of localIssues) {
+    const hasOverlap = occupied.some(
+      (span) => local.start < span.end && local.end > span.start
+    );
+    if (hasOverlap) continue;
+    occupied.push({ start: local.start, end: local.end });
+    matched.push(local);
+  }
+
+  matched.sort((a, b) => a.start - b.start || b.end - a.end);
+  return matched;
 }

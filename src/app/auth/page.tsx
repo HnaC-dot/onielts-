@@ -15,7 +15,10 @@ import {
   isSupabaseClientConfigured,
 } from "@/lib/supabase/client";
 import { isExamRoomPath } from "@/lib/exam-auth-shared";
-import { sanitizeCallbackNextPath } from "@/lib/domain-redirect";
+import {
+  resolveSignedInAuthRedirect,
+  sanitizeCallbackNextPath,
+} from "@/lib/domain-redirect";
 import { drainVerifiedAuthAnalytics, trackEvent } from "@/lib/analytics";
 
 interface GoogleCredentialResponse {
@@ -117,6 +120,7 @@ export default function AuthPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [fromExamRoom, setFromExamRoom] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -129,9 +133,15 @@ export default function AuthPage() {
     const authError = params.get("error");
 
     fetch("/api/auth/session")
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json().catch(() => null) : null))
       .then((d) => {
         if (!active) return;
+        if (d?.user && !authError) {
+          setRedirecting(true);
+          router.replace(resolveSignedInAuthRedirect(params.get("next")));
+          router.refresh();
+          return;
+        }
         setFromExamRoom(examRedirect);
         if (authError) {
           setErrorMsg(getReadableAuthError(authError, isEn));
@@ -151,7 +161,7 @@ export default function AuthPage() {
     return () => {
       active = false;
     };
-  }, [isEn]);
+  }, [isEn, router]);
 
   const buildCallbackUrl = () => {
     const nextPath = getNextPath();
@@ -403,6 +413,25 @@ export default function AuthPage() {
       setLoading(false);
     }
   };
+
+  if (redirecting) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
+        <div className="mb-6 flex justify-center">
+          <BrandLogo />
+        </div>
+        <Card className="p-8 text-center space-y-3">
+          <Loader2 className="mx-auto h-6 w-6 animate-spin text-emerald-600" />
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+            {isEn ? "You are already signed in" : "Bạn đã đăng nhập"}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {isEn ? "Redirecting you back..." : "Đang chuyển bạn về trang tiếp theo..."}
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">

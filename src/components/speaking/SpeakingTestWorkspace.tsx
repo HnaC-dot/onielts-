@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { clearRememberedStudy, rememberStudy } from "@/lib/study-resume";
+import { invalidateCompletedTestsCache } from "@/components/exam/completed-test-badge";
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-session";
@@ -893,6 +894,7 @@ export function SpeakingTestWorkspace({
       const qNum = currentQuestion.questionNumber;
       setGradeUsage(mocked ? null : usage ?? null);
       recordEvaluation("speaking", usage, mocked);
+      invalidateCompletedTestsCache();
       setScoreSummaryCollapsed(false);
       setSessionAudioByQ((prev) => ({
         ...prev,

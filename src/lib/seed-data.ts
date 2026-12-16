@@ -33,7 +33,9 @@ export const DEFAULT_BAND_CONVERSIONS: BandConversionRow[] = [
   { id: "l-35", skill: "listening", min_raw: 8, max_raw: 10, band_score: 3.5 },
   { id: "l-30", skill: "listening", min_raw: 6, max_raw: 7, band_score: 3.0 },
   { id: "l-25", skill: "listening", min_raw: 4, max_raw: 5, band_score: 2.5 },
-  { id: "l-20", skill: "listening", min_raw: 0, max_raw: 3, band_score: 2.0 },
+  { id: "l-20", skill: "listening", min_raw: 2, max_raw: 3, band_score: 2.0 },
+  { id: "l-10", skill: "listening", min_raw: 1, max_raw: 1, band_score: 1.0 },
+  { id: "l-00", skill: "listening", min_raw: 0, max_raw: 0, band_score: 0.0 },
   // Reading Academic (0–40)
   { id: "ra-90", skill: "reading_academic", min_raw: 39, max_raw: 40, band_score: 9.0 },
   { id: "ra-85", skill: "reading_academic", min_raw: 37, max_raw: 38, band_score: 8.5 },
@@ -49,7 +51,9 @@ export const DEFAULT_BAND_CONVERSIONS: BandConversionRow[] = [
   { id: "ra-35", skill: "reading_academic", min_raw: 8, max_raw: 9, band_score: 3.5 },
   { id: "ra-30", skill: "reading_academic", min_raw: 6, max_raw: 7, band_score: 3.0 },
   { id: "ra-25", skill: "reading_academic", min_raw: 4, max_raw: 5, band_score: 2.5 },
-  { id: "ra-20", skill: "reading_academic", min_raw: 0, max_raw: 3, band_score: 2.0 },
+  { id: "ra-20", skill: "reading_academic", min_raw: 2, max_raw: 3, band_score: 2.0 },
+  { id: "ra-10", skill: "reading_academic", min_raw: 1, max_raw: 1, band_score: 1.0 },
+  { id: "ra-00", skill: "reading_academic", min_raw: 0, max_raw: 0, band_score: 0.0 },
   // Reading General (0–40)
   { id: "rg-90", skill: "reading_general", min_raw: 40, max_raw: 40, band_score: 9.0 },
   { id: "rg-85", skill: "reading_general", min_raw: 39, max_raw: 39, band_score: 8.5 },
@@ -65,7 +69,9 @@ export const DEFAULT_BAND_CONVERSIONS: BandConversionRow[] = [
   { id: "rg-35", skill: "reading_general", min_raw: 12, max_raw: 14, band_score: 3.5 },
   { id: "rg-30", skill: "reading_general", min_raw: 9, max_raw: 11, band_score: 3.0 },
   { id: "rg-25", skill: "reading_general", min_raw: 6, max_raw: 8, band_score: 2.5 },
-  { id: "rg-20", skill: "reading_general", min_raw: 0, max_raw: 5, band_score: 2.0 },
+  { id: "rg-20", skill: "reading_general", min_raw: 3, max_raw: 5, band_score: 2.0 },
+  { id: "rg-10", skill: "reading_general", min_raw: 1, max_raw: 2, band_score: 1.0 },
+  { id: "rg-00", skill: "reading_general", min_raw: 0, max_raw: 0, band_score: 0.0 },
 ];
 
 export const DEFAULT_DEMO_USERS: UserProfile[] = [

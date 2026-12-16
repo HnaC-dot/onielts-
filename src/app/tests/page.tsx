@@ -265,8 +265,8 @@ export default async function TestsCatalogPage({
           return (
             <Card key={test.id} className="flex min-w-0 flex-col justify-between p-4 sm:p-6 transition hover:border-emerald-300 hover:shadow-md">
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                     <Badge className="inline-flex items-center gap-1">
                       <Icon className="h-3.5 w-3.5" />
                       {cfg.label}
@@ -274,7 +274,7 @@ export default async function TestsCatalogPage({
                     <Badge variant="secondary">{TEST_SOURCE_LABELS[source][isEn ? "en" : "vi"]}</Badge>
                     <CompletedTestBadge slug={test.slug} isEn={isEn} />
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-slate-500">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap pt-0.5 text-xs text-slate-500">
                     <Clock className="h-3.5 w-3.5" />
                     {test.duration_minutes} {isEn ? "min" : "phút"}
                   </span>

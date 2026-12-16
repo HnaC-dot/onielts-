@@ -3873,6 +3873,219 @@ export async function deleteFlashcardItem(
   return !error && Array.isArray(data) && data.length > 0;
 }
 
+export async function updateFlashcardItem(
+  userId: string | null,
+  cardId: string,
+  patch: {
+    term: string;
+    phonetic?: string;
+    part_of_speech?: string;
+    definition_vi: string;
+    definition_en?: string;
+    example_sentence?: string;
+    set_id?: string;
+  }
+): Promise<FlashcardItem | null> {
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return updateStore((store) => {
+      const card = store.flashcards.find(
+        (c) => c.id === cardId && c.user_id === uid
+      );
+      if (!card) return null;
+      if (patch.set_id && patch.set_id !== card.set_id) {
+        const ownedSet = store.flashcard_sets.find(
+          (s) => s.id === patch.set_id && s.user_id === uid
+        );
+        if (!ownedSet) return null;
+        card.set_id = ownedSet.id;
+      }
+      card.term = patch.term;
+      card.phonetic = patch.phonetic ?? "";
+      card.part_of_speech = patch.part_of_speech ?? "";
+      card.definition_vi = patch.definition_vi;
+      if (patch.definition_en !== undefined) {
+        card.definition_en = patch.definition_en;
+      }
+      card.example_sentence = patch.example_sentence ?? "";
+      return { ...card };
+    });
+  }
+
+  if (!isValidUuid(userId) || !isValidUuid(cardId)) return null;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return null;
+
+  const updatePayload: Record<string, unknown> = {
+    term: patch.term,
+    phonetic: patch.phonetic ?? "",
+    part_of_speech: patch.part_of_speech ?? "",
+    definition_vi: patch.definition_vi,
+    example_sentence: patch.example_sentence ?? "",
+  };
+  if (patch.definition_en !== undefined) {
+    updatePayload.definition_en = patch.definition_en;
+  }
+  if (patch.set_id && patch.set_id.trim().length > 0) {
+    if (!isValidUuid(patch.set_id)) return null;
+    const { data: ownedSet } = await sb
+      .from("flashcard_sets")
+      .select("id")
+      .eq("id", patch.set_id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!ownedSet?.id) return null;
+    updatePayload.set_id = String(ownedSet.id);
+  }
+
+  const { data: updated, error } = await sb
+    .from("flashcards")
+    .update(updatePayload)
+    .eq("id", cardId)
+    .eq("user_id", userId)
+    .select("*")
+    .maybeSingle();
+
+  if (error || !updated) return null;
+  return {
+    id: String(updated.id),
+    set_id: String(updated.set_id),
+    user_id: String(updated.user_id),
+    term: String(updated.term),
+    phonetic: String(updated.phonetic ?? ""),
+    part_of_speech: String(updated.part_of_speech ?? ""),
+    definition_vi: String(updated.definition_vi),
+    definition_en: String(updated.definition_en ?? ""),
+    example_sentence: String(updated.example_sentence ?? ""),
+    ease_factor: Number(updated.ease_factor),
+    interval_days: Number(updated.interval_days),
+    repetitions: Number(updated.repetitions),
+    next_review_at: String(updated.next_review_at),
+    created_at: String(updated.created_at),
+  };
+}
+
+export async function createFlashcardSet(
+  userId: string | null,
+  title: string,
+  description = "Bộ thẻ tự tạo từ Ôn IELTS"
+): Promise<FlashcardSet | null> {
+  const cleanTitle = title.trim();
+  if (!cleanTitle) return null;
+
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return updateStore((store) => {
+      const created: FlashcardSet = {
+        id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        user_id: uid,
+        title: cleanTitle,
+        description: description.trim(),
+        is_public: false,
+        created_at: new Date().toISOString(),
+      };
+      store.flashcard_sets.unshift(created);
+      return created;
+    });
+  }
+
+  if (!isValidUuid(userId)) return null;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return null;
+
+  const { data, error } = await sb
+    .from("flashcard_sets")
+    .insert({
+      user_id: userId,
+      title: cleanTitle,
+      description: description.trim(),
+      is_public: false,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) return null;
+  return {
+    id: String(data.id),
+    user_id: String(data.user_id),
+    title: String(data.title),
+    description: String(data.description ?? ""),
+    is_public: Boolean(data.is_public),
+    created_at: String(data.created_at),
+  };
+}
+
+export async function renameFlashcardSet(
+  userId: string | null,
+  setId: string,
+  title: string
+): Promise<FlashcardSet | null> {
+  const cleanTitle = title.trim();
+  if (!cleanTitle) return null;
+
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return updateStore((store) => {
+      const set = store.flashcard_sets.find(
+        (s) => s.id === setId && s.user_id === uid
+      );
+      if (!set) return null;
+      set.title = cleanTitle;
+      return { ...set };
+    });
+  }
+
+  if (!isValidUuid(userId) || !isValidUuid(setId)) return null;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return null;
+
+  const { data, error } = await sb
+    .from("flashcard_sets")
+    .update({ title: cleanTitle, updated_at: new Date().toISOString() })
+    .eq("id", setId)
+    .eq("user_id", userId)
+    .select("*")
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return {
+    id: String(data.id),
+    user_id: String(data.user_id),
+    title: String(data.title),
+    description: String(data.description ?? ""),
+    is_public: Boolean(data.is_public),
+    created_at: String(data.created_at),
+  };
+}
+
+export async function deleteFlashcardSet(
+  userId: string | null,
+  isAdmin: boolean,
+  setId: string
+): Promise<boolean> {
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return updateStore((store) => {
+      const target = store.flashcard_sets.find(
+        (s) => s.id === setId && (s.user_id === uid || isAdmin) && s.user_id !== "public"
+      );
+      if (!target) return false;
+      store.flashcard_sets = store.flashcard_sets.filter((s) => s.id !== setId);
+      store.flashcards = store.flashcards.filter((c) => c.set_id !== setId);
+      return true;
+    });
+  }
+
+  if (!isValidUuid(userId) || !isValidUuid(setId)) return false;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return false;
+
+  let q = sb.from("flashcard_sets").delete().eq("id", setId);
+  if (!isAdmin) q = q.eq("user_id", userId);
+  const { data, error } = await q.select("id");
+  return !error && Array.isArray(data) && data.length > 0;
+}
+
 // =============================================================================
 // 10. COURSES & PROGRESS
 // =============================================================================

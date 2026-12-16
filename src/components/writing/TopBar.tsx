@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -18,6 +18,11 @@ import {
   FocusLockButton,
   FocusReenterFullscreenButton,
 } from '@/components/exam/focus-lock';
+import {
+  formatClockSeconds,
+  formatExamClockDisplay,
+  type ExamClockMode,
+} from '@/lib/exam-clock';
 import type { WritingModule, WritingSource } from '@/lib/writing.types';
 
 export interface TopBarProps {
@@ -43,18 +48,6 @@ export interface TopBarProps {
   onExportPdf: () => void;
 }
 
-function formatTimer(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const seconds = safe % 60;
-
-  if (hours > 0) {
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  }
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-}
-
 export function TopBar({
   title,
   source,
@@ -77,8 +70,12 @@ export function TopBar({
   onReenterFullscreen,
   onExportPdf,
 }: TopBarProps) {
+  const [clockMode, setClockMode] = useState<ExamClockMode>('countdown');
   const limitSeconds = durationMinutes * 60;
-  const isOverTime = elapsedSeconds >= limitSeconds;
+  const clockDisplay = isSubmitted
+    ? { formatted: formatClockSeconds(elapsedSeconds), isLowTime: false, isOverTime: false }
+    : formatExamClockDisplay(elapsedSeconds, limitSeconds, clockMode, 300);
+  const isWarning = !isSubmitted && (clockDisplay.isOverTime || clockDisplay.isLowTime);
 
   return (
     <header
@@ -87,8 +84,8 @@ export function TopBar({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Back button + Test title */}
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        {/* Left: Back button + Test title (full row on narrow mobile so title never clips to 1 letter) */}
+        <div className="flex min-w-0 max-sm:basis-full sm:flex-1 items-center gap-2.5">
           <Link
             href={backHref}
             aria-disabled={isFocusLocked}
@@ -105,7 +102,7 @@ export function TopBar({
             <span className="hidden sm:inline">Danh sách đề</span>
           </Link>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="hidden items-center gap-1.5 sm:flex">
               <Badge>WRITING</Badge>
               <Badge variant="secondary">
@@ -115,43 +112,76 @@ export function TopBar({
                 {source}
               </span>
             </div>
-            <h1 className="truncate text-sm font-bold text-slate-900 sm:text-[15px] dark:text-white">
+            <h1
+              title={title}
+              className="truncate text-sm font-bold text-slate-900 sm:text-[15px] dark:text-white"
+            >
               {title}
             </h1>
           </div>
         </div>
 
-        {/* Center: Timer + Pause/Resume + Overall Band Badge */}
+        {/* Center: Timer (Countdown / Count-up toggle) + Pause/Resume + Overall Band Badge */}
         <div className="flex items-center gap-2">
           <div
             className={`inline-flex items-center gap-1 rounded-xl border p-0.5 transition ${
-              isOverTime && !isSubmitted
+              isWarning
                 ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50'
                 : 'border-slate-200 bg-slate-100/90 dark:border-slate-700 dark:bg-slate-800'
             }`}
           >
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums ${
-                isOverTime && !isSubmitted
-                  ? 'text-amber-800 dark:text-amber-300'
-                  : 'text-slate-800 dark:text-slate-100'
-              }`}
-              title={`Thời gian tiêu chuẩn: ${durationMinutes} phút`}
-            >
-              <Clock
-                className={`h-4 w-4 ${
-                  isOverTime && !isSubmitted
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-emerald-600 dark:text-emerald-400'
+            {isSubmitted ? (
+              <div
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100"
+                title={`Tổng thời gian hoàn thành (chuẩn ${durationMinutes} phút)`}
+              >
+                <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <span>{clockDisplay.formatted}</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setClockMode((prev) => (prev === 'countdown' ? 'countup' : 'countdown'))
+                }
+                aria-label={
+                  clockMode === 'countdown'
+                    ? 'Đang đếm ngược — bấm để chuyển sang đếm tăng'
+                    : 'Đang đếm tăng — bấm để chuyển sang đếm ngược'
+                }
+                title={
+                  clockMode === 'countdown'
+                    ? `Thời gian còn lại (${durationMinutes} phút) · Bấm để chuyển sang đếm tăng`
+                    : `Thời gian đã làm / ${durationMinutes} phút · Bấm để chuyển sang đếm ngược`
+                }
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums transition hover:bg-white/70 dark:hover:bg-slate-700/70 cursor-pointer ${
+                  isWarning
+                    ? 'text-amber-800 dark:text-amber-300'
+                    : 'text-slate-800 dark:text-slate-100'
                 }`}
-              />
-              <span>{formatTimer(elapsedSeconds)}</span>
-              {!isSubmitted && (
-                <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
-                  / {durationMinutes}:00
+              >
+                <Clock
+                  className={`h-4 w-4 ${
+                    isWarning
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                />
+                <span className="hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400">
+                  {clockMode === 'countdown'
+                    ? clockDisplay.isOverTime
+                      ? 'Quá giờ'
+                      : 'Còn'
+                    : 'Đã làm'}
                 </span>
-              )}
-            </div>
+                <span>{clockDisplay.formatted}</span>
+                {clockMode === 'countup' && (
+                  <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+                    / {durationMinutes}:00
+                  </span>
+                )}
+              </button>
+            )}
 
             {!isSubmitted && (
               <button

@@ -410,6 +410,25 @@ export function ProgressDashboardClient({
     }
   };
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const kind = params.get("reviewKind");
+    const id = params.get("reviewId");
+    if (
+      !id ||
+      (kind !== "writing" && kind !== "speaking" && kind !== "test" && kind !== "daily")
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void handleOpenReview(kind, id);
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // Only auto-open from initial query string once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const closeReview = () => {
     reviewRequest.current?.abort();
     setReviewLoading(false);
@@ -468,9 +487,9 @@ export function ProgressDashboardClient({
       label: "Reading",
       band: summary.estimatedBands.reading,
       latestText: summary.latestScores.reading
-        ? `${summary.latestScores.reading.rawScore}/${summary.latestScores.reading.maxScore} ${
+        ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.reading.band.toFixed(1)} (${summary.latestScores.reading.rawScore}/${summary.latestScores.reading.maxScore} ${
             isEn ? "correct" : "câu"
-          }`
+          })`
         : isEn
         ? "No attempts yet"
         : "Chưa có bài",
@@ -482,9 +501,9 @@ export function ProgressDashboardClient({
       label: "Listening",
       band: summary.estimatedBands.listening,
       latestText: summary.latestScores.listening
-        ? `${summary.latestScores.listening.rawScore}/${summary.latestScores.listening.maxScore} ${
+        ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.listening.band.toFixed(1)} (${summary.latestScores.listening.rawScore}/${summary.latestScores.listening.maxScore} ${
             isEn ? "correct" : "câu"
-          }`
+          })`
         : isEn
         ? "No attempts yet"
         : "Chưa có bài",
@@ -599,7 +618,7 @@ export function ProgressDashboardClient({
 
           {/* 2. Question-Type Mistake Analytics + 3. Next Practice Recommendations */}
           <div className="grid gap-6 lg:grid-cols-12">
-            <Card className="p-6 lg:col-span-7 space-y-4">
+            <Card className="min-w-0 p-4 sm:p-6 lg:col-span-7 space-y-4">
               <div className="flex items-center gap-2">
                 <Target className="h-5 w-5 text-emerald-600" />
                 <div>
@@ -748,7 +767,7 @@ export function ProgressDashboardClient({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-6xl overflow-x-clip px-4 py-8 sm:px-6 space-y-6">
       {/* Header + Primary Practice CTA */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
@@ -974,9 +993,16 @@ export function ProgressDashboardClient({
                     </span>
                   )}
                 </div>
-                <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                  {sk.band !== null ? sk.band.toFixed(1) : "—"}
-                </p>
+                <div className="flex items-baseline gap-2">
+                  <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {sk.band !== null ? sk.band.toFixed(1) : "—"}
+                  </p>
+                  {sk.band !== null && (
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      {isEn ? "Avg (last 5)" : "TB 5 bài gần nhất"}
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {sk.latestText}
                 </p>
@@ -1053,9 +1079,9 @@ export function ProgressDashboardClient({
       {/* PAGINATED & FILTERABLE ATTEMPT HISTORY (Free & Premium)               */}
       {/* ===================================================================== */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="p-6 lg:col-span-8 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
+        <Card className="min-w-0 max-w-full overflow-hidden p-4 sm:p-6 lg:col-span-8 space-y-4">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 {isEn ? "Attempt & Submission History" : "Lịch sử làm đề & chấm bài"}
               </h2>
@@ -1066,7 +1092,7 @@ export function ProgressDashboardClient({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
               {(
                 [
                   { id: "all", label: isEn ? "All" : "Tất cả" },
@@ -1113,25 +1139,25 @@ export function ProgressDashboardClient({
                 : "Chưa có lượt làm bài nào trong mục này."}
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="min-w-0 divide-y divide-slate-100 dark:divide-slate-800">
               {history.items.map((item) => {
                 const retryHref = historyRetryHref(item);
                 const fullReviewHref = fullRoomReviewHref(item);
                 return (
                 <div
                   key={`${item.kind}-${item.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                  className="flex min-w-0 flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="uppercase">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                      <Badge variant="secondary" className="shrink-0 uppercase">
                         {item.kind === "daily" ? "Daily" : item.skill}
                       </Badge>
-                      <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                      <span className="min-w-0 break-words text-sm font-bold text-slate-900 sm:truncate dark:text-white">
                         {item.title}
                       </span>
                     </div>
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    <p className="min-w-0 break-words text-xs text-slate-500 sm:truncate dark:text-slate-400">
                       {item.subtitle} · {formatStudyTime(item.durationSeconds, isEn)} ·{" "}
                       {new Date(item.completedAt).toLocaleString(isEn ? "en-GB" : "vi-VN", {
                         timeZone: "Asia/Ho_Chi_Minh",
@@ -1139,7 +1165,7 @@ export function ProgressDashboardClient({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {item.bandScore !== null && item.bandScore > 0 && (
                       <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                         Band {item.bandScore.toFixed(1)}
@@ -1212,9 +1238,9 @@ export function ProgressDashboardClient({
         </Card>
 
         {/* Course Progress + Privacy Note + Clear History */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="min-w-0 lg:col-span-4 space-y-6">
           {showCourseProgress && (
-            <Card className="p-6 space-y-4">
+            <Card className="min-w-0 p-4 sm:p-6 space-y-4">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 {isEn ? "Course Progress" : "Tiến độ Khóa học"}
               </h2>

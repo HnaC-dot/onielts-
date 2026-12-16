@@ -35,6 +35,21 @@ export function instructionWithoutReuseNote(instruction: string): string {
   return instruction.replace(reuseNote, "").replace(/\s+([.?!])/g, "$1").trim();
 }
 
+/**
+ * Ensures there is a single space after sentence punctuation in exam instructions
+ * (e.g. `information?Write` -> `information? Write`, `below.Choose` -> `below. Choose`)
+ * without altering decimals (`3.5`), domains (`onielts.vn`), or abbreviations (`U.S.`, `N.B.`).
+ */
+export function normalizeInstructionSpacing(instruction: string): string {
+  if (!instruction) return instruction;
+  return instruction
+    .replace(/(?<!\/)([?!])([A-Z][a-z]+|[A-Z]{2,}\b)/g, "$1 $2")
+    .replace(
+      /(?<=[A-Za-z]{2}|[0-9])\.([A-Z][a-z]+|WRITE|CHOOSE|COMPLETE|MATCH|LABEL|ANSWER|SELECT|USE|NO|ONE|TWO|THREE|NB\b)/g,
+      ". $1"
+    );
+}
+
 export function cleanCompletionText(text: string): string {
   return text.replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
     .replace(/([^\n])\n(?!\n)(?=[^\n])/g, "$1 ").trim();

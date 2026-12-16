@@ -7,7 +7,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json(
       { completed: {} },
-      { headers: { "Cache-Control": "private, max-age=30" } }
+      { headers: { "Cache-Control": "private, no-store" } }
     );
   }
 
@@ -15,7 +15,7 @@ export async function GET() {
     const completed = await getUserCompletedTestsMap(user.id);
     return NextResponse.json(
       { completed },
-      { headers: { "Cache-Control": "private, max-age=30" } }
+      { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch {
     return NextResponse.json(

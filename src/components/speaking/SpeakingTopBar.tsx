@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -18,12 +18,18 @@ import {
   FocusLockButton,
   FocusReenterFullscreenButton,
 } from '@/components/exam/focus-lock';
+import {
+  formatExamClockDisplay,
+  type ExamClockMode,
+} from '@/lib/exam-clock';
 import type { SpeakingSource } from '@/lib/speaking.types';
 
 export interface SpeakingTopBarProps {
   title: string;
   source: SpeakingSource;
   elapsedSeconds: number;
+  /** Standard IELTS Speaking duration in minutes (defaults to 14 min). */
+  durationMinutes?: number;
   isPaused: boolean;
   averageBand: number | null;
   gradedCount: number;
@@ -42,21 +48,11 @@ export interface SpeakingTopBarProps {
   onExportPdf: () => void;
 }
 
-function formatTimer(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  if (h > 0) {
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
 export function SpeakingTopBar({
   title,
   source,
   elapsedSeconds,
+  durationMinutes = 14,
   isPaused,
   averageBand,
   gradedCount,
@@ -74,6 +70,10 @@ export function SpeakingTopBar({
   onReenterFullscreen,
   onExportPdf,
 }: SpeakingTopBarProps) {
+  const [clockMode, setClockMode] = useState<ExamClockMode>('countdown');
+  const limitSeconds = durationMinutes * 60;
+  const clockDisplay = formatExamClockDisplay(elapsedSeconds, limitSeconds, clockMode, 120);
+  const isWarning = clockDisplay.isOverTime || clockDisplay.isLowTime;
   return (
     <header
       className={`print:hidden shrink-0 border-b border-slate-200 bg-white/95 py-2.5 pr-3 backdrop-blur-md sm:pr-5 dark:border-slate-800 dark:bg-slate-900/95 ${
@@ -81,8 +81,8 @@ export function SpeakingTopBar({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Back button + Test title */}
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        {/* Left: Back button + Test title (full row on narrow mobile so title never clips) */}
+        <div className="flex min-w-0 max-sm:basis-full sm:flex-1 items-center gap-2.5">
           <Link
             href={backHref}
             aria-disabled={isFocusLocked}
@@ -99,32 +99,74 @@ export function SpeakingTopBar({
             <span className="hidden sm:inline">Danh sách đề</span>
           </Link>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <Badge className="hidden sm:inline-flex">SPEAKING</Badge>
-              <Badge variant="secondary">
-                {gradedCount}/{totalQuestions} <span className="hidden sm:inline">câu đã chấm</span>
+              <Badge variant="secondary" className="gap-1">
+                <span>
+                  {gradedCount}/{totalQuestions}
+                </span>
+                <span className="hidden sm:inline">câu đã chấm</span>
               </Badge>
               <span className="hidden truncate text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
                 {source}
               </span>
             </div>
-            <h1 className="truncate text-sm font-bold text-slate-900 sm:text-[15px] dark:text-white">
+            <h1
+              title={title}
+              className="truncate text-sm font-bold text-slate-900 sm:text-[15px] dark:text-white"
+            >
               {title}
             </h1>
           </div>
         </div>
 
-        {/* Center: HH:MM:SS Timer + Pause/Resume + Average Overall Band */}
+        {/* Center: Countdown / Count-up Timer + Pause/Resume + Average Overall Band */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/90 p-0.5 dark:border-slate-700 dark:bg-slate-800">
-            <div
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100"
-              title="Tổng thời gian làm bài"
+          <div
+            className={`inline-flex items-center gap-1 rounded-xl border p-0.5 transition ${
+              isWarning
+                ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50'
+                : 'border-slate-200 bg-slate-100/90 dark:border-slate-700 dark:bg-slate-800'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() =>
+                setClockMode((prev) => (prev === 'countdown' ? 'countup' : 'countdown'))
+              }
+              aria-label={
+                clockMode === 'countdown'
+                  ? 'Đang đếm ngược — bấm để chuyển sang đếm tăng'
+                  : 'Đang đếm tăng — bấm để chuyển sang đếm ngược'
+              }
+              title={
+                clockMode === 'countdown'
+                  ? `Thời gian còn lại (${durationMinutes} phút chuẩn phòng thi) · Bấm để chuyển sang đếm tăng`
+                  : `Tổng thời gian làm bài · Bấm để chuyển sang đếm ngược ${durationMinutes} phút`
+              }
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums transition hover:bg-white/70 dark:hover:bg-slate-700/70 cursor-pointer ${
+                isWarning
+                  ? 'text-amber-800 dark:text-amber-300'
+                  : 'text-slate-800 dark:text-slate-100'
+              }`}
             >
-              <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span>{formatTimer(elapsedSeconds)}</span>
-            </div>
+              <Clock
+                className={`h-4 w-4 ${
+                  isWarning
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              />
+              <span className="hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400">
+                {clockMode === 'countdown'
+                  ? clockDisplay.isOverTime
+                    ? 'Quá giờ'
+                    : 'Còn'
+                  : 'Đã nói'}
+              </span>
+              <span>{clockDisplay.formatted}</span>
+            </button>
 
             <button
               type="button"

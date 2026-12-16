@@ -9,6 +9,7 @@ import {
   calculateOverallBand,
   calculateWritingFromTasks,
   convertRawToBand,
+  normalizeBandConversionRows,
 } from "@/lib/band-calculator";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -18,6 +19,7 @@ const BAND_STEPS = [
 ];
 
 function getBandLabel(band: number, isEn: boolean): string {
+  if (band <= 0) return isEn ? "Did not attempt / 0 correct" : "Chưa có câu đúng (Band 0.0)";
   if (band >= 8.5) return isEn ? "Expert User" : "Sử dụng thành thạo xuất sắc (Expert)";
   if (band >= 7.5) return isEn ? "Very Good User" : "Sử dụng rất tốt (Very Good)";
   if (band >= 6.5) return isEn ? "Good User" : "Sử dụng tốt, vững chắc (Good)";
@@ -62,14 +64,19 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
     [lBand, rBand, wBand, sBand]
   );
 
+  const normalizedConversionRows = useMemo(
+    () => normalizeBandConversionRows(conversionRows),
+    [conversionRows]
+  );
+
   const listeningConverted = useMemo(
-    () => convertRawToBand(lRaw, "listening", conversionRows),
-    [lRaw, conversionRows]
+    () => convertRawToBand(lRaw, "listening", normalizedConversionRows),
+    [lRaw, normalizedConversionRows]
   );
 
   const readingConverted = useMemo(
-    () => convertRawToBand(rRaw, rModule, conversionRows),
-    [rRaw, rModule, conversionRows]
+    () => convertRawToBand(rRaw, rModule, normalizedConversionRows),
+    [rRaw, rModule, normalizedConversionRows]
   );
 
   const writingResult = useMemo(
@@ -84,10 +91,10 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
 
   const activeTableRows = useMemo(() => {
     const skill = tab === "listening" ? "listening" : rModule;
-    return conversionRows
+    return normalizedConversionRows
       .filter((r) => r.skill === skill)
       .sort((a, b) => b.band_score - a.band_score);
-  }, [tab, rModule, conversionRows]);
+  }, [tab, rModule, normalizedConversionRows]);
 
   const tabs = [
     { id: "overall", label: isEn ? "Overall Band" : "Tổng Overall" },

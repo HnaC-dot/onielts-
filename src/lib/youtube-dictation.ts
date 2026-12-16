@@ -378,6 +378,150 @@ export interface MergeCueOptions {
   maxWords?: number;
   /** Silence gap in seconds that forces a sentence break (default: 1.8s). */
   gapBreakSec?: number;
+  /** Optional title/description context used to repair phonetic ASR proper-noun typos. */
+  contextText?: string;
+}
+
+const DANGLING_END_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "to",
+  "of",
+  "in",
+  "on",
+  "at",
+  "for",
+  "with",
+  "from",
+  "by",
+  "as",
+  "and",
+  "but",
+  "or",
+  "so",
+  "that",
+  "this",
+  "these",
+  "those",
+  "my",
+  "our",
+  "your",
+  "his",
+  "her",
+  "their",
+  "its",
+  "into",
+  "about",
+  "over",
+  "under",
+  "because",
+  "if",
+  "when",
+  "while",
+]);
+
+const CAPTION_PROPER_NOUN_REPAIRS: ReadonlyArray<{
+  canonical: string;
+  canonicalPattern: RegExp;
+  asrMisspellingPattern: RegExp;
+}> = [
+  {
+    canonical: "Evie",
+    canonicalPattern: /\bEvie\b/i,
+    asrMisspellingPattern: /\bEevee\b/gi,
+  },
+];
+
+/**
+ * Returns true when a caption chunk has no ending punctuation and ends on an
+ * article/preposition/conjunction that cannot naturally conclude a sentence.
+ */
+export function endsWithDanglingWord(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || /[.!?,;:]["'”’)\]]*$/.test(trimmed)) return false;
+  const tokens = trimmed.split(/\s+/);
+  const last = tokens[tokens.length - 1]
+    ?.replace(/^["'“‘(\[]+|["'”’)\]]+$/g, "")
+    .toLowerCase();
+  return Boolean(last && DANGLING_END_WORDS.has(last));
+}
+
+/**
+ * Repairs known auto-caption phonetic proper-noun errors (e.g. `Eevee` -> `Evie`)
+ * strictly when the surrounding video title/description confirms the canonical name.
+ */
+export function repairCaptionProperNouns(text: string, contextText?: string): string {
+  if (!text || !contextText) return text;
+  let repaired = text;
+  for (const rule of CAPTION_PROPER_NOUN_REPAIRS) {
+    if (rule.canonicalPattern.test(contextText)) {
+      repaired = repaired.replace(rule.asrMisspellingPattern, rule.canonical);
+    }
+  }
+  return repaired;
+}
+
+/**
+ * Repairs pre-split dictation cues (for example cached or stored video transcripts)
+ * that cut off on a dangling article/preposition (like `"buy a"` | `"new umbrella"`),
+ * and repairs context-confirmed proper-noun typos while keeping translations aligned.
+ */
+export function repairDanglingDictationCues(
+  cues: DictationCue[],
+  translations: Record<number, string> = {},
+  contextText?: string
+): { cues: DictationCue[]; translations: Record<number, string> } {
+  if (cues.length === 0) return { cues: [], translations: {} };
+
+  const nextCues: DictationCue[] = [];
+  const nextTranslations: Record<number, string> = {};
+
+  for (let i = 0; i < cues.length; i++) {
+    const current = cues[i];
+    const start = current.start;
+    let end = current.end;
+    let text = repairCaptionProperNouns(current.text.trim(), contextText);
+    const viParts: string[] = [];
+    const currentVi = translations[current.index] ?? translations[i];
+    if (currentVi?.trim()) viParts.push(currentVi.trim());
+
+    while (i + 1 < cues.length && endsWithDanglingWord(text)) {
+      const next = cues[i + 1];
+      const nextText = repairCaptionProperNouns(next.text.trim(), contextText);
+      const gap = next.start - end;
+      const mergedDuration = Math.max(end, next.end) - start;
+      const mergedWords =
+        text.split(/\s+/).filter(Boolean).length +
+        nextText.split(/\s+/).filter(Boolean).length;
+
+      if (gap > 1.2 || mergedDuration > 16.0 || mergedWords > 32) {
+        break;
+      }
+
+      text = `${text} ${nextText}`.replace(/\s+([.,!?;:])/g, "$1").trim();
+      end = Math.max(end, next.end);
+      const nextVi = translations[next.index] ?? translations[i + 1];
+      if (nextVi?.trim()) viParts.push(nextVi.trim());
+      i++;
+    }
+
+    const idx = nextCues.length;
+    const roundedStart = Math.round(start * 100) / 100;
+    const roundedEnd = Math.round(Math.max(end, roundedStart + 1.2) * 100) / 100;
+    nextCues.push({
+      index: idx,
+      start: roundedStart,
+      end: roundedEnd,
+      duration: Math.round((roundedEnd - roundedStart) * 100) / 100,
+      text,
+    });
+    if (viParts.length > 0) {
+      nextTranslations[idx] = viParts.join(" ");
+    }
+  }
+
+  return { cues: nextCues, translations: nextTranslations };
 }
 
 /**
@@ -393,6 +537,9 @@ export function mergeTranscriptCues(
   const maxDuration = options.maxDurationSec ?? 12.0;
   const maxWords = options.maxWords ?? 26;
   const gapBreak = options.gapBreakSec ?? 1.8;
+  const contextText = options.contextText;
+  const danglingMaxDuration = maxDuration + 4.0;
+  const danglingMaxWords = maxWords + 8;
 
   // 1. Clean raw fragments and drop empty/sound-effect-only entries
   const cleaned: RawTranscriptCue[] = [];
@@ -425,7 +572,10 @@ export function mergeTranscriptCues(
       bufWordCount = 0;
       return;
     }
-    const normalized = normalizeAllCapsText(joined, transcriptIsAllCaps);
+    const normalized = repairCaptionProperNouns(
+      normalizeAllCapsText(joined, transcriptIsAllCaps),
+      contextText
+    );
     const start = Math.round(bufStart * 100) / 100;
     const end = Math.round(Math.max(bufEnd, bufStart + 1.2) * 100) / 100;
     merged.push({
@@ -453,12 +603,18 @@ export function mergeTranscriptCues(
       const gap = cue.start - bufEnd;
       const projectedDuration = cueEnd - bufStart;
       const projectedWords = bufWordCount + cueWords;
+      const bufEndsDangling = endsWithDanglingWord(bufParts[bufParts.length - 1] ?? "");
+      const allowDanglingExtension =
+        bufEndsDangling &&
+        gap < 1.2 &&
+        projectedDuration <= danglingMaxDuration &&
+        projectedWords <= danglingMaxWords;
 
       // Flush BEFORE adding if there's a noticeable pause or adding exceeds hard limits
       if (
         gap >= gapBreak ||
-        projectedDuration > maxDuration ||
-        projectedWords > maxWords
+        (!allowDanglingExtension &&
+          (projectedDuration > maxDuration || projectedWords > maxWords))
       ) {
         flush();
         bufStart = cue.start;
@@ -475,12 +631,21 @@ export function mergeTranscriptCues(
     const currentDuration = bufEnd - bufStart;
     const endsWithSentencePunct = /[.!?]["'”’)]*$/.test(cue.text);
     const endsWithClausePunct = /[,;:]["'”’)]*$/.test(cue.text);
+    const nextCue = cleaned[i + 1];
+    const shouldDeferDanglingFlush =
+      !endsWithSentencePunct &&
+      !endsWithClausePunct &&
+      Boolean(nextCue) &&
+      endsWithDanglingWord(cue.text) &&
+      nextCue.start - bufEnd < 1.2 &&
+      nextCue.start + nextCue.duration - bufStart <= danglingMaxDuration &&
+      bufWordCount + nextCue.text.split(/\s+/).filter(Boolean).length <= danglingMaxWords;
 
     if (
       (endsWithSentencePunct && currentDuration >= minSentenceDuration) ||
       (endsWithClausePunct && currentDuration >= targetDuration) ||
-      currentDuration >= maxDuration ||
-      bufWordCount >= maxWords
+      (!shouldDeferDanglingFlush &&
+        (currentDuration >= maxDuration || bufWordCount >= maxWords))
     ) {
       flush();
     }

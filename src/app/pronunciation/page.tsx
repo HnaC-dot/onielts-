@@ -5,12 +5,19 @@ import { getPronunciationSounds } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export async function generateMetadata() {
   const sounds = await getPronunciationSounds(false);
   return buildPublicPageMetadata({
-    title: `Luyện phát âm tiếng Anh chuẩn bảng IPA (${sounds.length} âm)`,
-    description: `Bảng ký hiệu ngữ âm IPA gồm ${sounds.length} nguyên âm đơn, nguyên âm đôi và phụ âm kèm hướng dẫn khẩu hình, mẹo sửa lỗi người Việt và nhận điểm phát âm tham khảo từ Onie.`,
+    title:
+      sounds.length > 0
+        ? `Luyện phát âm tiếng Anh chuẩn bảng IPA (${sounds.length} âm)`
+        : "Luyện phát âm tiếng Anh chuẩn bảng IPA",
+    description:
+      sounds.length > 0
+        ? `Bảng ký hiệu ngữ âm IPA gồm ${sounds.length} nguyên âm đơn, nguyên âm đôi và phụ âm kèm hướng dẫn khẩu hình, mẹo sửa lỗi người Việt và nhận điểm phát âm tham khảo từ Onie.`
+        : "Bảng ký hiệu ngữ âm IPA với nguyên âm đơn, nguyên âm đôi và phụ âm kèm hướng dẫn khẩu hình, mẹo sửa lỗi người Việt và nhận điểm phát âm tham khảo từ Onie.",
     pathname: "/pronunciation",
     type: "website",
   });
@@ -42,34 +49,58 @@ export default async function PronunciationIndexPage() {
         </p>
       </div>
 
-      {groups.map((g) => {
-        const sounds = allSounds.filter((s) => s.category === g.id);
-        return (
-          <section key={g.id} className="space-y-4">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">{g.label}</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {sounds.map((s) => (
-                <Link key={s.slug} href={`/pronunciation/${s.slug}`}>
-                  <Card className="h-full p-5 transition hover:border-emerald-400 hover:shadow-md">
-                    <div className="flex items-center justify-between">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                        {s.symbol}
-                      </span>
-                      <Badge variant="secondary">{s.examples.length} từ</Badge>
-                    </div>
-                    <h3 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
-                      {isEn ? s.title_en : s.title_vi}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {s.examples.map((e) => e.word).slice(0, 3).join(", ")}
-                    </p>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {allSounds.length === 0 ? (
+        <Card className="p-8 text-center space-y-4">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            {isEn
+              ? "IPA pronunciation lessons are being updated"
+              : "Bảng phát âm IPA đang được cập nhật"}
+          </h2>
+          <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-slate-400">
+            {isEn
+              ? "No IPA sound lessons are published yet. Practise IELTS Speaking with pronunciation feedback or listen to authentic IELTS audio in the meantime."
+              : "Hiện chưa có bài học âm IPA nào được xuất bản. Bạn có thể luyện nói trực tiếp trong phòng thi IELTS Speaking hoặc luyện nghe IELTS trong lúc chờ cập nhật."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link href="/speaking">
+              <Button>{isEn ? "Practise IELTS Speaking" : "Luyện IELTS Speaking"}</Button>
+            </Link>
+            <Link href="/tests/listening">
+              <Button variant="outline">{isEn ? "IELTS Listening Tests" : "Kho đề Listening"}</Button>
+            </Link>
+          </div>
+        </Card>
+      ) : (
+        groups.map((g) => {
+          const sounds = allSounds.filter((s) => s.category === g.id);
+          if (sounds.length === 0) return null;
+          return (
+            <section key={g.id} className="space-y-4">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">{g.label}</h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {sounds.map((s) => (
+                  <Link key={s.slug} href={`/pronunciation/${s.slug}`}>
+                    <Card className="h-full p-5 transition hover:border-emerald-400 hover:shadow-md">
+                      <div className="flex items-center justify-between">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                          {s.symbol}
+                        </span>
+                        <Badge variant="secondary">{s.examples.length} từ</Badge>
+                      </div>
+                      <h3 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
+                        {isEn ? s.title_en : s.title_vi}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {s.examples.map((e) => e.word).slice(0, 3).join(", ")}
+                      </p>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          );
+        })
+      )}
     </div>
   );
 }

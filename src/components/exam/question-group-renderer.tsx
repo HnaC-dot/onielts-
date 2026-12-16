@@ -25,7 +25,12 @@ import {
   condenseReviewExplanation,
   parseStructuredExplanation,
 } from "@/lib/exam-evidence";
-import { cleanMatchingPrompt, cleanReadingBankText, instructionWithoutReuseNote } from "@/lib/reading-display";
+import {
+  cleanMatchingPrompt,
+  cleanReadingBankText,
+  instructionWithoutReuseNote,
+  normalizeInstructionSpacing,
+} from "@/lib/reading-display";
 import { getReviewExplanation } from "@/lib/review-explanation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import {
@@ -172,6 +177,7 @@ export function QuestionGroupRenderer({
   const [activeDiagramQuestion, setActiveDiagramQuestion] = useState<string | null>(null);
   const [armedOptionId, setArmedOptionId] = useState<string | null>(null);
   const [dragOverQuestionId, setDragOverQuestionId] = useState<string | null>(null);
+  const [explainLangOverride, setExplainLangOverride] = useState<"vi" | "en" | null>(null);
 
   const questionByNumber = useMemo(
     () => new Map(questions.map((q) => [q.number, q])),
@@ -346,17 +352,61 @@ export function QuestionGroupRenderer({
   };
 
   const renderExplanationText = (detail: QuestionGradeDetail) => {
+    const hasBilingual = Boolean(detail.explanation_vi?.trim() && detail.explanation_en?.trim());
+    const explainEn = explainLangOverride ? explainLangOverride === "en" : isEn;
+    const activeLang = explainEn && detail.explanation_en?.trim() ? "en" : "vi";
+    const langToggle = hasBilingual ? (
+      <div
+        role="group"
+        aria-label={isEn ? "Explanation language" : "Ngôn ngữ giải thích"}
+        className="inline-flex items-center rounded-md border border-slate-200 bg-white p-0.5 text-[10px] font-bold dark:border-slate-700 dark:bg-slate-900"
+      >
+        <button
+          type="button"
+          aria-pressed={activeLang === "vi"}
+          onClick={(e) => {
+            e.stopPropagation();
+            setExplainLangOverride("vi");
+          }}
+          className={`rounded px-1.5 py-0.5 transition cursor-pointer ${
+            activeLang === "vi"
+              ? "bg-emerald-600 text-white"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+          }`}
+        >
+          VI
+        </button>
+        <button
+          type="button"
+          aria-pressed={activeLang === "en"}
+          onClick={(e) => {
+            e.stopPropagation();
+            setExplainLangOverride("en");
+          }}
+          className={`rounded px-1.5 py-0.5 transition cursor-pointer ${
+            activeLang === "en"
+              ? "bg-emerald-600 text-white"
+              : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+          }`}
+        >
+          EN
+        </button>
+      </div>
+    ) : null;
+
     if (detail.sectionId) {
-      const listeningExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
-      const activeLang = isEn && detail.explanation_en?.trim() ? "en" : "vi";
+      const listeningExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, explainEn);
       return <div className="space-y-1">
         <p data-annotatable><strong>{isEn ? "Your answer" : "Bạn trả lời"}</strong> · {detail.userAnswer || (isEn ? "Unanswered" : "Bỏ trống")}</p>
         <p data-annotatable><strong>{isEn ? "Correct answer" : "Đáp án"}</strong> · {detail.acceptedAnswers.join(" / ")}</p>
         {listeningExplanation && (
           <div lang={activeLang} className="space-y-1">
-            <p className="font-semibold text-slate-900 dark:text-white">
-              {isEn ? "Explanation" : "Giải thích"}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                {activeLang === "en" ? "Explanation" : "Giải thích"}
+              </p>
+              {langToggle}
+            </div>
             <ExplanationMarkdown content={listeningExplanation} />
           </div>
         )}
@@ -365,8 +415,8 @@ export function QuestionGroupRenderer({
           {onListenEvidence && <button type="button" className="font-semibold underline cursor-pointer" onClick={() => onListenEvidence(detail, e)}>{isEn ? "Listen to Evidence" : "Nghe dẫn chứng"}</button>}
         </div>)}
         {detail.distractors?.map((option, i) => {
-          const distractorText = getReviewExplanation(option.explanation_vi, option.explanation_en, isEn);
-          const distractorLang = isEn && option.explanation_en?.trim() ? "en" : "vi";
+          const distractorText = getReviewExplanation(option.explanation_vi, option.explanation_en, explainEn);
+          const distractorLang = explainEn && option.explanation_en?.trim() ? "en" : "vi";
           return (
             <div key={i}>
               <span data-annotatable>
@@ -378,7 +428,7 @@ export function QuestionGroupRenderer({
         })}
       </div>;
     }
-    const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
+    const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, explainEn);
     const hasInlineMatch = Boolean(matchedEvidenceQuestionIds?.has(detail.questionId));
     const explanation = rawExplanation
       ? condenseReviewExplanation(rawExplanation, hasInlineMatch)
@@ -413,16 +463,19 @@ export function QuestionGroupRenderer({
                   ? `Dẫn chứng (${structured.paragraphLabel}):`
                   : "Dẫn chứng trong bài:"}
               </strong>
-              {locateButton}
+              <div className="flex items-center gap-1.5">
+                {langToggle}
+                {locateButton}
+              </div>
             </div>
             <p className="mt-0.5 italic text-slate-700 dark:text-slate-200">
               “{renderExplanationInline(structured.quote)}”
             </p>
           </div>
           {structured.reasoning && (
-            <div className="space-y-1 text-slate-700 dark:text-slate-300">
+            <div lang={activeLang} className="space-y-1 text-slate-700 dark:text-slate-300">
               <p className="font-semibold text-slate-900 dark:text-white">
-                {isEn ? "Explanation:" : "Giải thích (VI):"}
+                {activeLang === "en" ? "Explanation:" : "Giải thích (VI):"}
               </p>
               <ExplanationMarkdown content={structured.reasoning} />
             </div>
@@ -433,10 +486,13 @@ export function QuestionGroupRenderer({
 
     return (
       <div className="space-y-2">
-        <div className="space-y-1 text-slate-700 dark:text-slate-300">
-          <p className="font-semibold text-slate-900 dark:text-white">
-            {isEn ? "Explanation:" : "Giải thích (VI):"}
-          </p>
+        <div lang={activeLang} className="space-y-1 text-slate-700 dark:text-slate-300">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-slate-900 dark:text-white">
+              {activeLang === "en" ? "Explanation:" : "Giải thích (VI):"}
+            </p>
+            {langToggle}
+          </div>
           <ExplanationMarkdown content={explanation} />
         </div>
         {locateButton && <div>{locateButton}</div>}
@@ -2182,9 +2238,11 @@ export function QuestionGroupRenderer({
         {group.instruction && (
           <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
             {renderFormattedText(
-              (group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
-                ? instructionWithoutReuseNote(group.instruction)
-                : group.instruction
+              normalizeInstructionSpacing(
+                (group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
+                  ? instructionWithoutReuseNote(group.instruction)
+                  : group.instruction
+              )
             )}
           </p>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Check, ChevronLeft, ChevronRight, Headphones, MapPin, X } from "lucide-react";
 import { condenseReviewExplanation, parseStructuredExplanation } from "@/lib/exam-evidence";
 import { getReviewExplanation } from "@/lib/review-explanation";
@@ -35,6 +35,7 @@ export function ExplanationDrawer({
   matchedEvidenceQuestionIds,
   desktopWidthPercent,
 }: ExplanationDrawerProps) {
+  const [langOverride, setLangOverride] = useState<"vi" | "en" | null>(null);
   const currentIndex = detail
     ? allDetails.findIndex((item) => item.questionId === detail.questionId)
     : -1;
@@ -96,8 +97,12 @@ export function ExplanationDrawer({
   if (!detail) return null;
 
   const isListening = Boolean(detail.sectionId);
-  const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, isEn);
-  const activeLang = isEn && detail.explanation_en?.trim() ? "en" : "vi";
+  const hasViExplanation = Boolean(detail.explanation_vi?.trim());
+  const hasEnExplanation = Boolean(detail.explanation_en?.trim());
+  const hasBilingualExplanation = hasViExplanation && hasEnExplanation;
+  const explainEn = langOverride ? langOverride === "en" : isEn;
+  const rawExplanation = getReviewExplanation(detail.explanation_vi, detail.explanation_en, explainEn);
+  const activeLang = explainEn && hasEnExplanation ? "en" : "vi";
 
   const hasInlineMatch = Boolean(matchedEvidenceQuestionIds?.has(detail.questionId));
   const readingExplanation =
@@ -165,14 +170,48 @@ export function ExplanationDrawer({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={isEn ? "Close explanation" : "Đóng giải thích"}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {hasBilingualExplanation && (
+                <div
+                  role="group"
+                  aria-label={isEn ? "Explanation language" : "Ngôn ngữ giải thích"}
+                  className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={activeLang === "vi"}
+                    onClick={() => setLangOverride("vi")}
+                    className={`rounded-md px-2 py-1 transition cursor-pointer ${
+                      activeLang === "vi"
+                        ? "bg-emerald-600 text-white"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                    }`}
+                  >
+                    VI
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeLang === "en"}
+                    onClick={() => setLangOverride("en")}
+                    className={`rounded-md px-2 py-1 transition cursor-pointer ${
+                      activeLang === "en"
+                        ? "bg-emerald-600 text-white"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                    }`}
+                  >
+                    EN
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={isEn ? "Close explanation" : "Đóng giải thích"}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Compact answer comparison bar */}
@@ -282,9 +321,9 @@ export function ExplanationDrawer({
                     const distractorText = getReviewExplanation(
                       option.explanation_vi,
                       option.explanation_en,
-                      isEn
+                      explainEn
                     );
-                    const distractorLang = isEn && option.explanation_en?.trim() ? "en" : "vi";
+                    const distractorLang = explainEn && option.explanation_en?.trim() ? "en" : "vi";
                     return (
                       <div key={i} data-annotatable>
                         <strong className="text-slate-900 dark:text-white">{option.value}</strong>

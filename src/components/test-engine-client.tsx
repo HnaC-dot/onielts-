@@ -5,6 +5,7 @@ import { ListeningPlayer } from "./exam/listening-player";
 import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
 import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
+import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
 import type { ListeningEvidence } from "@/lib/types";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ import {
   CloudCheck,
   Eye,
   FileText,
+  Gauge,
   HardDrive,
   Headphones,
   Layers,
@@ -41,7 +43,7 @@ import {
 } from "lucide-react";
 import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
-import { readingPassageTitle } from "@/lib/reading-display";
+import { normalizeInstructionSpacing, readingPassageTitle } from "@/lib/reading-display";
 import { findListeningAnswerEvidence } from "@/lib/listening/playback";
 import { locateEvidenceParagraph, resolvePassageEvidenceSpans } from "@/lib/exam-evidence";
 import {
@@ -396,6 +398,7 @@ function ExamSession({
   const [resultSummaryCollapsed, setResultSummaryCollapsed] = useState(false);
   const [showScript, setShowScript] = useState(false);
   const [listeningStarted, setListeningStarted] = useState(false);
+  const [listeningPracticeControls, setListeningPracticeControls] = useState(false);
 
   const [draftAttempt, setDraftAttempt] = useState<{ scope: string; id: string } | null>(null);
   const submitDialogRef = useRef<HTMLDialogElement>(null);
@@ -1677,6 +1680,17 @@ function ExamSession({
     });
   };
 
+  const scrollToResultTop = () => {
+    requestAnimationFrame(() => {
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      document
+        .getElementById("test-result-summary")
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
   const handleSubmit = async () => {
     if (submitting || graded || !draftReady) return;
     if (!isAuthenticated && !isPreview && !isDaily) {
@@ -1698,9 +1712,7 @@ function ExamSession({
           setGraded(res);
           setReviewFilter("all");
           setMobilePane("questions");
-          requestAnimationFrame(() => {
-            document.getElementById("test-result-summary")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
+          scrollToResultTop();
         } else {
           setSubmitError(
             isEn
@@ -1720,9 +1732,7 @@ function ExamSession({
           setGraded(res);
           setReviewFilter("all");
           setMobilePane("questions");
-          requestAnimationFrame(() => {
-            document.getElementById("test-result-summary")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
+          scrollToResultTop();
           trackSubmitTest({
             testSlug: test.slug,
             skill: test.skill,
@@ -1788,6 +1798,7 @@ function ExamSession({
       setPenMode(false);
       setSubmittedAttemptId(String(data.attempt.id));
       setGraded(data.graded);
+      invalidateCompletedTestsCache();
       setReviewFilter("all");
       setMobilePane("questions");
       if (typeof window !== "undefined") {
@@ -1795,9 +1806,7 @@ function ExamSession({
         url.searchParams.set("attemptId", String(data.attempt.id));
         window.history.replaceState(null, "", url.pathname + url.search);
       }
-      requestAnimationFrame(() => {
-        document.getElementById("test-result-summary")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+      scrollToResultTop();
       trackSubmitTest({
         testSlug: test.slug,
         skill: test.skill,
@@ -1972,8 +1981,8 @@ function ExamSession({
         } space-y-2`}
       >
         <div
-          className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white/95 py-2.5 pr-4 max-sm:gap-1.5 max-sm:py-2 max-sm:pr-2 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 ${
-            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-4 max-sm:pl-2"
+          className={`flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white py-2.5 pr-3 sm:pr-4 max-sm:gap-1.5 max-sm:py-2 max-sm:pr-2 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${
+            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-3 sm:pl-4 max-sm:pl-2"
           }`}
         >
         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -2062,7 +2071,7 @@ function ExamSession({
           </div>
         </div>
 
-        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+        <div className="contents sm:flex sm:shrink-0 sm:flex-wrap lg:flex-nowrap sm:items-center sm:gap-1.5">
           <div className="order-last flex w-full flex-wrap items-center justify-between gap-1 sm:contents max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_button]:px-2">
           {/* Timer (Countdown for Full/Daily; Count-up + Pause/Resume for Part/Group; Elapsed taken after Submit) */}
           <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
@@ -2131,7 +2140,7 @@ function ExamSession({
               aria-label={isEn ? "Undo highlight or note" : "Hoàn tác tô sáng hoặc ghi chú"}
             >
               <Undo2 className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">
+              <span className="hidden 2xl:inline">
                 {isEn ? "Undo" : "Hoàn tác"}
               </span>
             </Button>
@@ -2156,7 +2165,7 @@ function ExamSession({
               }
             >
               <PenTool className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
+              <span className="hidden xl:inline">
                 {isEn ? "Pen Mode" : "Chế độ bút"}
               </span>
             </Button>
@@ -2172,7 +2181,7 @@ function ExamSession({
             onClick={() => setNotesOpen((v) => !v)}
           >
             <StickyNote className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">
+            <span className="hidden xl:inline">
               {isEn ? "My Notes" : "Ghi chú của tôi"}
             </span>
             {annotations.length > 0 && (
@@ -2354,11 +2363,43 @@ function ExamSession({
 
         {isListening && listeningSection?.audioUrl && (
           <div ref={listeningAudioRef} className="shrink-0 space-y-1 rounded-xl bg-white/95 shadow-sm backdrop-blur-md dark:bg-slate-950/95">
-            {listeningExam && <p className="px-3 pt-1.5 text-xs font-semibold">Audio · {listeningSection.title}</p>}
+            {listeningExam && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1.5">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  Audio · {listeningSection.title}
+                </p>
+                <button
+                  type="button"
+                  aria-pressed={listeningPracticeControls}
+                  onClick={() => setListeningPracticeControls((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                    listeningPracticeControls
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  }`}
+                  title={
+                    isEn
+                      ? "Toggle -5s/+5s seek and playback speed without interrupting audio"
+                      : "Bật/tắt nút tua ±5 giây và tốc độ phát mà không làm gián đoạn audio"
+                  }
+                >
+                  <Gauge className="h-3 w-3 shrink-0" aria-hidden />
+                  <span>
+                    {listeningPracticeControls
+                      ? isEn
+                        ? "Seek & speed: On"
+                        : "Tua & tốc độ: Đang mở"
+                      : isEn
+                        ? "Unlock seek & speed"
+                        : "Mở tua & tốc độ"}
+                  </span>
+                </button>
+              </div>
+            )}
             <ListeningPlayer
               key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
               section={listeningSection}
-              exam={listeningExam}
+              exam={listeningExam && !listeningPracticeControls}
               hideTranscript={isListeningReview}
               isEn={isEn}
               autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}
@@ -2672,7 +2713,7 @@ function ExamSession({
         {resultSummaryCollapsed ? (
           <div
             id="test-result-summary"
-            className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40"
+            className="scroll-mt-44 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40"
           >
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
@@ -2719,7 +2760,7 @@ function ExamSession({
         ) : (
         <div
           id="test-result-summary"
-          className="grid gap-5 lg:grid-cols-12"
+          className="scroll-mt-44 grid gap-5 lg:grid-cols-12"
         >
           <Card className="p-6 lg:col-span-5 flex items-center gap-5 bg-emerald-50/50 dark:bg-emerald-950/30">
             {subsetSummary ? (
@@ -2970,7 +3011,7 @@ function ExamSession({
               </h2>
               {currentSection.instruction && (
                 <p className="mt-1 text-xs text-slate-500">
-                  {currentSection.instruction}
+                  {normalizeInstructionSpacing(currentSection.instruction)}
                 </p>
               )}
             </div>

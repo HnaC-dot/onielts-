@@ -46,18 +46,25 @@ export function ConversationsClient({
   const locale = useLocale();
   const isEn = locale === "en";
 
+  const validTopics = topics.filter(
+    (t): t is ConversationTopic => Boolean(t && typeof t.slug === "string" && t.slug.trim())
+  );
   const initialTopic =
-    topics.find((t) => t.slug === initialTopicSlug) ?? topics[0];
+    validTopics.find((t) => t.slug === initialTopicSlug) ?? validTopics[0] ?? null;
 
-  const [selectedSlug, setSelectedSlug] = useState(initialTopic.slug);
-  const [messages, setMessages] = useState<ChatTurn[]>([
-    { role: "ai", text: initialTopic.opener },
-  ]);
-  const [suggestions, setSuggestions] = useState<string[]>([
-    `Sure! I'd be happy to talk about ${initialTopic.title_en.toLowerCase()}.`,
-    "Actually, that's one of my favorite topics to discuss because it plays a big role in my daily life.",
-    "Let me share a quick story from my own experience in Vietnam.",
-  ]);
+  const [selectedSlug, setSelectedSlug] = useState(initialTopic?.slug ?? "");
+  const [messages, setMessages] = useState<ChatTurn[]>(
+    initialTopic?.opener ? [{ role: "ai", text: initialTopic.opener }] : []
+  );
+  const [suggestions, setSuggestions] = useState<string[]>(
+    initialTopic
+      ? [
+          `Sure! I'd be happy to talk about ${(initialTopic.title_en || "this topic").toLowerCase()}.`,
+          "Actually, that's one of my favorite topics to discuss because it plays a big role in my daily life.",
+          "Let me share a quick story from my own experience in Vietnam.",
+        ]
+      : []
+  );
   const [input, setInput] = useState("");
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [listening, setListening] = useState(false);
@@ -67,7 +74,38 @@ export function ConversationsClient({
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [blockedUsage, setBlockedUsage] = useState<UsageCheckResult | null>(null);
 
-  const activeTopic = topics.find((t) => t.slug === selectedSlug) ?? topics[0];
+  const activeTopic =
+    validTopics.find((t) => t.slug === selectedSlug) ?? validTopics[0] ?? null;
+
+  if (!activeTopic) {
+    return (
+      <Card className="p-8 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+          <MessageSquare className="h-6 w-6" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            {isEn
+              ? "Conversation topics are being updated"
+              : "Chủ đề hội thoại với Onie đang được cập nhật"}
+          </h2>
+          <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-slate-400">
+            {isEn
+              ? "No role-play topics are published right now. You can practise IELTS Speaking or explore full IELTS tests in the meantime."
+              : "Hiện chưa có chủ đề hội thoại nào được xuất bản. Bạn có thể luyện nói trực tiếp ở phòng thi IELTS Speaking hoặc làm bộ đề IELTS trong lúc chờ cập nhật."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <Link href="/speaking">
+            <Button>{isEn ? "Practise IELTS Speaking" : "Luyện IELTS Speaking"}</Button>
+          </Link>
+          <Link href="/tests">
+            <Button variant="outline">{isEn ? "Browse IELTS Tests" : "Xem kho đề IELTS"}</Button>
+          </Link>
+        </div>
+      </Card>
+    );
+  }
 
   const selectTopic = (topic: ConversationTopic) => {
     setSelectedSlug(topic.slug);
@@ -168,7 +206,7 @@ export function ConversationsClient({
           {isEn ? "Role-play Topics" : "Chủ đề hội thoại đóng vai"}
         </p>
         <div className="space-y-1.5">
-          {topics.map((topic) => (
+          {validTopics.map((topic) => (
             <button
               key={topic.slug}
               type="button"
@@ -219,7 +257,7 @@ export function ConversationsClient({
               <Badge>{activeTopic.level}</Badge>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {activeTopic.suggestedVocab.map((v) => (
+              {(activeTopic.suggestedVocab ?? []).map((v) => (
                 <span
                   key={v}
                   className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"

@@ -385,9 +385,54 @@ function indexParagraphs(paragraphs: PassageParagraph[]): IndexedParagraph[] {
   });
 }
 
+function isIntraWordChar(text: string, idx: number): boolean {
+  const ch = text[idx];
+  if (!ch) return false;
+  if (/[A-Za-z0-9]/.test(ch)) return true;
+  // Treat apostrophes/hyphens inside contractions & compound words (don't, well-known) as intra-word
+  if ((ch === "'" || ch === "’" || ch === "-") && idx > 0 && idx + 1 < text.length) {
+    return /[A-Za-z0-9]/.test(text[idx - 1]) && /[A-Za-z0-9]/.test(text[idx + 1]);
+  }
+  return false;
+}
+
+/**
+ * Expands raw highlight offsets outward whenever either boundary lands mid-word
+ * (including inside contractions like `don't` or hyphenated words), ensuring
+ * inline question badges like `[24]` are never inserted inside a word.
+ */
+export function snapOffsetsToWordBoundaries(
+  plainText: string,
+  rawStart: number,
+  rawEnd: number
+): { startOffset: number; endOffset: number } {
+  let start = Math.max(0, Math.min(plainText.length, rawStart));
+  let end = Math.max(start, Math.min(plainText.length, rawEnd));
+
+  while (start > 0 && isIntraWordChar(plainText, start) && isIntraWordChar(plainText, start - 1)) {
+    start -= 1;
+  }
+  if (start > 0 && isIntraWordChar(plainText, start - 1) && /[A-Za-z0-9]/.test(plainText[start] ?? "")) {
+    while (start > 0 && isIntraWordChar(plainText, start - 1)) {
+      start -= 1;
+    }
+  }
+
+  if (end > start && end < plainText.length && isIntraWordChar(plainText, end - 1)) {
+    while (end < plainText.length && isIntraWordChar(plainText, end)) {
+      end += 1;
+    }
+  }
+
+  return { startOffset: start, endOffset: end };
+}
+
 function extractQuotedPassages(expEn?: string, expVi?: string): string[] {
   const quotes: string[] = [];
   const seen = new Set<string>();
+  // Single-quote matcher allows intra-word apostrophes (e.g. `don't`, `it's`) without terminating early
+  const singleQuoteRe =
+    /(?<![A-Za-z0-9])[‘']((?:[^’'\n]|(?<=[A-Za-z0-9])[’'](?=[A-Za-z0-9])){16,})[’'](?![A-Za-z0-9])/g;
   for (const exp of [expEn, expVi]) {
     if (!exp) continue;
     for (const m of exp.matchAll(/[“"]([^”"]{10,})[”"]/g)) {
@@ -398,7 +443,7 @@ function extractQuotedPassages(expEn?: string, expVi?: string): string[] {
         quotes.push(q);
       }
     }
-    for (const m of exp.matchAll(/[‘']([^’']{16,})[’']/g)) {
+    for (const m of exp.matchAll(singleQuoteRe)) {
       const q = m[1].trim();
       const key = normAlnum(q);
       if (key.length >= 16 && !seen.has(key)) {
@@ -481,8 +526,13 @@ function findQuoteInIndexedParagraph(
   // 1a. Exact normalized substring match
   const pos = indexed.index.norm.indexOf(qNorm);
   if (pos >= 0) {
-    const startOffset = indexed.index.toOrig[pos];
-    const endOffset = indexed.index.toOrig[pos + qNorm.length - 1] + 1;
+    const rawStart = indexed.index.toOrig[pos];
+    const rawEnd = indexed.index.toOrig[pos + qNorm.length - 1] + 1;
+    const { startOffset, endOffset } = snapOffsetsToWordBoundaries(
+      indexed.plainText,
+      rawStart,
+      rawEnd
+    );
     if (endOffset > startOffset) {
       return { startOffset, endOffset, matchedBy: "quote" };
     }
@@ -508,15 +558,20 @@ function findQuoteInIndexedParagraph(
       }
       if (firstStart >= 0 && lastEnd > firstStart) {
         if (lastEnd - firstStart <= 650) {
-          return { startOffset: firstStart, endOffset: lastEnd, matchedBy: "quote" };
+          const snapped = snapOffsetsToWordBoundaries(indexed.plainText, firstStart, lastEnd);
+          return { ...snapped, matchedBy: "quote" };
         }
         // Too far apart — highlight the longest matching fragment
         const longest = [...parts].sort((a, b) => b.length - a.length)[0];
         const pIdx = indexed.index.norm.indexOf(longest);
         if (pIdx >= 0) {
+          const snapped = snapOffsetsToWordBoundaries(
+            indexed.plainText,
+            indexed.index.toOrig[pIdx],
+            indexed.index.toOrig[pIdx + longest.length - 1] + 1
+          );
           return {
-            startOffset: indexed.index.toOrig[pIdx],
-            endOffset: indexed.index.toOrig[pIdx + longest.length - 1] + 1,
+            ...snapped,
             matchedBy: "quote",
           };
         }

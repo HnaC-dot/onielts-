@@ -12,6 +12,16 @@ let cachedMap: CompletedMap | null = null;
 let cachedAt = 0;
 let inflightRequest: Promise<CompletedMap> | null = null;
 
+/**
+ * Clears the client-side completed-tests cache after a new Reading, Listening,
+ * Writing, or Speaking submission so catalog badges refresh immediately.
+ */
+export function invalidateCompletedTestsCache() {
+  cachedMap = null;
+  cachedAt = 0;
+  inflightRequest = null;
+}
+
 function loadCompletedTestsMap(): Promise<CompletedMap> {
   const now = Date.now();
   if (cachedMap && now - cachedAt < CACHE_TTL_MS) {
@@ -22,6 +32,7 @@ function loadCompletedTestsMap(): Promise<CompletedMap> {
   }
   inflightRequest = fetch("/api/progress/completed-slugs", {
     credentials: "same-origin",
+    cache: "no-store",
   })
     .then(async (res) => {
       if (!res.ok) return {};
@@ -92,6 +103,23 @@ export function CompletedTestBadge({
         href={`/tests/${encodeURIComponent(slug)}?attemptId=${encodeURIComponent(entry.latestAttemptId)}`}
         prefetch={false}
         title={isEn ? "Review your latest attempt" : "Xem lại bài làm gần nhất"}
+        className={`${pillCls} transition hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/70`}
+      >
+        <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </Link>
+    );
+  }
+
+  if (
+    entry.latestAttemptId &&
+    (entry.skill === "writing" || entry.skill === "speaking")
+  ) {
+    return (
+      <Link
+        href={`/progress?reviewKind=${entry.skill}&reviewId=${encodeURIComponent(entry.latestAttemptId)}`}
+        prefetch={false}
+        title={isEn ? "Review your latest graded attempt" : "Xem lại kết quả chấm gần nhất"}
         className={`${pillCls} transition hover:border-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/70`}
       >
         <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />

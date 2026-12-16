@@ -66,6 +66,7 @@ export interface WritingTest {
 export interface WritingSubmitPayload {
   testSlug: string;
   elapsedSeconds: number;
+  practicePart?: 1 | 2;
   answers: {
     partNumber: 1 | 2;
     essay: string;
@@ -79,6 +80,13 @@ export interface CriterionFeedback {
   improvements?: string[];
 }
 
+export interface WritingAiInlineIssue {
+  quote: string;
+  suggestion: string;
+  reason: string;
+  category?: 'grammar' | 'spelling' | 'lexical';
+}
+
 export interface TaskGradingResult {
   partNumber: 1 | 2;
   overallBand: number;
@@ -87,6 +95,7 @@ export interface TaskGradingResult {
     grammarMistakes: number;
     vocabularyRepetition: string; // VD: "Low" | "Moderate" | "High"
   };
+  inlineIssues?: WritingAiInlineIssue[];
   criteria: {
     taskResponse: CriterionFeedback; // Task Achievement (Part 1) / Task Response (Part 2)
     coherenceCohesion: CriterionFeedback;

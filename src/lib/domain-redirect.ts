@@ -202,6 +202,18 @@ export function sanitizeCallbackNextPath(raw: string | null | undefined): string
 }
 
 /**
+ * Resolves where an already-authenticated user visiting `/auth?next=...` should be
+ * redirected. Prevents open redirects and avoids looping back to `/auth`.
+ */
+export function resolveSignedInAuthRedirect(raw: string | null | undefined): string {
+  const safe = sanitizeCallbackNextPath(raw);
+  if (safe === "/auth" || safe.startsWith("/auth?") || safe.startsWith("/auth/")) {
+    return "/";
+  }
+  return safe;
+}
+
+/**
  * Resolves the post-auth redirect origin while defending against Host Header
  * Poisoning via untrusted `x-forwarded-host` values. Only allows forwarded
  * hosts explicitly matching `fallbackOrigin`, `NEXT_PUBLIC_SITE_URL`, or

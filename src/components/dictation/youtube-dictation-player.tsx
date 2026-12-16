@@ -397,9 +397,13 @@ export function YouTubeDictationPlayer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
-        .then((res) => {
-          if (res.ok) setSyncStatus("saved");
-          else setSyncStatus("idle");
+        .then(async (res) => {
+          if (!res.ok) {
+            setSyncStatus("idle");
+            return;
+          }
+          const body = (await res.json().catch(() => null)) as { tablePending?: boolean } | null;
+          setSyncStatus(body?.tablePending ? "idle" : "saved");
         })
         .catch(() => setSyncStatus("idle"));
     }, 600);
