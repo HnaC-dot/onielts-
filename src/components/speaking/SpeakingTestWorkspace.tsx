@@ -61,6 +61,7 @@ import { Part2NotesDrawer } from './Part2NotesDrawer';
 import { AudioRecorderUploader } from './AudioRecorderUploader';
 import { PronunciationFeedbackCard } from './PronunciationFeedbackCard';
 import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
+import { getSpeechRevisionCacheKey } from '@/lib/writing-band-slider';
 import { SpeechDiffCompare } from './SpeechDiffCompare';
 import { SpeakingBottomPalette } from './SpeakingBottomPalette';
 import {
@@ -1004,7 +1005,7 @@ export function SpeakingTestWorkspace({
     const qNum = currentQuestion.questionNumber;
     const normalizedBand =
       typeof targetBand === 'number' ? Math.round(targetBand * 2) / 2 : undefined;
-    const cacheKey = `${qNum}:${mode}:${normalizedBand ?? 'default'}`;
+    const cacheKey = getSpeechRevisionCacheKey(qNum, mode, normalizedBand);
     const currentActive = activeRevisionByQ[qNum];
     if (
       currentActive?.mode === mode &&
@@ -1063,7 +1064,11 @@ export function SpeakingTestWorkspace({
   const activeRevisionTargetBand = activeRevision?.targetBand ?? null;
   const activeRevisionComparison = activeRevisionMode
     ? revisionsCache[
-        `${currentQuestion.questionNumber}:${activeRevisionMode}:${activeRevisionTargetBand ?? 'default'}`
+        getSpeechRevisionCacheKey(
+          currentQuestion.questionNumber,
+          activeRevisionMode,
+          activeRevisionTargetBand ?? undefined
+        )
       ] ?? null
     : null;
 
@@ -1306,13 +1311,25 @@ export function SpeakingTestWorkspace({
 
           <SpeechDiffCompare
             key={`diff-${currentQuestion.questionNumber}`}
+            questionNumber={currentQuestion.questionNumber}
             currentBand={currentResult.overallBand}
+            originalTranscript={currentResult.pronunciation.actualTranscriptWords
+              .map((w) => w.word)
+              .join(' ')}
+            polishedTranscript={currentResult.pronunciation.polishedTranscript}
             activeMode={activeRevisionMode}
             activeTargetBand={activeRevisionTargetBand}
             comparison={activeRevisionComparison}
+            revisionsCache={revisionsCache}
             loadingMode={loadingRevisionByQ[currentQuestion.questionNumber] ?? null}
             isFreeUser={Boolean(gradeUsage && !gradeUsage.isPremium)}
             onRequestMode={(mode, targetBand) => void handleRequestRevision(mode, targetBand)}
+            onSelectCachedMode={(mode, targetBand) =>
+              setActiveRevisionByQ((prev) => ({
+                ...prev,
+                [currentQuestion.questionNumber]: { mode, targetBand },
+              }))
+            }
             onClose={() =>
               setActiveRevisionByQ((prev) => ({
                 ...prev,

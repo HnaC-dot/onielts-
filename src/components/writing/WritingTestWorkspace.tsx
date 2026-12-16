@@ -33,6 +33,7 @@ import { PartAnnouncementBar } from './PartAnnouncementBar';
 import { ResizableSplitPane } from './ResizableSplitPane';
 import { QuestionPanel } from './QuestionPanel';
 import { EssayEditor } from './EssayEditor';
+import { getRevisionCacheKey } from '@/lib/writing-band-slider';
 import { BandScorePanel } from './BandScorePanel';
 import { ChallengeIncomingBanner } from '@/components/exam/challenge-banner';
 import {
@@ -584,10 +585,7 @@ export function WritingTestWorkspace({
       mode === 'polished' || typeof targetBand !== 'number'
         ? undefined
         : Math.round(targetBand * 2) / 2;
-    const cacheKey =
-      mode === 'polished'
-        ? `${activePart}:polished`
-        : `${activePart}:${mode}:${normalizedBand ?? 'default'}`;
+    const cacheKey = getRevisionCacheKey(activePart, mode, normalizedBand);
     const currentActive = activeRevisionByPart[activePart];
     if (
       currentActive?.mode === mode &&
@@ -655,9 +653,7 @@ export function WritingTestWorkspace({
   const activeRevisionMode = activeRevision?.mode ?? null;
   const activeRevisionTargetBand = activeRevision?.targetBand ?? null;
   const activeRevisionCacheKey = activeRevisionMode
-    ? activeRevisionMode === 'polished'
-      ? `${activePart}:polished`
-      : `${activePart}:${activeRevisionMode}:${activeRevisionTargetBand ?? 'default'}`
+    ? getRevisionCacheKey(activePart, activeRevisionMode, activeRevisionTargetBand ?? undefined)
     : null;
   const activeRevisionData = activeRevisionCacheKey
     ? revisionsCache[activeRevisionCacheKey] ?? null
@@ -794,8 +790,15 @@ export function WritingTestWorkspace({
                 activeRevisionMode={activeRevisionMode}
                 activeRevisionTargetBand={activeRevisionTargetBand}
                 revisionData={activeRevisionData}
+                revisionsCache={revisionsCache}
                 loadingRevisionMode={loadingRevisionByPart[activePart] ?? null}
                 onRequestRevision={handleRequestRevision}
+                onSelectCachedRevision={(mode, targetBand) =>
+                  setActiveRevisionByPart((prev) => ({
+                    ...prev,
+                    [activePart]: { mode, targetBand },
+                  }))
+                }
                 onCloseRevision={() =>
                   setActiveRevisionByPart((prev) => ({
                     ...prev,
