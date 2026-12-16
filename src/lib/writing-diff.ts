@@ -115,7 +115,43 @@ export function computeSideBySideDiff(
     j++;
   }
 
-  return { originalSegments, revisedSegments };
+  return {
+    originalSegments: coalesceAdjacentDiffPhrases(originalSegments, 'removed'),
+    revisedSegments: coalesceAdjacentDiffPhrases(revisedSegments, 'added'),
+  };
+}
+
+/**
+ * Merges consecutive changed words separated only by horizontal spaces (never across
+ * paragraph breaks) into continuous phrase segments so side-by-side highlights render
+ * smoothly instead of choppy word-by-word pills.
+ */
+function coalesceAdjacentDiffPhrases(
+  segments: DiffSegment[],
+  targetType: 'added' | 'removed'
+): DiffSegment[] {
+  const merged: DiffSegment[] = [];
+  for (let idx = 0; idx < segments.length; idx++) {
+    const cur = segments[idx];
+    const prev = merged[merged.length - 1];
+    const next = segments[idx + 1];
+    if (
+      cur.type === 'equal' &&
+      /^[ \t]+$/.test(cur.text) &&
+      prev?.type === targetType &&
+      next?.type === targetType
+    ) {
+      prev.text += cur.text + next.text;
+      idx++;
+      continue;
+    }
+    if (prev && prev.type === cur.type) {
+      prev.text += cur.text;
+    } else {
+      merged.push({ type: cur.type, text: cur.text });
+    }
+  }
+  return merged;
 }
 
 function tokenizeWordsAndParagraphs(text: string): string[] {

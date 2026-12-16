@@ -579,14 +579,14 @@ export function BandEvolutionSlider({
                           seg.type === 'removed' ? (
                             <del
                               key={idx}
-                              className="mr-1 rounded bg-rose-100/90 px-1 py-0.5 text-rose-700 line-through decoration-rose-500/80 dark:bg-rose-950/70 dark:text-rose-300"
+                              className="box-decoration-clone mr-1 rounded bg-rose-100/90 px-1 py-0.5 text-rose-700 line-through decoration-rose-500/80 dark:bg-rose-950/70 dark:text-rose-300"
                             >
                               {seg.text}
                             </del>
                           ) : seg.type === 'added' ? (
                             <ins
                               key={idx}
-                              className="rounded bg-emerald-100 px-1 py-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-950/80 dark:text-emerald-200"
+                              className="box-decoration-clone rounded bg-emerald-100 px-1 py-0.5 font-medium text-emerald-900 no-underline dark:bg-emerald-950/80 dark:text-emerald-200"
                             >
                               {seg.text}
                             </ins>

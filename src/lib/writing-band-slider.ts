@@ -1,4 +1,4 @@
-import { computeSideBySideDiff, countWords } from "./writing-diff";
+import { computeInlineTrackChanges, countWords } from "./writing-diff";
 import type { RevisionMode } from "./writing.types";
 import type { SpeechRevisionMode } from "./speaking.types";
 
@@ -115,17 +115,23 @@ export function buildSpeechEvolutionStops(
   }
 
   const polishedBand = Math.min(9.0, Math.max(5.0, roundIeltsBand(current + 0.5)));
-  const naturalBand = Math.min(
-    9.0,
-    Math.max(roundIeltsBand(polishedBand + 0.5), roundIeltsBand(current + 1.0))
-  );
-  const enhancedBand = Math.min(
-    9.0,
-    Math.max(
-      roundIeltsBand(naturalBand + 0.5),
-      current <= 5.5 ? 7.5 : current <= 6.5 ? 8.0 : 8.5
-    )
-  );
+  const naturalBand =
+    current <= 5.0
+      ? Math.min(9.0, roundIeltsBand(polishedBand + 1.0))
+      : Math.min(
+          9.0,
+          Math.max(roundIeltsBand(polishedBand + 0.5), roundIeltsBand(current + 1.0))
+        );
+  const enhancedBand =
+    current <= 5.0
+      ? Math.min(9.0, roundIeltsBand(naturalBand + 1.0))
+      : current <= 5.5
+      ? 7.5
+      : current <= 6.5
+      ? 8.0
+      : current <= 7.0
+      ? 8.5
+      : 9.0;
 
   if (hasPolishedTranscript) {
     stops.push({
@@ -200,17 +206,23 @@ export function buildBandEvolutionStops(currentBand: number): BandEvolutionStop[
   }
 
   const polishedBand = Math.min(9.0, Math.max(5.0, roundIeltsBand(current + 0.5)));
-  const naturalBand = Math.min(
-    9.0,
-    Math.max(roundIeltsBand(polishedBand + 0.5), roundIeltsBand(current + 1.0))
-  );
-  const enhancedBand = Math.min(
-    9.0,
-    Math.max(
-      roundIeltsBand(naturalBand + 0.5),
-      current <= 5.5 ? 7.5 : current <= 6.5 ? 8.0 : 8.5
-    )
-  );
+  const naturalBand =
+    current <= 5.0
+      ? Math.min(9.0, roundIeltsBand(polishedBand + 1.0))
+      : Math.min(
+          9.0,
+          Math.max(roundIeltsBand(polishedBand + 0.5), roundIeltsBand(current + 1.0))
+        );
+  const enhancedBand =
+    current <= 5.0
+      ? Math.min(9.0, roundIeltsBand(naturalBand + 1.0))
+      : current <= 5.5
+      ? 7.5
+      : current <= 6.5
+      ? 8.0
+      : current <= 7.0
+      ? 8.5
+      : 9.0;
 
   return [
     {
@@ -256,17 +268,29 @@ export function buildBandEvolutionStops(currentBand: number): BandEvolutionStop[
 
 export function summarizeRevisionDelta(
   originalText: string,
-  revisedText: string
+  revisedText: string,
+  options?: { ignoreCaseAndPunctuation?: boolean }
 ): RevisionDeltaSummary {
-  const { originalSegments, revisedSegments } = computeSideBySideDiff(
-    originalText,
-    revisedText
-  );
-  const removedChunks = originalSegments.filter((s) => s.type === "removed");
-  const addedChunks = revisedSegments.filter((s) => s.type === "added");
-  const removedWords = removedChunks.reduce((sum, s) => sum + countWords(s.text), 0);
-  const addedWords = addedChunks.reduce((sum, s) => sum + countWords(s.text), 0);
-  const changedChunks = Math.max(removedChunks.length, addedChunks.length);
+  const segments = computeInlineTrackChanges(originalText, revisedText, options);
+  let changedChunks = 0;
+  let addedWords = 0;
+  let removedWords = 0;
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (seg.type === "removed") {
+      removedWords += countWords(seg.text);
+      changedChunks += 1;
+      if (segments[i + 1]?.type === "added") {
+        addedWords += countWords(segments[i + 1].text);
+        i++;
+      }
+    } else if (seg.type === "added") {
+      addedWords += countWords(seg.text);
+      changedChunks += 1;
+    }
+  }
+
   const wordDelta = countWords(revisedText) - countWords(originalText);
 
   return {

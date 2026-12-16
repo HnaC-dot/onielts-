@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { computeInlineTrackChanges } from "@/lib/writing-diff";
+import { computeInlineTrackChanges, computeSideBySideDiff } from "@/lib/writing-diff";
 import {
   buildBandEvolutionStops,
   buildSpeechEvolutionStops,
@@ -14,12 +14,20 @@ import { SpeechDiffCompare } from "@/components/speaking/SpeechDiffCompare";
 import type { RevisionComparison } from "@/lib/writing.types";
 
 describe("Writing Interactive Band Evolution Slider", () => {
-  it("builds 4 progressive stops for Band < 8.0 and 2 focused C1-C2 stops for Band >= 8.0", () => {
+  it("builds 4 smooth progressive stops for Band < 8.0 and 2 focused C1-C2 stops for Band >= 8.0", () => {
+    const b45 = buildBandEvolutionStops(4.5);
+    expect(b45.map((s) => [s.kind, s.band])).toEqual([
+      ["original", 4.5],
+      ["polished", 5.0],
+      ["naturalness", 6.0],
+      ["enhanced", 7.0],
+    ]);
+
     const b5 = buildBandEvolutionStops(5.0);
     expect(b5.map((s) => [s.kind, s.band])).toEqual([
       ["original", 5.0],
       ["polished", 5.5],
-      ["naturalness", 6.0],
+      ["naturalness", 6.5],
       ["enhanced", 7.5],
     ]);
 
@@ -197,5 +205,20 @@ describe("Speaking Interactive Band Evolution Slider", () => {
     expect(speakingSegments.some((s) => s.type === "added" && s.text === "love travelling")).toBe(true);
     // "I" and "family." matched case/punctuation-insensitively without spurious churn
     expect(speakingSegments[0]).toEqual({ type: "equal", text: "I " });
+  });
+
+  it("coalesces side-by-side phrases and counts real phrase hunks instead of per-word pills", () => {
+    const orig = "get news in glue and some have is super good";
+    const rev =
+      "Honestly, I usually have bread in the morning for breakfast, and sometimes I pick up a fresh loaf from the bakery because the bread there is super good.";
+
+    const side = computeSideBySideDiff(orig, rev, { ignoreCaseAndPunctuation: true });
+    const addedSegments = side.revisedSegments.filter((s) => s.type === "added");
+    expect(addedSegments.length).toBeLessThanOrEqual(4);
+    expect(addedSegments[0]?.text).toBe("Honestly, I usually have bread");
+
+    const delta = summarizeRevisionDelta(orig, rev, { ignoreCaseAndPunctuation: true });
+    expect(delta.changedChunks).toBeLessThanOrEqual(4);
+    expect(delta.wordDelta).toBe(18);
   });
 });
