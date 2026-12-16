@@ -63,6 +63,14 @@ export function ListeningReviewSummary({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {wrong + unanswered > 0 && (
+            <Link
+              href="/mistakes"
+              className="inline-flex items-center rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+            >
+              {isEn ? "Practice Mistakes →" : "Luyện lại câu sai →"}
+            </Link>
+          )}
           {isSubsetPractice && onSwitchToFullTest && (
             <button
               type="button"

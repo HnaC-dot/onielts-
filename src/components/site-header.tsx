@@ -76,6 +76,58 @@ export function SiteHeader({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searchIdx, setSearchIdx] = useState(0);
+
+  const quickCommandItems: SearchResult[] = [
+    {
+      title: isEn ? "Full 4-Skill Mock Test & TRF" : "Thi thử 4 Kỹ năng & Phiếu TRF",
+      href: "/mock-test",
+      category: isEn ? "Mock Test" : "Thi thử",
+    },
+    {
+      title: isEn ? "Mistake Notebook & Mini Drill" : "Sổ tay lỗi sai & Luyện tập nhanh",
+      href: "/mistakes",
+      category: isEn ? "Review" : "Ôn lỗi sai",
+    },
+    {
+      title: isEn ? "Daily IELTS Exam" : "Đề thi IELTS mỗi ngày",
+      href: "/daily-exam",
+      category: "Daily",
+    },
+    {
+      title: isEn ? "IELTS Reading Practice Tests" : "Kho đề IELTS Reading",
+      href: "/tests/reading",
+      category: "Reading",
+    },
+    {
+      title: isEn ? "IELTS Listening Practice Tests" : "Kho đề IELTS Listening",
+      href: "/tests/listening",
+      category: "Listening",
+    },
+    {
+      title: isEn ? "Writing Room — Onie AI Grading" : "Phòng luyện Writing chấm AI",
+      href: "/writing",
+      category: "Writing",
+    },
+    {
+      title: isEn ? "Speaking Room — Examiner & Pronunciation" : "Phòng luyện Speaking & Phát âm",
+      href: "/speaking",
+      category: "Speaking",
+    },
+    {
+      title: isEn ? "Smart Flashcards (SM-2 & Cloze Quiz)" : "Flashcards thông minh (SM-2)",
+      href: "/flashcards",
+      category: "Vocab",
+    },
+    {
+      title: isEn ? "IELTS Band Score Calculator" : "Công cụ tính điểm Band IELTS",
+      href: "/band-calculator",
+      category: isEn ? "Tool" : "Công cụ",
+    },
+  ];
+  const isShowingQuickCommands = searchQuery.trim().length === 0;
+  const displayedPaletteItems = isShowingQuickCommands ? quickCommandItems : searchResults;
+  const activeSearchIdx = Math.min(searchIdx, Math.max(0, displayedPaletteItems.length - 1));
 
   const headerRef = useRef<HTMLDivElement>(null);
   const drawerToggleRef = useRef<HTMLButtonElement>(null);
@@ -160,6 +212,7 @@ export function SiteHeader({
 
   useEffect(() => {
     if (!searchOpen) return;
+    if (searchQuery.trim().length === 0) return;
     let active = true;
     const timer = setTimeout(async () => {
       try {
@@ -708,7 +761,7 @@ export function SiteHeader({
                   href="/mistakes"
                   aria-current={isNavHrefActive("/mistakes") ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
-                  className={`col-span-2 flex items-center gap-2 rounded-xl p-3 ${
+                  className={`flex items-center gap-2 rounded-xl p-3 ${
                     isNavHrefActive("/mistakes")
                       ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
                       : "bg-slate-50 dark:bg-slate-900"
@@ -716,7 +769,22 @@ export function SiteHeader({
                 >
                   <Target className="h-4 w-4 text-amber-500 shrink-0" />
                   <span className="truncate">
-                    {isEn ? "Mistake Notebook" : "Sổ tay lỗi sai"}
+                    {isEn ? "Mistakes" : "Sổ tay lỗi sai"}
+                  </span>
+                </Link>
+                <Link
+                  href="/mock-test"
+                  aria-current={isNavHrefActive("/mock-test") ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-2 rounded-xl p-3 ${
+                    isNavHrefActive("/mock-test")
+                      ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-900"
+                  }`}
+                >
+                  <Crown className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span className="truncate">
+                    {isEn ? "4-Skill Mock" : "Thi thử 4 Kỹ năng"}
                   </span>
                 </Link>
               </>
@@ -772,9 +840,12 @@ export function SiteHeader({
         </nav>
       )}
 
-      {/* Search Modal */}
+      {/* Search / Command Palette Modal */}
       {searchOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEn ? "Quick search and navigation" : "Tìm kiếm & điều hướng nhanh"}
           className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-20 backdrop-blur-xs"
           onClick={() => setSearchOpen(false)}
         >
@@ -788,32 +859,67 @@ export function SiteHeader({
                 type="text"
                 autoFocus
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (displayedPaletteItems.length === 0) return;
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSearchIdx((prev) => (prev + 1) % displayedPaletteItems.length);
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSearchIdx(
+                      (prev) =>
+                        (prev - 1 + displayedPaletteItems.length) %
+                        displayedPaletteItems.length
+                    );
+                  } else if (e.key === "Enter") {
+                    const target = displayedPaletteItems[activeSearchIdx];
+                    if (target) {
+                      e.preventDefault();
+                      setSearchOpen(false);
+                      router.push(target.href);
+                    }
+                  }
+                }}
                 placeholder={t("searchPlaceholder")}
                 className="flex-1 bg-transparent text-sm text-slate-900 focus:outline-none dark:text-white"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
+                aria-label={isEn ? "Close search" : "Đóng tìm kiếm"}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-3 max-h-80 overflow-y-auto space-y-1">
-              {searchResults.length === 0 ? (
+              {isShowingQuickCommands && (
+                <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                  {isEn ? "Quick Jump" : "Đi nhanh tới"}
+                </p>
+              )}
+              {displayedPaletteItems.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-500">
                   {locale === "vi"
                     ? "Không tìm thấy kết quả phù hợp."
                     : "No matching results found."}
                 </p>
               ) : (
-                searchResults.map((item) => (
+                displayedPaletteItems.map((item, idx) => (
                   <Link
                     key={item.href + item.title}
                     href={item.href}
+                    onMouseEnter={() => setSearchIdx(idx)}
                     onClick={() => setSearchOpen(false)}
-                    className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition ${
+                      idx === activeSearchIdx
+                        ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100"
+                        : "hover:bg-slate-50 dark:hover:bg-slate-800"
+                    }`}
                   >
                     <span className="font-medium text-slate-800 dark:text-slate-100">
                       {item.title}
@@ -824,6 +930,14 @@ export function SiteHeader({
                   </Link>
                 ))
               )}
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-400 dark:border-slate-800">
+              <span>
+                {isEn
+                  ? "Use ↑ ↓ to navigate · Enter to open · Esc to close"
+                  : "Dùng ↑ ↓ để chọn · Enter để mở · Esc để đóng"}
+              </span>
+              <span className="hidden sm:inline font-mono">⌘K</span>
             </div>
           </div>
         </div>

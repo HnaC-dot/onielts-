@@ -69,6 +69,9 @@ export async function GET() {
         ),
         payosConfigured: getPaymentProvider("payos").isConfigured(),
         turnstileConfigured: isTurnstileFullyConfigured(),
+        sentryConfigured: Boolean(
+          process.env.SENTRY_DSN?.trim() || process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
+        ),
       },
     },
     {

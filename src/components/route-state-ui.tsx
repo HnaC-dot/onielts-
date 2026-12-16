@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, BookOpen, Home, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { reportClientBoundaryError } from "@/lib/client-error-reporter";
 
 export function RouteErrorCard({
   error,
@@ -23,6 +24,7 @@ export function RouteErrorCard({
       digest: error.digest ?? null,
       message: error.message,
     });
+    reportClientBoundaryError("route-error-boundary", error);
   }, [error]);
 
   return (

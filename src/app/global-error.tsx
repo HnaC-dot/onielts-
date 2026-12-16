@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
 import React, { useEffect } from "react";
+import { reportClientBoundaryError } from "@/lib/client-error-reporter";
 import "./globals.css";
 
 /**
@@ -23,6 +24,7 @@ export default function RootGlobalError({
       digest: error.digest ?? null,
       message: error.message,
     });
+    reportClientBoundaryError("root-global-error", error);
   }, [error]);
 
   return (

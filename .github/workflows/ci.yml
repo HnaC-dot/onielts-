@@ -1,0 +1,72 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      smoke_url:
+        description: "Optional live base URL to run smoke checks against (e.g. https://onielts.vn)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Imports & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Next.js route types & TypeScript check
+        run: npx next typegen && npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Verify import graph (0 cycles / 0 unresolved)
+        run: npm run check:imports
+
+      - name: Run full Vitest suite (unit, SSR & SQL security guards)
+        run: npm run test
+
+      - name: Verify production Next.js build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://onielts.vn
+        run: npm run build
+
+  live-smoke:
+    name: Post-Deploy Live Smoke Check
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.smoke_url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Run live smoke suite
+        env:
+          SMOKE_BASE_URL: ${{ inputs.smoke_url }}
+        run: npm run test:smoke

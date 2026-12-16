@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 import {
   BookmarkPlus,
   CheckCircle2,
+  Download,
   Flame,
   FolderPlus,
   HelpCircle,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import type { FlashcardItem, FlashcardSet } from "@/lib/types";
 import { computeNextSm2 } from "@/lib/srs";
+import { buildAnkiCsv } from "@/lib/flashcard-csv";
 import {
   buildClozeQuestion,
   checkFlashcardClozeAnswer,
@@ -464,6 +466,73 @@ export function FlashcardsClient({
     }
   };
 
+  const handleExportAnkiCsv = () => {
+    if (visibleCards.length === 0 || typeof window === "undefined") return;
+    const deckNamesById = new Map(sets.map((s) => [s.id, s.title]));
+    const csv = buildAnkiCsv(visibleCards, deckNamesById);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const slug = (activeSet?.title ?? "all")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "deck";
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `onielts-flashcards-${slug}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const onReviewKey = useEffectEvent((e: KeyboardEvent) => {
+    if (!reviewMode || !currentReviewCard || editingCard || setModalMode || confirmDeleteSet) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (
+      active &&
+      (active.tagName === "INPUT" ||
+        active.tagName === "TEXTAREA" ||
+        active.tagName === "SELECT" ||
+        active.isContentEditable)
+    ) {
+      return;
+    }
+
+    const key = e.key.toLowerCase();
+    if (e.code === "Space" || key === " ") {
+      e.preventDefault();
+      setFlipped((f) => !f);
+      return;
+    }
+    if (key === "a") {
+      e.preventDefault();
+      speakEnglish(currentReviewCard.term, "en-GB");
+      return;
+    }
+    if (!flipped || isGrading) return;
+    if (key === "1") {
+      e.preventDefault();
+      void handleGrade(1);
+    } else if (key === "2") {
+      e.preventDefault();
+      void handleGrade(3);
+    } else if (key === "3") {
+      e.preventDefault();
+      void handleGrade(4);
+    } else if (key === "4") {
+      e.preventDefault();
+      void handleGrade(5);
+    }
+  });
+
+  useEffect(() => {
+    if (!reviewMode || typeof window === "undefined") return;
+    const handler = (e: KeyboardEvent) => onReviewKey(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [reviewMode]);
+
   const reviewCountLabel = dueCards.length > 0 ? dueCards.length : visibleCards.length;
 
   return (
@@ -561,6 +630,21 @@ export function FlashcardsClient({
           >
             <BookmarkPlus className="h-4 w-4 text-emerald-600" />
             {isEn ? "Add Card" : "Thêm thẻ mới"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={visibleCards.length === 0}
+            onClick={handleExportAnkiCsv}
+            title={
+              isEn
+                ? "Export current cards to UTF-8 CSV (Anki / Excel compatible)"
+                : "Xuất bộ thẻ hiện tại ra file CSV UTF-8 (dùng được cho Anki & Excel)"
+            }
+          >
+            <Download className="h-4 w-4 text-emerald-600" />
+            {isEn ? "Export CSV" : "Xuất CSV (Anki)"}
           </Button>
           <Button
             type="button"
@@ -712,20 +796,30 @@ export function FlashcardsClient({
           {flipped && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Button variant="destructive" size="sm" disabled={isGrading} onClick={() => handleGrade(1)}>
-                {isEn ? "Again (1d)" : "Quên (1 ngày)"}
+                <span>{isEn ? "Again (1d)" : "Quên (1 ngày)"}</span>
+                <kbd className="hidden sm:inline rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-mono">1</kbd>
               </Button>
               <Button variant="outline" size="sm" disabled={isGrading} onClick={() => handleGrade(3)}>
-                {isEn ? "Hard" : "Khó"}
+                <span>{isEn ? "Hard" : "Khó"}</span>
+                <kbd className="hidden sm:inline rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-mono dark:bg-slate-800">2</kbd>
               </Button>
               <Button variant="secondary" size="sm" disabled={isGrading} onClick={() => handleGrade(4)}>
-                {isEn ? "Good" : "Nhớ tốt"}
+                <span>{isEn ? "Good" : "Nhớ tốt"}</span>
+                <kbd className="hidden sm:inline rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-mono dark:bg-slate-800">3</kbd>
               </Button>
               <Button size="sm" disabled={isGrading} onClick={() => handleGrade(5)}>
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                {isEn ? "Easy" : "Rất dễ"}
+                <span>{isEn ? "Easy" : "Rất dễ"}</span>
+                <kbd className="hidden sm:inline rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-mono">4</kbd>
               </Button>
             </div>
           )}
+
+          <p className="hidden sm:block text-[11px] text-slate-400">
+            {isEn
+              ? "Shortcuts: Space to flip · A to play audio · 1–4 to rate"
+              : "Phím tắt: Space lật thẻ · A nghe phát âm · 1–4 đánh giá độ nhớ"}
+          </p>
         </Card>
       ) : clozeMode && currentReviewCard ? (
         (() => {

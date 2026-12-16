@@ -26,9 +26,11 @@ const publishedReading = cache(async () =>
   (await getIeltsTestSummaries(false)).filter((test) => test.skill === "reading")
 );
 
-export async function generateMetadata({ searchParams }: {
-  searchParams?: Promise<{ source?: string | string[]; page?: string | string[] }>;
-} = {}) {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
+}) {
   const [tests, locale, query] = await Promise.all([publishedReading(), getLocale(), searchParams]);
   const en = locale === "en";
   const selected = catalogSelection(tests, getTestSource, query ?? {}, "source", pathname);
@@ -64,12 +66,12 @@ const COLLECTION_ORDER: TestSource[] = [
 export default async function ReadingTestsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ source?: string | string[]; page?: string | string[] }>;
-} = {}) {
+  searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
+}) {
   const [tests, locale, query] = await Promise.all([
     publishedReading(),
     getLocale(),
-    searchParams ?? Promise.resolve({} as { source?: string | string[]; page?: string | string[] }),
+    searchParams,
   ]);
   const isEn = locale === "en";
   const title = isEn

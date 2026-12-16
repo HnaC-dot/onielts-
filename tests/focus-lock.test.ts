@@ -67,9 +67,13 @@ describe("Focus Mode iPad UX Fix & Focus Lock (🔒 Hold-to-Unlock + Distraction
     expect(lockSrc).toContain('closest("a[href]")');
 
     // Auto-unlock on submit & subtle distraction count on result card
+    const summarySrc = fs.readFileSync(
+      path.join(root, "src/components/exam/graded-result-summary.tsx"),
+      "utf8"
+    );
     expect(engineSrc).toContain("FocusLockButton");
     expect(engineSrc).toContain("setIsFocusLocked(false)");
-    expect(engineSrc).toContain("Số lần rời phòng thi:");
+    expect(summarySrc).toContain("Số lần rời phòng thi:");
   });
 
   it("applies iPad scroll/overscroll lock, 1-tap fullscreen recovery, top-left safe inset, and iOS PWA metadata", () => {
@@ -89,8 +93,12 @@ describe("Focus Mode iPad UX Fix & Focus Lock (🔒 Hold-to-Unlock + Distraction
     expect(cssSrc).toContain("html.exam-focus-active");
     expect(lockSrc).not.toContain("handleTouchMove");
     expect(lockSrc).not.toContain('bodyStyle.position = "fixed"');
+    const summarySrc = fs.readFileSync(
+      path.join(root, "src/components/exam/graded-result-summary.tsx"),
+      "utf8"
+    );
     expect(engineSrc).toContain("resultSummaryCollapsed");
-    expect(engineSrc).toContain("Thu gọn bảng điểm");
+    expect(summarySrc).toContain("Thu gọn bảng điểm");
     expect(engineSrc).toContain("allowFocusOuterScroll");
 
     // PA2: read-only fullscreen recovery + iPad (X) top-left safe inset

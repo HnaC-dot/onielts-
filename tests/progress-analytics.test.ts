@@ -132,7 +132,7 @@ describe("Learning Progress (/progress) & Admin Anonymous Analytics", () => {
   it("6. Post-submit links to /progress exist on Test, Daily Exam & User Avatar menu", () => {
     for (const rel of [
       "src/components/site-header.tsx",
-      "src/components/test-engine-client.tsx",
+      "src/components/exam/graded-result-summary.tsx",
       "src/components/daily-exam-client.tsx",
     ]) {
       const src = fs.readFileSync(path.join(root, rel), "utf8");

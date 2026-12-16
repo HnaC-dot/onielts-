@@ -135,8 +135,12 @@ describe("Sprint 2 QA Fixes (BUG-08 .. BUG-17)", () => {
       path.resolve(process.cwd(), "src/components/test-engine-client.tsx"),
       "utf-8"
     );
+    const summarySrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/exam/graded-result-summary.tsx"),
+      "utf-8"
+    );
     expect(engineSrc).toContain("window.scrollTo({ top: 0, behavior: \"smooth\" })");
-    expect(engineSrc).toContain("scroll-mt-44");
+    expect(summarySrc).toContain("scroll-mt-44");
     expect(engineSrc).toContain("lg:flex-nowrap");
   });
 

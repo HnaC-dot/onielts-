@@ -107,6 +107,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
     "/tests",
     READING_TESTS_HUB,
     LISTENING_TESTS_HUB,
+    "/mock-test",
     "/daily-exam",
     "/leaderboard",
     "/band-calculator",
@@ -280,7 +281,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
 
 // Only successful, complete snapshots enter Next's data cache. Failed refreshes
 // retain the previous result; on a cold miss propagate an error instead of a partial XML.
-const cachedSitemap = unstable_cache(buildSitemap, ["sitemap-v4", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"], {
+const cachedSitemap = unstable_cache(buildSitemap, ["sitemap-v5", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"], {
   revalidate: 900,
 });
 

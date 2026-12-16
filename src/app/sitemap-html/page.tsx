@@ -47,6 +47,7 @@ export default async function HtmlSitemapPage() {
         { href: "/tests?skill=reading&source=cambridge&module=academic", label: "Cambridge IELTS 10–21 Reading" },
         { href: "/tests?skill=reading&source=forecast&module=academic", label: "IELTS Reading Forecast 2026" },
         { href: "/tests?skill=reading&source=ielts-vol&module=academic", label: "IELTS Vol 1–9 Reading" },
+        { href: "/mock-test", label: isEn ? "Full 4-Skill Mock Test & TRF" : "Thi thử IELTS 4 Kỹ năng & Phiếu TRF" },
         { href: "/daily-exam", label: isEn ? "Daily Exam" : "Đề thi mỗi ngày" },
         { href: "/leaderboard", label: isEn ? "Leaderboards" : "Bảng xếp hạng" },
         { href: "/band-calculator", label: isEn ? "IELTS Band Calculator" : "Tính điểm Band IELTS" },

@@ -1,9 +1,6 @@
 "use client";
 
 import { ResumeStudy } from "@/components/resume-study";
-import { getReviewExplanation } from "@/lib/review-explanation";
-import { useAnnotationStorage, AnnotationSurface } from "@/components/exam/annotation-surface";
-import { ExplanationMarkdown } from "@/components/exam/explanation-markdown";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +10,6 @@ import {
   BookOpen,
   CalendarDays,
   Check,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -32,21 +28,20 @@ import {
   Trash2,
   TrendingUp,
   X,
-  XCircle,
 } from "lucide-react";
 import {
   calculateBandGap,
   formatStudyTime,
-  getQuestionTypeLabel,
   type HistorySkillFilter,
   type ProgressAttemptReviewPayload,
   type ProgressHistoryPage,
   type ProgressSummaryPayload,
-  type SkillBandPoint,
 } from "@/lib/progress-shared";
 import type { IeltsSkill } from "@/lib/types";
 import type { DailyStudyPlanPayload } from "@/lib/study-plan";
 import { StudyPlanCard } from "@/components/study-plan-card";
+import { SkillBandChartSvg } from "@/components/progress/skill-band-chart";
+import { AttemptReviewModal } from "@/components/progress/attempt-review-modal";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -62,178 +57,6 @@ interface ProgressDashboardClientProps {
 }
 
 const TARGET_BAND_OPTIONS = [4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
-
-function cleanReviewPrompt(prompt: string): string {
-  return prompt.replace(/\{\{\s*(\d+)\s*\}\}/g, "______").trim();
-}
-
-function SkillBandChartSvg({
-  points,
-  targetBand,
-  skillLabel,
-  isEn,
-}: {
-  points: SkillBandPoint[];
-  targetBand: number;
-  skillLabel: string;
-  isEn: boolean;
-}) {
-  if (points.length === 0) {
-    return (
-      <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/40">
-        <TrendingUp className="mb-2 h-5 w-5 opacity-40" />
-        <p>
-          {isEn
-            ? `No graded ${skillLabel} Band scores yet. Complete a full test or evaluation by Onie to plot your trend.`
-            : `Chưa có điểm Band ${skillLabel} nào. Hoàn thành 1 đề đủ 40 câu (hoặc bài do Onie chấm) để vẽ biểu đồ xu hướng.`}
-        </p>
-      </div>
-    );
-  }
-
-  const width = 560;
-  const height = 190;
-  const padL = 36;
-  const padR = 20;
-  const padT = 18;
-  const padB = 30;
-  const innerW = width - padL - padR;
-  const innerH = height - padT - padB;
-  const minDataBand = Math.min(...points.map((p) => p.band));
-  const minY = Math.min(3.5, Math.max(0, Math.floor(minDataBand) - 0.5));
-  const maxY = 9.0;
-
-  const toX = (idx: number) =>
-    points.length === 1
-      ? padL + innerW / 2
-      : padL + (idx / (points.length - 1)) * innerW;
-  const toY = (band: number) => {
-    const clamped = Math.max(minY, Math.min(maxY, band));
-    return padT + ((maxY - clamped) / (maxY - minY)) * innerH;
-  };
-
-  const linePath = points
-    .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${toX(idx).toFixed(1)} ${toY(pt.band).toFixed(1)}`)
-    .join(" ");
-
-  const targetY = toY(targetBand);
-  const yTicks = minY < 3.5 ? [2.0, 4.0, 6.0, 8.0] : [4.0, 5.5, 7.0, 8.5];
-  const labelStride = points.length > 8 ? Math.ceil(points.length / 7) : 1;
-
-  return (
-    <div className="w-full overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className="h-48 w-full min-w-[360px]"
-        role="img"
-        aria-label={`${skillLabel} band score trend`}
-      >
-        {/* Horizontal grid lines */}
-        {yTicks.map((tick) => {
-          const y = toY(tick);
-          return (
-            <g key={tick}>
-              <line
-                x1={padL}
-                y1={y}
-                x2={width - padR}
-                y2={y}
-                stroke="currentColor"
-                strokeOpacity={0.12}
-                strokeDasharray="3 3"
-              />
-              <text
-                x={padL - 8}
-                y={y + 3.5}
-                textAnchor="end"
-                fontSize={10}
-                fill="currentColor"
-                opacity={0.55}
-              >
-                {tick.toFixed(1)}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Target band dashed line */}
-        <line
-          x1={padL}
-          y1={targetY}
-          x2={width - padR}
-          y2={targetY}
-          stroke="#f59e0b"
-          strokeWidth={1.5}
-          strokeDasharray="5 4"
-        />
-        <text
-          x={width - padR}
-          y={Math.max(12, targetY - 5)}
-          textAnchor="end"
-          fontSize={10}
-          fontWeight={600}
-          fill="#d97706"
-        >
-          {isEn ? `Target ${targetBand.toFixed(1)}` : `Mục tiêu ${targetBand.toFixed(1)}`}
-        </text>
-
-        {/* Trend line */}
-        {points.length > 1 && (
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#059669"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {/* Data points */}
-        {points.map((pt, idx) => {
-          const cx = toX(idx);
-          const cy = toY(pt.band);
-          return (
-            <g key={`${pt.date}-${idx}`}>
-              <circle
-                cx={cx}
-                cy={cy}
-                r={4.5}
-                fill="#059669"
-                stroke="#ffffff"
-                strokeWidth={2}
-              >
-                <title>{`${pt.label} · Band ${pt.band.toFixed(1)} · ${pt.title}`}</title>
-              </circle>
-              <text
-                x={cx}
-                y={cy - 9}
-                textAnchor="middle"
-                fontSize={10}
-                fontWeight={700}
-                fill="#059669"
-              >
-                {pt.band.toFixed(1)}
-              </text>
-              {(idx % labelStride === 0 || idx === points.length - 1) && (
-                <text
-                  x={cx}
-                  y={height - 8}
-                  textAnchor="middle"
-                  fontSize={9.5}
-                  fill="currentColor"
-                  opacity={0.6}
-                >
-                  {pt.label}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
 
 function progressLoadError(status: number, isEn: boolean) {
   if (status === 401) return isEn ? "Please sign in again." : "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
@@ -287,8 +110,6 @@ export function ProgressDashboardClient({
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewData, setReviewData] = useState<ProgressAttemptReviewPayload | null>(null);
   const [reviewError, setReviewError] = useState("");
-  const [reviewOnlyWrong, setReviewOnlyWrong] = useState(false);
-  const reviewedAnnotations = useAnnotationStorage(`onielts_review_annotations_v1:${reviewData?.id ?? ""}`);
 
   // Clear history modal
   const [clearModalOpen, setClearModalOpen] = useState(false);
@@ -395,7 +216,6 @@ export function ProgressDashboardClient({
     setReviewLoading(true);
     setReviewError("");
     setReviewData(null);
-    setReviewOnlyWrong(false);
     try {
       const res = await fetch(
         `/api/progress/attempt/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`,
@@ -1337,409 +1157,14 @@ export function ProgressDashboardClient({
       {/* ===================================================================== */}
       {/* ATTEMPT REVIEW MODAL (Answers, Correct Keys & Explanations)           */}
       {/* ===================================================================== */}
-      {(reviewLoading || reviewData || reviewError) && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={reviewData?.title || (isEn ? "Attempt Review" : "Xem lại bài làm")}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={closeReview}
-        >
-          <div
-            className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-              <div className="min-w-0">
-                <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">
-                  {reviewData?.title || (isEn ? "Attempt Review" : "Xem lại bài làm")}
-                </h3>
-                {reviewData && (
-                  <p className="text-xs text-slate-500">
-                    {reviewData.rawScore !== undefined && reviewData.maxScore !== undefined
-                      ? `${reviewData.rawScore}/${reviewData.maxScore} ${isEn ? "correct" : "câu đúng"} · `
-                      : ""}
-                    {reviewData.bandScore !== null && reviewData.bandScore > 0
-                      ? `Band ${reviewData.bandScore.toFixed(1)} · `
-                      : ""}
-                    {formatStudyTime(reviewData.durationSeconds, isEn)}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {reviewData && fullRoomReviewHref(reviewData) && (
-                  <Link href={fullRoomReviewHref(reviewData)!} onClick={closeReview}>
-                    <Button type="button" size="sm">
-                      {isEn ? "Open Full Review" : "Mở phòng chữa bài"}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={closeReview}
-                  aria-label={isEn ? "Close" : "Đóng"}
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              {reviewLoading && (
-                <div className="flex items-center justify-center py-12 text-xs text-slate-500">
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin text-emerald-600" />
-                  {isEn ? "Loading detailed answers..." : "Đang tải đáp án & giải thích..."}
-                </div>
-              )}
-
-              {reviewError && (
-                <p className="rounded-xl bg-red-50 p-4 text-xs font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">
-                  {reviewError}
-                </p>
-              )}
-
-              {reviewedAnnotations.length > 0 && (
-                <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                  <summary className="cursor-pointer text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    {isEn ? "Highlights and notes from this attempt" : "Vùng tô và ghi chú của lượt làm"} ({reviewedAnnotations.length})
-                  </summary>
-                  <ul className="mt-2 space-y-2 text-xs">
-                    {reviewedAnnotations.map((item) => (
-                      <li key={item.id} className="space-y-1">
-                        <mark className="rounded bg-amber-100 px-1 py-0.5 text-slate-900 dark:bg-amber-900/60 dark:text-amber-100">
-                          {item.text}
-                        </mark>
-                        {item.note && (
-                          <p className="text-slate-600 dark:text-slate-300">{item.note}</p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-
-              {/* Objective Test / Daily Exam Question-by-Question Review */}
-              {reviewData?.questionDetails && (
-                <div className="space-y-3">
-                  {(() => {
-                    const totalQ = reviewData.questionDetails.length;
-                    const wrongQ = reviewData.questionDetails.filter((q) => !q.isCorrect).length;
-                    const displayed = reviewOnlyWrong
-                      ? reviewData.questionDetails.filter((q) => !q.isCorrect)
-                      : reviewData.questionDetails;
-                    return (
-                      <>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setReviewOnlyWrong(false)}
-                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                                !reviewOnlyWrong
-                                  ? "bg-emerald-600 text-white"
-                                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                              }`}
-                            >
-                              {isEn ? `All (${totalQ})` : `Tất cả (${totalQ})`}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setReviewOnlyWrong(true)}
-                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                                reviewOnlyWrong
-                                  ? "bg-red-600 text-white"
-                                  : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                              }`}
-                            >
-                              {isEn ? `Wrong / Blank (${wrongQ})` : `Sai / Bỏ trống (${wrongQ})`}
-                            </button>
-                          </div>
-                        </div>
-
-                        {displayed.length === 0 ? (
-                          <p className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-center text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
-                            {isEn ? "Perfect score — no wrong answers!" : "Xuất sắc — không có câu sai nào!"}
-                          </p>
-                        ) : (
-                          displayed.map((q) => {
-                            const explanation = getReviewExplanation(q.explanationVi, q.explanationEn, isEn);
-                            return (
-                              <div
-                                key={q.questionId}
-                                className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                                  q.isCorrect
-                                    ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20"
-                                    : "border-red-200 bg-red-50/40 dark:border-red-900/60 dark:bg-red-950/20"
-                                }`}
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                                    {q.isCorrect ? (
-                                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                    ) : (
-                                      <XCircle className="h-4 w-4 text-red-600" />
-                                    )}
-                                    {isEn ? `Question ${q.number}` : `Câu ${q.number}`} · {getQuestionTypeLabel(q.type, isEn)}
-                                  </span>
-                                  {q.sectionRef && (
-                                    <span className="text-[11px] text-slate-500">{q.sectionRef}</span>
-                                  )}
-                                </div>
-                                {q.prompt && (
-                                  <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:prompt`} source={`${reviewData.title} · Q${q.number}`}>
-                                    <div className="text-slate-700 dark:text-slate-300">
-                                      <ExplanationMarkdown content={cleanReviewPrompt(q.prompt)} />
-                                    </div>
-                                  </AnnotationSurface>
-                                )}
-                                <AnnotationSurface
-                                  contextId={`review:${reviewData.id}:${q.questionId}:answers`}
-                                  source={`${reviewData.title} · Q${q.number}`}
-                                  richText={false}
-                                >
-                                  <div className="flex flex-wrap gap-4 pt-1">
-                                    <span>
-                                      {isEn ? "Your answer:" : "Bạn chọn:"}{" "}
-                                      <strong data-annotatable className={q.isCorrect ? "select-text text-emerald-700 dark:text-emerald-400" : "select-text text-red-700 dark:text-red-400"}>
-                                        {q.userAnswer || (isEn ? "(blank)" : "(bỏ trống)")}
-                                      </strong>
-                                    </span>
-                                    <span>
-                                      {isEn ? "Correct key:" : "Đáp án đúng:"}{" "}
-                                      <strong data-annotatable className="select-text text-emerald-700 dark:text-emerald-400">
-                                        {q.acceptedAnswers.join(" / ")}
-                                      </strong>
-                                    </span>
-                                  </div>
-                                </AnnotationSurface>
-                                {explanation && (
-                                  <AnnotationSurface contextId={`review:${reviewData.id}:${q.questionId}:explanation`} source={`${reviewData.title} · Q${q.number}`}>
-                                    <div className="rounded-lg bg-white/80 p-2.5 text-xs leading-relaxed text-slate-600 dark:bg-slate-950/60 dark:text-slate-300">
-                                      <ExplanationMarkdown content={explanation} />
-                                    </div>
-                                  </AnnotationSurface>
-                                )}
-                              </div>
-                            );
-                          })
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              )}
-
-              {/* Writing Review */}
-              {reviewData?.writingReview && (
-                <div className="space-y-4 text-xs">
-                  <div className="rounded-xl bg-slate-50 p-3.5 space-y-2.5 dark:bg-slate-800/70">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {isEn ? "Prompt" : "Đề bài"} ({reviewData.writingReview.wordCount} {isEn ? "words" : "từ"})
-                    </p>
-                    <AnnotationSurface contextId={`review:${reviewData.id}:writing:prompt`} source={reviewData.title}>
-                      <p className="text-slate-600 dark:text-slate-300">
-                        {reviewData.writingReview.promptText}
-                      </p>
-                    </AnnotationSurface>
-                    {reviewData.writingReview.chartImageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={reviewData.writingReview.chartImageUrl}
-                        alt={isEn ? "Task 1 chart" : "Biểu đồ Task 1"}
-                        className="max-h-64 w-auto rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700"
-                      />
-                    )}
-                  </div>
-
-                  {reviewData.writingReview.summaryVi && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-                      <p className="font-bold text-emerald-900 dark:text-emerald-200">
-                        {isEn ? "Overall Feedback" : "Nhận xét tổng quan"}
-                      </p>
-                      <p className="mt-1 leading-relaxed text-slate-700 dark:text-slate-200">
-                        {reviewData.writingReview.summaryVi}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[
-                      { label: "Task Response / Achievement", data: reviewData.writingReview.criteria.taskResponse },
-                      { label: "Coherence & Cohesion", data: reviewData.writingReview.criteria.coherenceCohesion },
-                      { label: "Lexical Resource", data: reviewData.writingReview.criteria.lexicalResource },
-                      { label: "Grammatical Range", data: reviewData.writingReview.criteria.grammaticalRange },
-                    ].map((c) => (
-                      <div key={c.label} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                        <div className="flex justify-between font-bold">
-                          <span>{c.label}</span>
-                          <span className="text-emerald-600">Band {c.data.band.toFixed(1)}</span>
-                        </div>
-                        <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-400">{c.data.feedbackVi}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {(reviewData.writingReview.strengthsVi?.length || reviewData.writingReview.improvementsVi?.length) ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {reviewData.writingReview.strengthsVi && reviewData.writingReview.strengthsVi.length > 0 && (
-                        <div className="rounded-xl bg-emerald-50/60 p-3 dark:bg-emerald-950/30">
-                          <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                            {isEn ? "Strengths" : "Điểm mạnh"}
-                          </p>
-                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-emerald-950 dark:text-emerald-200">
-                            {reviewData.writingReview.strengthsVi.map((s, idx) => (
-                              <li key={idx}>{s}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {reviewData.writingReview.improvementsVi && reviewData.writingReview.improvementsVi.length > 0 && (
-                        <div className="rounded-xl bg-amber-50/70 p-3 dark:bg-amber-950/30">
-                          <p className="font-bold text-amber-800 dark:text-amber-300">
-                            {isEn ? "Key Improvements" : "Cần cải thiện"}
-                          </p>
-                          <ul className="mt-1.5 list-disc pl-4 space-y-1 text-amber-950 dark:text-amber-200">
-                            {reviewData.writingReview.improvementsVi.map((imp, idx) => (
-                              <li key={idx}>{imp}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-
-                  <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {isEn ? "Your Essay" : "Bài viết của bạn"}
-                    </p>
-                    <AnnotationSurface contextId={`review:${reviewData.id}:writing:essay`} source={reviewData.title}>
-                      <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-300">
-                        {reviewData.writingReview.essayText}
-                      </p>
-                    </AnnotationSurface>
-                  </div>
-
-                  {reviewData.writingReview.band8Rewrite && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
-                      <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                        {isEn ? "Band 8+ Reference Version" : "Bài mẫu tham khảo Band 8+"}
-                      </p>
-                      <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200">
-                        {reviewData.writingReview.band8Rewrite}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Speaking Review */}
-              {reviewData?.speakingReview && (
-                <div className="space-y-4 text-xs">
-                  <div className="rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/70">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {isEn ? "Prompt" : "Câu hỏi"}
-                    </p>
-                    <AnnotationSurface contextId={`review:${reviewData.id}:speaking:prompt`} source={reviewData.title}>
-                      <p className="mt-1 text-slate-600 dark:text-slate-300">
-                        {reviewData.speakingReview.promptText}
-                      </p>
-                    </AnnotationSurface>
-                  </div>
-
-                  {reviewData.speakingReview.criteria && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {[
-                        { label: "Fluency & Coherence", data: reviewData.speakingReview.criteria.fluencyCoherence },
-                        { label: "Lexical Resource", data: reviewData.speakingReview.criteria.lexicalResource },
-                        { label: "Grammatical Range", data: reviewData.speakingReview.criteria.grammaticalRange },
-                        {
-                          label: isEn ? "Pronunciation" : "Pronunciation (Phát âm)",
-                          data: reviewData.speakingReview.criteria.pronunciation,
-                        },
-                      ].map((c) => (
-                        <div key={c.label} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                          <div className="flex justify-between font-bold">
-                            <span>{c.label}</span>
-                            <span className="text-emerald-600">Band {c.data.band.toFixed(1)}</span>
-                          </div>
-                          <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-400">{c.data.feedbackVi}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {reviewData.speakingReview.pronunciationDetails && (
-                    <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 dark:border-slate-800">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-bold text-slate-900 dark:text-white">
-                          {isEn ? "Pronunciation Breakdown" : "Chi tiết phát âm"}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                            {isEn ? "Accuracy" : "Độ chuẩn"} {Math.round(reviewData.speakingReview.pronunciationDetails.accuracyScore)}%
-                          </span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                            {isEn ? "Fluency" : "Trôi chảy"} {Math.round(reviewData.speakingReview.pronunciationDetails.fluencyScore)}%
-                          </span>
-                          {typeof reviewData.speakingReview.pronunciationDetails.prosodyScore === "number" && (
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                              {isEn ? "Prosody" : "Ngữ điệu"} {Math.round(reviewData.speakingReview.pronunciationDetails.prosodyScore)}%
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {reviewData.speakingReview.pronunciationDetails.words &&
-                        reviewData.speakingReview.pronunciationDetails.words.length > 0 && (
-                          <p className="leading-7 text-slate-800 dark:text-slate-200">
-                            {reviewData.speakingReview.pronunciationDetails.words.map((w, idx) => (
-                              <span
-                                key={`${w.word}-${idx}`}
-                                title={`${w.word}: ${Math.round(w.accuracyScore)}%${w.ipa ? ` /${w.ipa}/` : ""}`}
-                                className={
-                                  w.accuracyScore < 60
-                                    ? "mr-1 inline-block rounded bg-red-100 px-1 text-red-800 underline decoration-red-400 dark:bg-red-950/70 dark:text-red-200"
-                                    : w.accuracyScore < 80
-                                    ? "mr-1 inline-block rounded bg-amber-100 px-1 text-amber-900 underline decoration-amber-400 dark:bg-amber-950/70 dark:text-amber-200"
-                                    : "mr-1 inline-block"
-                                }
-                              >
-                                {w.word}
-                              </span>
-                            ))}
-                          </p>
-                        )}
-                    </div>
-                  )}
-
-                  <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {isEn ? "Your Transcript" : "Nội dung bài nói"}
-                    </p>
-                    <AnnotationSurface contextId={`review:${reviewData.id}:speaking:transcript`} source={reviewData.title}>
-                      <p className="mt-1 italic leading-relaxed text-slate-700 dark:text-slate-300">
-                        “{reviewData.speakingReview.transcript}”
-                      </p>
-                    </AnnotationSurface>
-                  </div>
-
-                  {reviewData.speakingReview.improvedAnswer && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
-                      <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                        {isEn ? "Upgraded Sample Response" : "Gợi ý diễn đạt nâng cao"}
-                      </p>
-                      <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200">
-                        {reviewData.speakingReview.improvedAnswer}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <AttemptReviewModal
+        reviewLoading={reviewLoading}
+        reviewData={reviewData}
+        reviewError={reviewError}
+        isEn={isEn}
+        fullReviewHref={reviewData ? fullRoomReviewHref(reviewData) : null}
+        onClose={closeReview}
+      />
 
       {/* ===================================================================== */}
       {/* CLEAR LEARNING HISTORY CONFIRMATION MODAL                             */}

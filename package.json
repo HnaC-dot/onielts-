@@ -2,6 +2,9 @@
   "name": "on-ielts",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0 <23.0.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,6 +12,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:smoke": "node scripts/smoke-e2e.mjs",
+    "db:migrate": "node scripts/apply-supabase-migrations.mjs",
     "test:load:local": "node scripts/load-public.mjs",
     "test:rls": "vitest run tests/rls.test.ts tests/rls.integration.test.ts",
     "test:rls:docker": "bash scripts/test-rls-docker.sh",

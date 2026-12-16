@@ -553,8 +553,13 @@ describe("Exam Upgrade GĐ3 — Layout, Practice Modes, Passage Filtering & Auto
       expect(engineSrc).toContain("/api/tests/draft");
       expect(engineSrc).toContain("beforeunload");
 
-      // Preserved legacy assertions
-      expect(engineSrc).toContain('href="/progress"');
+      // Preserved legacy assertions (result summary modularized into GradedResultSummary)
+      const resultSummarySrc = fs.readFileSync(
+        path.join(process.cwd(), "src/components/exam/graded-result-summary.tsx"),
+        "utf8"
+      );
+      expect(engineSrc).toContain("<GradedResultSummary");
+      expect(resultSummarySrc).toContain('href="/progress"');
       expect(engineSrc).toContain('role="alert"');
       expect(engineSrc).toContain("submitError");
     });

@@ -21,9 +21,11 @@ const publishedListening = cache(async () =>
   (await getIeltsTestSummaries(false)).filter(test => test.skill === "listening")
 );
 
-export async function generateMetadata({ searchParams }: {
-  searchParams?: Promise<{ collection?: string | string[]; page?: string | string[] }>;
-} = {}) {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ collection?: string | string[]; page?: string | string[] }>;
+}) {
   const [tests, locale, query] = await Promise.all([publishedListening(), getLocale(), searchParams]);
   const en = locale === "en";
   const selected = catalogSelection(tests, test => getListeningCollectionLabel(test, en), query ?? {}, "collection", pathname);
@@ -40,12 +42,12 @@ function getListeningCollectionLabel(test: IeltsTest, isEn: boolean): string {
 export default async function ListeningTestsPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ collection?: string | string[]; page?: string | string[] }>;
-} = {}) {
+  searchParams: Promise<{ collection?: string | string[]; page?: string | string[] }>;
+}) {
   const [tests, locale, query] = await Promise.all([
     publishedListening(),
     getLocale(),
-    searchParams ?? Promise.resolve({} as { collection?: string | string[]; page?: string | string[] }),
+    searchParams,
   ]);
   const isEn = locale === "en";
   const title = isEn ? "IELTS Listening Practice Tests" : "Đề luyện thi IELTS Listening";

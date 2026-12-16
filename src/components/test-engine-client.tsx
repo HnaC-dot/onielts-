@@ -4,12 +4,9 @@ import { rememberStudy } from "@/lib/study-resume";
 import { ListeningPlayer } from "./exam/listening-player";
 import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
-import { TimePacingCard } from "./exam/time-pacing-card";
-import {
-  ChallengeIncomingBanner,
-  ChallengeInviteButton,
-} from "./exam/challenge-banner";
-import { analyzeReadingPacing } from "@/lib/time-analytics";
+import { GradedResultSummary } from "./exam/graded-result-summary";
+import { ExamBottomNavigator } from "./exam/exam-bottom-navigator";
+import { ChallengeIncomingBanner } from "./exam/challenge-banner";
 import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
 import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
 import type { ListeningEvidence } from "@/lib/types";
@@ -20,10 +17,8 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Clock,
   CloudCheck,
   Eye,
@@ -91,7 +86,6 @@ import {
   updateAnnotationById,
 } from "@/lib/exam-annotations";
 import { formatDuration } from "@/lib/utils";
-import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import { trackStartTest, trackSubmitTest } from "@/lib/analytics";
 import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
@@ -1266,6 +1260,37 @@ function ExamSession({
     setQuestionId("");
     setActiveSectionIdx(nextIdx);
   };
+
+  const onSectionShortcut = useEffectEvent((delta: -1 | 1) => {
+    if (practiceMode === "group" || test.sections.length <= 1) return;
+    const nextIdx = effectiveSectionIdx + delta;
+    if (nextIdx >= 0 && nextIdx < test.sections.length) {
+      switchSection(nextIdx);
+    }
+  });
+
+  // Alt+Left / Alt+Right quick Passage / Part switching (never hijacks inputs)
+  useEffect(() => {
+    if (typeof window === "undefined" || test.sections.length <= 1) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const active = document.activeElement as HTMLElement | null;
+      if (
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      onSectionShortcut(e.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [test.sections.length]);
 
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
     if (isDaily || submitting || isFocusLocked || nextMode === practiceMode) return;
@@ -2745,244 +2770,24 @@ function ExamSession({
         </div>
       )}
       {graded && !isListening && (
-        <div className="shrink-0 space-y-4">
-        {resultSummaryCollapsed ? (
-          <div
-            id="test-result-summary"
-            className="scroll-mt-44 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40"
-          >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
-                {subsetSummary
-                  ? `${isEn ? "Practice" : "Luyện tập"} ${subsetSummary.accuracyPercent}%`
-                  : graded.isFullIeltsTest && graded.bandScore !== null
-                  ? `Band ${graded.bandScore.toFixed(1)}`
-                  : `${graded.accuracyPercent}%`}
-              </span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {subsetSummary
-                  ? isEn
-                    ? `Score: ${subsetSummary.rawScore}/${subsetSummary.maxScore} (${subsetSummary.accuracyPercent}%)`
-                    : `Đúng ${subsetSummary.rawScore}/${subsetSummary.maxScore} câu (${subsetSummary.accuracyPercent}%)`
-                  : isEn
-                  ? `Score: ${graded.rawScore}/${graded.maxScore} (${graded.accuracyPercent}%)`
-                  : `Đúng ${graded.rawScore}/${graded.maxScore} câu (${graded.accuracyPercent}%)`}
-              </span>
-              {(focusLock.distractionCount > 0 || focusLock.usedFocusLock) && (
-                <span className="rounded-lg border border-slate-200 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
-                  {isEn
-                    ? `Times left exam room: ${focusLock.distractionCount}`
-                    : `Số lần rời phòng thi: ${focusLock.distractionCount}`}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/progress"
-                className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-              >
-                {isEn ? "Progress →" : "Xem Tiến độ →"}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setResultSummaryCollapsed(false)}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-              >
-                {isEn ? "Expand score & breakdown" : "Xem bảng điểm"}
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        ) : (
-        <div
-          id="test-result-summary"
-          className="scroll-mt-44 grid gap-5 lg:grid-cols-12"
-        >
-          <Card className="p-6 lg:col-span-5 flex items-center gap-5 bg-emerald-50/50 dark:bg-emerald-950/30">
-            {subsetSummary ? (
-              <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm dark:bg-emerald-700">
-                <span className="text-[10px] font-semibold uppercase opacity-85">
-                  {isEn ? "Practice" : "Luyện tập"}
-                </span>
-                <span className="text-3xl font-bold">
-                  {subsetSummary.accuracyPercent}%
-                </span>
-              </div>
-            ) : graded.isFullIeltsTest && graded.bandScore !== null ? (
-              <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                <span className="text-[11px] font-semibold uppercase opacity-85">
-                  Band
-                </span>
-                <span className="text-4xl font-bold">
-                  {graded.bandScore.toFixed(1)}
-                </span>
-              </div>
-            ) : (
-              <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm dark:bg-emerald-700">
-                <span className="text-[10px] font-semibold uppercase opacity-85">
-                  {isEn ? "Accuracy" : "Chính xác"}
-                </span>
-                <span className="text-3xl font-bold">
-                  {graded.accuracyPercent}%
-                </span>
-              </div>
-            )}
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                {subsetSummary
-                  ? isEn
-                    ? "Practice Session Completed!"
-                    : "Hoàn thành phiên luyện tập!"
-                  : isEn
-                  ? "Test Completed!"
-                  : "Hoàn thành bài thi!"}
-              </h2>
-              <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                {(() => {
-                  const scopedDetails = subsetSummary
-                    ? graded.details.filter((d) => scopedQuestions.some((q) => q.id === d.questionId))
-                    : graded.details;
-                  const wrongCount = scopedDetails.filter((d) => !d.isCorrect && d.userAnswer.trim()).length;
-                  const blankCount = scopedDetails.filter((d) => !d.userAnswer.trim()).length;
-                  const raw = subsetSummary ? subsetSummary.rawScore : graded.rawScore;
-                  const max = subsetSummary ? subsetSummary.maxScore : graded.maxScore;
-                  const pct = subsetSummary ? subsetSummary.accuracyPercent : graded.accuracyPercent;
-                  return isEn
-                    ? `Correct ${raw}/${max} (${pct}%) · Wrong ${wrongCount} · Blank ${blankCount}`
-                    : `Đúng ${raw}/${max} câu (${pct}%) · Sai ${wrongCount} · Bỏ trống ${blankCount}`;
-                })()}
-              </p>
-              {subsetSummary ? (
-                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                  {isEn
-                    ? "Part/Group practice mode: switch to Full Test (40 questions) for an official IELTS Band score."
-                    : "Chế độ luyện từng phần / theo dạng: chuyển sang Thi đủ đề 40 câu để tính Band IELTS chính thức."}
-                </p>
-              ) : !graded.isFullIeltsTest ? (
-                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                  {isEn
-                    ? "Short practice sprint (< 40 questions): official IELTS Band score is only calculated on full 40-question tests."
-                    : "Đề rút gọn (< 40 câu): chỉ hiển thị tỷ lệ % chính xác, không quy đổi Band IELTS chính thức."}
-                </p>
-              ) : null}
-              {(focusLock.distractionCount > 0 || focusLock.usedFocusLock) && (
-                <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
-                  {isEn
-                    ? `Times left exam room: ${focusLock.distractionCount}`
-                    : `Số lần rời phòng thi: ${focusLock.distractionCount}`}
-                </p>
-              )}
-              <p className="mt-1 text-xs text-slate-500">
-                {isEn
-                  ? "Review bilingual explanations (VI + EN) for every question below."
-                  : "Xem đáp án và giải thích chi tiết song ngữ VI + EN cho từng câu bên dưới."}
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link
-                  href="/progress"
-                  className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  {isEn ? "View Learning Progress →" : "Xem Tiến độ học tập →"}
-                </Link>
-                <ChallengeInviteButton
-                  pathname={isDaily ? "/daily-exam" : `/tests/${test.slug}`}
-                  testTitle={isEn ? test.title_en : test.title_vi}
-                  bandScore={subsetSummary ? null : graded.bandScore}
-                  rawScore={subsetSummary ? subsetSummary.rawScore : graded.rawScore}
-                  maxScore={subsetSummary ? subsetSummary.maxScore : graded.maxScore}
-                  durationSeconds={
-                    isCountdown
-                      ? Math.max(1, totalSeconds - secondsLeft)
-                      : Math.max(1, elapsedSeconds)
-                  }
-                  isEn={isEn}
-                />
-                {subsetSummary && (
-                  <button
-                    type="button"
-                    onClick={() => handleChangePracticeMode("full")}
-                    className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-                  >
-                    {isEn ? "Try Full 40-Q Test" : "Thi đủ đề 40 câu"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setResultSummaryCollapsed(true)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-                >
-                  {isEn ? "Collapse score summary" : "Thu gọn bảng điểm"}
-                  <ChevronUp className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 lg:col-span-7 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {isEn
-                  ? "Mistake Analysis by Question Type"
-                  : "Phân tích độ chính xác theo từng dạng câu hỏi"}
-              </h3>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {Object.entries(
-                subsetSummary
-                  ? subsetSummary.breakdownByType
-                  : graded.breakdownByType
-              ).map(([type, stat]) => {
-                if (!stat) return null;
-                const pct = Math.round(
-                  (stat.correct / Math.max(1, stat.total)) * 100
-                );
-                return (
-                  <div
-                    key={type}
-                    className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"
-                  >
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span>
-                        {getQuestionTypeLabel(type as QuestionType, isEn)}
-                      </span>
-                      <span
-                        className={
-                          pct >= 70 ? "text-emerald-600" : "text-amber-600"
-                        }
-                      >
-                        {stat.correct}/{stat.total} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div
-                        className={`h-full rounded-full ${
-                          pct >= 70 ? "bg-emerald-600" : "bg-amber-500"
-                        }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-
-          {test.skill === "reading" && (() => {
-            const pacing = analyzeReadingPacing(
-              test.sections,
-              graded.sectionDurations
-            );
-            return pacing ? (
-              <TimePacingCard
-                report={pacing}
-                isEn={isEn}
-                className="lg:col-span-12"
-              />
-            ) : null;
-          })()}
-        </div>
-        )}
-        </div>
+        <GradedResultSummary
+          test={test}
+          graded={graded}
+          subsetSummary={subsetSummary}
+          scopedQuestionIds={new Set(scopedQuestions.map((q) => q.id))}
+          collapsed={resultSummaryCollapsed}
+          onToggleCollapsed={setResultSummaryCollapsed}
+          onSwitchToFullTest={() => handleChangePracticeMode("full")}
+          isDaily={isDaily}
+          isEn={isEn}
+          durationSeconds={
+            isCountdown
+              ? Math.max(1, totalSeconds - secondsLeft)
+              : Math.max(1, elapsedSeconds)
+          }
+          distractionCount={focusLock.distractionCount}
+          usedFocusLock={focusLock.usedFocusLock}
+        />
       )}
 
       {/* MOBILE VIEW SWITCHER (< lg) — Reading & Listening Review */}
@@ -3564,161 +3369,20 @@ function ExamSession({
       </dialog>
 
       {/* Bottom Question Navigator (Scoped to Full / Part / Group) */}
-      <Card className={`shrink-0 ${focusMode ? "p-2.5 sm:p-3" : "p-4"}`}>
-        {(() => {
-          const wrongItems = graded
-            ? navigatorItems.filter(({ q }) => {
-                const d = graded.details.find((item) => item.questionId === q.id);
-                return Boolean(d && !d.isCorrect && d.userAnswer.trim());
-              })
-            : [];
-          const blankItems = graded
-            ? navigatorItems.filter(({ q }) => {
-                const d = graded.details.find((item) => item.questionId === q.id);
-                return Boolean(d && !d.userAnswer.trim());
-              })
-            : [];
-          const flaggedItems = navigatorItems.filter(({ q }) => Boolean(flagged[q.id]));
-          const filteredNavItems = graded
-            ? reviewFilter === "wrong"
-              ? wrongItems
-              : reviewFilter === "blank"
-              ? blankItems
-              : reviewFilter === "flagged"
-              ? flaggedItems
-              : navigatorItems
-            : navigatorItems;
-
-          return (
-            <>
-              <div className={`flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 ${focusMode ? "mb-1.5 sm:mb-2.5" : "mb-2.5"}`}>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
-                  <FileText className="h-4 w-4 text-emerald-600" />
-                  {graded
-                    ? isEn
-                      ? `Answer Navigator (${graded.rawScore}/${scopedQuestions.length} correct)`
-                      : `Chuyển nhanh chữa bài (Đúng ${subsetSummary ? subsetSummary.rawScore : graded.rawScore}/${scopedQuestions.length})`
-                    : `${isEn ? "Question Navigator" : "Bảng chuyển nhanh câu hỏi"} (${scopedAnsweredCount}/${scopedQuestions.length})`}
-                </span>
-                {graded ? (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <div className="flex flex-wrap items-center gap-1">
-                      {(
-                        [
-                          { id: "all" as const, label: isEn ? `All (${navigatorItems.length})` : `Tất cả (${navigatorItems.length})` },
-                          { id: "wrong" as const, label: isEn ? `Wrong (${wrongItems.length})` : `Sai (${wrongItems.length})` },
-                          { id: "blank" as const, label: isEn ? `Blank (${blankItems.length})` : `Bỏ trống (${blankItems.length})` },
-                          ...(flaggedItems.length > 0
-                            ? [{ id: "flagged" as const, label: isEn ? `Flagged (${flaggedItems.length})` : `Đánh dấu (${flaggedItems.length})` }]
-                            : []),
-                        ]
-                      ).map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setReviewFilter(tab.id)}
-                          className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition cursor-pointer ${
-                            reviewFilter === tab.id
-                              ? tab.id === "wrong"
-                                ? "bg-red-600 text-white"
-                                : "bg-emerald-600 text-white"
-                              : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                    <span className="hidden sm:inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />{" "}
-                      {isEn ? "Correct" : "Đúng"}
-                    </span>
-                    <span className="hidden sm:inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" />{" "}
-                      {isEn ? "Wrong" : "Sai"}
-                    </span>
-                    <span className="hidden sm:inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full border-2 border-red-400 bg-slate-100 dark:bg-slate-800" />{" "}
-                      {isEn ? "Blank" : "Bỏ trống"}
-                    </span>
-                  </div>
-                ) : (
-                  <div className={`${focusMode ? "hidden sm:flex" : "flex"} flex-wrap items-center gap-3 text-[11px]`}>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />{" "}
-                      {isEn ? "Answered" : "Đã làm"}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />{" "}
-                      {isEn ? "Flagged" : "Đánh dấu"}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="h-2.5 w-2.5 rounded-full border border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900" />{" "}
-                      {isEn ? "Unanswered" : "Chưa làm"}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {filteredNavItems.length === 0 ? (
-                <p className="py-1.5 text-xs text-slate-500">
-                  {isEn ? "No questions in this filter." : "Không có câu nào trong bộ lọc này."}
-                </p>
-              ) : (
-                <div className={focusMode ? "flex gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap" : "flex flex-wrap gap-1.5"}>
-                  {filteredNavItems.map(({ q, secIdx }) => {
-                    const answered = Object.hasOwn(scopedAnswers, q.id);
-                    const isFlagged = Boolean(flagged[q.id]);
-                    const detail = graded?.details.find((d) => d.questionId === q.id);
-
-                    let cls =
-                      "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300";
-                    if (detail) {
-                      if (detail.isCorrect) {
-                        cls = "border-emerald-600 bg-emerald-600 text-white";
-                      } else if (!detail.userAnswer.trim()) {
-                        cls = "border-red-400 bg-slate-100 text-red-700 dark:border-red-500/80 dark:bg-slate-900 dark:text-red-300";
-                      } else {
-                        cls = "border-red-500 bg-red-500 text-white";
-                      }
-                    } else if (isFlagged && answered) {
-                      cls =
-                        "border-amber-500 bg-emerald-600 text-white ring-2 ring-amber-400/70";
-                    } else if (isFlagged) {
-                      cls =
-                        "border-amber-400 bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200";
-                    } else if (answered) {
-                      cls = "border-emerald-600 bg-emerald-600 text-white";
-                    }
-
-                    return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => jumpToQuestion(q.id, secIdx)}
-                        className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition cursor-pointer ${cls} ${
-                          secIdx === effectiveSectionIdx
-                            ? "ring-1 ring-emerald-500/40"
-                            : "opacity-85"
-                        }`}
-                      >
-                        {q.number}
-                        {isFlagged && (
-                          <span
-                            aria-hidden="true"
-                            title={isEn ? "Flagged during exam" : "Đã đánh dấu khi làm"}
-                            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-1 ring-white dark:ring-slate-900"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </>
-          );
-        })()}
-      </Card>
+      <ExamBottomNavigator
+        navigatorItems={navigatorItems}
+        scopedAnswers={scopedAnswers}
+        scopedAnsweredCount={scopedAnsweredCount}
+        flagged={flagged}
+        graded={graded}
+        subsetSummary={subsetSummary}
+        reviewFilter={reviewFilter}
+        onReviewFilterChange={setReviewFilter}
+        effectiveSectionIdx={effectiveSectionIdx}
+        focusMode={focusMode}
+        isEn={isEn}
+        onJumpToQuestion={jumpToQuestion}
+      />
 
       {graded && !focusMode && (
         <RelatedTestsCard
