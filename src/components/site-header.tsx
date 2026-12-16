@@ -19,6 +19,7 @@ import {
   Search,
   Shield,
   Sun,
+  Target,
   User,
   X,
 } from "lucide-react";
@@ -471,6 +472,22 @@ export function SiteHeader({
                       {t("progress")}
                     </Link>
                     <Link
+                      href="/mistakes"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Target className="h-4 w-4 text-amber-500" />
+                      {isEn ? "Mistake Notebook" : "Sổ tay lỗi sai"}
+                    </Link>
+                    <Link
+                      href="/mock-test"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Crown className="h-4 w-4 text-emerald-600" />
+                      {isEn ? "4-Skill Mock & TRF" : "Thi thử 4 Kỹ năng & TRF"}
+                    </Link>
+                    <Link
                       href="/flashcards"
                       onClick={() => setAvatarOpen(false)}
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -686,6 +703,21 @@ export function SiteHeader({
                 >
                   <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
                   <span className="truncate">Flashcards</span>
+                </Link>
+                <Link
+                  href="/mistakes"
+                  aria-current={isNavHrefActive("/mistakes") ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`col-span-2 flex items-center gap-2 rounded-xl p-3 ${
+                    isNavHrefActive("/mistakes")
+                      ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-900"
+                  }`}
+                >
+                  <Target className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span className="truncate">
+                    {isEn ? "Mistake Notebook" : "Sổ tay lỗi sai"}
+                  </span>
                 </Link>
               </>
             )}

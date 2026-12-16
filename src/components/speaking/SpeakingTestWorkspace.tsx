@@ -63,6 +63,11 @@ import { PronunciationFeedbackCard } from './PronunciationFeedbackCard';
 import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
 import { SpeechDiffCompare } from './SpeechDiffCompare';
 import { SpeakingBottomPalette } from './SpeakingBottomPalette';
+import {
+  SpeakingExaminerBanner,
+  SpeakingExaminerReportModal,
+} from './SpeakingExaminerPanel';
+import { buildSpeakingExaminerReport } from '@/lib/speaking-examiner';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
 import {
   FocusDistractionToast,
@@ -310,6 +315,8 @@ export function SpeakingTestWorkspace({
   const [gradeUsage, setGradeUsage] = useState<UsageCheckResult | null>(null);
   const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [listeningQuestion, setListeningQuestion] = useState(false);
+  const [examinerMode, setExaminerMode] = useState(false);
+  const [examinerReportOpen, setExaminerReportOpen] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [recorderActivity, setRecorderActivity] = useState({
     isRecording: false,
@@ -700,6 +707,11 @@ export function SpeakingTestWorkspace({
     return Math.round(avg * 2) / 2;
   }, [partBandSummaries, usePilotGroq]);
 
+  const examinerReport = useMemo(
+    () => buildSpeakingExaminerReport(test.parts, gradedByQuestion),
+    [test.parts, gradedByQuestion]
+  );
+
   const navigateToQuestion = (qNum: number) => {
     stopQuestionAudio();
     setListeningQuestion(false);
@@ -728,6 +740,7 @@ export function SpeakingTestWorkspace({
       return;
     }
     setPracticePart(nextPart);
+    if (nextPart !== null) setExaminerMode(false);
     syncUrlForMode(nextPart);
     const targetPart = nextPart
       ? test.parts.find((p) => p.partNumber === nextPart)
@@ -757,6 +770,45 @@ export function SpeakingTestWorkspace({
     const firstQ = targetPart?.questions[0];
     if (firstQ) {
       navigateToQuestion(firstQ.questionNumber);
+    }
+  };
+
+  const handleStartExaminerMode = () => {
+    if (!isAuthenticated) {
+      setGuestLoginModal({
+        open: true,
+        loginHref: `/auth?next=${encodeURIComponent(`/speaking/${test.slug}`)}`,
+        title: 'Đăng nhập miễn phí để thi thử Giám khảo Onie (3 Parts)',
+        description:
+          'Đăng nhập nhanh bằng Google hoặc Email (miễn phí 100%) để mở khóa phòng thi thử Speaking liền mạch 3 Parts với đồng hồ Cue Card Part 2 và báo cáo tổng hợp 4 tiêu chí.',
+      });
+      return;
+    }
+    setPracticePart(null);
+    setExaminerMode(true);
+    syncUrlForMode(null);
+    const firstUngraded = allQuestions.find((q) => !gradedByQuestion[q.questionNumber]);
+    const targetQ = firstUngraded ?? allQuestions[0];
+    if (targetQ) {
+      navigateToQuestion(targetQ.questionNumber);
+      const prompt = formatSpeakingPromptForTts(targetQ.promptParagraphs);
+      window.setTimeout(() => {
+        setListeningQuestion(true);
+        speakTextWithVoice(prompt, 'female', () => setListeningQuestion(false));
+      }, 150);
+    }
+  };
+
+  const handleExaminerNextQuestion = () => {
+    const nextQ = visibleQuestions[activeIdx + 1];
+    if (!nextQ) return;
+    navigateToQuestion(nextQ.questionNumber);
+    if (!gradedByQuestion[nextQ.questionNumber]) {
+      const prompt = formatSpeakingPromptForTts(nextQ.promptParagraphs);
+      window.setTimeout(() => {
+        setListeningQuestion(true);
+        speakTextWithVoice(prompt, 'female', () => setListeningQuestion(false));
+      }, 150);
     }
   };
 
@@ -1353,15 +1405,32 @@ export function SpeakingTestWorkspace({
           <button
             type="button"
             role="tab"
-            aria-selected={practicePart === null}
-            onClick={() => handleSelectMode(null)}
+            aria-selected={practicePart === null && !examinerMode}
+            onClick={() => {
+              setExaminerMode(false);
+              handleSelectMode(null);
+            }}
             className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-              practicePart === null
+              practicePart === null && !examinerMode
                 ? 'bg-emerald-600 text-white shadow-2xs'
                 : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
             }`}
           >
             Thi đủ 3 phần
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={examinerMode}
+            onClick={handleStartExaminerMode}
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+              examinerMode
+                ? 'bg-emerald-700 text-white shadow-2xs'
+                : 'border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+            }`}
+          >
+            <Sparkles className="h-3 w-3" />
+            Giám khảo Onie (3 Parts)
           </button>
           {test.parts.map((part) => {
             const active = practicePart === part.partNumber;
@@ -1386,6 +1455,21 @@ export function SpeakingTestWorkspace({
             );
           })}
         </div>
+
+        {examinerMode && (
+          <SpeakingExaminerBanner
+            key={`examiner-part-${currentPart.partNumber}`}
+            activePartNumber={currentPart.partNumber}
+            listeningQuestion={listeningQuestion}
+            currentQuestionGraded={Boolean(currentResult)}
+            canGoNext={activeIdx < visibleQuestions.length - 1}
+            report={examinerReport}
+            onReplayQuestion={handleListenQuestion}
+            onNextQuestion={handleExaminerNextQuestion}
+            onOpenReport={() => setExaminerReportOpen(true)}
+            onExitExaminerMode={() => setExaminerMode(false)}
+          />
+        )}
 
         <PartAnnouncementBar
           part={currentPart}
@@ -1467,6 +1551,17 @@ export function SpeakingTestWorkspace({
           </div>
         </div>
       )}
+
+      <SpeakingExaminerReportModal
+        open={examinerReportOpen}
+        testTitle={test.title}
+        report={examinerReport}
+        onClose={() => setExaminerReportOpen(false)}
+        onExportPdf={() => {
+          setExaminerReportOpen(false);
+          window.setTimeout(() => window.print(), 100);
+        }}
+      />
 
       <ExamLeaveDialog
         open={leaveGuard.isOpen}

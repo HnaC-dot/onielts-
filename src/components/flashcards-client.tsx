@@ -5,17 +5,25 @@ import { useLocale } from "next-intl";
 import {
   BookmarkPlus,
   CheckCircle2,
+  Flame,
   FolderPlus,
+  HelpCircle,
   Layers,
   Loader2,
   Pencil,
   RotateCw,
+  Sparkles,
   Trash2,
   Volume2,
   X,
 } from "lucide-react";
 import type { FlashcardItem, FlashcardSet } from "@/lib/types";
 import { computeNextSm2 } from "@/lib/srs";
+import {
+  buildClozeQuestion,
+  checkFlashcardClozeAnswer,
+  resolveClozeSrsQuality,
+} from "@/lib/flashcard-quiz";
 import { speakEnglish } from "@/lib/audio-recorder";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import { Card } from "./ui/card";
@@ -46,9 +54,17 @@ export function FlashcardsClient({
   const [nowMs, setNowMs] = useState<number>(serverNowMs);
   const [selectedSetId, setSelectedSetId] = useState<string>("all");
   const [reviewMode, setReviewMode] = useState(false);
+  const [clozeMode, setClozeMode] = useState(false);
   const [reviewQueue, setReviewQueue] = useState<string[]>([]);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [clozeInput, setClozeInput] = useState("");
+  const [clozeHintShown, setClozeHintShown] = useState(false);
+  const [clozeChecked, setClozeChecked] = useState<{
+    isCorrect: boolean;
+    quality: 1 | 3 | 4;
+  } | null>(null);
+  const [clozeScore, setClozeScore] = useState({ correct: 0, total: 0 });
   const [isGrading, setIsGrading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [editingCard, setEditingCard] = useState<FlashcardItem | null>(null);
@@ -162,23 +178,57 @@ export function FlashcardsClient({
     setReviewQueue(queue);
     setReviewIdx(0);
     setFlipped(false);
+    setClozeMode(false);
+    setClozeChecked(null);
     setActionError("");
     setReviewMode(true);
   };
 
+  const startOrExitClozeQuiz = () => {
+    if (clozeMode) {
+      setClozeMode(false);
+      setReviewQueue([]);
+      setReviewIdx(0);
+      setClozeChecked(null);
+      setClozeInput("");
+      return;
+    }
+    const now = Date.now();
+    setNowMs(now);
+    const dueNow = visibleCards.filter((card) =>
+      isCardDueForReview(card, isPublicCard(card), now)
+    );
+    const pool = dueNow.length > 0 ? dueNow : visibleCards;
+    const queue = pool.slice(0, 10).map((card) => card.id);
+    if (queue.length === 0) return;
+    setReviewMode(false);
+    setReviewQueue(queue);
+    setReviewIdx(0);
+    setClozeInput("");
+    setClozeHintShown(false);
+    setClozeChecked(null);
+    setClozeScore({ correct: 0, total: 0 });
+    setActionError("");
+    setClozeMode(true);
+  };
+
   const advanceReview = () => {
     setFlipped(false);
+    setClozeInput("");
+    setClozeHintShown(false);
+    setClozeChecked(null);
     if (reviewIdx + 1 < reviewQueue.length) {
       setReviewIdx(reviewIdx + 1);
     } else {
       setReviewMode(false);
+      setClozeMode(false);
       setReviewQueue([]);
       setReviewIdx(0);
       setNowMs(Date.now());
     }
   };
 
-  const handleGrade = async (quality: 1 | 3 | 4 | 5) => {
+  const handleGrade = async (quality: 1 | 3 | 4 | 5, shouldAdvance = true) => {
     const card = currentReviewCard;
     if (!card || isGrading) return;
     setActionError("");
@@ -188,7 +238,7 @@ export function FlashcardsClient({
       setCards((prev) =>
         prev.map((c) => (c.id === card.id ? { ...c, ...next } : c))
       );
-      advanceReview();
+      if (shouldAdvance) advanceReview();
       return;
     }
 
@@ -212,7 +262,7 @@ export function FlashcardsClient({
       if (data.card) {
         setCards((prev) => prev.map((c) => (c.id === card.id ? data.card : c)));
       }
-      advanceReview();
+      if (shouldAdvance) advanceReview();
     } catch {
       setActionError(
         isEn
@@ -222,6 +272,20 @@ export function FlashcardsClient({
     } finally {
       setIsGrading(false);
     }
+  };
+
+  const handleCheckCloze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const card = currentReviewCard;
+    if (!card || clozeChecked || isGrading) return;
+    const isCorrect = checkFlashcardClozeAnswer(card.term, clozeInput);
+    const quality = resolveClozeSrsQuality(isCorrect, clozeHintShown);
+    setClozeChecked({ isCorrect, quality });
+    setClozeScore((prev) => ({
+      correct: prev.correct + (isCorrect ? 1 : 0),
+      total: prev.total + 1,
+    }));
+    await handleGrade(quality, false);
   };
 
   const handleDelete = async (cardId: string) => {
@@ -412,6 +476,31 @@ export function FlashcardsClient({
           {actionError}
         </div>
       )}
+      {/* Due Cards Streak Nudge Banner */}
+      {dueCards.length > 0 && !reviewMode && !clozeMode && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/60 px-4 py-3 text-xs dark:border-amber-900/70 dark:from-amber-950/30 dark:via-slate-900 dark:to-emerald-950/20">
+          <div className="flex items-center gap-2.5">
+            <Flame className="h-5 w-5 shrink-0 text-amber-500" />
+            <div>
+              <p className="font-bold text-slate-900 dark:text-white">
+                {isEn
+                  ? `${dueCards.length} flashcards due today — keep your study streak alive!`
+                  : `Có ${dueCards.length} thẻ đến hạn ôn hôm nay — giữ vững chuỗi Streak!`}
+              </p>
+              <p className="text-slate-600 dark:text-slate-400">
+                {isEn
+                  ? "Take a 3-minute fill-in-the-blank Cloze Quiz to lock in context & US/UK pronunciation."
+                  : "Làm nhanh Quiz điền từ trong ngữ cảnh (3 phút) kèm phát âm UK/US để nhớ sâu hơn gấp đôi."}
+              </p>
+            </div>
+          </div>
+          <Button type="button" size="sm" onClick={startOrExitClozeQuiz}>
+            <Sparkles className="h-3.5 w-3.5" />
+            {isEn ? "3-Min Cloze Quiz" : "Quiz điền từ 3 phút"}
+          </Button>
+        </div>
+      )}
+
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
@@ -472,6 +561,22 @@ export function FlashcardsClient({
           >
             <BookmarkPlus className="h-4 w-4 text-emerald-600" />
             {isEn ? "Add Card" : "Thêm thẻ mới"}
+          </Button>
+          <Button
+            type="button"
+            variant={clozeMode ? "default" : "outline"}
+            size="sm"
+            disabled={visibleCards.length === 0}
+            onClick={startOrExitClozeQuiz}
+          >
+            <Sparkles className="h-4 w-4" />
+            {clozeMode
+              ? isEn
+                ? "Exit Cloze Quiz"
+                : "Thoát Quiz điền từ"
+              : isEn
+              ? "Cloze Quiz"
+              : "Quiz điền từ"}
           </Button>
           <Button
             type="button"
@@ -560,17 +665,30 @@ export function FlashcardsClient({
               {currentReviewCard.part_of_speech && `(${currentReviewCard.part_of_speech})`}
             </p>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                speakEnglish(currentReviewCard.term);
-              }}
-              className="mt-3 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 shadow-xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-            >
-              <Volume2 className="h-3.5 w-3.5" />
-              {isEn ? "Pronounce" : "Nghe phát âm"}
-            </button>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  speakEnglish(currentReviewCard.term, "en-GB");
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 shadow-xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                UK
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  speakEnglish(currentReviewCard.term, "en-US");
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-sky-700 shadow-xs hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300 cursor-pointer"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                US
+              </button>
+            </div>
 
             {flipped ? (
               <div className="mt-5 border-t border-emerald-200 pt-4 text-sm space-y-2 dark:border-emerald-800">
@@ -609,6 +727,144 @@ export function FlashcardsClient({
             </div>
           )}
         </Card>
+      ) : clozeMode && currentReviewCard ? (
+        (() => {
+          const cloze = buildClozeQuestion(currentReviewCard);
+          return (
+            <Card className="mx-auto max-w-2xl p-6 sm:p-8 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <Badge className="gap-1">
+                  <Sparkles className="h-3 w-3" />
+                  {isEn ? "Cloze Quiz" : "Quiz điền từ"} · {reviewIdx + 1} / {reviewQueue.length}
+                </Badge>
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  {isEn ? "Score" : "Đúng"}: {clozeScore.correct}/{clozeScore.total}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+                {cloze.maskedSentence ? (
+                  <p className="text-base font-bold leading-relaxed text-slate-900 dark:text-white">
+                    “{cloze.maskedSentence}”
+                  </p>
+                ) : (
+                  <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                    {isEn
+                      ? "Type the English vocabulary word matching this meaning:"
+                      : "Gõ từ tiếng Anh tương ứng với nghĩa bên dưới:"}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-bold text-emerald-800 dark:text-emerald-300">
+                    {cloze.definitionVi}
+                  </span>
+                  {cloze.partOfSpeech && (
+                    <Badge variant="secondary">{cloze.partOfSpeech}</Badge>
+                  )}
+                  {cloze.phonetic && (
+                    <span className="font-mono text-slate-500">{cloze.phonetic}</span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => speakEnglish(currentReviewCard.term, "en-GB")}
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-2xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    UK
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakEnglish(currentReviewCard.term, "en-US")}
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-sky-700 shadow-2xs hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    US
+                  </button>
+                  {!clozeHintShown && !clozeChecked && (
+                    <button
+                      type="button"
+                      onClick={() => setClozeHintShown(true)}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                      {isEn ? "Letter hint" : "Gợi ý chữ cái"}
+                    </button>
+                  )}
+                </div>
+
+                {clozeHintShown && !clozeChecked && (
+                  <p className="font-mono text-sm font-bold tracking-wider text-amber-700 dark:text-amber-300">
+                    {cloze.maskHint}
+                  </p>
+                )}
+              </div>
+
+              <form onSubmit={handleCheckCloze} className="space-y-3">
+                <input
+                  type="text"
+                  value={clozeInput}
+                  disabled={Boolean(clozeChecked)}
+                  onChange={(e) => setClozeInput(e.target.value)}
+                  placeholder={
+                    isEn ? "Type the missing English word..." : "Gõ từ tiếng Anh còn thiếu..."
+                  }
+                  className="h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+
+                {!clozeChecked ? (
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={advanceReview}>
+                      {isEn ? "Skip" : "Bỏ qua"}
+                    </Button>
+                    <Button type="submit" size="sm" disabled={!clozeInput.trim() || isGrading}>
+                      {isEn ? "Check & update SRS" : "Kiểm tra & lưu SRS"}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div
+                      className={`rounded-xl border p-3.5 text-xs ${
+                        clozeChecked.isCorrect
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                          : "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                      }`}
+                    >
+                      <p className="font-bold">
+                        {clozeChecked.isCorrect
+                          ? isEn
+                            ? "Correct! SRS review interval updated."
+                            : "Chính xác! Đã tự động cập nhật lịch ôn SRS."
+                          : isEn
+                          ? `Not quite — correct word: "${currentReviewCard.term}"`
+                          : `Chưa đúng — đáp án là "${currentReviewCard.term}" (đặt lại nhắc ôn sau 1 ngày).`}
+                      </p>
+                      {currentReviewCard.example_sentence && (
+                        <p className="mt-1 italic opacity-90">
+                          “{currentReviewCard.example_sentence}”
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex justify-end">
+                      <Button type="button" size="sm" onClick={advanceReview}>
+                        {reviewIdx + 1 < reviewQueue.length
+                          ? isEn
+                            ? "Next card →"
+                            : "Thẻ tiếp theo →"
+                          : isEn
+                          ? "Finish Quiz"
+                          : "Hoàn thành Quiz"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </form>
+            </Card>
+          );
+        })()
       ) : visibleCards.length === 0 ? (
         <Card className="p-8 text-center space-y-3">
           <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">

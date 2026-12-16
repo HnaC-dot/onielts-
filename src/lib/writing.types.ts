@@ -66,6 +66,10 @@ export interface WritingTest {
 export interface WritingSubmitPayload {
   testSlug: string;
   elapsedSeconds: number;
+  taskDurations?: {
+    task1Seconds: number;
+    task2Seconds: number;
+  };
   practicePart?: 1 | 2;
   answers: {
     partNumber: 1 | 2;
@@ -111,6 +115,10 @@ export interface GradingResult {
   overallBand: number; // IELTS weighted overall: (Task 1 + 2 * Task 2) / 3 rounded to nearest 0.5
   gradedAt: string;
   tasks: Record<1 | 2, TaskGradingResult>;
+  taskDurations?: {
+    task1Seconds: number;
+    task2Seconds: number;
+  };
 }
 
 export type RevisionMode = 'polished' | 'naturalness' | 'enhanced';

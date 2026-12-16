@@ -34,6 +34,11 @@ import { ResizableSplitPane } from './ResizableSplitPane';
 import { QuestionPanel } from './QuestionPanel';
 import { EssayEditor } from './EssayEditor';
 import { BandScorePanel } from './BandScorePanel';
+import { ChallengeIncomingBanner } from '@/components/exam/challenge-banner';
+import {
+  buildWritingAttemptSnapshot,
+  type WritingAttemptSnapshot,
+} from '@/lib/writing-rewrite-compare';
 import { BottomNavBar } from './BottomNavBar';
 import { ExamLeaveDialog, useExamLeaveGuard } from '@/components/exam/exam-leave-guard';
 import {
@@ -89,6 +94,11 @@ export function WritingTestWorkspace({
     2: '',
   });
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const taskDurationsRef = useRef<{ task1Seconds: number; task2Seconds: number }>({
+    task1Seconds: 0,
+    task2Seconds: 0,
+  });
+  const activePartRef = useRef<1 | 2>(activePart);
   const [isPaused, setIsPaused] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [isFocusLocked, setIsFocusLocked] = useState(false);
@@ -109,6 +119,9 @@ export function WritingTestWorkspace({
   const [isMockedGrade, setIsMockedGrade] = useState(false);
   const [paywallReason, setPaywallReason] = useState<'quota' | 'premium_feature'>('quota');
   const [grading, setGrading] = useState<GradingResult | null>(null);
+  const [previousAttempt, setPreviousAttempt] =
+    useState<WritingAttemptSnapshot | null>(null);
+  const [attemptNumber, setAttemptNumber] = useState<number>(1);
   const [mobilePaneTab, setMobilePaneTab] = useState<'left' | 'right'>('left');
   const [guestLoginModal, setGuestLoginModal] = useState<{ open: boolean; loginHref: string; title?: string; description?: string }>({
     open: false,
@@ -273,6 +286,10 @@ export function WritingTestWorkspace({
     onBeforeLeave: persistDraftNow,
   });
 
+  useEffect(() => {
+    activePartRef.current = activePart;
+  }, [activePart]);
+
   // Wall-clock synchronized timer + 60-minute modal trigger (no drift on background tabs)
   useEffect(() => {
     if (grading || isPaused || restoreDialogOpen) return;
@@ -282,6 +299,11 @@ export function WritingTestWorkspace({
       const deltaSec = Math.floor((now - lastTickMs) / 1000);
       if (deltaSec <= 0) return;
       lastTickMs += deltaSec * 1000;
+      if (activePartRef.current === 1) {
+        taskDurationsRef.current.task1Seconds += deltaSec;
+      } else {
+        taskDurationsRef.current.task2Seconds += deltaSec;
+      }
       setElapsedSeconds((prev) => {
         const next = prev + deltaSec;
         if (next >= limitSeconds && !timeUpShownRef.current) {
@@ -405,6 +427,7 @@ export function WritingTestWorkspace({
         {
           testSlug: test.slug,
           elapsedSeconds,
+          taskDurations: { ...taskDurationsRef.current },
           ...(isSinglePart ? { practicePart } : {}),
           answers: submittedAnswers,
         },
@@ -511,8 +534,15 @@ export function WritingTestWorkspace({
   };
 
   const handleEditAndResubmit = () => {
+    if (grading) {
+      setPreviousAttempt(buildWritingAttemptSnapshot(grading, answers, attemptNumber));
+      setAttemptNumber((n) => n + 1);
+    }
     setGrading(null);
     setIsMockedGrade(false);
+    setElapsedSeconds(0);
+    taskDurationsRef.current = { task1Seconds: 0, task2Seconds: 0 };
+    timeUpShownRef.current = false;
     setIsPaused(false);
     setSubmitError(null);
     setActiveRevisionByPart({ 1: null, 2: null });
@@ -529,9 +559,12 @@ export function WritingTestWorkspace({
     setRestoreDialogOpen(false);
     setResetConfirmOpen(false);
     setGrading(null);
+    setPreviousAttempt(null);
+    setAttemptNumber(1);
     setIsMockedGrade(false);
     setAnswers({ 1: '', 2: '' });
     setElapsedSeconds(0);
+    taskDurationsRef.current = { task1Seconds: 0, task2Seconds: 0 };
     setIsPaused(false);
     setActivePart(1);
     setSubmitError(null);
@@ -681,6 +714,20 @@ export function WritingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
+        <div className="shrink-0 px-3 pt-1.5 sm:px-5 empty:hidden">
+          <ChallengeIncomingBanner
+            isEn={false}
+            myResult={
+              grading
+                ? {
+                    bandScore: grading.overallBand,
+                    durationSeconds: elapsedSeconds,
+                  }
+                : null
+            }
+          />
+        </div>
+
         {!grading && (
           <PartAnnouncementBar
             activePart={activePart}
@@ -733,8 +780,13 @@ export function WritingTestWorkspace({
                 key={activePart}
                 partNumber={activePart}
                 practicePart={practicePart}
+                testSlug={test.slug}
+                testTitle={test.title}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
+                taskDurations={grading.taskDurations}
+                previousAttempt={previousAttempt}
+                onStartRewrite={handleEditAndResubmit}
                 isMocked={isMockedGrade}
                 usage={gradeUsage}
                 submittedEssay={answers[activePart]}
@@ -754,15 +806,25 @@ export function WritingTestWorkspace({
                 relatedTests={relatedTests}
               />
             ) : (
-              <EssayEditor
-                partNumber={activePart}
-                minWords={currentTask.minWords}
-                value={answers[activePart]}
-                onChange={(nextValue) =>
-                  setAnswers((prev) => ({ ...prev, [activePart]: nextValue }))
-                }
-                onPeekPrompt={() => setMobilePaneTab('left')}
-              />
+              <div className="flex h-full min-h-0 flex-col">
+                {previousAttempt && (
+                  <div className="shrink-0 border-b border-emerald-200 bg-emerald-50/90 px-4 py-2 text-xs text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-200">
+                    <strong>Đang viết lại Lần {attemptNumber}</strong> (Lần {previousAttempt.attemptNumber}: Task {activePart} đạt{' '}
+                    <strong>Band {previousAttempt.tasks[activePart].overallBand.toFixed(1)}</strong>) — Hãy chỉnh sửa bài dựa trên góp ý của Onie rồi bấm <strong>Nộp bài</strong> để xem bảng tăng điểm!
+                  </div>
+                )}
+                <div className="min-h-0 flex-1">
+                  <EssayEditor
+                    partNumber={activePart}
+                    minWords={currentTask.minWords}
+                    value={answers[activePart]}
+                    onChange={(nextValue) =>
+                      setAnswers((prev) => ({ ...prev, [activePart]: nextValue }))
+                    }
+                    onPeekPrompt={() => setMobilePaneTab('left')}
+                  />
+                </div>
+              </div>
             )
           }
         />

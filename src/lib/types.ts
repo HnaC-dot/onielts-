@@ -86,6 +86,9 @@ export interface UserProfile {
   is_locked?: boolean;
   target_band: number;
   current_band?: number | null;
+  target_exam_date?: string | null;
+  daily_study_minutes?: number | null;
+  study_plan_onboarded_at?: string | null;
   locale: AppLocale;
   premium_expires_at?: string | null;
   referral_code: string;
@@ -431,7 +434,24 @@ export interface TestAttempt {
   band_score: number;
   breakdown_by_type: Record<string, { correct: number; total: number }>;
   duration_seconds: number;
+  section_durations?: Record<string, number>;
   completed_at: string;
+}
+
+export interface UserMistakeMasteryRecord {
+  id: string;
+  user_id: string;
+  test_id: string;
+  question_id: string;
+  question_number: number;
+  skill: "reading" | "listening";
+  question_type: string;
+  consecutive_correct: number;
+  wrong_count: number;
+  last_user_answer: string;
+  last_practiced_at: string;
+  mastered_at: string | null;
+  created_at: string;
 }
 
 export interface TestAttemptAnswerRecord {

@@ -48,6 +48,12 @@ const submitRequestSchema = z.object({
     )
     .min(1)
     .max(2),
+  taskDurations: z
+    .object({
+      task1Seconds: z.number().min(0).max(7200),
+      task2Seconds: z.number().min(0).max(7200),
+    })
+    .optional(),
   task1ImageDescription: z.string().max(4_000).nullable().optional(),
 });
 
@@ -382,6 +388,13 @@ Rules:
         ? part2Result.overallBand
         : part1Result.overallBand;
 
+    const taskDurationsSafe = parsedData.taskDurations
+      ? {
+          task1Seconds: Math.max(0, Math.round(parsedData.taskDurations.task1Seconds || 0)),
+          task2Seconds: Math.max(0, Math.round(parsedData.taskDurations.task2Seconds || 0)),
+        }
+      : undefined;
+
     const grading: GradingResult = {
       testSlug: test.slug,
       overallBand,
@@ -390,6 +403,7 @@ Rules:
         1: part1Result,
         2: part2Result,
       },
+      ...(taskDurationsSafe ? { taskDurations: taskDurationsSafe } : {}),
     };
 
     if (mocked) {
@@ -480,7 +494,12 @@ Rules:
           strengthsVi: collectBullets(part1Result.criteria, "strengths"),
           improvementsVi: collectBullets(part1Result.criteria, "improvements"),
           testSlug: test.slug,
-          elapsedSeconds: hasPart2 ? Math.max(1, Math.round(elapsedSecSafe / 3)) : elapsedSecSafe,
+          elapsedSeconds:
+            taskDurationsSafe && taskDurationsSafe.task1Seconds > 0
+              ? taskDurationsSafe.task1Seconds
+              : hasPart2
+              ? Math.max(1, Math.round(elapsedSecSafe / 3))
+              : elapsedSecSafe,
         },
       });
     }
@@ -522,7 +541,12 @@ Rules:
           strengthsVi: collectBullets(part2Result.criteria, "strengths"),
           improvementsVi: collectBullets(part2Result.criteria, "improvements"),
           testSlug: test.slug,
-          elapsedSeconds: hasPart1 ? Math.max(1, Math.round((elapsedSecSafe * 2) / 3)) : elapsedSecSafe,
+          elapsedSeconds:
+            taskDurationsSafe && taskDurationsSafe.task2Seconds > 0
+              ? taskDurationsSafe.task2Seconds
+              : hasPart1
+              ? Math.max(1, Math.round((elapsedSecSafe * 2) / 3))
+              : elapsedSecSafe,
         },
       });
     }

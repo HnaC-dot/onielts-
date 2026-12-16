@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Award,
   BookOpen,
   CalendarDays,
   Check,
@@ -44,6 +45,8 @@ import {
   type SkillBandPoint,
 } from "@/lib/progress-shared";
 import type { IeltsSkill } from "@/lib/types";
+import type { DailyStudyPlanPayload } from "@/lib/study-plan";
+import { StudyPlanCard } from "@/components/study-plan-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -55,6 +58,7 @@ interface ProgressDashboardClientProps {
   locale: string;
   initialSummary: ProgressSummaryPayload;
   initialHistory: ProgressHistoryPage;
+  initialStudyPlan?: DailyStudyPlanPayload | null;
 }
 
 const TARGET_BAND_OPTIONS = [4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
@@ -244,6 +248,7 @@ export function ProgressDashboardClient({
   locale,
   initialSummary,
   initialHistory,
+  initialStudyPlan = null,
   showCourseProgress,
 }: ProgressDashboardClientProps) {
   const router = useRouter();
@@ -619,20 +624,29 @@ export function ProgressDashboardClient({
           {/* 2. Question-Type Mistake Analytics + 3. Next Practice Recommendations */}
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="min-w-0 p-4 sm:p-6 lg:col-span-7 space-y-4">
-              <div className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-emerald-600" />
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                    {isEn
-                      ? "Mistake Analytics by Question Type"
-                      : "Phân tích lỗi sai theo dạng câu hỏi"}
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    {isEn
-                      ? "Sorted from weakest to strongest so you know exactly what to drill next."
-                      : "Xếp từ dạng sai nhiều nhất đến tốt nhất, kèm nút luyện lại ngay."}
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Target className="h-5 w-5 text-emerald-600" />
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      {isEn
+                        ? "Mistake Analytics by Question Type"
+                        : "Phân tích lỗi sai theo dạng câu hỏi"}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      {isEn
+                        ? "Sorted from weakest to strongest so you know exactly what to drill next."
+                        : "Xếp từ dạng sai nhiều nhất đến tốt nhất, kèm nút luyện lại ngay."}
+                    </p>
+                  </div>
                 </div>
+                <Link
+                  href="/mistakes"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                >
+                  {isEn ? "Open Mistake Notebook" : "Sổ tay lỗi sai"}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
 
               {summary.questionTypeStats && summary.questionTypeStats.length > 0 ? (
@@ -941,6 +955,13 @@ export function ProgressDashboardClient({
               </Button>
             )}
             <Link
+              href="/mock-test"
+              className={buttonVariants({ variant: "outline", className: "min-h-10" })}
+            >
+              <Award className="size-4 text-emerald-600" />
+              {isEn ? "4-Skill TRF PDF" : "Phiếu điểm TRF"}
+            </Link>
+            <Link
               href={practiceHref}
               prefetch={false}
               className={buttonVariants({ className: "min-h-10" })}
@@ -959,6 +980,17 @@ export function ProgressDashboardClient({
       </Card>
 
       <ResumeStudy key={ownerId} owner={ownerId} en={isEn} placement="progress" />
+
+      {initialStudyPlan && (
+        <StudyPlanCard
+          initialPlan={initialStudyPlan}
+          isEn={isEn}
+          onTargetBandUpdated={(nextBand) => {
+            setTargetDraft(nextBand);
+            setSummary((prev) => ({ ...prev, targetBand: nextBand }));
+          }}
+        />
+      )}
 
       {/* 4 Skill Cards: Estimated Band vs Target Gap */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -33,6 +33,7 @@ import type {
   TestAttempt,
   TestAttemptAnswerRecord,
   TestimonialItem,
+  UserMistakeMasteryRecord,
   UserProfile,
   WritingExercise,
   WritingSubmission,
@@ -89,6 +90,7 @@ export interface LocalStoreData {
   ielts_tests: IeltsTest[];
   test_attempts: TestAttempt[];
   test_attempt_answers: TestAttemptAnswerRecord[];
+  user_mistake_mastery?: UserMistakeMasteryRecord[];
   test_session_drafts?: StoredTestSessionDraft[];
   daily_exam_attempts: DailyExamAttempt[];
   writing_submissions: WritingSubmission[];

@@ -43,6 +43,8 @@ export interface GradedTestResult {
   details: QuestionGradeDetail[];
   listeningSections?: Pick<TestSection, "id" | "transcript" | "audioScript">[];
   breakdownByPart?: { sectionId: string; title: string; correct: number; total: number }[];
+  /** Elapsed seconds spent per section/passage (Reading/Listening time analytics). */
+  sectionDurations?: Record<string, number>;
 }
 
 export interface AnswerCheckOptions {

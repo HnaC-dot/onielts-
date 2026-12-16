@@ -4,6 +4,12 @@ import { rememberStudy } from "@/lib/study-resume";
 import { ListeningPlayer } from "./exam/listening-player";
 import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
+import { TimePacingCard } from "./exam/time-pacing-card";
+import {
+  ChallengeIncomingBanner,
+  ChallengeInviteButton,
+} from "./exam/challenge-banner";
+import { analyzeReadingPacing } from "@/lib/time-analytics";
 import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
 import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
 import type { ListeningEvidence } from "@/lib/types";
@@ -399,6 +405,8 @@ function ExamSession({
   const [showScript, setShowScript] = useState(false);
   const [listeningStarted, setListeningStarted] = useState(false);
   const [listeningPracticeControls, setListeningPracticeControls] = useState(false);
+  const sectionDurationsRef = useRef<Record<string, number>>({});
+  const activeSectionIdRef = useRef<string>(test.sections[0]?.id ?? "");
 
   const [draftAttempt, setDraftAttempt] = useState<{ scope: string; id: string } | null>(null);
   const submitDialogRef = useRef<HTMLDialogElement>(null);
@@ -694,6 +702,12 @@ function ExamSession({
     });
   }, [isPreview, test.slug, test.skill, isDaily, practiceMode]);
   useEffect(() => {
+    if (currentSection?.id) {
+      activeSectionIdRef.current = currentSection.id;
+    }
+  }, [currentSection?.id]);
+
+  useEffect(() => {
     if (graded || dialog || !draftReady) return;
     if (!isCountdown && isTimerPaused) return;
     let lastTickMs = Date.now();
@@ -702,6 +716,11 @@ function ExamSession({
       const deltaSec = Math.floor((now - lastTickMs) / 1000);
       if (deltaSec <= 0) return;
       lastTickMs += deltaSec * 1000;
+      const activeSecId = activeSectionIdRef.current;
+      if (activeSecId) {
+        sectionDurationsRef.current[activeSecId] =
+          (sectionDurationsRef.current[activeSecId] ?? 0) + deltaSec;
+      }
       if (isCountdown) {
         setSecondsLeft((prev) => Math.max(0, prev - deltaSec));
       } else {
@@ -1772,6 +1791,7 @@ function ExamSession({
           submissionId: activeAttemptId ?? undefined,
           answers: scopedAnswers,
           durationSeconds,
+          sectionDurations: { ...sectionDurationsRef.current },
           sectionId: scopedSectionId,
           groupId: scopedGroupId,
           listeningSectionId: isListening ? scopedSectionId : undefined,
@@ -2431,6 +2451,22 @@ function ExamSession({
         )}
       </div>
 
+      <ChallengeIncomingBanner
+        isEn={isEn}
+        myResult={
+          graded
+            ? {
+                bandScore: graded.bandScore,
+                rawScore: subsetSummary ? subsetSummary.rawScore : graded.rawScore,
+                maxScore: subsetSummary ? subsetSummary.maxScore : graded.maxScore,
+                durationSeconds: isCountdown
+                  ? Math.max(1, totalSeconds - secondsLeft)
+                  : Math.max(1, elapsedSeconds),
+              }
+            : null
+        }
+      />
+
       {/* Practice Mode Selector + Section / Group Bar (Hidden in Daily Sprint) */}
       {!isDaily && (
         <div className="shrink-0 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-900/70">
@@ -2848,6 +2884,19 @@ function ExamSession({
                 >
                   {isEn ? "View Learning Progress →" : "Xem Tiến độ học tập →"}
                 </Link>
+                <ChallengeInviteButton
+                  pathname={isDaily ? "/daily-exam" : `/tests/${test.slug}`}
+                  testTitle={isEn ? test.title_en : test.title_vi}
+                  bandScore={subsetSummary ? null : graded.bandScore}
+                  rawScore={subsetSummary ? subsetSummary.rawScore : graded.rawScore}
+                  maxScore={subsetSummary ? subsetSummary.maxScore : graded.maxScore}
+                  durationSeconds={
+                    isCountdown
+                      ? Math.max(1, totalSeconds - secondsLeft)
+                      : Math.max(1, elapsedSeconds)
+                  }
+                  isEn={isEn}
+                />
                 {subsetSummary && (
                   <button
                     type="button"
@@ -2917,6 +2966,20 @@ function ExamSession({
               })}
             </div>
           </Card>
+
+          {test.skill === "reading" && (() => {
+            const pacing = analyzeReadingPacing(
+              test.sections,
+              graded.sectionDurations
+            );
+            return pacing ? (
+              <TimePacingCard
+                report={pacing}
+                isEn={isEn}
+                className="lg:col-span-12"
+              />
+            ) : null;
+          })()}
         </div>
         )}
         </div>

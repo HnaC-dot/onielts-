@@ -7,6 +7,7 @@ import {
   getUserProgressHistory,
   getUserProgressSummary,
 } from "@/lib/progress-analytics";
+import { getUserStudyPlan } from "@/lib/study-plan-server";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { ProgressDashboardClient } from "@/components/progress-dashboard-client";
 import { Card } from "@/components/ui/card";
@@ -56,6 +57,9 @@ export default async function ProgressPage() {
     getUserProgressHistory(user.id, { skill: "all", page: 1, pageSize: 10 }),
     getPublishedPublicFeatures(),
   ]);
+  const initialStudyPlan = await getUserStudyPlan(user, initialSummary).catch(
+    () => null
+  );
 
   return (
     <ProgressDashboardClient
@@ -64,6 +68,7 @@ export default async function ProgressPage() {
       locale={locale}
       initialSummary={initialSummary}
       initialHistory={initialHistory}
+      initialStudyPlan={initialStudyPlan}
       showCourseProgress={features.courses}
     />
   );

@@ -22,6 +22,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
+import { TimePacingCard } from '@/components/exam/time-pacing-card';
+import { ChallengeInviteButton } from '@/components/exam/challenge-banner';
+import { analyzeWritingPacing } from '@/lib/time-analytics';
+import { WritingProgressCompareCard } from './WritingProgressCompareCard';
+import type { WritingAttemptSnapshot } from '@/lib/writing-rewrite-compare';
 import { DiffCompareView } from './DiffCompareView';
 import {
   mergeWritingInlineIssues,
@@ -38,8 +43,13 @@ import type {
 export interface BandScorePanelProps {
   partNumber: 1 | 2;
   practicePart?: 1 | 2 | null;
+  testSlug?: string;
+  testTitle?: string;
   taskResult: TaskGradingResult;
   overallTestBand: number;
+  taskDurations?: { task1Seconds: number; task2Seconds: number };
+  previousAttempt?: WritingAttemptSnapshot | null;
+  onStartRewrite?: () => void;
   isMocked?: boolean;
   usage?: UsageCheckResult | null;
   submittedEssay: string;
@@ -115,8 +125,13 @@ function getSuggestedTargetBands(currentBand: number): {
 export function BandScorePanel({
   partNumber,
   practicePart = null,
+  testSlug,
+  testTitle,
   taskResult,
   overallTestBand,
+  taskDurations,
+  previousAttempt = null,
+  onStartRewrite,
   isMocked = false,
   usage,
   submittedEssay,
@@ -461,12 +476,37 @@ export function BandScorePanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {onStartRewrite && !isTaskBlank && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={onStartRewrite}
+                      className="shrink-0 border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                    >
+                      <Repeat className="h-3.5 w-3.5" />
+                      {previousAttempt ? 'Sửa & chấm tiếp' : 'Sửa lại & chấm lần 2'}
+                    </Button>
+                  )}
                   <Link
                     href="/progress"
                     className="inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
                   >
                     Xem Tiến độ →
                   </Link>
+                  {testSlug && !isTaskBlank && (
+                    <ChallengeInviteButton
+                      pathname={`/writing/${testSlug}`}
+                      testTitle={testTitle || `IELTS Writing (${testSlug})`}
+                      bandScore={overallTestBand}
+                      durationSeconds={
+                        taskDurations
+                          ? taskDurations.task1Seconds + taskDurations.task2Seconds
+                          : null
+                      }
+                      isEn={false}
+                    />
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -522,6 +562,21 @@ export function BandScorePanel({
               </div>
             </div>
           </Card>
+
+          {previousAttempt && (
+            <WritingProgressCompareCard
+              previousAttempt={previousAttempt}
+              currentTask={taskResult}
+              currentOverallBand={overallTestBand}
+              currentEssay={submittedEssay}
+              partNumber={partNumber}
+            />
+          )}
+
+          {(() => {
+            const pacing = analyzeWritingPacing(taskDurations, practicePart);
+            return pacing ? <TimePacingCard report={pacing} isEn={false} /> : null;
+          })()}
 
           {/* Compact 2x2 IELTS Criteria Grid (opens directly under item on mobile, below grid on sm+) */}
           <div className="space-y-2.5">

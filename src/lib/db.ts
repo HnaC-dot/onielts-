@@ -2151,7 +2151,14 @@ export async function getAdminProfilePage(filters: {
 
 export async function updateOwnProfile(
   userId: string,
-  patch: { full_name: string; target_band: number; current_band?: number | null }
+  patch: {
+    full_name: string;
+    target_band: number;
+    current_band?: number | null;
+    target_exam_date?: string | null;
+    daily_study_minutes?: number | null;
+    study_plan_onboarded_at?: string | null;
+  }
 ): Promise<UserProfile | null> {
   if (!isSupabaseConfigured()) {
     return updateStore((store) => {
@@ -2162,26 +2169,56 @@ export async function updateOwnProfile(
       if (patch.current_band !== undefined) {
         profile.current_band = patch.current_band;
       }
+      if (patch.target_exam_date !== undefined) {
+        profile.target_exam_date = patch.target_exam_date;
+      }
+      if (patch.daily_study_minutes !== undefined) {
+        profile.daily_study_minutes = patch.daily_study_minutes;
+      }
+      if (patch.study_plan_onboarded_at !== undefined) {
+        profile.study_plan_onboarded_at = patch.study_plan_onboarded_at;
+      }
       return profile;
     });
   }
   if (!isValidUuid(userId)) return null;
   const sb = await createSupabaseServerClient();
   if (!sb) return null;
-  const updatePayload: Record<string, unknown> = {
+  const basePayload: Record<string, unknown> = {
     full_name: patch.full_name,
     target_band: patch.target_band,
   };
   if (patch.current_band !== undefined) {
-    updatePayload.current_band = patch.current_band;
+    basePayload.current_band = patch.current_band;
   }
-  const { data } = await sb
+  const extendedPayload: Record<string, unknown> = { ...basePayload };
+  if (patch.target_exam_date !== undefined) {
+    extendedPayload.target_exam_date = patch.target_exam_date;
+  }
+  if (patch.daily_study_minutes !== undefined) {
+    extendedPayload.daily_study_minutes = patch.daily_study_minutes;
+  }
+  if (patch.study_plan_onboarded_at !== undefined) {
+    extendedPayload.study_plan_onboarded_at = patch.study_plan_onboarded_at;
+  }
+  const { data, error } = await sb
     .from("profiles")
-    .update(updatePayload)
+    .update(extendedPayload)
     .eq("id", userId)
     .select("*")
     .single();
-  return data ? (data as UserProfile) : null;
+  if (!error && data) return data as UserProfile;
+  // Graceful fallback if migration 0028 columns are not yet applied in an environment
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    const fallback = await sb
+      .from("profiles")
+      .update(basePayload)
+      .eq("id", userId)
+      .select("*")
+      .single();
+    return fallback.data ? (fallback.data as UserProfile) : null;
+  }
+  return null;
 }
 
 export async function adminUpdateUser(input: {

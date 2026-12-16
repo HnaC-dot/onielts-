@@ -22,6 +22,7 @@ const submitSchema = z.object({
   listeningSectionId: z.string().min(1).max(100).optional(),
   listeningGroupId: z.string().min(1).max(100).optional(),
   durationSeconds: z.number().min(0).max(7200),
+  sectionDurations: z.record(z.string().max(100), z.number().min(0).max(7200)).optional(),
 });
 
 export async function POST(req: Request) {
@@ -87,6 +88,18 @@ export async function POST(req: Request) {
     if (!sections.length) return NextResponse.json({ error: "Không tìm thấy phần thi hoặc nhóm câu hỏi." }, { status: 400 });
     const answers = getScopedExamAnswers(sections.flatMap(section => section.questions), parsed.data.answers);
     const graded = gradeObjectiveTest({ ...test, sections }, answers, conversionTable);
+    if (parsed.data.sectionDurations) {
+      const cleanDurations: Record<string, number> = {};
+      for (const section of sections) {
+        const raw = parsed.data.sectionDurations[section.id];
+        if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+          cleanDurations[section.id] = Math.min(7200, Math.round(raw));
+        }
+      }
+      if (Object.keys(cleanDurations).length > 0) {
+        graded.sectionDurations = cleanDurations;
+      }
+    }
 
     const vnToday = getVietnamDateString();
 

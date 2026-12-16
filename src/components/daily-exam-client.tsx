@@ -8,6 +8,7 @@ import type { DailyExamAttempt, IeltsTest } from "@/lib/types";
 import type { GradedTestResult } from "@/lib/test-grader";
 import { formatDuration } from "@/lib/utils";
 import { TestEngineClient } from "./test-engine-client";
+import { ChallengeInviteButton } from "./exam/challenge-banner";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -241,6 +242,16 @@ export function DailyExamClient({
                     {isEn ? "My Progress →" : "Xem Tiến độ →"}
                   </Button>
                 </Link>
+                <ChallengeInviteButton
+                  pathname="/daily-exam"
+                  testTitle={isEn ? test.title_en : test.title_vi}
+                  bandScore={attempt.band_score > 0 ? attempt.band_score : null}
+                  rawScore={attempt.raw_score}
+                  maxScore={attempt.max_score}
+                  durationSeconds={attempt.duration_seconds}
+                  isEn={isEn}
+                  className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+                />
               </div>
             </div>
           ) : !isLoggedIn ? (
