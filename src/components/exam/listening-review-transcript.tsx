@@ -29,7 +29,6 @@ export function ListeningReviewTranscript({ cues, script, jump, details, playerR
   const viewport = useRef<HTMLDivElement>(null);
   const [activeCueId, setActiveCueId] = useState<string>();
   const [autoScroll, setAutoScroll] = useState(true);
-  const [showEvidence, setShowEvidence] = useState(true);
   const blocks = useMemo(() => groupListeningReviewCues(cues ?? []), [cues]);
   const evidence = useMemo(() => listeningEvidenceQuestionNumbers(details), [details]);
   const detailByNumber = useMemo(
@@ -86,7 +85,7 @@ export function ListeningReviewTranscript({ cues, script, jump, details, playerR
       if (hasActiveTextSelection()) return;
       play();
     };
-    const hasEvidence = Boolean(showEvidence && questionNumbers?.length);
+    const hasEvidence = Boolean(questionNumbers?.length);
     const hasWrongQuestion = Boolean(
       questionNumbers?.some((num) => detailByNumber.get(num)?.isCorrect === false)
     );
@@ -97,14 +96,14 @@ export function ListeningReviewTranscript({ cues, script, jump, details, playerR
           questionNumbers?.includes(activeQuestionNumber)
       );
 
-    const controlClass = `cursor-pointer rounded-sm hover:underline ${active ? "underline decoration-emerald-600 underline-offset-4" : ""}`;
+    const controlClass = `cursor-pointer rounded-sm transition-colors ${active ? "font-medium text-slate-950 dark:text-white" : "hover:bg-slate-100/80 dark:hover:bg-slate-800/60"}`;
     const markClass = isCueHighlightedActive
       ? hasWrongQuestion
-        ? "rounded-xs bg-red-100/95 border-b-2 border-red-500 text-slate-950 dark:bg-red-900/60 dark:text-white dark:border-red-400"
-        : "rounded-xs bg-emerald-200/95 border-b-2 border-emerald-600 text-slate-950 dark:bg-emerald-800/70 dark:text-white dark:border-emerald-400"
+        ? "rounded-xs bg-red-200/85 px-0.5 text-slate-950 dark:bg-red-800/70 dark:text-white"
+        : "rounded-xs bg-emerald-200/95 px-0.5 text-slate-950 dark:bg-emerald-800/75 dark:text-white"
       : hasWrongQuestion
-      ? "rounded-xs bg-red-50/90 border-b border-red-300/80 text-slate-950 dark:bg-red-950/45 dark:text-red-50 dark:border-red-800/80"
-      : "rounded-xs bg-emerald-100/75 text-slate-950 dark:bg-emerald-900/50 dark:text-emerald-50";
+      ? "rounded-xs bg-red-100/70 px-0.5 text-slate-950 dark:bg-red-950/50 dark:text-red-50"
+      : "rounded-xs bg-emerald-100/75 px-0.5 text-slate-950 dark:bg-emerald-900/50 dark:text-emerald-50";
 
     const content = hasEvidence ? (
       <mark className={`box-decoration-clone ${markClass}`}>{cue.text}</mark>
@@ -238,22 +237,10 @@ export function ListeningReviewTranscript({ cues, script, jump, details, playerR
           </span>
         </div>
         {Boolean(cues?.length) && (
-          <div className="flex flex-wrap items-center gap-3">
-            {evidence.size > 0 && (
-              <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showEvidence}
-                  onChange={(event) => setShowEvidence(event.target.checked)}
-                />
-                {isEn ? "Highlight evidence" : "Tô dẫn chứng"}
-              </label>
-            )}
-            <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-              <input type="checkbox" checked={autoScroll} onChange={(event) => setAutoScroll(event.target.checked)} />
-              {isEn ? "Auto-scroll" : "Tự cuộn khi nghe"}
-            </label>
-          </div>
+          <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input type="checkbox" checked={autoScroll} onChange={(event) => setAutoScroll(event.target.checked)} />
+            {isEn ? "Auto-scroll" : "Tự cuộn khi nghe"}
+          </label>
         )}
       </div>
       <div ref={viewport} data-review-transcript-viewport className="space-y-3 text-sm leading-7 text-slate-800 dark:text-slate-100 lg:max-h-[calc(100dvh-16rem)] lg:overflow-y-auto lg:pr-2">

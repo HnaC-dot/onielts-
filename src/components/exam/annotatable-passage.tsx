@@ -36,8 +36,6 @@ import {
   type SelectionPosition,
 } from "@/components/text-selection";
 
-export type EvidenceDisplayMode = "active" | "all" | "off";
-
 interface AnnotatablePassageProps {
   sectionId: string;
   paragraphs: PassageParagraph[];
@@ -49,12 +47,7 @@ interface AnnotatablePassageProps {
   evidenceBadgeText?: string | null;
   evidenceSpans?: PassageEvidenceSpan[];
   activeEvidenceQuestion?: number | null;
-  /** Legacy boolean toggle (still supported for backward compatibility). */
   showEvidenceHighlights?: boolean;
-  onToggleEvidenceHighlights?: (show: boolean) => void;
-  /** Preferred 3-mode review display: "active" (focused spotlight), "all", or "off". */
-  evidenceDisplayMode?: EvidenceDisplayMode;
-  onChangeEvidenceDisplayMode?: (mode: EvidenceDisplayMode) => void;
   onClickEvidenceBadge?: (questionNumber: number, questionId: string) => void;
   onAddAnnotations: (items: ExamTextAnnotation[]) => void;
   onUpdateAnnotation: (
@@ -321,9 +314,6 @@ export function AnnotatablePassage({
   evidenceSpans,
   activeEvidenceQuestion = null,
   showEvidenceHighlights = true,
-  onToggleEvidenceHighlights,
-  evidenceDisplayMode,
-  onChangeEvidenceDisplayMode,
   onClickEvidenceBadge,
   onAddAnnotations,
   onUpdateAnnotation,
@@ -350,10 +340,7 @@ export function AnnotatablePassage({
   const [copiedToast, setCopiedToast] = useState(false);
   const [hintDismissed, setHintDismissed] = useState(false);
   const [showUserHighlights, setShowUserHighlights] = useState(true);
-
-  const effectiveEvidenceMode: EvidenceDisplayMode =
-    evidenceDisplayMode ?? (showEvidenceHighlights ? "active" : "off");
-  const isEvidenceEnabled = effectiveEvidenceMode !== "off";
+  const isEvidenceEnabled = showEvidenceHighlights;
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
@@ -700,121 +687,32 @@ export function AnnotatablePassage({
 
       {(!showHint || hintDismissed) && copiedToast && <span role="status" className="text-xs text-emerald-700 dark:text-emerald-300">{isEn ? "Copied!" : "Đã sao chép!"}</span>}
       {!children &&
+        isEvidenceEnabled &&
         evidenceSpans &&
         evidenceSpans.length > 0 &&
-        (onChangeEvidenceDisplayMode || onToggleEvidenceHighlights) && (
-          <div
-            data-annotation-ui="true"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/70"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-100">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2.5 w-2.5 rounded-xs bg-emerald-400 ring-1 ring-emerald-600/50 dark:bg-emerald-600"
-                />
-                {isEn
-                  ? `Evidence (${evidenceSpans.length}Q)`
-                  : `Dẫn chứng (${evidenceSpans.length} câu)`}
-              </span>
-              {sectionAnnotations.length > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={showUserHighlights}
-                  onClick={() => setShowUserHighlights((v) => !v)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                    showUserHighlights
-                      ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200"
-                      : "border-slate-200 bg-white text-slate-500 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400"
-                  }`}
-                >
-                  {showUserHighlights ? (
-                    <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <EyeOff className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isEn
-                      ? `My highlights (${sectionAnnotations.length})`
-                      : `Highlight của tôi (${sectionAnnotations.length})`}
-                  </span>
-                </button>
+        sectionAnnotations.length > 0 && (
+          <div data-annotation-ui="true" className="flex justify-end">
+            <button
+              type="button"
+              aria-pressed={showUserHighlights}
+              onClick={() => setShowUserHighlights((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                showUserHighlights
+                  ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200"
+                  : "border-slate-200 bg-white text-slate-500 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400"
+              }`}
+            >
+              {showUserHighlights ? (
+                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               )}
-            </div>
-
-            {onChangeEvidenceDisplayMode ? (
-              <div
-                role="group"
-                aria-label={isEn ? "Evidence display mode" : "Chế độ hiện dẫn chứng"}
-                className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950"
-              >
-                {(
-                  [
-                    {
-                      id: "active",
-                      label: isEn ? "Active only" : "Câu đang xem",
-                    },
-                    {
-                      id: "all",
-                      label: isEn ? "All" : "Tất cả",
-                    },
-                    {
-                      id: "off",
-                      label: isEn ? "Off" : "Tắt",
-                    },
-                  ] as const
-                ).map((opt) => {
-                  const selected = effectiveEvidenceMode === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => onChangeEvidenceDisplayMode(opt.id)}
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition cursor-pointer ${
-                        selected
-                          ? "bg-emerald-600 text-white shadow-2xs"
-                          : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isEvidenceEnabled}
-                onClick={() => onToggleEvidenceHighlights?.(!isEvidenceEnabled)}
-                className="inline-flex items-center gap-2 text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-100 cursor-pointer"
-              >
-                <span>
-                  {isEvidenceEnabled
-                    ? isEn
-                      ? "Hide highlights"
-                      : "Ẩn dẫn chứng"
-                    : isEn
-                    ? "Show highlights"
-                    : "Hiện dẫn chứng"}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
-                    isEvidenceEnabled
-                      ? "bg-emerald-600"
-                      : "bg-slate-300 dark:bg-slate-700"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
-                      isEvidenceEnabled ? "translate-x-3.5" : "translate-x-0.5"
-                    }`}
-                  />
-                </span>
-              </button>
-            )}
+              <span>
+                {isEn
+                  ? `My highlights (${sectionAnnotations.length})`
+                  : `Highlight của tôi (${sectionAnnotations.length})`}
+              </span>
+            </button>
           </div>
         )}
       {children ?? (
@@ -1000,11 +898,7 @@ export function AnnotatablePassage({
                         isActiveEv && activeEvSpans.every((ev) => ev.isNotGiven);
                       const isAllNotGivenOnly =
                         coveringEv.length > 0 && coveringEv.every((ev) => ev.isNotGiven);
-                      // In "active" (focused) mode, only the active evidence sentence paints a background;
-                      // inactive sentences stay clean white with just their clickable colored badge at the end.
-                      const shouldHighlightEvidence =
-                        coveringEv.length > 0 &&
-                        (isActiveEv || effectiveEvidenceMode === "all");
+                      const shouldHighlightEvidence = coveringEv.length > 0;
 
                       let bodyNode: React.ReactNode;
                       if (coveringAnn?.annotation) {
@@ -1037,10 +931,10 @@ export function AnnotatablePassage({
                         const evClass = isActiveEv
                           ? isActiveNotGivenOnly
                             ? "rounded-xs bg-slate-100/90 text-slate-900 border-b-2 border-dashed border-slate-500 box-decoration-clone transition-colors dark:bg-slate-800/70 dark:text-slate-100 dark:border-slate-400"
-                            : "rounded-xs bg-emerald-100/95 text-slate-950 border-b-2 border-emerald-600 box-decoration-clone transition-colors dark:bg-emerald-800/55 dark:text-white dark:border-emerald-400"
+                            : "rounded-xs bg-emerald-200/85 text-slate-950 border-b-2 border-emerald-600 box-decoration-clone transition-colors dark:bg-emerald-700/60 dark:text-white dark:border-emerald-400"
                           : isAllNotGivenOnly
                           ? "border-b border-dashed border-slate-400/80 box-decoration-clone transition-colors dark:border-slate-500"
-                          : "rounded-xs bg-emerald-50/90 text-slate-950 box-decoration-clone transition-colors dark:bg-emerald-950/45 dark:text-emerald-50";
+                          : "rounded-xs bg-emerald-100/90 text-slate-950 box-decoration-clone transition-colors dark:bg-emerald-900/55 dark:text-emerald-50";
                         bodyNode = (
                           <span
                             data-evidence-span="true"

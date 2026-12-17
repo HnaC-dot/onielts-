@@ -157,7 +157,7 @@ describe("Group 4 — Extracted Exam Components SSR", () => {
         usedFocusLock: false,
       })
     );
-    expect(collapsedHtml).toContain("Drill 1 Mistakes");
+    expect(collapsedHtml).toContain("Practice Mistakes");
 
     const perfectHtml = renderToStaticMarkup(
       React.createElement(GradedResultSummary, {

@@ -106,7 +106,7 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     );
   });
 
-  it("renders inline evidence sentences, [1]/[2] badges with data-annotation-ui, toggle switch, and preserves user highlights", () => {
+  it("auto-renders inline evidence sentences, [1]/[2] badges with data-annotation-ui, and preserves user highlights without extra evidence switches", () => {
     const paragraphs = splitPassageParagraphs(CARNEGIE_PASSAGE);
     const spans = resolvePassageEvidenceSpans(paragraphs, [
       {
@@ -146,8 +146,6 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
         isEn: false,
         evidenceSpans: spans,
         activeEvidenceQuestion: 1,
-        showEvidenceHighlights: true,
-        onToggleEvidenceHighlights: () => {},
         onClickEvidenceBadge: () => {},
         onAddAnnotations: () => {},
         onUpdateAnnotation: () => {},
@@ -155,7 +153,7 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
       })
     );
 
-    expect(visibleMarkup).toContain('role="switch" aria-checked="true"');
+    expect(visibleMarkup).not.toContain('role="switch"');
     expect(visibleMarkup).toContain('data-evidence-span="true"');
     expect(visibleMarkup).toContain('data-annotation-ui="true" data-evidence-badge="1"');
     expect(visibleMarkup).toContain('data-annotation-ui="true" data-evidence-badge="2"');
@@ -172,14 +170,12 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
         isEn: false,
         evidenceSpans: spans,
         showEvidenceHighlights: false,
-        onToggleEvidenceHighlights: () => {},
         onAddAnnotations: () => {},
         onUpdateAnnotation: () => {},
         onDeleteAnnotation: () => {},
       })
     );
 
-    expect(hiddenMarkup).toContain('role="switch" aria-checked="false"');
     expect(hiddenMarkup).not.toContain('data-evidence-badge="1"');
   });
 
@@ -296,7 +292,7 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     expect(markup).toContain("Locate in passage");
   });
 
-  it("renders focused Reading evidence mode cleanly without ring-2 boxes on user highlights, with Correct/Wrong/NG badges", () => {
+  it("auto-highlights Reading evidence cleanly without ring-2 boxes on user highlights, with Correct/Wrong/NG badges", () => {
     const paragraphs = splitPassageParagraphs(CARNEGIE_PASSAGE);
     const spans = resolvePassageEvidenceSpans(paragraphs, [
       {
@@ -338,8 +334,6 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
         isEn: false,
         evidenceSpans: spans,
         activeEvidenceQuestion: 1,
-        evidenceDisplayMode: "active",
-        onChangeEvidenceDisplayMode: () => {},
         onClickEvidenceBadge: () => {},
         onAddAnnotations: () => {},
         onUpdateAnnotation: () => {},
@@ -347,9 +341,8 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
       })
     );
 
-    // 3-mode selector + user highlight toggle rendered cleanly
-    expect(markup).toContain("Câu đang xem");
-    expect(markup).toContain("Tất cả");
+    // No redundant evidence mode switch; user highlight toggle still available when user has highlights
+    expect(markup).not.toContain("Câu đang xem");
     expect(markup).toContain("Highlight của tôi (1)");
     // Overlapping user highlight MUST NOT get a green ring-2 box
     expect(markup).toContain('data-annotation-id="ann-overlap"');
@@ -360,7 +353,7 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     expect(markup).toContain("2 · NG");
   });
 
-  it("renders Listening review transcript with Highlight evidence toggle and clickable Correct/Wrong badges", () => {
+  it("auto-highlights Listening review transcript with clickable Correct/Wrong badges", () => {
     const html = renderToStaticMarkup(
       createElement(ListeningReviewTranscript, {
         cues: [
@@ -400,7 +393,7 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
       })
     );
 
-    expect(html).toContain("Tô dẫn chứng");
+    expect(html).not.toContain("Tô dẫn chứng");
     expect(html).toContain('<button type="button" data-evidence-badge="1" data-evidence-status="correct"');
     expect(html).toContain('<button type="button" data-evidence-badge="2" data-evidence-status="wrong"');
   });

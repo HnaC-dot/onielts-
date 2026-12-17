@@ -25,6 +25,7 @@ export const QUESTION_TYPE_LABELS: Record<
 const EXTRA_QUESTION_TYPE_LABELS: Record<string, { vi: string; en: string }> = {
   multiple_choice: { vi: "Trắc nghiệm (1 đáp án)", en: "Multiple Choice" },
   multiple_choice_multi: { vi: "Trắc nghiệm (nhiều đáp án)", en: "Multiple Choice (Multi)" },
+  multiple_choice_multiple: { vi: "Trắc nghiệm (nhiều đáp án)", en: "Multiple Choice (Multi)" },
   form_completion: { vi: "Điền biểu mẫu (Form)", en: "Form Completion" },
   matching: { vi: "Nối thông tin (Matching)", en: "Matching" },
   flow_chart_completion: { vi: "Điền lưu đồ (Flowchart)", en: "Flowchart Completion" },

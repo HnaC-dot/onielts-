@@ -90,7 +90,7 @@ import { trackStartTest, trackSubmitTest } from "@/lib/analytics";
 import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
-import { AnnotatablePassage, type EvidenceDisplayMode } from "./exam/annotatable-passage";
+import { AnnotatablePassage } from "./exam/annotatable-passage";
 import {
   PenDrawingSurface,
   PenModeToolbar,
@@ -349,9 +349,6 @@ function ExamSession({
     paragraphIndex: number;
     label: string;
   } | null>(null);
-  const [evidenceDisplayMode, setEvidenceDisplayMode] = useState<EvidenceDisplayMode>(() =>
-    isListening ? "all" : "active"
-  );
   const [activeEvidenceQuestion, setActiveEvidenceQuestion] = useState<number | null>(null);
   const evidenceTimerRef = useRef<number | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -397,7 +394,7 @@ function ExamSession({
   );
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "blank" | "flagged">("all");
   const [activeExplanationQuestionId, setActiveExplanationQuestionId] = useState<string | null>(null);
-  const [resultSummaryCollapsed, setResultSummaryCollapsed] = useState(false);
+  const [resultSummaryCollapsed, setResultSummaryCollapsed] = useState(true);
   const [showScript, setShowScript] = useState(false);
   const [listeningStarted, setListeningStarted] = useState(false);
   const [listeningPracticeControls, setListeningPracticeControls] = useState(false);
@@ -1415,12 +1412,11 @@ function ExamSession({
     setQuestionId("");
     if (practiceMode === "full") setActiveSectionIdx(0);
     setShowScript(false);
-    setResultSummaryCollapsed(false);
+    setResultSummaryCollapsed(true);
     setNotesOpen(false);
     setEvidenceHighlight(null);
     setActiveEvidenceQuestion(null);
     setActiveExplanationQuestionId(null);
-    setEvidenceDisplayMode(isListening ? "all" : "active");
     setIsFocusLocked(false);
     setPenMode(false);
     focusLock.resetDistractionCount();
@@ -1553,7 +1549,6 @@ function ExamSession({
     if (ownerSectionIdx >= 0 && ownerSectionIdx !== effectiveSectionIdx) {
       const targetSec = test.sections[ownerSectionIdx];
       switchSection(ownerSectionIdx);
-      setEvidenceDisplayMode((prev) => (prev === "off" ? (isListening ? "all" : "active") : prev));
       setActiveEvidenceQuestion(detail.number);
       if (shouldSwitchMobilePane) setMobilePane("passage");
       if (evidenceTimerRef.current) {
@@ -1580,7 +1575,6 @@ function ExamSession({
       ? currentSection.id
       : `${currentSection.id}::transcript`;
 
-    setEvidenceDisplayMode((prev) => (prev === "off" ? (isListening ? "all" : "active") : prev));
     setActiveEvidenceQuestion(detail.number);
 
     const matchedSpan = sectionEvidenceSpans.find(
@@ -3019,8 +3013,6 @@ function ExamSession({
                       }
                       evidenceSpans={sectionEvidenceSpans}
                       activeEvidenceQuestion={activeEvidenceQuestion}
-                      evidenceDisplayMode={evidenceDisplayMode}
-                      onChangeEvidenceDisplayMode={setEvidenceDisplayMode}
                       onClickEvidenceBadge={handleClickEvidenceBadge}
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
@@ -3102,8 +3094,6 @@ function ExamSession({
                       }
                       evidenceSpans={sectionEvidenceSpans}
                       activeEvidenceQuestion={activeEvidenceQuestion}
-                      evidenceDisplayMode={evidenceDisplayMode}
-                      onChangeEvidenceDisplayMode={setEvidenceDisplayMode}
                       onClickEvidenceBadge={handleClickEvidenceBadge}
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
@@ -3203,8 +3193,6 @@ function ExamSession({
                   }
                   evidenceSpans={sectionEvidenceSpans}
                   activeEvidenceQuestion={activeEvidenceQuestion}
-                  evidenceDisplayMode={evidenceDisplayMode}
-                  onChangeEvidenceDisplayMode={setEvidenceDisplayMode}
                   onClickEvidenceBadge={handleClickEvidenceBadge}
                   onAddAnnotations={handleAddAnnotations}
                   onUpdateAnnotation={handleUpdateAnnotation}
