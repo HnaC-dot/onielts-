@@ -136,20 +136,250 @@ export function listeningGroupStarts(
   }));
 }
 
-/** Dialogue stays in turns. One speaker reads as prose with breaks at long pauses or natural sentence boundaries. */
-export function groupListeningReviewCues(cues: readonly ListeningCue[]) {
-  const inline = new Set(cues.map(cue => cue.speaker.trim().toLowerCase())).size === 1;
-  if (!inline) return cues.map(cue => ({ inline, cues: [cue] }));
+const NON_SPEAKER_LABELS = new Set([
+  "note", "notes", "example", "examples", "tip", "tips", "warning", "remember",
+  "important", "attention", "notice", "summary", "conclusion", "introduction",
+  "part", "section", "question", "questions", "answer", "answers", "step",
+  "item", "option", "title", "topic", "subject", "date", "time", "address",
+  "phone", "telephone", "email", "website", "price", "cost", "fee", "total",
+  "rule", "rules", "first", "second", "third", "finally", "however", "actually",
+  "well", "yes", "no", "okay", "ok", "so", "right", "now", "next", "then",
+  "here", "there", "please", "thank you", "thanks", "hello", "hi", "welcome",
+  "for example", "in fact", "by the way", "such as", "specifically", "basically",
+  "meanwhile", "therefore", "i",
+]);
 
-  const blocks: { inline: boolean; cues: ListeningCue[] }[] = [];
-  for (const cue of cues) {
-    const block = blocks.at(-1);
-    const previous = block?.cues.at(-1);
-    if (!block || !previous || cue.startTime - previous.endTime > 8 ||
-        (block.cues.length >= 5 && /[.!?]['"’”]?$/.test(previous.text.trim()))) {
-      blocks.push({ inline, cues: [cue] });
+const NON_SPEAKER_NUMBERED_RE =
+  /^(?:part|section|question|step|item|option|point|phase|stage|chapter|table|figure|chart|map|note|example)\s+[a-z0-9]+$/i;
+
+const INLINE_SPEAKER_PREFIX_RE =
+  /^\s*(?:\*\*|__)?([A-Za-z][A-Za-z0-9.'’-]*(?:\s+[A-Za-z0-9.'’-]+){0,2})\s*(?:\*\*|__)?\s*:\s*(?:\*\*|__)?\s+([\s\S]+)$/;
+
+const NARRATOR_SPEAKER_RE = /^(?:narrator|announcer|examiner|recording|audio)$/i;
+
+export interface ExtractedInlineSpeaker {
+  speaker: string;
+  text: string;
+}
+
+/** Extracts an explicit leading speaker label such as "AGENT: Hello..." or "**Dr. Smith:** Yes". */
+export function extractInlineSpeakerPrefix(text: string): ExtractedInlineSpeaker | null {
+  const match = INLINE_SPEAKER_PREFIX_RE.exec(text);
+  if (!match) return null;
+  const speaker = match[1].trim().replace(/\s+/g, " ");
+  const body = match[2].trim();
+  if (!speaker || !body || speaker.length > 28) return null;
+  const lower = speaker.toLowerCase();
+  if (NON_SPEAKER_LABELS.has(lower) || NON_SPEAKER_NUMBERED_RE.test(speaker)) return null;
+  const words = speaker.split(" ");
+  if (!words.every((w) => /^\d+$/.test(w) || /^[A-Z]/.test(w))) return null;
+  return { speaker, text: body };
+}
+
+export interface ListeningReviewCueItem {
+  cue: ListeningCue;
+  speaker: string;
+  text: string;
+}
+
+export interface ListeningReviewBlock {
+  inline: boolean;
+  speaker: string;
+  isInstruction?: boolean;
+  hasPauseBefore?: boolean;
+  cues: ListeningCue[];
+  items: ListeningReviewCueItem[];
+}
+
+export interface ListeningScriptTurn {
+  speaker: string;
+  text: string;
+  isInstruction?: boolean;
+}
+
+/** Splits a plain fallback transcript string into turns when multiple SPEAKER: prefixes exist. */
+export function parseListeningScriptTurns(script: string): ListeningScriptTurn[] | null {
+  const trimmed = script.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.replace(
+    /([.!?]["'’”]?)\s+(?=(?:\*\*|__)?[A-Z][A-Z0-9.'’-]{1,18}(?:\s+[A-Z0-9.'’-]{1,12}){0,2}(?:\*\*|__)?\s*:\s+)/g,
+    "$1\n"
+  );
+  const lines = normalized.split(/\r?\n+/).map((line) => line.trim()).filter(Boolean);
+  const parsed = lines.map((line) => ({ line, extracted: extractInlineSpeakerPrefix(line) }));
+  const speakers = new Set(
+    parsed.flatMap((p) => (p.extracted ? [p.extracted.speaker.toLowerCase()] : []))
+  );
+  if (speakers.size < 2) return null;
+
+  const turns: ListeningScriptTurn[] = [];
+  for (const { line, extracted } of parsed) {
+    if (extracted) {
+      const isInstruction =
+        NARRATOR_SPEAKER_RE.test(extracted.speaker) && isListeningInstructionCue(line);
+      const prev = turns.at(-1);
+      if (
+        prev &&
+        !isInstruction &&
+        !prev.isInstruction &&
+        prev.speaker.toLowerCase() === extracted.speaker.toLowerCase()
+      ) {
+        prev.text = `${prev.text} ${extracted.text}`;
+      } else {
+        turns.push({ speaker: extracted.speaker, text: extracted.text, isInstruction });
+      }
+      continue;
+    }
+    const isInstruction = isListeningInstructionCue(line);
+    const prev = turns.at(-1);
+    if (prev && !isInstruction && !prev.isInstruction) {
+      prev.text = `${prev.text} ${line}`;
     } else {
-      block.cues.push(cue);
+      turns.push({ speaker: "", text: line, isInstruction });
+    }
+  }
+  return turns;
+}
+
+/**
+ * Dialogue stays in turn-grouped blocks (detecting speakers from both `cue.speaker`
+ * and inline `SPEAKER:` prefixes inside `cue.text`). Single-speaker monologues flow
+ * as prose paragraphs with breaks at long pauses or natural sentence boundaries.
+ */
+export function groupListeningReviewCues(cues: readonly ListeningCue[]): ListeningReviewBlock[] {
+  if (!cues.length) return [];
+
+  const fieldSpeakers = new Set(
+    cues.map((cue) => cue.speaker.trim().toLowerCase()).filter(Boolean)
+  );
+  const extracted = cues.map((cue) => extractInlineSpeakerPrefix(cue.text));
+  const inlineSpeakers = new Set(
+    extracted.flatMap((item) => (item ? [item.speaker.toLowerCase()] : []))
+  );
+  const inlineLabeledCount = extracted.filter(Boolean).length;
+
+  const isMultiFieldSpeaker = fieldSpeakers.size > 1;
+  const isInlineDialogue =
+    !isMultiFieldSpeaker && inlineSpeakers.size >= 2 && inlineLabeledCount >= 2;
+  const isDialogue = isMultiFieldSpeaker || isInlineDialogue;
+
+  if (!isDialogue) {
+    const fieldSpeaker = cues[0].speaker.trim();
+    const stripSameInline =
+      inlineLabeledCount >= 2 &&
+      inlineSpeakers.size === 1 &&
+      Boolean(fieldSpeaker) &&
+      inlineSpeakers.has(fieldSpeaker.toLowerCase());
+
+    const blocks: ListeningReviewBlock[] = [];
+    for (let i = 0; i < cues.length; i++) {
+      const cue = cues[i];
+      const prefix = extracted[i];
+      const text = stripSameInline && prefix ? prefix.text : cue.text;
+      const item: ListeningReviewCueItem = { cue, speaker: fieldSpeaker, text };
+      const block = blocks.at(-1);
+      const previous = block?.cues.at(-1);
+      if (
+        !block ||
+        !previous ||
+        cue.startTime - previous.endTime > 8 ||
+        (block.cues.length >= 5 && /[.!?]['"’”]?$/.test(previous.text.trim()))
+      ) {
+        blocks.push({ inline: true, speaker: fieldSpeaker, cues: [cue], items: [item] });
+      } else {
+        block.cues.push(cue);
+        block.items.push(item);
+      }
+    }
+    return blocks;
+  }
+
+  let lastDialogueSpeaker = "";
+  const resolved = cues.map((cue, index) => {
+    const prefix = extracted[index];
+    const fieldSpeaker = cue.speaker.trim();
+    const instruction = isListeningInstructionCue(cue.text);
+
+    const useInlinePrefix =
+      Boolean(prefix) &&
+      (!isMultiFieldSpeaker ||
+        !fieldSpeaker ||
+        NARRATOR_SPEAKER_RE.test(fieldSpeaker) ||
+        prefix!.speaker.toLowerCase() === fieldSpeaker.toLowerCase());
+
+    if (useInlinePrefix && prefix) {
+      const isNarrator = NARRATOR_SPEAKER_RE.test(prefix.speaker);
+      const isInstruction = isNarrator && instruction;
+      if (!isInstruction && !isNarrator) {
+        lastDialogueSpeaker = prefix.speaker;
+      }
+      return {
+        cue,
+        speaker: prefix.speaker,
+        text: prefix.text,
+        isInstruction,
+      };
+    }
+
+    if (isMultiFieldSpeaker) {
+      const isNarrator = NARRATOR_SPEAKER_RE.test(fieldSpeaker);
+      const isInstruction = isNarrator && instruction;
+      if (!isInstruction && !isNarrator && fieldSpeaker) {
+        lastDialogueSpeaker = fieldSpeaker;
+      }
+      return {
+        cue,
+        speaker: fieldSpeaker,
+        text: cue.text,
+        isInstruction,
+      };
+    }
+
+    if (instruction) {
+      return {
+        cue,
+        speaker: "",
+        text: cue.text,
+        isInstruction: true,
+      };
+    }
+
+    const inheritedSpeaker = lastDialogueSpeaker || fieldSpeaker;
+    return {
+      cue,
+      speaker: inheritedSpeaker,
+      text: cue.text,
+      isInstruction: false,
+    };
+  });
+
+  const blocks: ListeningReviewBlock[] = [];
+  for (const entry of resolved) {
+    const prevBlock = blocks.at(-1);
+    const prevCue = prevBlock?.cues.at(-1);
+    const gap = prevCue ? entry.cue.startTime - prevCue.endTime : 0;
+    const hasLongPause = Boolean(prevCue && gap > 8);
+    const sameSpeaker =
+      Boolean(prevBlock) &&
+      Boolean(prevBlock!.isInstruction) === entry.isInstruction &&
+      prevBlock!.speaker.trim().toLowerCase() === entry.speaker.trim().toLowerCase();
+    const tooLongTurn =
+      Boolean(prevBlock && prevCue) &&
+      prevBlock!.cues.length >= 6 &&
+      /[.!?]['"’”]?$/.test(prevCue!.text.trim());
+
+    if (prevBlock && sameSpeaker && !hasLongPause && !tooLongTurn) {
+      prevBlock.cues.push(entry.cue);
+      prevBlock.items.push({ cue: entry.cue, speaker: entry.speaker, text: entry.text });
+    } else {
+      blocks.push({
+        inline: false,
+        speaker: entry.speaker,
+        isInstruction: entry.isInstruction,
+        hasPauseBefore: hasLongPause,
+        cues: [entry.cue],
+        items: [{ cue: entry.cue, speaker: entry.speaker, text: entry.text }],
+      });
     }
   }
   return blocks;

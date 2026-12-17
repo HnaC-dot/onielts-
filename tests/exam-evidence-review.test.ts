@@ -397,4 +397,45 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     expect(html).toContain('<button type="button" data-evidence-badge="1" data-evidence-status="correct"');
     expect(html).toContain('<button type="button" data-evidence-badge="2" data-evidence-status="wrong"');
   });
+
+  it("renders inline-prefixed Listening dialogue (AGENT:/CLIENT:) as separate speaker turns without duplicate prefixes", () => {
+    const html = renderToStaticMarkup(
+      createElement(ListeningReviewTranscript, {
+        cues: [
+          { id: "d1", speaker: "SPEAKER", text: "AGENT: Hello, thank you for calling Iris Rentals.", startTime: 0, endTime: 4 },
+          { id: "d2", speaker: "SPEAKER", text: "How can I help you?", startTime: 4, endTime: 6 },
+          { id: "d3", speaker: "SPEAKER", text: "CLIENT: Yes, hello there.", startTime: 6.5, endTime: 9 },
+          { id: "d4", speaker: "SPEAKER", text: "AGENT: Oh yes.", startTime: 9.5, endTime: 11 },
+        ],
+        details: [
+          {
+            questionId: "dq1",
+            number: 1,
+            type: "note_completion",
+            userAnswer: "Iris",
+            acceptedAnswers: ["Iris"],
+            isCorrect: true,
+            explanation_vi: "",
+            explanation_en: "",
+            evidence: [{ transcriptId: "d1", text: "", startTime: 0, endTime: 4 }],
+          },
+        ],
+        playerRef: { current: null },
+        isEn: false,
+        focusMode: false,
+        onListen: () => {},
+      })
+    );
+
+    expect(html).not.toContain("data-transcript-paragraph");
+    expect(html).toContain('data-transcript-turn="true" data-speaker="AGENT"');
+    expect(html).toContain('data-transcript-turn="true" data-speaker="CLIENT"');
+    expect(html).not.toContain("AGENT: Hello");
+    expect(html).not.toContain("CLIENT: Yes");
+    expect(html).toContain("Hello, thank you for calling Iris Rentals.");
+    expect(html).toContain("How can I help you?");
+    expect(html).toContain('data-review-cue="d1"');
+    expect(html).toContain('data-review-cue="d2"');
+    expect(html).toContain('data-evidence-badge="1"');
+  });
 });

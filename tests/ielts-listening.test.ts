@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { listeningSchema, listeningShape, listeningTypes, toListeningTest, type ListeningImport } from "../src/lib/listening/schema";
 import { readListeningFiles, validateListeningFiles } from "../src/lib/listening/import-files";
-import { activeListeningCue, findListeningAnswerCue, findListeningAnswerEvidence, groupListeningReviewCues, listeningContentStart, listeningEvidenceQuestionNumbers, listeningEvidenceRange, listeningGroupStarts, resolveReviewCuePlayback } from "../src/lib/listening/playback";
+import { activeListeningCue, extractInlineSpeakerPrefix, findListeningAnswerCue, findListeningAnswerEvidence, groupListeningReviewCues, listeningContentStart, listeningEvidenceQuestionNumbers, listeningEvidenceRange, listeningGroupStarts, parseListeningScriptTurns, resolveReviewCuePlayback } from "../src/lib/listening/playback";
 import { parsePracticeModeQuery, selectListeningSubmissionSections } from "../src/lib/exam-session";
 import { evaluateAnswer, gradeObjectiveTest, sanitizeTestForClient } from "../src/lib/test-grader";
 import { validateTestForPublish } from "../src/lib/test-cms-shared";
@@ -402,5 +402,63 @@ describe("Listening review transcript", () => {
     const marks = listeningEvidenceQuestionNumbers([{ number: 1, evidence: [item, item] }, { number: 2, evidence: [item] }]);
     expect(marks.get("answer")).toEqual([1, 2]);
     expect(marks.has("intro")).toBe(false);
+  });
+
+  it("extracts inline SPEAKER: prefixes without matching times, prose labels, or non-speakers", () => {
+    expect(extractInlineSpeakerPrefix("AGENT: Hello, how can I help?")).toEqual({
+      speaker: "AGENT",
+      text: "Hello, how can I help?",
+    });
+    expect(extractInlineSpeakerPrefix("**Dr. Smith:** Welcome everyone.")).toEqual({
+      speaker: "Dr. Smith",
+      text: "Welcome everyone.",
+    });
+    expect(extractInlineSpeakerPrefix("STUDENT 1: I agree with that.")).toEqual({
+      speaker: "STUDENT 1",
+      text: "I agree with that.",
+    });
+    expect(extractInlineSpeakerPrefix("10:30 is when it opens.")).toBeNull();
+    expect(extractInlineSpeakerPrefix("Note: bring your ID card.")).toBeNull();
+    expect(extractInlineSpeakerPrefix("Part 1: Introduction to the course.")).toBeNull();
+    expect(extractInlineSpeakerPrefix("The reason is simple: prices rose.")).toBeNull();
+  });
+
+  it("splits inline-labeled dialogues into turn-grouped blocks while keeping monologues inline", () => {
+    const dialogueWithGenericSpeaker = [
+      { id: "c0", speaker: "SPEAKER", text: "You will hear a conversation between an agent and a client.", startTime: 0, endTime: 4 },
+      { id: "c1", speaker: "SPEAKER", text: "AGENT: Hello, thank you for calling Iris Rentals.", startTime: 5, endTime: 8 },
+      { id: "c2", speaker: "SPEAKER", text: "How can I help you?", startTime: 8, endTime: 10 },
+      { id: "c3", speaker: "SPEAKER", text: "CLIENT: Yes, hello there.", startTime: 10.5, endTime: 12 },
+      { id: "c4", speaker: "SPEAKER", text: "CLIENT: I am ringing about a listing.", startTime: 12, endTime: 15 },
+      { id: "c5", speaker: "SPEAKER", text: "AGENT: Oh yes.", startTime: 15.5, endTime: 17 },
+    ];
+    const blocks = groupListeningReviewCues(dialogueWithGenericSpeaker);
+    expect(blocks.map((b) => [b.inline, b.isInstruction, b.speaker, b.items.map((i) => i.text)])).toEqual([
+      [false, true, "", ["You will hear a conversation between an agent and a client."]],
+      [false, false, "AGENT", ["Hello, thank you for calling Iris Rentals.", "How can I help you?"]],
+      [false, false, "CLIENT", ["Yes, hello there.", "I am ringing about a listing."]],
+      [false, false, "AGENT", ["Oh yes."]],
+    ]);
+
+    const monologueWithColon = [
+      { id: "m1", speaker: "LECTURER", text: "Today we will study bridges.", startTime: 0, endTime: 4 },
+      { id: "m2", speaker: "LECTURER", text: "Note: suspension bridges flex in wind.", startTime: 4, endTime: 8 },
+      { id: "m3", speaker: "LECTURER", text: "Example: the Golden Gate Bridge.", startTime: 8, endTime: 12 },
+    ];
+    const monoBlocks = groupListeningReviewCues(monologueWithColon);
+    expect(monoBlocks).toHaveLength(1);
+    expect(monoBlocks[0].inline).toBe(true);
+    expect(monoBlocks[0].items.map((i) => i.text)).toEqual([
+      "Today we will study bridges.",
+      "Note: suspension bridges flex in wind.",
+      "Example: the Golden Gate Bridge.",
+    ]);
+
+    const turns = parseListeningScriptTurns("AGENT: Hello there. CLIENT: Hi, I need help. AGENT: Sure thing.");
+    expect(turns).toEqual([
+      { speaker: "AGENT", text: "Hello there.", isInstruction: false },
+      { speaker: "CLIENT", text: "Hi, I need help.", isInstruction: false },
+      { speaker: "AGENT", text: "Sure thing.", isInstruction: false },
+    ]);
   });
 });
