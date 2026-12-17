@@ -12,6 +12,7 @@ export interface EvidenceQuestionInput {
   number: number;
   type: QuestionType;
   acceptedAnswers: string[];
+  isCorrect?: boolean;
   explanation_vi?: string;
   explanation_en?: string;
   sectionRef?: string;
@@ -33,6 +34,8 @@ export interface PassageEvidenceSpan {
     | "answer_text"
     | "paragraph_fallback";
   sectionLabel?: string;
+  isCorrect?: boolean;
+  isNotGiven?: boolean;
 }
 
 function escapeRegex(raw: string): string {
@@ -688,6 +691,13 @@ export function resolvePassageEvidenceSpans(
   const spans: PassageEvidenceSpan[] = [];
 
   for (const detail of details) {
+    const isNotGiven =
+      (detail.type === "tfng" || detail.type === "ynng") &&
+      detail.acceptedAnswers.some((ans) => /^not\s*given$/i.test(ans.trim()));
+    const spanMeta = {
+      isCorrect: detail.isCorrect,
+      isNotGiven: isNotGiven || undefined,
+    };
     const hint = extractParagraphHint(paragraphs, detail);
     const orderedPool = hint && byParagraphIndex.has(hint.paragraphIndex)
       ? [
@@ -711,6 +721,7 @@ export function resolvePassageEvidenceSpans(
             endOffset: hit.endOffset,
             matchedBy: hit.matchedBy,
             sectionLabel: hint?.label,
+            ...spanMeta,
           };
           break;
         }
@@ -764,6 +775,7 @@ export function resolvePassageEvidenceSpans(
           endOffset,
           matchedBy: bestScore > 0 ? "sentence_score" : "paragraph_fallback",
           sectionLabel: hint.label,
+          ...spanMeta,
         });
         continue;
       }
@@ -797,6 +809,7 @@ export function resolvePassageEvidenceSpans(
           ? "answer_text"
           : "sentence_score",
         sectionLabel: hint?.label,
+        ...spanMeta,
       });
       continue;
     }
@@ -819,6 +832,7 @@ export function resolvePassageEvidenceSpans(
           endOffset: firstSent.end,
           matchedBy: "paragraph_fallback",
           sectionLabel: fallbackPara.label,
+          ...spanMeta,
         });
       }
     }

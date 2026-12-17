@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AnnotatablePassage } from "@/components/exam/annotatable-passage";
+import { ListeningReviewTranscript } from "@/components/exam/listening-review-transcript";
 import { QuestionGroupRenderer } from "@/components/exam/question-group-renderer";
 import {
   condenseReviewExplanation,
@@ -293,5 +294,114 @@ describe("Sentence-level Reading evidence & focused inline review UI", () => {
     expect(markup).toContain("Andrew Carnegie also worked in the cotton factory");
     expect(markup).toContain("Evidence (Paragraph 2):");
     expect(markup).toContain("Locate in passage");
+  });
+
+  it("renders focused Reading evidence mode cleanly without ring-2 boxes on user highlights, with Correct/Wrong/NG badges", () => {
+    const paragraphs = splitPassageParagraphs(CARNEGIE_PASSAGE);
+    const spans = resolvePassageEvidenceSpans(paragraphs, [
+      {
+        questionId: "q1",
+        number: 1,
+        type: "note_completion",
+        acceptedAnswers: ["father"],
+        isCorrect: false,
+        explanation_en:
+          "In paragraph 2, the passage says “Andrew Carnegie also worked in the cotton factory, but after his father died in 1855”.",
+      },
+      {
+        questionId: "q2",
+        number: 2,
+        type: "tfng",
+        acceptedAnswers: ["NOT GIVEN"],
+        isCorrect: true,
+        explanation_en:
+          "In paragraph 2, the passage says “He became an avid reader, a theatergoer, and a lover of music”.",
+      },
+    ]);
+
+    const markup = renderToStaticMarkup(
+      createElement(AnnotatablePassage, {
+        sectionId: "p1",
+        paragraphs,
+        annotations: [
+          {
+            id: "ann-overlap",
+            sectionId: "p1",
+            paragraphIndex: 1,
+            startOffset: 379,
+            endOffset: 396,
+            text: "Andrew Carnegie a",
+            color: "sky",
+          },
+        ],
+        textSizeClass: "text-sm",
+        isEn: false,
+        evidenceSpans: spans,
+        activeEvidenceQuestion: 1,
+        evidenceDisplayMode: "active",
+        onChangeEvidenceDisplayMode: () => {},
+        onClickEvidenceBadge: () => {},
+        onAddAnnotations: () => {},
+        onUpdateAnnotation: () => {},
+        onDeleteAnnotation: () => {},
+      })
+    );
+
+    // 3-mode selector + user highlight toggle rendered cleanly
+    expect(markup).toContain("Câu đang xem");
+    expect(markup).toContain("Tất cả");
+    expect(markup).toContain("Highlight của tôi (1)");
+    // Overlapping user highlight MUST NOT get a green ring-2 box
+    expect(markup).toContain('data-annotation-id="ann-overlap"');
+    expect(markup).not.toContain("ring-2 ring-emerald-500");
+    // Correct/Wrong & NG badges distinguish question states clearly
+    expect(markup).toContain('data-evidence-badge="1" data-evidence-status="wrong"');
+    expect(markup).toContain('data-evidence-badge="2" data-evidence-status="correct" data-evidence-ng="true"');
+    expect(markup).toContain("2 · NG");
+  });
+
+  it("renders Listening review transcript with Highlight evidence toggle and clickable Correct/Wrong badges", () => {
+    const html = renderToStaticMarkup(
+      createElement(ListeningReviewTranscript, {
+        cues: [
+          { id: "c1", speaker: "Woman", text: "The library opens at nine.", startTime: 0, endTime: 4 },
+          { id: "c2", speaker: "Man", text: "The annual fee is twenty pounds.", startTime: 5, endTime: 9 },
+        ],
+        details: [
+          {
+            questionId: "lq1",
+            number: 1,
+            type: "note_completion",
+            userAnswer: "9",
+            acceptedAnswers: ["9"],
+            isCorrect: true,
+            explanation_vi: "",
+            explanation_en: "",
+            evidence: [{ transcriptId: "c1", text: "", startTime: 0, endTime: 4 }],
+          },
+          {
+            questionId: "lq2",
+            number: 2,
+            type: "note_completion",
+            userAnswer: "15",
+            acceptedAnswers: ["20"],
+            isCorrect: false,
+            explanation_vi: "",
+            explanation_en: "",
+            evidence: [{ transcriptId: "c2", text: "", startTime: 5, endTime: 9 }],
+          },
+        ],
+        playerRef: { current: null },
+        isEn: false,
+        focusMode: false,
+        activeQuestionNumber: 2,
+        onSelectQuestion: () => {},
+        onListen: () => {},
+      })
+    );
+
+    expect(html).toContain("Tô dẫn chứng");
+    expect(html).toContain('<button type="button" data-evidence-badge="1" data-evidence-status="correct"');
+    expect(html).toContain('<button type="button" data-evidence-badge="2" data-evidence-status="wrong"');
   });
 });

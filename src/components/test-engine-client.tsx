@@ -90,7 +90,7 @@ import { trackStartTest, trackSubmitTest } from "@/lib/analytics";
 import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
-import { AnnotatablePassage } from "./exam/annotatable-passage";
+import { AnnotatablePassage, type EvidenceDisplayMode } from "./exam/annotatable-passage";
 import {
   PenDrawingSurface,
   PenModeToolbar,
@@ -349,7 +349,9 @@ function ExamSession({
     paragraphIndex: number;
     label: string;
   } | null>(null);
-  const [showEvidenceHighlights, setShowEvidenceHighlights] = useState(true);
+  const [evidenceDisplayMode, setEvidenceDisplayMode] = useState<EvidenceDisplayMode>(() =>
+    isListening ? "all" : "active"
+  );
   const [activeEvidenceQuestion, setActiveEvidenceQuestion] = useState<number | null>(null);
   const evidenceTimerRef = useRef<number | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -1418,7 +1420,7 @@ function ExamSession({
     setEvidenceHighlight(null);
     setActiveEvidenceQuestion(null);
     setActiveExplanationQuestionId(null);
-    setShowEvidenceHighlights(true);
+    setEvidenceDisplayMode(isListening ? "all" : "active");
     setIsFocusLocked(false);
     setPenMode(false);
     focusLock.resetDistractionCount();
@@ -1551,7 +1553,7 @@ function ExamSession({
     if (ownerSectionIdx >= 0 && ownerSectionIdx !== effectiveSectionIdx) {
       const targetSec = test.sections[ownerSectionIdx];
       switchSection(ownerSectionIdx);
-      setShowEvidenceHighlights(true);
+      setEvidenceDisplayMode((prev) => (prev === "off" ? (isListening ? "all" : "active") : prev));
       setActiveEvidenceQuestion(detail.number);
       if (shouldSwitchMobilePane) setMobilePane("passage");
       if (evidenceTimerRef.current) {
@@ -1578,7 +1580,7 @@ function ExamSession({
       ? currentSection.id
       : `${currentSection.id}::transcript`;
 
-    setShowEvidenceHighlights(true);
+    setEvidenceDisplayMode((prev) => (prev === "off" ? (isListening ? "all" : "active") : prev));
     setActiveEvidenceQuestion(detail.number);
 
     const matchedSpan = sectionEvidenceSpans.find(
@@ -1893,15 +1895,20 @@ function ExamSession({
     if (practiceMode === "full" && sectionIndex !== effectiveSectionIdx) {
       switchSection(sectionIndex);
     }
-    if (isListening && graded) {
-      const targetSection = test.sections[sectionIndex];
+    if (graded) {
       const detail = graded.details.find((d) => d.questionId === qId);
-      const targetAudio = targetSection && graded.listeningSections?.find((s) => s.id === targetSection.id);
-      const targetEvidence = detail && targetAudio?.transcript?.length
-        ? findListeningAnswerEvidence(targetAudio.transcript, detail)
-        : undefined;
-      if (targetSection && targetEvidence) {
-        setTranscriptJump({ sectionId: targetSection.id, cueId: targetEvidence.transcriptId });
+      if (detail) {
+        setActiveEvidenceQuestion(detail.number);
+      }
+      if (isListening) {
+        const targetSection = test.sections[sectionIndex];
+        const targetAudio = targetSection && graded.listeningSections?.find((s) => s.id === targetSection.id);
+        const targetEvidence = detail && targetAudio?.transcript?.length
+          ? findListeningAnswerEvidence(targetAudio.transcript, detail)
+          : undefined;
+        if (targetSection && targetEvidence) {
+          setTranscriptJump({ sectionId: targetSection.id, cueId: targetEvidence.transcriptId });
+        }
       }
     }
     setTimeout(() => {
@@ -2861,6 +2868,8 @@ function ExamSession({
             playerRef={listeningAudioRef}
             isEn={isEn}
             focusMode={focusMode}
+            activeQuestionNumber={activeEvidenceQuestion}
+            onSelectQuestion={handleClickEvidenceBadge}
             className={mobilePane === "passage" ? "block" : "hidden lg:block"}
             onListen={evidence => setListeningEvidence({ ...evidence })}
           />}
@@ -3010,8 +3019,8 @@ function ExamSession({
                       }
                       evidenceSpans={sectionEvidenceSpans}
                       activeEvidenceQuestion={activeEvidenceQuestion}
-                      showEvidenceHighlights={showEvidenceHighlights}
-                      onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                      evidenceDisplayMode={evidenceDisplayMode}
+                      onChangeEvidenceDisplayMode={setEvidenceDisplayMode}
                       onClickEvidenceBadge={handleClickEvidenceBadge}
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
@@ -3093,8 +3102,8 @@ function ExamSession({
                       }
                       evidenceSpans={sectionEvidenceSpans}
                       activeEvidenceQuestion={activeEvidenceQuestion}
-                      showEvidenceHighlights={showEvidenceHighlights}
-                      onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                      evidenceDisplayMode={evidenceDisplayMode}
+                      onChangeEvidenceDisplayMode={setEvidenceDisplayMode}
                       onClickEvidenceBadge={handleClickEvidenceBadge}
                       onAddAnnotations={handleAddAnnotations}
                       onUpdateAnnotation={handleUpdateAnnotation}
@@ -3194,8 +3203,8 @@ function ExamSession({
                   }
                   evidenceSpans={sectionEvidenceSpans}
                   activeEvidenceQuestion={activeEvidenceQuestion}
-                  showEvidenceHighlights={showEvidenceHighlights}
-                  onToggleEvidenceHighlights={setShowEvidenceHighlights}
+                  evidenceDisplayMode={evidenceDisplayMode}
+                  onChangeEvidenceDisplayMode={setEvidenceDisplayMode}
                   onClickEvidenceBadge={handleClickEvidenceBadge}
                   onAddAnnotations={handleAddAnnotations}
                   onUpdateAnnotation={handleUpdateAnnotation}
@@ -3326,12 +3335,14 @@ function ExamSession({
                 onJumpToTranscript={isListeningReview && reviewAudio?.transcript?.length ? detail => {
                   const targetEvidence = findListeningAnswerEvidence(reviewAudio.transcript ?? [], detail);
                   if (!targetEvidence) return;
+                  setActiveEvidenceQuestion(detail.number);
                   setTranscriptJump({ sectionId: currentSection.id, cueId: targetEvidence.transcriptId });
                   setListeningEvidence({ ...targetEvidence });
                 } : undefined}
                 onListenEvidence={isListening ? (detail, evidence) => {
                   const index = test.sections.findIndex(section => section.id === detail.sectionId);
                   if (index >= 0 && index !== effectiveSectionIdx) switchSection(index);
+                  setActiveEvidenceQuestion(detail.number);
                   if (detail.sectionId) setTranscriptJump({ sectionId: detail.sectionId, cueId: evidence.transcriptId });
                   setMobilePane("passage");
                   setListeningEvidence({ ...evidence });
@@ -3460,6 +3471,7 @@ function ExamSession({
             ? (detail, evidence) => {
                 const index = test.sections.findIndex((section) => section.id === detail.sectionId);
                 if (index >= 0 && index !== effectiveSectionIdx) switchSection(index);
+                setActiveEvidenceQuestion(detail.number);
                 if (detail.sectionId) {
                   setTranscriptJump({ sectionId: detail.sectionId, cueId: evidence.transcriptId });
                 }
