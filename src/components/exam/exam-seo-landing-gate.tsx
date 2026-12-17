@@ -28,6 +28,10 @@ import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation"
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import { readingPassageTitle } from "@/lib/reading-display";
 import { practiceGuides } from "@/lib/practice-guides";
+import {
+  extractNamedReadingPassages,
+  getTestCollectionBlogHub,
+} from "@/lib/seo-clusters";
 import { getTestSource, TEST_SOURCE_LABELS } from "@/lib/test-sources";
 import type { IeltsTest, QuestionType, SeoFaqItem } from "@/lib/types";
 import type { WritingTest } from "@/lib/writing.types";
@@ -201,6 +205,29 @@ export function ExamSeoLandingGate({
   const SkillIcon = skillMeta.icon;
   const sourceKey = getTestSource({ slug, title_vi: titleVi, title_en: titleEn });
   const sourceLabel = TEST_SOURCE_LABELS[sourceKey][isEn ? "en" : "vi"];
+  const namedPassages =
+    skill === "reading" ? extractNamedReadingPassages(objectiveTest?.sections) : [];
+  const collectionBlogHub = getTestCollectionBlogHub({
+    slug,
+    title_vi: titleVi,
+    title_en: titleEn,
+    skill,
+  });
+
+  const passageSpecificFaq: SeoFaqItem[] =
+    skill === "reading" && namedPassages.length > 0
+      ? [
+          isEn
+            ? {
+                question: `Where can I find ${namedPassages[0]} reading answers and explanations?`,
+                answer: `All ${questionCount} questions for ${namedPassages.join(", ")} (${titleEn}) are available on Ôn IELTS. Try Passage 1 (${namedPassages[0]}) immediately without signing in, then sign in for free when submitting to unlock full verified answers, Band score conversion, and exact passage evidence.`,
+              }
+            : {
+                question: `Đáp án và giải thích bài đọc ${namedPassages.join(", ")} ở đâu?`,
+                answer: `Trọn bộ ${questionCount} câu hỏi của ${titleVi} gồm các bài đọc ${namedPassages.join(", ")} đều có sẵn đáp án kiểm định và giải thích dẫn chứng song ngữ Việt–Anh trên Ôn IELTS. Bạn có thể làm thử ngay Passage 1 (${namedPassages[0]}) không cần đăng nhập và nộp bài để xem đầy đủ đáp án kèm vị trí trích dẫn trong bài.`,
+              },
+        ]
+      : [];
 
   const faqs = faqItems ?? (skill === "writing"
     ? (isEn
@@ -232,35 +259,38 @@ export function ExamSeoLandingGate({
             answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} phần thi (Task 1 & Task 2). Bạn có thể luyện đủ cả 2 Task hoặc chọn viết riêng từng Task.`,
           },
         ])
-    : (isEn
-      ? [
-          {
-            question: `Does ${titleEn} include full answers and explanations?`,
-            answer: `Yes. After signing in for free and submitting your test on Ôn IELTS, you receive instant Band scoring and detailed bilingual explanations for every question.`,
-          },
-          {
-            question: `Is practicing ${titleEn} free on Ôn IELTS?`,
-            answer: `Yes, you can create a free account and practice ${titleEn} in our computer-delivered exam room with full timer, auto-save, and progress tracking.`,
-          },
-          {
-            question: `How long does ${titleEn} take?`,
-            answer: `The standard duration is ${durationMinutes} minutes with ${questionCount} ${skillMeta.unitLabel}, and you can also practise individual parts at your own pace.`,
-          },
-        ]
-      : [
-          {
-            question: `Đề ${titleVi} có đáp án và giải thích chi tiết không?`,
-            answer: `Có. Sau khi đăng nhập miễn phí và nộp bài trên Ôn IELTS, hệ thống chấm điểm Band ngay lập tức và hiển thị đáp án kèm lời giải thích song ngữ Việt – Anh chi tiết cho từng câu.`,
-          },
-          {
-            question: `Làm đề ${titleVi} trên Ôn IELTS có miễn phí không?`,
-            answer: `Có. Bạn chỉ cần đăng nhập tài khoản miễn phí để mở phòng thi chuẩn máy tính, lưu bài làm dở tự động và theo dõi lịch sử điểm số của mình.`,
-          },
-          {
-            question: `Đề ${titleVi} gồm bao nhiêu câu và làm trong bao lâu?`,
-            answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} ${skillMeta.unitLabel}. Bạn có thể thi thử toàn bộ đề hoặc chọn luyện riêng từng phần.`,
-          },
-        ]));
+    : [
+        ...passageSpecificFaq,
+        ...(isEn
+          ? [
+              {
+                question: `Does ${titleEn} include full answers and explanations?`,
+                answer: `Yes. After signing in for free and submitting your test on Ôn IELTS, you receive instant Band scoring and detailed bilingual explanations for every question.`,
+              },
+              {
+                question: `Is practicing ${titleEn} free on Ôn IELTS?`,
+                answer: `Yes, you can create a free account and practice ${titleEn} in our computer-delivered exam room with full timer, auto-save, and progress tracking.`,
+              },
+              {
+                question: `How long does ${titleEn} take?`,
+                answer: `The standard duration is ${durationMinutes} minutes with ${questionCount} ${skillMeta.unitLabel}, and you can also practise individual parts at your own pace.`,
+              },
+            ]
+          : [
+              {
+                question: `Đề ${titleVi} có đáp án và giải thích chi tiết không?`,
+                answer: `Có. Sau khi đăng nhập miễn phí và nộp bài trên Ôn IELTS, hệ thống chấm điểm Band ngay lập tức và hiển thị đáp án kèm lời giải thích song ngữ Việt – Anh chi tiết cho từng câu.`,
+              },
+              {
+                question: `Làm đề ${titleVi} trên Ôn IELTS có miễn phí không?`,
+                answer: `Có. Bạn chỉ cần đăng nhập tài khoản miễn phí để mở phòng thi chuẩn máy tính, lưu bài làm dở tự động và theo dõi lịch sử điểm số của mình.`,
+              },
+              {
+                question: `Đề ${titleVi} gồm bao nhiêu câu và làm trong bao lâu?`,
+                answer: `Đề có thời lượng tiêu chuẩn ${durationMinutes} phút gồm ${questionCount} ${skillMeta.unitLabel}. Bạn có thể thi thử toàn bộ đề hoặc chọn luyện riêng từng phần.`,
+              },
+            ]),
+      ]);
 
   const loginBenefits = skill === "speaking"
     ? isEn
@@ -467,19 +497,30 @@ export function ExamSeoLandingGate({
                         {snippet}
                       </p>
                     )}
-                    {idx === 0 && sec.questions.length > 0 && (
-                      <div className="rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-700 space-y-1 dark:bg-slate-900/70 dark:text-slate-300">
-                        <p className="font-semibold text-slate-500 dark:text-slate-400">
-                          {isEn ? "Sample questions preview:" : "Xem trước câu hỏi mẫu:"}
-                        </p>
-                        {sec.questions.slice(0, 2).map((q) => (
-                          <p key={q.id} className="line-clamp-2 leading-snug">
-                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">Q{q.number}.</span>{" "}
-                            {cleanPreviewSnippet(q.prompt, 110)}
+                    {sec.questions.length > 0 && (() => {
+                      const previewQuestions = sec.questions
+                        .map((q) => ({
+                          id: q.id,
+                          number: q.number,
+                          text: cleanPreviewSnippet(q.prompt, 110),
+                        }))
+                        .filter((q) => q.text.length >= 6)
+                        .slice(0, 2);
+                      if (previewQuestions.length === 0) return null;
+                      return (
+                        <div className="rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-700 space-y-1 dark:bg-slate-900/70 dark:text-slate-300">
+                          <p className="font-semibold text-slate-500 dark:text-slate-400">
+                            {isEn ? "Sample questions preview:" : "Xem trước câu hỏi mẫu:"}
                           </p>
-                        ))}
-                      </div>
-                    )}
+                          {previewQuestions.map((q) => (
+                            <p key={q.id} className="line-clamp-2 leading-snug">
+                              <span className="font-semibold text-emerald-700 dark:text-emerald-400">Q{q.number}.</span>{" "}
+                              {q.text}
+                            </p>
+                          ))}
+                        </div>
+                      );
+                    })()}
                     {uniqueTypes.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {uniqueTypes.map((t) => (
@@ -686,6 +727,31 @@ export function ExamSeoLandingGate({
           ))}
         </div>
       </section>
+
+      {/* Reverse Internal Link to Collection Pillar Blog & Band Calculator */}
+      <Card className="border-emerald-200/80 bg-emerald-50/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+              {isEn ? collectionBlogHub.eyebrowEn : collectionBlogHub.eyebrowVi}
+            </p>
+            <Link
+              href={collectionBlogHub.href}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-400"
+            >
+              <span>{isEn ? collectionBlogHub.labelEn : collectionBlogHub.labelVi}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+          </div>
+          <Link
+            href="/band-calculator"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+          >
+            {isEn ? "IELTS Band Calculator" : "Tính điểm Band IELTS"}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </Card>
 
       {/* Internal Links to Related Tests in Same Collection */}
       {relatedTests.length > 0 && (

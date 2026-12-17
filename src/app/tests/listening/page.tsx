@@ -12,6 +12,7 @@ import {
 } from "@/components/exam/catalog-pagination";
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
+import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getTestSource } from "@/lib/test-sources";
 import type { IeltsTest } from "@/lib/types";
@@ -121,6 +122,10 @@ export default async function ListeningTestsPage({
         description={description}
         links={[
           { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
+          {
+            href: "/blog/de-thi-ielts-listening-forecast-2026-co-dap-an",
+            label: isEn ? "Listening Forecast Q3 2026" : "Forecast Quý 3 2026",
+          },
           { href: "/luyen-nghe", label: isEn ? "Video Dictation" : "Video chép chính tả" },
           { href: "/band-calculator", label: isEn ? "Band Calculator" : "Tính Band" },
         ]}
@@ -158,6 +163,8 @@ export default async function ListeningTestsPage({
           isEn={isEn}
         />
       )}
+
+      <ForecastClusterStrip activeSkill="listening" isEn={isEn} variant="hub" />
 
       <section aria-labelledby="listening-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">
         <h2 id="listening-hub-faq" className="text-lg font-bold text-slate-900 dark:text-white">

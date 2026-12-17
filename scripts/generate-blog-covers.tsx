@@ -281,24 +281,24 @@ const COVERS: CoverSpec[] = [
   {
     slug: "de-thi-ielts-writing-forecast-2026-va-bai-mau",
     category: "WRITING",
-    tagRight: "18 ĐỀ Q3 2026",
-    titleLine1: "IELTS Writing",
-    titleHighlight: "Forecast 2026 & Dàn ý",
-    subtitle: "Tổng hợp 18 bộ đề Task 1 & Task 2 mới nhất, 5 nhóm chủ đề nóng và chấm chữa AI tức thì.",
-    chips: ["18 Đề Forecast", "5 Chủ đề Trọng tâm", "Word Count Chuẩn"],
+    tagRight: "QUÝ 3 2026",
+    titleLine1: "Forecast Writing",
+    titleHighlight: "Quý 3 2026 & Bài mẫu",
+    subtitle: "Đủ 26 bộ đề Task 1 & Task 2 mới nhất kèm dàn ý chi tiết, bài mẫu Band 8.0 và chấm AI 4 tiêu chí.",
+    chips: ["26 Đề Forecast", "Dàn ý & Bài mẫu 8.0", "Chấm AI Onie"],
     bgGradient: "linear-gradient(135deg, #2e1065 0%, #6d28d9 52%, #1e1b4b 100%)",
     glowColor: "rgba(192, 132, 252, 0.36)",
     accentColor: "#e9d5ff",
     pillBg: "rgba(168, 85, 247, 0.26)",
     widget: {
       kind: "stats",
-      badge: "WRITING FORECAST 2026",
-      bigNumber: "18 Đề",
-      bigLabel: "8 đề Q3 · 10 đề Academic",
+      badge: "FORECAST QUÝ 3 2026",
+      bigNumber: "26 Đề",
+      bigLabel: "8 đề Q3 · 8 đề Q2 · 10 đề Academic",
       rows: [
-        { label: "Task 1 (Biểu đồ / Map)", value: "18 bài", pct: 100 },
-        { label: "Task 2 (Essay 2026)", value: "18 bài", pct: 100 },
-        { label: "Chấm AI 4 tiêu chí", value: "Tức thì", pct: 100 },
+        { label: "Task 1 (Biểu đồ / Map)", value: "Đủ 26 bài", pct: 100 },
+        { label: "Task 2 (Dàn ý & Bài mẫu)", value: "Band 8.0", pct: 100 },
+        { label: "Chấm AI Onie 4 tiêu chí", value: "Tức thì", pct: 100 },
       ],
     },
   },
@@ -430,6 +430,144 @@ const COVERS: CoverSpec[] = [
       before: "cause serious problems",
       after: "pose a severe threat to",
       days: ["Ngày 1", "Ngày 3", "Ngày 7", "Ngày 21"],
+    },
+  },
+  {
+    slug: "tong-hop-bai-mau-ielts-writing-task-2-forecast-quy-3-2026",
+    category: "WRITING TASK 2",
+    tagRight: "QUÝ 3 2026",
+    titleLine1: "Bài mẫu IELTS Writing",
+    titleHighlight: "Task 2 Forecast Quý 3 2026",
+    subtitle: "Phân tích đủ 8 đề Task 2 Quý 3 mới nhất, dàn ý PEEL, collocation C1–C2 và bài mẫu Band 8.0.",
+    chips: ["8 Đề Task 2 Q3", "Bài mẫu Band 8.0", "Từ vựng Ăn điểm"],
+    bgGradient: "linear-gradient(135deg, #1e1b4b 0%, #5b21b6 52%, #0f172a 100%)",
+    glowColor: "rgba(167, 139, 250, 0.36)",
+    accentColor: "#ddd6fe",
+    pillBg: "rgba(139, 92, 246, 0.28)",
+    widget: {
+      kind: "steps",
+      badge: "TASK 2 BAND 8.0",
+      steps: [
+        { step: "01", label: "Phân tích 8 đề Forecast Q3 2026", highlight: true },
+        { step: "02", label: "Dàn ý PEEL tránh lạc đề" },
+        { step: "03", label: "Bài mẫu + Collocation ăn điểm" },
+      ],
+    },
+  },
+  {
+    slug: "starting-school-later-has-positive-effects-on-teens-dap-an",
+    category: "READING ANSWERS",
+    tagRight: "IELTS VOL 5 · TEST 6",
+    titleLine1: "Starting school later",
+    titleHighlight: "Reading Answers & Giải thích",
+    subtitle: "Đáp án chuẩn 13 câu (TFNG + Summary Completion), bẫy từ khóa và bảng Paraphrase song ngữ.",
+    chips: ["Đáp án Q1–Q13", "Giải thích Chi tiết", "Làm thử Miễn phí"],
+    bgGradient: "linear-gradient(135deg, #064e3b 0%, #0f766e 52%, #0f172a 100%)",
+    glowColor: "rgba(45, 212, 191, 0.34)",
+    accentColor: "#99f6e4",
+    pillBg: "rgba(20, 184, 166, 0.25)",
+    widget: {
+      kind: "stats",
+      badge: "PASSAGE 1 · 13 CÂU",
+      bigNumber: "Q1–13",
+      bigLabel: "IELTS Vol 5 Reading Test 6",
+      rows: [
+        { label: "TRUE/FALSE/NOT GIVEN", value: "Q1–Q5", pct: 75 },
+        { label: "Summary Completion", value: "Q6–Q13", pct: 100 },
+        { label: "Dẫn chứng nguyên văn", value: "100%", pct: 100 },
+      ],
+    },
+  },
+  {
+    slug: "grey-water-reading-answers-collins-3-test-1",
+    category: "READING ANSWERS",
+    tagRight: "COLLINS 3 · TEST 1",
+    titleLine1: "Grey water Reading",
+    titleHighlight: "Answers & Giải chi tiết",
+    subtitle: "Đáp án đủ 14 câu Passage 1 Collins 3 Test 1: Nối số liệu, sơ đồ lọc nước xám & TFNG.",
+    chips: ["Đáp án Q1–Q14", "Sơ đồ Label 6–10", "Bảng Paraphrase"],
+    bgGradient: "linear-gradient(135deg, #0c4a6e 0%, #0369a1 52%, #0f172a 100%)",
+    glowColor: "rgba(56, 189, 248, 0.35)",
+    accentColor: "#bae6fd",
+    pillBg: "rgba(14, 165, 233, 0.25)",
+    widget: {
+      kind: "stats",
+      badge: "PASSAGE 1 · 14 CÂU",
+      bigNumber: "Q1–14",
+      bigLabel: "Collins IELTS 3 Reading Test 1",
+      rows: [
+        { label: "Matching Figures", value: "Q1–Q5", pct: 80 },
+        { label: "Diagram Labelling", value: "Q6–Q10", pct: 90 },
+        { label: "TRUE/FALSE/NOT GIVEN", value: "Q11–Q14", pct: 100 },
+      ],
+    },
+  },
+  {
+    slug: "tron-bo-collins-practice-tests-for-ielts-1-2-3-co-dap-an",
+    category: "LUYỆN ĐỀ COLLINS",
+    tagRight: "BOOKS 1 · 2 · 3",
+    titleLine1: "Trọn bộ Collins IELTS",
+    titleHighlight: "1, 2, 3 có đáp án chi tiết",
+    subtitle: "Tổng hợp 24 đề Reading & Listening Collins đủ tên 36 bài đọc (Grey water, Moon base, Raining Ice...).",
+    chips: ["12 Đề Reading", "12 Đề Listening", "Giải thích Song ngữ"],
+    bgGradient: "linear-gradient(135deg, #042f2e 0%, #047857 52%, #0f172a 100%)",
+    glowColor: "rgba(16, 185, 129, 0.36)",
+    accentColor: "#a7f3d0",
+    pillBg: "rgba(16, 185, 129, 0.25)",
+    widget: {
+      kind: "stats",
+      badge: "COLLINS SERIES 1–3",
+      bigNumber: "24 Đề",
+      bigLabel: "12 Reading · 12 Listening",
+      rows: [
+        { label: "Collins Book 1 (T1–T4)", value: "8 đề", pct: 100 },
+        { label: "Collins Book 2 (T1–T4)", value: "8 đề", pct: 100 },
+        { label: "Collins Book 3 (T1–T4)", value: "8 đề", pct: 100 },
+      ],
+    },
+  },
+  {
+    slug: "huong-dan-bai-mau-ielts-writing-task-1-forecast-quy-3-2026",
+    category: "WRITING TASK 1",
+    tagRight: "QUÝ 3 2026",
+    titleLine1: "Bài mẫu IELTS Writing",
+    titleHighlight: "Task 1 Forecast Quý 3 2026",
+    subtitle: "Phân tích đủ 8 biểu đồ, bảng số liệu & bản đồ Quý 3 2026 kèm công thức Overview và 3 bài mẫu 8.0.",
+    chips: ["8 Biểu đồ & Map", "3 Bài mẫu 8.0", "Công thức Overview"],
+    bgGradient: "linear-gradient(135deg, #312e81 0%, #4338ca 52%, #0f172a 100%)",
+    glowColor: "rgba(129, 140, 248, 0.36)",
+    accentColor: "#c7d2fe",
+    pillBg: "rgba(99, 102, 241, 0.25)",
+    widget: {
+      kind: "scale",
+      badge: "DẠNG BÀI TASK 1 Q3",
+      rows: [
+        { raw: "Line Graph (T1–T3)", band: "3 đề", pct: 100 },
+        { raw: "Pie & Mixed (T4–T6, T8)", band: "4 đề", pct: 90 },
+        { raw: "Map Redesign (T7)", band: "1 đề", pct: 68 },
+      ],
+    },
+  },
+  {
+    slug: "lo-trinh-14-ngay-on-ielts-forecast-quy-3-2026-va-tinh-band",
+    category: "LỘ TRÌNH ÔN THI",
+    tagRight: "SPRINT 14 NGÀY",
+    titleLine1: "Lộ trình 14 ngày ôn",
+    titleHighlight: "IELTS Forecast Quý 3 2026",
+    subtitle: "Lịch học chi tiết từng ngày ghép đủ 4 kỹ năng Forecast và chiến thuật dùng công cụ tính Band kéo Overall.",
+    chips: ["Lịch 14 Ngày", "Đủ 4 Kỹ năng", "Tính Band Mục tiêu"],
+    bgGradient: "linear-gradient(135deg, #0f172a 0%, #059669 52%, #064e3b 100%)",
+    glowColor: "rgba(52, 211, 153, 0.36)",
+    accentColor: "#6ee7b7",
+    pillBg: "rgba(16, 185, 129, 0.24)",
+    widget: {
+      kind: "steps",
+      badge: "KẾ HOẠCH VỀ ĐÍCH",
+      steps: [
+        { step: "N1–5", label: "Luyện đề Reading + Listening Q3" },
+        { step: "N6–10", label: "Viết & Nói Forecast chấm AI Onie", highlight: true },
+        { step: "N11–14", label: "Thi thử full 4 kỹ năng + Soát Band" },
+      ],
     },
   },
 ];
@@ -757,17 +895,43 @@ function renderWidget(widget: CardWidget, accent: string) {
   );
 }
 
+function loadFontWithFallback(candidates: string[]): Buffer {
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return fs.readFileSync(p);
+  }
+  throw new Error(`No font file found among: ${candidates.join(", ")}`);
+}
+
 async function main() {
   const fontDir = "/tmp/onielts-fonts";
-  const fontRegular = fs.readFileSync(path.join(fontDir, "BeVietnamPro-Regular.ttf"));
-  const fontSemiBold = fs.readFileSync(path.join(fontDir, "BeVietnamPro-SemiBold.ttf"));
-  const fontBold = fs.readFileSync(path.join(fontDir, "BeVietnamPro-Bold.ttf"));
-  const fontExtraBold = fs.readFileSync(path.join(fontDir, "BeVietnamPro-ExtraBold.ttf"));
+  const fontRegular = loadFontWithFallback([
+    path.join(fontDir, "BeVietnamPro-Regular.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+  ]);
+  const fontSemiBold = loadFontWithFallback([
+    path.join(fontDir, "BeVietnamPro-SemiBold.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+  ]);
+  const fontBold = loadFontWithFallback([
+    path.join(fontDir, "BeVietnamPro-Bold.ttf"),
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+  ]);
+  const fontExtraBold = loadFontWithFallback([
+    path.join(fontDir, "BeVietnamPro-ExtraBold.ttf"),
+    "/Users/paull/video-edit/remotion-project/public/fonts/BeVietnamPro-Black.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+  ]);
+
+  const onlyArg = process.argv.find((a) => a.startsWith("--only="));
+  const onlySet = onlyArg
+    ? new Set(onlyArg.slice("--only=".length).split(",").map((s) => s.trim()).filter(Boolean))
+    : null;
+  const targets = onlySet ? COVERS.filter((c) => onlySet.has(c.slug)) : COVERS;
 
   const outDir = path.resolve(process.cwd(), "public/images/blog");
   fs.mkdirSync(outDir, { recursive: true });
 
-  for (const spec of COVERS) {
+  for (const spec of targets) {
     const img = new ImageResponse(
       (
         <div
@@ -943,7 +1107,7 @@ async function main() {
     console.log(`  [OK] ${spec.slug}.png (${(buf.length / 1024).toFixed(1)} KB)`);
   }
 
-  console.log(`\n[covers] Generated ${COVERS.length}/16 covers into public/images/blog/`);
+  console.log(`\n[covers] Generated ${targets.length}/${COVERS.length} covers into public/images/blog/`);
 }
 
 main().catch((err) => {

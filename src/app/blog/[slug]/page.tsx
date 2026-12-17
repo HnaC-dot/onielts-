@@ -26,6 +26,12 @@ import { extractTocAndInjectAnchors } from "@/lib/content-production-shared";
 import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import {
+  getForecastClusterByBlogSlug,
+  isForecastHubClusterSlug,
+} from "@/lib/seo-clusters";
+import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
+import { ForecastLiveTestDirectory } from "@/components/seo/forecast-live-test-directory";
+import {
   buildArticleJsonLd,
   buildBreadcrumbJsonLd,
   buildFaqPageJsonLd,
@@ -135,6 +141,8 @@ export default async function BlogDetailPage({
   const articleTitle = isEn ? post.title_en : post.title_vi;
   const articlePath = `/blog/${post.slug}`;
   const canonicalShareUrl = `${getAppBaseUrl()}${articlePath}`;
+  const forecastPillar = getForecastClusterByBlogSlug(post.slug);
+  const showForecastCluster = isForecastHubClusterSlug(post.slug);
 
   const publishedDateLabel = new Date(post.published_at).toLocaleDateString(
     isEn ? "en-GB" : "vi-VN",
@@ -299,6 +307,30 @@ export default async function BlogDetailPage({
             </nav>
           )}
 
+          {forecastPillar && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900/70 dark:bg-emerald-950/30">
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  {isEn
+                    ? `Ready to practise ${forecastPillar.shortEn}?`
+                    : `Làm thử ngay bộ ${forecastPillar.shortVi} chuẩn máy tính`}
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  {isEn
+                    ? "Try Part 1 / Task 1 free with no sign-in required — instant Band scoring & Onie feedback."
+                    : "Thử ngay Phần 1 / Task 1 miễn phí không cần đăng nhập — chấm Band tự động & lời giải chi tiết."}
+                </p>
+              </div>
+              <Link
+                href={forecastPillar.hubHref}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+              >
+                <span>{isEn ? "Open Practice Room" : "Vào phòng luyện đề"}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
+
           <AnnotationSurface contextId={`blog:${post.slug}:${isEn ? "en" : "vi"}`} source={isEn ? post.title_en : post.title_vi}>
             <div
             data-heading-scope="blog"
@@ -306,6 +338,10 @@ export default async function BlogDetailPage({
             dangerouslySetInnerHTML={{ __html: htmlWithAnchors }}
             />
           </AnnotationSurface>
+
+          {forecastPillar && (
+            <ForecastLiveTestDirectory skill={forecastPillar.skill} isEn={isEn} />
+          )}
 
           {articlePath === speakingStudyGuideHref && (
             <section aria-labelledby="speaking-recording-check" className="space-y-3 border-t border-slate-100 pt-6 dark:border-slate-800">
@@ -418,6 +454,14 @@ export default async function BlogDetailPage({
           </div>
         </div>
       </Card>
+
+      {showForecastCluster && (
+        <ForecastClusterStrip
+          activeSkill={forecastPillar?.skill}
+          isEn={isEn}
+          variant="blog"
+        />
+      )}
 
       <BlogNewsletterBox sourceSlug={post.slug} isEn={isEn} />
 

@@ -19,6 +19,7 @@ import {
 } from "@/components/exam/catalog-pagination";
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
+import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 
 const pathname = READING_TESTS_HUB;
 
@@ -161,6 +162,10 @@ export default async function ReadingTestsPage({
         description={description}
         links={[
           { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
+          {
+            href: "/blog/de-thi-ielts-reading-forecast-2026-co-dap-an",
+            label: isEn ? "Reading Forecast Q3 2026" : "Forecast Quý 3 2026",
+          },
           { href: "/band-calculator", label: isEn ? "Band Calculator" : "Tính Band" },
         ]}
         collections={[
@@ -204,6 +209,8 @@ export default async function ReadingTestsPage({
           isEn={isEn}
         />
       )}
+
+      <ForecastClusterStrip activeSkill="reading" isEn={isEn} variant="hub" />
 
       {/* Visible FAQ section matching FAQPage JSON-LD (Google Structured Data policy compliance) */}
       <section aria-labelledby="reading-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">

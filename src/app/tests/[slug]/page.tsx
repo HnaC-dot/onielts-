@@ -14,6 +14,7 @@ import { parsePracticeModeQuery } from "@/lib/exam-session";
 import { sanitizeTestForClient } from "@/lib/test-grader";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { extractNamedReadingPassages } from "@/lib/seo-clusters";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { getTestSource } from "@/lib/test-sources";
 import { buildListeningDictation } from "@/lib/listening/dictation";
@@ -41,16 +42,24 @@ export async function generateMetadata({
     test.skill === "reading" || test.skill === "listening"
       ? test.sections.reduce((sum, s) => sum + s.questions.length, 0) || test.questionCount
       : test.questionCount;
+  const namedPassages =
+    test.skill === "reading" ? extractNamedReadingPassages(test.sections) : [];
+  const fallbackDesc =
+    test.skill === "reading" && namedPassages.length > 0
+      ? `Luyện đề ${test.title_vi} (${actualQ} câu, ${test.duration_minutes} phút): ${namedPassages.join(", ")}. Có đáp án chuẩn, chấm Band tự động & giải thích chi tiết Việt–Anh.`
+      : `Luyện đề thi IELTS ${test.skill.toUpperCase()} (${test.module === "academic" ? "Academic" : "General"}) ${actualQ} câu, ${test.duration_minutes} phút tự chấm điểm trên Ôn IELTS.`;
   return buildPublicPageMetadata({
     title: test.title_vi,
-    description:
-      onieFeatureText(test.description_vi) ||
-      `Luyện đề thi IELTS ${test.skill.toUpperCase()} (${test.module === "academic" ? "Academic" : "General"}) ${actualQ} câu, ${test.duration_minutes} phút tự chấm điểm trên Ôn IELTS.`,
+    description: onieFeatureText(test.description_vi) || fallbackDesc,
     pathname: `/tests/${test.slug}`,
     seoMeta: test.seo_meta,
-    keywords: test.skill === "reading"
-      ? test.sections.map(({ title }) => title.trim()).filter(Boolean)
-      : undefined,
+    keywords:
+      test.skill === "reading"
+        ? [
+            ...namedPassages,
+            ...namedPassages.slice(0, 2).map((p) => `${p} reading answers`),
+          ]
+        : undefined,
     type: "website",
   });
 }

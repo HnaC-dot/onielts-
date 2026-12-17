@@ -12,6 +12,7 @@ import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletedTestBadge } from "@/components/exam/completed-test-badge";
+import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 
 export async function generateMetadata({ searchParams }: {
   searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
@@ -86,6 +87,9 @@ export default async function SpeakingCatalogPage({
 
         <CatalogDisclosure label={isEn ? "Helpful tools" : "Công cụ hỗ trợ"}>
           <div className="flex flex-wrap items-center gap-2">
+            <Link href="/blog/de-thi-ielts-speaking-forecast-2026-part-1-2-3" className={collectionLinkClass(false)}>
+              {isEn ? "Forecast Q3 2026" : "Forecast Quý 3 2026"}
+            </Link>
             <Link href="/pronunciation" className={collectionLinkClass(false)}>
               {isEn ? "IPA Pronunciation" : "Phát âm IPA"}
             </Link>
@@ -271,6 +275,7 @@ export default async function SpeakingCatalogPage({
         })}
       </div>
       <CatalogPagination {...pagination} basePath="/speaking" queryParams={{ source: selectedSource }} isEn={isEn} />
+      <ForecastClusterStrip activeSkill="speaking" isEn={isEn} variant="hub" />
     </div>
   );
 }

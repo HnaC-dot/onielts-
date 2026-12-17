@@ -17,16 +17,17 @@ import { Card } from "@/components/ui/card";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
-    title: "Tính điểm Band IELTS chuẩn 2026 (Overall, Reading, Listening)",
+    title: "Công cụ Tính điểm Band IELTS Online 2026 (Overall & 40 câu)",
     description:
-      "Công cụ tính điểm Band IELTS chính xác theo quy tắc làm tròn 6.25 lên 6.5, 6.75 lên 7.0 và bảng quy đổi số câu đúng 0–40 Reading Academic, General & Listening.",
+      "Công cụ tính điểm Band IELTS Online miễn phí: tự động tính Overall 4 kỹ năng (làm tròn .25/.75), quy đổi 0–40 câu Reading & Listening, tính điểm Writing & One Skill Retake.",
     pathname: "/band-calculator",
     keywords: [
-      "tính điểm IELTS",
-      "bảng quy đổi điểm IELTS Reading",
-      "bảng quy đổi điểm IELTS Listening",
-      "cách tính điểm Overall IELTS",
-      "IELTS Band Score Calculator",
+      "công cụ tính điểm IELTS",
+      "IELTS Band Calculator",
+      "tính điểm IELTS online",
+      "tính điểm Overall IELTS",
+      "quy đổi 40 câu IELTS Reading Listening",
+      "tính điểm Writing Task 1 Task 2",
     ],
     type: "website",
   });
@@ -125,12 +126,14 @@ export default async function BandCalculatorPage() {
           </span>
         </nav>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "IELTS Band Score Calculators" : "Công cụ tính điểm Band IELTS"}
+          {isEn
+            ? "IELTS Band Score Calculator Online (2026)"
+            : "Công cụ Tính điểm Band IELTS Online (Overall & 40 câu)"}
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "Compute Overall, Listening, Academic & General Reading, Writing, and Speaking bands with official IELTS rounding."
-            : "Tính chính xác điểm Overall, Listening, Reading (Academic & General), Writing và Speaking theo quy tắc làm tròn chuẩn IELTS."}
+            ? "Instantly calculate Overall, Listening, Academic & General Reading, Writing (1/3 + 2/3), and Speaking bands with official IELTS rounding."
+            : "Nhập điểm 4 kỹ năng hoặc số câu đúng (0–40) để tính nhanh Band Overall, Reading, Listening, Writing (tỷ trọng 1/3 – 2/3) và One Skill Retake theo chuẩn IDP & British Council."}
         </p>
       </div>
 
@@ -211,6 +214,101 @@ export default async function BandCalculatorPage() {
         </div>
       </section>
 
+      {/* Quick Real-World Calculation Presets for Long-Tail Tool Queries */}
+      <section aria-labelledby="band-presets-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="band-presets-heading" className="text-xl font-bold text-slate-900 dark:text-white">
+              {isEn
+                ? "Common IELTS Overall & Raw-Score Scenarios"
+                : "Ví dụ tính điểm Band IELTS phổ biến (Tra cứu nhanh)"}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              {isEn
+                ? "See how official .25 and .75 rounding boosts your Overall score—especially when Reading and Listening lift Writing or Speaking."
+                : "Đối chiếu nhanh các tổ hợp điểm 4 kỹ năng thường gặp nhất và cách dùng Reading/Listening kéo Overall lên 6.5 hoặc 7.0."}
+            </p>
+          </div>
+          <Link
+            href="/blog/cach-tinh-diem-band-ielts-chuan-2026"
+            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+          >
+            {isEn ? "Read full IELTS scoring guide →" : "Đọc chi tiết quy tắc tính điểm IELTS 2026 →"}
+          </Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(isEn
+            ? [
+                {
+                  combo: "L 6.5 · R 6.5 · W 6.0 · S 6.0",
+                  avg: "6.25",
+                  result: "Overall 6.5",
+                  note: ".25 rounds UP to .5 — total 25.0 is enough for 6.5.",
+                },
+                {
+                  combo: "L 7.5 · R 7.5 · W 6.0 · S 6.0",
+                  avg: "6.75",
+                  result: "Overall 7.0",
+                  note: ".75 rounds UP to 7.0 — total 27.0 secures Band 7.0.",
+                },
+                {
+                  combo: "30 / 40 Correct Answers",
+                  avg: "Academic vs General",
+                  result: "7.0 (Ac) · 6.0 (GT)",
+                  note: "30/40 yields Band 7.0 in Listening & Academic Reading, 6.0 in General Reading.",
+                },
+                {
+                  combo: "Writing T1 6.0 · T2 7.0",
+                  avg: "(6 + 2×7) / 3 = 6.67",
+                  result: "Writing 6.5",
+                  note: "Task 2 carries double weight; prioritize Task 2 to jump 0.5–1.0 band.",
+                },
+              ]
+            : [
+                {
+                  combo: "L 6.5 · R 6.5 · W 6.0 · S 6.0",
+                  avg: "TB 6.25",
+                  result: "Overall 6.5",
+                  note: "Đuôi .25 làm tròn LÊN .5 — chỉ cần tổng 25.0 điểm 4 kỹ năng là đạt 6.5.",
+                },
+                {
+                  combo: "L 7.5 · R 7.5 · W 6.0 · S 6.0",
+                  avg: "TB 6.75",
+                  result: "Overall 7.0",
+                  note: "Đuôi .75 làm tròn LÊN 7.0 — đẩy Reading & Listening 7.5 giúp gánh W/S 6.0.",
+                },
+                {
+                  combo: "Đúng 30 / 40 câu",
+                  avg: "Academic vs General",
+                  result: "7.0 (Ac) · 6.0 (GT)",
+                  note: "30/40 câu đạt 7.0 ở Listening & Reading Academic, nhưng chỉ 6.0 ở Reading General.",
+                },
+                {
+                  combo: "Writing T1 6.0 · T2 7.0",
+                  avg: "(6 + 2×7) ÷ 3 = 6.67",
+                  result: "Writing 6.5",
+                  note: "Task 2 chiếm 2/3 trọng số — tập trung nâng Task 2 lên 7.5 giúp Writing đạt 7.0.",
+                },
+              ]
+          ).map((item) => (
+            <Card key={item.combo} className="p-4 space-y-1.5">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {item.combo}
+              </p>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {item.result}
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">{item.avg}</span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {item.note}
+              </p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
       {/* Visible FAQ section matching FAQPage JSON-LD */}
       <section aria-labelledby="band-faq-heading" className="space-y-4">
         <h2 id="band-faq-heading" className="text-xl font-bold text-slate-900 dark:text-white">
@@ -270,10 +368,16 @@ export default async function BandCalculatorPage() {
               IELTS Speaking
             </Link>
             <Link
-              href="/blog"
+              href="/blog/de-thi-ielts-writing-forecast-2026-va-bai-mau"
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              Blog IELTS
+              {isEn ? "Forecast 2026" : "Forecast Quý 3 2026"}
+            </Link>
+            <Link
+              href="/blog/cach-tinh-diem-band-ielts-chuan-2026"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              {isEn ? "Scoring Guide" : "Hướng dẫn tính Band"}
             </Link>
           </div>
         </div>

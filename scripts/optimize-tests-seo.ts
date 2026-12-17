@@ -153,10 +153,15 @@ function buildOptimizedSeo(row: DbTestRow): {
       .map((s) => cleanPassageName(s?.title || ""))
       .filter(Boolean);
     const passageJoined = passageNames.join(", ");
-    const metaTitle = truncateText(`${shortTitle} – Đáp án & Giải thích`, 68);
+    const leadPassage = passageNames[0] ? truncateText(passageNames[0], 26) : "";
+    const titleWithPassage =
+      leadPassage && `${shortTitle} (${leadPassage}) – Đáp án`.length <= 68
+        ? `${shortTitle} (${leadPassage}) – Đáp án`
+        : `${shortTitle} – Đáp án & Giải thích`;
+    const metaTitle = truncateText(titleWithPassage, 68);
     const metaDescription = passageJoined
       ? truncateText(
-          `Làm đề ${title} (40 câu, 60 phút): ${passageJoined}. Có đáp án chuẩn, chấm điểm Band tự động & giải thích chi tiết Việt–Anh.`,
+          `Đáp án & giải thích ${title} (40 câu): ${passageJoined}. Làm thử chuẩn máy tính, chấm điểm Band tự động & giải thích dẫn chứng Việt–Anh.`,
           158
         )
       : truncateText(
@@ -167,7 +172,7 @@ function buildOptimizedSeo(row: DbTestRow): {
       ? `Đề IELTS Reading 40 câu (60 phút) gồm 3 bài đọc: ${passageJoined}. Chấm điểm Band tự động kèm đáp án và giải thích chi tiết Việt–Anh.`
       : `Đề luyện thi ${title} đầy đủ 3 bài đọc và 40 câu hỏi chuẩn máy tính, tự động chấm điểm Band kèm giải thích chi tiết Việt–Anh.`;
     const description_en = passageJoined
-      ? `Full 40-question IELTS Reading test (60 min) featuring 3 passages: ${passageJoined}. Instant Band scoring with bilingual explanations.`
+      ? `Full 40-question IELTS Reading test (60 min) featuring 3 passages: ${passageJoined}. Instant Band scoring with verified reading answers and bilingual explanations.`
       : `Full 40-question IELTS Reading practice test (${titleEn}) with instant Band scoring and detailed explanations.`;
 
     const seo_meta = seoMetaSchema.parse({
@@ -176,7 +181,8 @@ function buildOptimizedSeo(row: DbTestRow): {
       primaryKeyword: truncateText(`${title} đáp án`, 95),
       secondaryKeywords: dedupeKeywords([
         ...passageNames,
-        ...passageNames.slice(0, 2).map((p) => `${p} IELTS Reading`),
+        ...passageNames.slice(0, 3).map((p) => `${p} reading answers`),
+        ...passageNames.slice(0, 2).map((p) => `${p} đáp án`),
         `${shortTitle} giải thích`,
         sourceKey !== "other" ? `${sourceLabelVi} IELTS Reading` : "",
         "đề thi IELTS Reading có đáp án",
@@ -241,10 +247,14 @@ function buildOptimizedSeo(row: DbTestRow): {
     const tasks: DbWritingTask[] = Array.isArray(td.writingExam?.tasks) ? td.writingExam.tasks : [];
     const t2Raw = tasks.find((t) => t.partNumber === 2)?.promptParagraphs?.[0] || "";
     const t2Snippet = t2Raw ? truncateText(t2Raw, 62) : "";
-    const metaTitle = truncateText(`${shortTitle} – Task 1 & 2, Chấm AI`, 68);
+    const isQ3 = /q3[- ]2026/i.test(`${row.slug} ${title}`);
+    const q3TestMatch = isQ3 ? row.slug.match(/test-(\d+)/i) : null;
+    const metaTitle = isQ3 && q3TestMatch
+      ? truncateText(`Forecast Writing Quý 3 2026 Test ${q3TestMatch[1]} – Task 1 & 2`, 68)
+      : truncateText(`${shortTitle} – Task 1 & 2, Chấm AI`, 68);
     const metaDescription = t2Snippet
       ? truncateText(
-          `Luyện ${title} chuẩn máy tính đủ Task 1 & Task 2, chấm AI 4 tiêu chí. Đề Task 2: ${t2Snippet}`,
+          `Luyện ${title}${isQ3 ? " (Quý 3 2026)" : ""} đủ Task 1 & Task 2, chấm AI 4 tiêu chí. Đề Task 2: ${t2Snippet}`,
           158
         )
       : truncateText(
@@ -259,8 +269,12 @@ function buildOptimizedSeo(row: DbTestRow): {
     const seo_meta = seoMetaSchema.parse({
       metaTitle,
       metaDescription,
-      primaryKeyword: truncateText(`${title} Task 1 Task 2`, 95),
+      primaryKeyword: truncateText(
+        isQ3 && q3TestMatch ? `Forecast Writing Quý 3 2026 Test ${q3TestMatch[1]}` : `${title} Task 1 Task 2`,
+        95
+      ),
       secondaryKeywords: dedupeKeywords([
+        ...(isQ3 ? ["forecast writing quý 3 2026", "ielts writing forecast quý 3 2026"] : []),
         `${shortTitle} bài mẫu`,
         `${shortTitle} Task 1`,
         `${shortTitle} Task 2`,
@@ -333,8 +347,18 @@ function buildOptimizedSeo(row: DbTestRow): {
   return { seo_meta, description_vi, description_en };
 }
 
+function isPrioritySprintSlug(slug: string): boolean {
+  return (
+    slug === "ielts-vol-5-academic-reading-test-6" ||
+    slug.startsWith("collins-practice-tests-for-ielts-") ||
+    slug.startsWith("forecast-ielts-academic-") ||
+    slug.startsWith("ielts-forecast-academic-")
+  );
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
+  const priorityOnly = process.argv.includes("--priority-only");
   loadEnvFile(".env.local");
   loadEnvFile(".env");
 
@@ -349,17 +373,23 @@ async function main() {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  // Step 1: Lightweight fetch of all IDs (avoids sorting giant test_data JSONB blobs)
+  // Step 1: Lightweight fetch of IDs + slugs (avoids downloading giant test_data JSONB blobs)
   const idList: string[] = [];
   for (let from = 0; ; from += 500) {
     const { data, error } = await admin
       .from("ielts_tests")
-      .select("id")
+      .select("id, slug, skill")
       .order("created_at", { ascending: true })
       .range(from, from + 499);
     if (error) throw error;
     if (!data || data.length === 0) break;
-    idList.push(...data.map((d) => String(d.id)));
+    for (const d of data) {
+      if (priorityOnly) {
+        // Skip speaking rows in priority-only mode so curated speaking metadata stays untouched
+        if (d.skill === "speaking" || !isPrioritySprintSlug(String(d.slug))) continue;
+      }
+      idList.push(String(d.id));
+    }
     if (data.length < 500) break;
   }
 

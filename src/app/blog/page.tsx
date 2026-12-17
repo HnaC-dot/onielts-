@@ -8,6 +8,7 @@ import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { BlogNewsletterBox } from "@/components/blog-article-widgets";
 import { BlogCover } from "@/components/blog-cover";
+import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -103,6 +104,8 @@ export default async function BlogIndexPage({
           </div>
         )}
       </div>
+
+      {!activeCategory && <ForecastClusterStrip isEn={isEn} variant="blog" />}
 
       {posts.length === 0 ? (
         <Card className="p-10 text-center text-sm text-slate-500">

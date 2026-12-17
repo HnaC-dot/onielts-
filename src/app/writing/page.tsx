@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletedTestBadge } from "@/components/exam/completed-test-badge";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
+import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 
 export async function generateMetadata({ searchParams }: {
   searchParams: Promise<{ source?: string | string[]; page?: string | string[] }>;
@@ -93,6 +94,9 @@ export default async function WritingCatalogPage({
                 {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
               </Link>
             )}
+            <Link href="/blog/de-thi-ielts-writing-forecast-2026-va-bai-mau" className={collectionLinkClass(false)}>
+              {isEn ? "Forecast Q3 2026" : "Forecast Quý 3 2026"}
+            </Link>
             <Link href="/band-calculator" className={collectionLinkClass(false)}>
               {isEn ? "Band Calculator" : "Tính Band"}
             </Link>
@@ -223,6 +227,7 @@ export default async function WritingCatalogPage({
       </div>
       <CatalogPagination {...pagination} basePath="/writing" queryParams={{ source: selectedSource }} isEn={isEn} />
       {selectedSource === "all" && <PracticeGuideLinks tests={tests} skill="writing" isEn={isEn} />}
+      <ForecastClusterStrip activeSkill="writing" isEn={isEn} variant="hub" />
     </div>
   );
 }
