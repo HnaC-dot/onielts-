@@ -1375,7 +1375,7 @@ export function QuestionGroupRenderer({
                 <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
                   <th
                     scope="col"
-                    className="min-w-[220px] px-3.5 py-2.5 font-bold text-slate-700 dark:text-slate-200"
+                    className="min-w-[175px] px-2.5 py-2 font-bold text-slate-700 sm:px-3 dark:text-slate-200"
                   >
                     {isEn ? "Statement" : "Nội dung câu hỏi"}
                   </th>
@@ -1383,7 +1383,7 @@ export function QuestionGroupRenderer({
                     <th
                       key={col.id}
                       scope="col"
-                      className="w-11 px-1.5 py-2.5 text-center font-bold text-slate-800 dark:text-slate-100"
+                      className="w-9 px-1 py-2 text-center font-bold text-slate-800 xl:w-10 dark:text-slate-100"
                     >
                       {col.id}
                     </th>
@@ -1407,7 +1407,7 @@ export function QuestionGroupRenderer({
                           : "hover:bg-slate-50/70 dark:hover:bg-slate-900/50"
                       }
                     >
-                      <td className="px-3.5 py-3 align-middle">
+                      <td className="px-2.5 py-2 align-middle sm:px-3 sm:py-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-2 text-xs font-medium leading-relaxed text-slate-900 dark:text-slate-100">
                             <span className="mt-0.5 inline-flex shrink-0">
@@ -2203,11 +2203,11 @@ export function QuestionGroupRenderer({
   }
 
   return (
-    <Card className="p-5 sm:p-6 space-y-4">
+    <Card className="p-3.5 sm:p-4 space-y-3">
       {/* Shared Group Header */}
       <div
         data-pen-anchor={`grp:${group.id}:header`}
-        className="space-y-1.5 border-b border-slate-100 pb-3.5 dark:border-slate-800"
+        className="space-y-1 border-b border-slate-100 pb-2.5 dark:border-slate-800"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">

@@ -427,13 +427,12 @@ export function ListeningReviewTranscript({
 
   return (
     <Card
-      className={`min-w-0 self-start p-4 sm:p-5 lg:sticky ${
-        focusMode ? "lg:top-0" : "lg:top-[11.75rem]"
-      } ${className ?? ""}`}
+      data-focus-mode={focusMode ? "true" : undefined}
+      className={`flex min-w-0 flex-col p-3.5 sm:p-4 lg:h-full lg:overflow-hidden ${className ?? ""}`}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+      <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold">Transcript</h2>
+          <h2 className="text-sm font-bold sm:text-base">Transcript</h2>
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
             {isEn
               ? "Select text to translate or tap ▶ to play"
@@ -456,7 +455,7 @@ export function ListeningReviewTranscript({
         data-review-transcript-viewport
         className={`${
           isDialogueTranscript ? "space-y-1.5" : "space-y-3"
-        } text-sm leading-7 text-slate-800 dark:text-slate-100 lg:max-h-[calc(100dvh-16rem)] lg:overflow-y-auto lg:pr-2`}
+        } min-h-0 flex-1 overflow-y-auto pr-1.5 text-sm leading-7 text-slate-800 dark:text-slate-100 max-lg:max-h-[62dvh]`}
       >
         {blocks.length ? (
           blocks.map((block) =>

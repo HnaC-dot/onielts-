@@ -1942,9 +1942,9 @@ function ExamSession({
   const reviewAudio = graded?.listeningSections?.find(section => section.id === currentSection?.id);
   const listeningSection = currentSection && { ...currentSection, transcript: undefined, audioScript: undefined };
   const isListeningReview = isListening && Boolean(graded);
-  // Allow the Focus Mode container to scroll cleanly when showing an expanded result summary
+  // Allow the Focus Mode container to scroll cleanly when showing an expanded result breakdown
   const allowFocusOuterScroll =
-    focusMode && (isListening || (Boolean(graded) && !resultSummaryCollapsed));
+    focusMode && Boolean(graded) && !resultSummaryCollapsed;
 
   return (
     <div
@@ -1955,10 +1955,10 @@ function ExamSession({
     }}
       className={
         focusMode
-          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-3 bg-slate-50 px-3 py-3 sm:px-5 dark:bg-slate-950 ${
+          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-1.5 bg-slate-50 px-2 py-1.5 sm:px-3 dark:bg-slate-950 ${
               allowFocusOuterScroll ? "overflow-y-auto exam-focus-pane" : "overflow-hidden"
             }`
-          : "mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6"
+          : "mx-auto max-w-[1600px] space-y-2.5 px-2.5 py-2.5 sm:px-4 lg:px-5"
       }
     >
       <dialog ref={dialogRef} aria-labelledby="exam-progress-prompt" onCancel={e => e.preventDefault()}
@@ -2023,15 +2023,15 @@ function ExamSession({
       {/* Computer-Delivered Top Exam Bar (grouped cleanly with Listening audio bar to prevent sticky collision) */}
       <div
         className={`${
-          focusMode ? "shrink-0" : isPreview ? "sticky top-2 z-30" : "sticky top-16 z-30"
-        } space-y-2`}
+          focusMode ? "shrink-0" : isPreview ? "sticky top-1 z-30" : "sticky top-16 z-30"
+        } space-y-1.5`}
       >
         <div
-          className={`flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white py-2.5 pr-3 sm:pr-4 max-sm:gap-1.5 max-sm:py-2 max-sm:pr-2 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${
-            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-3 sm:pl-4 max-sm:pl-2"
+          className={`flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 rounded-xl border border-slate-200 bg-white py-1.5 pr-2 sm:pr-3 max-sm:gap-1 max-sm:py-1.5 max-sm:pr-2 shadow-xs dark:border-slate-800 dark:bg-slate-900 ${
+            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-2 sm:pl-3 max-sm:pl-2"
           }`}
         >
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
           {!isDaily && !isPreview && (
             <Link
               href={isListening ? "/tests/listening" : "/tests/reading"}
@@ -2040,7 +2040,7 @@ function ExamSession({
               onClick={(e) => {
                 if (isFocusLocked) e.preventDefault();
               }}
-              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
                 isFocusLocked ? "pointer-events-none opacity-45" : ""
               }`}
               title={
@@ -2053,67 +2053,51 @@ function ExamSession({
                   : "Quay lại danh sách đề"
               }
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden xl:inline">{isEn ? "Tests" : "Kho đề"}</span>
             </Link>
           )}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge className={!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : undefined}>{test.skill.toUpperCase()}</Badge>
-              <Badge className="hidden 2xl:inline-flex" variant="secondary">
-                {test.module === "academic" ? "Academic" : "General"}
-              </Badge>
-              <Badge className="hidden 2xl:inline-flex" variant="secondary">
-                {scopedQuestions.length} {isEn ? "questions" : "câu"}
-              </Badge>
-              {isDaily && <Badge variant="amber">Daily Sprint</Badge>}
-              {!isDaily && practiceMode === "part" && (
-                <Badge variant="amber">
-                  {isEn ? "Part Practice" : "Luyện từng phần"}
-                </Badge>
-              )}
-              {!isDaily && practiceMode === "group" && (
-                <Badge variant="amber">
-                  {isEn ? "Group Practice" : "Luyện theo dạng"}
-                </Badge>
-              )}
-              {!isDaily && saveStatus !== "idle" && !graded && (
-                <span
-                  aria-live="polite"
-                  className="inline-flex max-sm:flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                >
-                  {saveStatus === "conflict" ? (
-                    <>
-                      {isEn ? "A newer server draft exists." : "Máy chủ có bản nháp mới hơn."}
-                      <button type="button" className="font-bold underline" onClick={() => {
-                        startNextAttempt(true);
-                        setSaveStatus("local");
-                      }}>
-                        {isEn ? "Save mine as a separate attempt" : "Lưu bản này thành lượt riêng"}
-                      </button>
-                    </>
-                  ) : saveStatus === "saving" ? (
-                    <>
-                      <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
-                      {isEn ? "Saving..." : "Đang lưu..."}
-                    </>
-                  ) : saveStatus === "synced" ? (
-                    <>
-                      <CloudCheck className="h-3 w-3 text-emerald-600" />
-                      {isEn ? "Synced" : "Đã đồng bộ"}
-                    </>
-                  ) : (
-                    <>
-                      <HardDrive className="h-3 w-3 text-emerald-600" />
-                      {isEn ? "Saved locally" : "Đã lưu cục bộ"}
-                    </>
-                  )}
-                </span>
-              )}
-            </div>
-            <h1 className="ht-tests-exam-h1 mt-0.5 truncate text-sm font-bold text-slate-900 sm:text-base dark:text-white">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+            <Badge className={`shrink-0 text-[10px] px-2 py-0.5 ${!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : ""}`}>
+              {test.skill.toUpperCase()}
+            </Badge>
+            <h1 className="ht-tests-exam-h1 min-w-0 truncate text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
               {isEn ? test.title_en : test.title_vi}
             </h1>
+            {isDaily && <Badge variant="amber" className="shrink-0 text-[10px]">Daily Sprint</Badge>}
+            {!isDaily && saveStatus !== "idle" && !graded && (
+              <span
+                aria-live="polite"
+                className="inline-flex shrink-0 max-sm:flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+              >
+                {saveStatus === "conflict" ? (
+                  <>
+                    {isEn ? "Newer server draft." : "Bản nháp mới hơn."}
+                    <button type="button" className="font-bold underline" onClick={() => {
+                      startNextAttempt(true);
+                      setSaveStatus("local");
+                    }}>
+                      {isEn ? "Save separate" : "Lưu lượt riêng"}
+                    </button>
+                  </>
+                ) : saveStatus === "saving" ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
+                    <span className="hidden xl:inline">{isEn ? "Saving..." : "Đang lưu..."}</span>
+                  </>
+                ) : saveStatus === "synced" ? (
+                  <>
+                    <CloudCheck className="h-3 w-3 text-emerald-600" />
+                    <span className="hidden 2xl:inline">{isEn ? "Synced" : "Đã lưu"}</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="h-3 w-3 text-emerald-600" />
+                    <span className="hidden 2xl:inline">{isEn ? "Local" : "Cục bộ"}</span>
+                  </>
+                )}
+              </span>
+            )}
           </div>
         </div>
 
@@ -2339,6 +2323,7 @@ function ExamSession({
             <Button
               type="button"
               id="submit-test-btn"
+              size="sm"
               className="max-sm:min-h-11 max-sm:px-2.5 max-sm:text-xs"
               disabled={submitting || !draftReady}
               onClick={() => {
@@ -2351,7 +2336,7 @@ function ExamSession({
                 }
               }}
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {isEn
                 ? `Submit (${scopedAnsweredCount}/${scopedQuestions.length})`
                 : `Nộp bài (${scopedAnsweredCount}/${scopedQuestions.length})`}
@@ -2408,17 +2393,17 @@ function ExamSession({
         )}
 
         {isListening && listeningSection?.audioUrl && (
-          <div ref={listeningAudioRef} className="shrink-0 space-y-1 rounded-xl bg-white/95 shadow-sm backdrop-blur-md dark:bg-slate-950/95">
+          <div ref={listeningAudioRef} className="shrink-0 rounded-xl border border-emerald-200/80 bg-white/95 shadow-xs backdrop-blur-md dark:border-emerald-900/60 dark:bg-slate-950/95">
             {listeningExam && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1.5">
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100/80 px-2.5 py-1 dark:border-emerald-900/50">
+                <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
                   Audio · {listeningSection.title}
                 </p>
                 <button
                   type="button"
                   aria-pressed={listeningPracticeControls}
                   onClick={() => setListeningPracticeControls((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
                     listeningPracticeControls
                       ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
                       : "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
@@ -2434,7 +2419,7 @@ function ExamSession({
                     {listeningPracticeControls
                       ? isEn
                         ? "Seek & speed: On"
-                        : "Tua & tốc độ: Đang mở"
+                        : "Tua & tốc độ: Mở"
                       : isEn
                         ? "Unlock seek & speed"
                         : "Mở tua & tốc độ"}
@@ -2493,239 +2478,241 @@ function ExamSession({
         }
       />
 
-      {/* Practice Mode Selector + Section / Group Bar (Hidden in Daily Sprint) */}
+      {/* Unified Single-Row Practice Mode + Section / Group Bar (Hidden in Daily Sprint) */}
       {!isDaily && (
-        <div className="shrink-0 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* 3 Practice Modes */}
-            <div
-              role="tablist"
-              aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
-              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-11 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg]:hidden dark:border-slate-700 dark:bg-slate-950"
-            >
-              {(
-                [
-                  {
-                    id: "full" as const,
-                    labelVi: `Thi đủ đề (${totalQuestionCount} câu)`,
-                    labelEn: `Full Test (${totalQuestionCount}Q)`,
-                    icon: CheckCircle2,
-                  },
-                  {
-                    id: "part" as const,
-                    labelVi: "Luyện từng phần",
-                    labelEn: "Practice Part",
-                    icon: Layers,
-                  },
-                  {
-                    id: "group" as const,
-                    labelVi: "Luyện theo dạng",
-                    labelEn: isListening ? "Practice by Question Type" : "Practice Group",
-                    icon: ListChecks,
-                  },
-                ] as const
-              ).filter(item => !isListening || item.id !== "part").map((item) => {
-                const Icon = item.icon;
-                const active = practiceMode === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleChangePracticeMode(item.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      active
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {isEn ? item.labelEn : item.labelVi}
-                  </button>
-                );
-              })}
-              {hasListeningDictation && (
-                !isAuthenticated && !isPreview ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      persistCurrentLocalDraft();
-                      stopAllAudio();
-                      setGuestLoginModal({
-                        open: true,
-                        loginHref: `/auth?next=${encodeURIComponent(
-                          `/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`
-                        )}`,
-                        title: isEn
-                          ? "Sign in free to unlock Dictation mode"
-                          : "Đăng nhập miễn phí để mở chế độ Nghe chép",
-                        description: isEn
-                          ? "Sign in with Google or Email (~10s, 100% free) to practise sentence-by-sentence Listening Dictation and save your progress."
-                          : "Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để luyện Nghe chép từng câu và lưu tiến độ học.",
-                        continueLabel: isEn ? "Keep practicing Part 1" : "Tiếp tục làm Phần 1",
-                      });
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    <Headphones className="h-3.5 w-3.5" />
-                    {isEn ? "Dictation" : "Nghe chép"}
-                    <Lock className="h-3 w-3 opacity-60" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
-                    data-exam-leave-allow="true"
-                    aria-disabled={isFocusLocked}
-                    tabIndex={isFocusLocked ? -1 : undefined}
-                    onClick={(e) => {
-                      if (isFocusLocked) {
-                        e.preventDefault();
-                        setLockHintSignal((n) => n + 1);
-                        return;
-                      }
-                      persistCurrentLocalDraft();
-                      stopAllAudio();
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${
-                      isFocusLocked ? "pointer-events-none opacity-45" : ""
-                    }`}>
-                    <Headphones className="h-3.5 w-3.5" />
-                    {isEn ? "Dictation" : "Nghe chép"}
-                  </Link>
-                )
-              )}
-            </div>
+        <div className="shrink-0 flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-slate-200 bg-slate-50/90 px-2 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
+          {/* Practice Modes */}
+          <div
+            role="tablist"
+            aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
+            className="inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-10 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg]:hidden dark:border-slate-700 dark:bg-slate-950"
+          >
+            {(
+              [
+                {
+                  id: "full" as const,
+                  labelVi: `Thi đủ đề (${totalQuestionCount})`,
+                  labelEn: `Full (${totalQuestionCount}Q)`,
+                  icon: CheckCircle2,
+                },
+                {
+                  id: "part" as const,
+                  labelVi: "Từng phần",
+                  labelEn: "By Part",
+                  icon: Layers,
+                },
+                {
+                  id: "group" as const,
+                  labelVi: "Theo dạng",
+                  labelEn: isListening ? "By Type" : "By Group",
+                  icon: ListChecks,
+                },
+              ] as const
+            ).filter(item => !isListening || item.id !== "part").map((item) => {
+              const Icon = item.icon;
+              const active = practiceMode === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleChangePracticeMode(item.id)}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                    active
+                      ? "bg-emerald-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <Icon className="h-3 w-3 shrink-0" />
+                  {isEn ? item.labelEn : item.labelVi}
+                </button>
+              );
+            })}
+            {hasListeningDictation && (
+              !isAuthenticated && !isPreview ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    persistCurrentLocalDraft();
+                    stopAllAudio();
+                    setGuestLoginModal({
+                      open: true,
+                      loginHref: `/auth?next=${encodeURIComponent(
+                        `/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`
+                      )}`,
+                      title: isEn
+                        ? "Sign in free to unlock Dictation mode"
+                        : "Đăng nhập miễn phí để mở chế độ Nghe chép",
+                      description: isEn
+                        ? "Sign in with Google or Email (~10s, 100% free) to practise sentence-by-sentence Listening Dictation and save your progress."
+                        : "Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để luyện Nghe chép từng câu và lưu tiến độ học.",
+                      continueLabel: isEn ? "Keep practicing Part 1" : "Tiếp tục làm Phần 1",
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                >
+                  <Headphones className="h-3 w-3 shrink-0" />
+                  {isEn ? "Dictation" : "Nghe chép"}
+                  <Lock className="h-2.5 w-2.5 opacity-60" aria-hidden="true" />
+                </button>
+              ) : (
+                <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
+                  data-exam-leave-allow="true"
+                  aria-disabled={isFocusLocked}
+                  tabIndex={isFocusLocked ? -1 : undefined}
+                  onClick={(e) => {
+                    if (isFocusLocked) {
+                      e.preventDefault();
+                      setLockHintSignal((n) => n + 1);
+                      return;
+                    }
+                    persistCurrentLocalDraft();
+                    stopAllAudio();
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap ${
+                    isFocusLocked ? "pointer-events-none opacity-45" : ""
+                  }`}>
+                  <Headphones className="h-3 w-3 shrink-0" />
+                  {isEn ? "Dictation" : "Nghe chép"}
+                </Link>
+              )
+            )}
+          </div>
 
-            {/* Prev / Next Section (desktop/tablet; mobile uses direct section pills right below) or Reset */}
-            <div className="flex flex-wrap items-center gap-1.5 max-sm:[&>button]:min-h-10">
+          {/* Right side: Section Pills / Group Picker + compact Prev/Next + Reset */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1.5 lg:justify-end">
+            {/* Section Pills (Full & Part modes) */}
+            {practiceMode !== "group" && test.sections.length > 1 && (
+              <div className="flex min-w-0 flex-wrap items-center gap-1 max-sm:grid max-sm:w-full max-sm:grid-cols-[repeat(auto-fit,minmax(70px,1fr))]">
+                {test.sections.map((sec, idx) => {
+                  const secAnswered = Object.keys(getScopedExamAnswers(sec.questions, scopedAnswers)).length;
+                  const secCorrect = graded
+                    ? sec.questions.filter((q) =>
+                        graded.details.some((d) => d.questionId === q.id && d.isCorrect)
+                      ).length
+                    : 0;
+                  const qStart = sec.questions[0]?.number ?? 1;
+                  const qEnd =
+                    sec.questions[sec.questions.length - 1]?.number ??
+                    sec.questions.length;
+                  const isActive = idx === effectiveSectionIdx;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => switchSection(idx)}
+                      aria-current={isActive ? "step" : undefined}
+                      title={`${sectionUnitLabel} ${idx + 1} (Q${qStart}–${qEnd})`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 max-sm:min-h-10 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? "bg-emerald-600 text-white shadow-2xs"
+                          : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <span>
+                        {sectionUnitLabel} {idx + 1}
+                        <span className="hidden 2xl:inline"> (Q{qStart}–{qEnd})</span>
+                      </span>
+                      <span
+                        className={`rounded px-1 py-0.2 text-[10px] tabular-nums ${
+                          isActive
+                            ? "bg-white/20 text-white"
+                            : graded
+                            ? secCorrect === sec.questions.length
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                              : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                            : secAnswered === sec.questions.length
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                            : "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                        }`}
+                      >
+                        {graded
+                          ? `${secCorrect}/${sec.questions.length}`
+                          : `${secAnswered}/${sec.questions.length}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Question Group Picker (Group Practice mode) */}
+            {practiceMode === "group" && allGroupEntries.length > 0 && (
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:max-w-md">
+                <label
+                  htmlFor="practice-group-select"
+                  className="sr-only"
+                >
+                  {isEn ? "Select Question Group:" : "Chọn nhóm câu hỏi:"}
+                </label>
+                <select
+                  id="practice-group-select"
+                  value={activeGroupEntry?.group.id ?? ""}
+                  onChange={(e) => handleSelectGroup(e.target.value)}
+                  className="h-8 min-w-[200px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                >
+                  {allGroupEntries.map((entry) => {
+                    const listeningType = isListening ? entry.groupQuestions[0]?.listeningType : undefined;
+                    const typeLabel = listeningType
+                      ? listeningType.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase())
+                      : QUESTION_TYPE_LABELS[entry.group.type] ?? entry.group.type;
+                    const rangeLabel =
+                      entry.startNumber === entry.endNumber
+                        ? `Q${entry.startNumber}`
+                        : `Q${entry.startNumber}–${entry.endNumber}`;
+                    return (
+                      <option key={entry.group.id} value={entry.group.id}>
+                        {sectionUnitLabel} {entry.sectionIdx + 1} · {rangeLabel}:{" "}
+                        {typeLabel} ({entry.groupQuestions.length}{" "}
+                        {isEn ? "qs" : "câu"})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+
+            {/* Compact Prev / Next Section + Retake */}
+            <div className="flex shrink-0 items-center gap-1">
               {practiceMode !== "group" && test.sections.length > 1 && (
-                <div className="hidden items-center gap-1.5 sm:flex">
-                  <Button
+                <div className="hidden items-center gap-1 sm:flex">
+                  <button
                     type="button"
-                    size="sm"
-                    variant="outline"
                     disabled={effectiveSectionIdx === 0}
                     onClick={() => switchSection(effectiveSectionIdx - 1)}
+                    aria-label={isEn ? "Previous section" : "Phần trước"}
+                    title={isEn ? "Previous section" : "Phần trước"}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
-                    {isEn ? "Prev" : "Phần trước"}
-                  </Button>
-                  <Button
+                  </button>
+                  <button
                     type="button"
-                    size="sm"
-                    variant="outline"
                     disabled={effectiveSectionIdx === test.sections.length - 1}
                     onClick={() => switchSection(effectiveSectionIdx + 1)}
+                    aria-label={isEn ? "Next section" : "Phần tiếp"}
+                    title={isEn ? "Next section" : "Phần tiếp"}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 cursor-pointer"
                   >
-                    {isEn ? "Next" : "Phần tiếp"}
                     <ChevronRight className="h-3.5 w-3.5" />
-                  </Button>
+                  </button>
                 </div>
               )}
               {!graded && hasUnsavedWork && (
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="ghost"
                   disabled={isFocusLocked}
                   onClick={handleResetSession}
-                  className="text-slate-500 hover:text-red-600"
+                  title={isEn ? "Retake test" : "Làm lại bài"}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-red-950/40 cursor-pointer"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  {isEn ? "Retake" : "Làm lại bài"}
-                </Button>
+                  <RotateCcw className="h-3 w-3" />
+                  <span className="hidden xl:inline">{isEn ? "Retake" : "Làm lại"}</span>
+                </button>
               )}
             </div>
           </div>
-
-          {/* Section Pills (Full & Part modes) */}
-          {practiceMode !== "group" && test.sections.length > 1 && (
-            <div className="flex flex-wrap gap-1.5 max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(70px,1fr))]">
-              {test.sections.map((sec, idx) => {
-                const secAnswered = Object.keys(getScopedExamAnswers(sec.questions, scopedAnswers)).length;
-                const secCorrect = graded
-                  ? sec.questions.filter((q) =>
-                      graded.details.some((d) => d.questionId === q.id && d.isCorrect)
-                    ).length
-                  : 0;
-                const qStart = sec.questions[0]?.number ?? 1;
-                const qEnd =
-                  sec.questions[sec.questions.length - 1]?.number ??
-                  sec.questions.length;
-                const isActive = idx === effectiveSectionIdx;
-                return (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => switchSection(idx)}
-                    aria-current={isActive ? "step" : undefined}
-                    className={`inline-flex items-center gap-2 rounded-xl px-3 max-sm:min-h-11 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      isActive
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <span>
-                      {sectionUnitLabel} {idx + 1} <span className="max-sm:sr-only">(Q{qStart}–{qEnd})</span>
-                    </span>
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] ${
-                        isActive
-                          ? "bg-white/20 text-white"
-                          : graded
-                          ? secCorrect === sec.questions.length
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                          : secAnswered === sec.questions.length
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                          : "bg-slate-100 text-slate-500 dark:bg-slate-800"
-                      }`}
-                    >
-                      {graded
-                        ? `${isEn ? "✓" : "Đúng"} ${secCorrect}/${sec.questions.length}`
-                        : `${secAnswered}/${sec.questions.length}`}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Question Group Picker (Group Practice mode) */}
-          {practiceMode === "group" && allGroupEntries.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <label
-                htmlFor="practice-group-select"
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {isEn ? "Select Question Group:" : "Chọn nhóm câu hỏi:"}
-              </label>
-              <select
-                id="practice-group-select"
-                value={activeGroupEntry?.group.id ?? ""}
-                onChange={(e) => handleSelectGroup(e.target.value)}
-                className="min-w-[260px] flex-1 max-w-xl rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              >
-                {allGroupEntries.map((entry) => {
-                  const listeningType = isListening ? entry.groupQuestions[0]?.listeningType : undefined;
-                  const typeLabel = listeningType
-                    ? listeningType.replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase())
-                    : QUESTION_TYPE_LABELS[entry.group.type] ?? entry.group.type;
-                  const rangeLabel =
-                    entry.startNumber === entry.endNumber
-                      ? `Q${entry.startNumber}`
-                      : `Q${entry.startNumber}–${entry.endNumber}`;
-                  return (
-                    <option key={entry.group.id} value={entry.group.id}>
-                      {sectionUnitLabel} {entry.sectionIdx + 1} · {rangeLabel}:{" "}
-                      {typeLabel} ({entry.groupQuestions.length}{" "}
-                      {isEn ? "qs" : "câu"})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-          )}
         </div>
       )}
 
@@ -2845,14 +2832,31 @@ function ExamSession({
           key={currentSection.id}
           ref={splitContainerRef}
           style={{ "--exam-split": `${splitRatio}%` } as React.CSSProperties}
-          className={isListeningReview ? "grid w-full items-start gap-4 lg:grid-cols-2"
-            : isListening ? "w-full space-y-4" : `flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-0 ${
-            focusMode
-              ? allowFocusOuterScroll
-                ? "shrink-0 lg:h-[74dvh] lg:min-h-[520px]"
-                : "flex-1 min-h-0"
-              : "lg:h-[calc(100vh-14rem)] lg:min-h-[540px] lg:max-h-[820px]"
-          }`}
+          className={
+            isListeningReview
+              ? `flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0 w-full ${
+                  focusMode
+                    ? allowFocusOuterScroll
+                      ? "shrink-0 lg:h-[76dvh] lg:min-h-[460px]"
+                      : "flex-1 min-h-0"
+                    : "lg:h-[calc(100dvh-13.5rem)] lg:min-h-[460px]"
+                }`
+              : isListening
+              ? `w-full ${
+                  focusMode
+                    ? allowFocusOuterScroll
+                      ? "space-y-3"
+                      : "flex-1 min-h-0 overflow-y-auto exam-focus-pane pr-0.5 space-y-3"
+                    : "space-y-3"
+                }`
+              : `flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0 ${
+                  focusMode
+                    ? allowFocusOuterScroll
+                      ? "shrink-0 lg:h-[78dvh] lg:min-h-[460px]"
+                      : "flex-1 min-h-0"
+                    : "lg:h-[calc(100dvh-11.5rem)] lg:min-h-[460px]"
+                }`
+          }
         >
           {isListeningReview && <ListeningReviewTranscript
             cues={reviewAudio?.transcript}
@@ -2864,7 +2868,7 @@ function ExamSession({
             focusMode={focusMode}
             activeQuestionNumber={activeEvidenceQuestion}
             onSelectQuestion={handleClickEvidenceBadge}
-            className={mobilePane === "passage" ? "block" : "hidden lg:block"}
+            className={`${mobilePane === "passage" ? "flex" : "hidden lg:flex"} lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full`}
             onListen={evidence => setListeningEvidence({ ...evidence })}
           />}
           {/* Reading passage and optional legacy section material */}
@@ -2872,7 +2876,7 @@ function ExamSession({
             currentSection.headingBank || sectionGroupsList[effectiveSectionIdx]?.passageDiagram) && <Card
             className={`${
               isListening ? "block" : mobilePane === "passage" ? "block" : "hidden lg:block"
-            } p-5 sm:p-6 space-y-5 ${isListening ? "" : "lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto"} ${
+            } p-3.5 sm:p-4 xl:p-5 space-y-3.5 ${isListening ? "mx-auto max-w-5xl w-full" : "lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto"} ${
               focusMode && !isListening ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
             }`}
           >
@@ -3198,13 +3202,14 @@ function ExamSession({
                   onUpdateAnnotation={handleUpdateAnnotation}
                   onDeleteAnnotation={handleDeleteAnnotation}
                   allowTranslate={allowSelectionTranslate}
+                  showHint={!graded}
                 />
               </PenDrawingSurface>
             )}
           </Card>}
 
-          {/* DESKTOP DRAGGABLE SPLIT SEPARATOR (↔) */}
-          {!isListening && <div
+          {/* DESKTOP DRAGGABLE SPLIT SEPARATOR (↔) — Reading & Listening Review */}
+          {(!isListening || isListeningReview) && <div
             role="separator"
             aria-orientation="vertical"
             aria-label={
@@ -3244,7 +3249,7 @@ function ExamSession({
                 persistSplitRatio(DEFAULT_SPLIT_RATIO);
               }
             }}
-            className={`group relative hidden w-4 shrink-0 cursor-col-resize select-none items-center justify-center focus:outline-none lg:flex ${
+            className={`group relative hidden w-3 shrink-0 cursor-col-resize select-none items-center justify-center focus:outline-none lg:flex ${
               isDraggingSplit ? "text-emerald-600" : "text-slate-400"
             }`}
           >
@@ -3256,24 +3261,32 @@ function ExamSession({
               }`}
             />
             <span
-              className={`absolute flex h-8 w-5 items-center justify-center rounded-full border shadow-xs transition ${
+              className={`absolute flex h-7 w-4 items-center justify-center rounded-full border shadow-xs transition ${
                 isDraggingSplit
                   ? "border-emerald-500 bg-emerald-600 text-white"
                   : "border-slate-200 bg-white text-slate-500 group-hover:border-emerald-400 group-hover:text-emerald-600 group-focus-visible:ring-2 group-focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
-              <MoveHorizontal className="h-3.5 w-3.5" />
+              <MoveHorizontal className="h-3 w-3" />
             </span>
           </div>}
 
           {/* INTERACTIVE QUESTION GROUPS */}
           <div
             aria-hidden={Boolean(activeExplanationQuestionId)}
-            className={`${isListening ? `${isListeningReview ? (mobilePane === "questions" ? "block" : "hidden lg:block") : "block"} w-full min-w-0 space-y-5 [&_[id^=question-card-]]:scroll-mt-52` : `${
-              mobilePane === "questions" ? "block" : "hidden lg:block"
-            } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-5 lg:pr-1 ${
-              focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
-            }`} ${
+            className={`${
+              isListeningReview
+                ? `${mobilePane === "questions" ? "block" : "hidden lg:block"} lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-3.5 lg:pr-1 ${
+                    focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
+                  } [&_[id^=question-card-]]:scroll-mt-8`
+                : isListening
+                ? "mx-auto w-full max-w-5xl min-w-0 space-y-3.5 [&_[id^=question-card-]]:scroll-mt-44"
+                : `${
+                    mobilePane === "questions" ? "block" : "hidden lg:block"
+                  } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-3.5 lg:pr-1 ${
+                    focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
+                  }`
+            } ${
               activeExplanationQuestionId
                 ? "pointer-events-none select-none opacity-55 transition-opacity"
                 : "transition-opacity"
@@ -3294,8 +3307,8 @@ function ExamSession({
               isEn={isEn}
               persist={!isPreview}
             >
-              <div className="space-y-5">
-            {isListeningReview && <h2 className="text-base font-bold">{isEn ? "Answer review" : "Chữa bài"}</h2>}
+              <div className="space-y-3.5">
+            {isListeningReview && <h2 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isEn ? "Answer review" : "Chữa bài"}</h2>}
             {visibleGroupEntries.map((entry) => (
               <AnnotationSurface key={entry.group.id} contextId={`${currentSection.id}::questions:${entry.group.id}`}
                 source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Q${entry.startNumber}–${entry.endNumber}`}

@@ -345,7 +345,10 @@ export function AnnotatablePassage({
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       try {
-        if (window.sessionStorage.getItem("onielts_passage_hint_dismissed") === "1") {
+        if (
+          window.localStorage.getItem("onielts_passage_hint_dismissed") === "1" ||
+          window.sessionStorage.getItem("onielts_passage_hint_dismissed") === "1"
+        ) {
           setHintDismissed(true);
         }
       } catch {
@@ -670,6 +673,7 @@ export function AnnotatablePassage({
               onClick={() => {
                 setHintDismissed(true);
                 try {
+                  window.localStorage.setItem("onielts_passage_hint_dismissed", "1");
                   window.sessionStorage.setItem("onielts_passage_hint_dismissed", "1");
                 } catch {
                   // Ignore storage restrictions

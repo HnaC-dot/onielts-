@@ -309,7 +309,7 @@ export function ListeningPlayer({
       ? "metadata"
       : "none";
 
-  return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 dark:border-emerald-900 dark:bg-slate-950">
+  return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1 dark:border-emerald-900 dark:bg-slate-950">
     <audio
       key={`${source}:${retryNonce}`}
       ref={audio}
@@ -413,12 +413,12 @@ export function ListeningPlayer({
         onEnded();
       }}
     />
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <div className="inline-flex items-center gap-1">
         <Button
           type="button"
           size="sm"
-          className="size-9 p-0"
+          className="size-8 max-sm:size-9 p-0"
           aria-label={playing ? (isEn ? "Pause audio" : "Tạm dừng") : (isEn ? "Play audio" : "Phát audio")}
           title={playing ? (isEn ? "Pause audio" : "Tạm dừng") : (isEn ? "Play audio" : "Phát audio")}
           disabled={status === "error"}
@@ -447,7 +447,7 @@ export function ListeningPlayer({
               type="button"
               size="sm"
               variant="outline"
-              className="h-9 gap-0.5 px-2 text-[11px] font-bold tabular-nums"
+              className="h-8 max-sm:h-9 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
               aria-label={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
               title={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
               disabled={status === "error"}
@@ -460,7 +460,7 @@ export function ListeningPlayer({
               type="button"
               size="sm"
               variant="outline"
-              className="h-9 gap-0.5 px-2 text-[11px] font-bold tabular-nums"
+              className="h-8 max-sm:h-9 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
               aria-label={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
               title={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
               disabled={status === "error"}
@@ -476,7 +476,7 @@ export function ListeningPlayer({
             type="button"
             size="sm"
             variant="outline"
-            className="h-9 gap-1 px-2 text-xs font-semibold"
+            className="h-8 max-sm:h-9 gap-1 px-2 text-xs font-semibold"
             aria-label={isEn ? "Skip intro instructions" : "Bỏ qua phần giới thiệu"}
             title={isEn ? "Skip intro instructions" : "Bỏ qua phần giới thiệu"}
             disabled={status === "error"}
@@ -490,7 +490,7 @@ export function ListeningPlayer({
           type="button"
           size="sm"
           variant="outline"
-          className="size-9 p-0"
+          className="size-8 max-sm:size-9 p-0"
           aria-label={
             evidence
               ? isEn ? "Replay selected clip" : "Nghe lại đoạn đã chọn"
