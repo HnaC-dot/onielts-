@@ -27,7 +27,7 @@ import {
   WritingPreviewPrompts,
 } from "@/components/exam/test-room-workspaces";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export async function generateMetadata({
@@ -139,7 +139,8 @@ export default async function TestDetailPage({
       previewResolvedMode &&
       ((test.skill === "reading" &&
         query.mode === "part" &&
-        query.part === "1" &&
+        previewResolvedMode.sectionIdx === 0 &&
+        (!query.part || query.part === "1") &&
         !query.group) ||
         (test.skill === "listening" &&
           (query.mode === "part" || query.mode === "group") &&
@@ -314,12 +315,16 @@ export default async function TestDetailPage({
             {test.writingPrompt.prompt}
             </p>
           </LegacyExamAnnotationSurface>
-          <Link href="/writing">
-            <Button size="lg">
-              <PenTool className="h-4 w-4" />
-              {isEn ? "Open in Onie Writing Checker" : "Mở trong phòng chấm Writing với Onie"}
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+          <Link
+            href="/writing"
+            className={buttonVariants({
+              size: "lg",
+              className: "h-auto min-h-12 max-w-full whitespace-normal py-2.5 text-center",
+            })}
+          >
+            <PenTool className="h-4 w-4 shrink-0" />
+            <span>{isEn ? "Open in Onie Writing Checker" : "Mở trong phòng chấm Writing với Onie"}</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
           </Link>
         </Card>
       )}
@@ -361,12 +366,16 @@ export default async function TestDetailPage({
             </ul>
             </Card>
           </LegacyExamAnnotationSurface>
-          <Link href="/speaking">
-            <Button size="lg">
-              <Mic className="h-4 w-4" />
-              {isEn ? "Record & Score in Onie Speaking Checker" : "Ghi âm & Chấm điểm Speaking với Onie"}
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+          <Link
+            href="/speaking"
+            className={buttonVariants({
+              size: "lg",
+              className: "h-auto min-h-12 max-w-full whitespace-normal py-2.5 text-center",
+            })}
+          >
+            <Mic className="h-4 w-4 shrink-0" />
+            <span>{isEn ? "Record & Score in Onie Speaking Checker" : "Ghi âm & Chấm điểm Speaking với Onie"}</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
           </Link>
         </div>
       )}

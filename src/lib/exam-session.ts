@@ -32,6 +32,7 @@ export interface ExamTextAnnotation {
 export interface ExamDraftPayload {
   listeningAudio?: { part: number; seconds: number };
   activeQuestionId?: string;
+  mobilePane?: "passage" | "questions";
   timerPaused?: boolean;
   testSlug: string;
   modeKey: string;

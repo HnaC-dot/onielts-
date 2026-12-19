@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDialogA11y } from "@/components/ui/accessible-dialog";
 
 export interface PendingLeaveNavigation {
   href: string;
@@ -197,6 +198,17 @@ export function ExamLeaveDialog({
   onStay,
   onConfirmLeave,
 }: ExamLeaveDialogProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const stayBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useDialogA11y({
+    open,
+    containerRef: panelRef,
+    initialFocusRef: stayBtnRef,
+    onClose: onStay,
+    handleEscape: false,
+  });
+
   if (!open) return null;
 
   return (
@@ -208,6 +220,7 @@ export function ExamLeaveDialog({
       onClick={onStay}
     >
       <div
+        ref={panelRef}
         className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
@@ -238,7 +251,7 @@ export function ExamLeaveDialog({
           <Button type="button" variant="outline" onClick={onConfirmLeave}>
             {isEn ? "Leave exam" : "Thoát khỏi bài thi"}
           </Button>
-          <Button type="button" onClick={onStay}>
+          <Button ref={stayBtnRef} type="button" onClick={onStay}>
             {isEn ? "Stay & keep working" : "Ở lại làm tiếp"}
           </Button>
         </div>

@@ -28,6 +28,7 @@ import { Badge } from "../ui/badge";
 interface DictationHubClientProps {
   lessons: DictationLesson[];
   initialSlug?: string;
+  initialMode?: "dictation" | "shadowing";
   initialVideos: YouTubeFeedVideo[];
   initialFeedError?: string;
 }
@@ -46,6 +47,7 @@ function formatPublishedDate(iso: string, isEn: boolean): string {
 export function DictationHubClient({
   lessons,
   initialSlug,
+  initialMode = "dictation",
   initialVideos,
   initialFeedError,
 }: DictationHubClientProps) {
@@ -54,7 +56,7 @@ export function DictationHubClient({
   const isEn = locale === "en";
 
   const [hubTab, setHubTab] = useState<"youtube" | "ielts">(() =>
-    initialSlug ? "ielts" : "youtube"
+    initialSlug || initialMode === "shadowing" ? "ielts" : "youtube"
   );
   const [urlInput, setUrlInput] = useState("");
   const [urlError, setUrlError] = useState("");
@@ -143,7 +145,11 @@ export function DictationHubClient({
       </div>
 
       {hubTab === "ielts" ? (
-        <DictationClient lessons={lessons} initialSlug={initialSlug} />
+        <DictationClient
+          lessons={lessons}
+          initialSlug={initialSlug}
+          initialMode={initialMode}
+        />
       ) : (
         <div className="space-y-6">
           {/* Paste any YouTube URL Card */}

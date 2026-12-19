@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -19,11 +26,26 @@ import type { PendingGuestSpeakingAudio } from '@/lib/speaking-guest-audio';
 
 const MAX_SPEAKING_UPLOAD_FILE_BYTES = 3_500_000;
 
+export interface PendingSpeakingAudio {
+  blob: Blob;
+  durationSeconds: number;
+  isUpload: boolean;
+  fileName?: string;
+  restored?: boolean;
+}
+
+export interface AudioRecorderUploaderHandle {
+  stopAndSave: () => Promise<PendingSpeakingAudio | null>;
+  stopAndDiscard: () => void;
+}
+
 export interface AudioRecorderUploaderProps {
   minRecordingSeconds: number;
   maxRecordingSeconds: number;
   isSubmitting: boolean;
   hasGradedResult: boolean;
+  pendingAudio?: PendingSpeakingAudio | null;
+  onPendingAudioChange?: (audio: PendingSpeakingAudio | null) => void;
   restoredAudio?: PendingGuestSpeakingAudio | null;
   savedAudio?: { blob: Blob; durationSeconds: number } | null;
   onSubmitAudio: (audioBlob: Blob | File, durationSeconds: number) => void;
@@ -32,36 +54,77 @@ export interface AudioRecorderUploaderProps {
 
 const WAVE_BAR_MULTIPLIERS = [0.45, 0.72, 0.92, 1, 0.88, 0.68, 0.42] as const;
 
-export function AudioRecorderUploader({
-  minRecordingSeconds,
-  maxRecordingSeconds,
-  isSubmitting,
-  hasGradedResult,
-  restoredAudio = null,
-  savedAudio = null,
-  onSubmitAudio,
-  onActivityChange,
-}: AudioRecorderUploaderProps) {
+export const AudioRecorderUploader = forwardRef<
+  AudioRecorderUploaderHandle,
+  AudioRecorderUploaderProps
+>(function AudioRecorderUploader(
+  {
+    minRecordingSeconds,
+    maxRecordingSeconds,
+    isSubmitting,
+    hasGradedResult,
+    pendingAudio = null,
+    onPendingAudioChange,
+    restoredAudio = null,
+    savedAudio = null,
+    onSubmitAudio,
+    onActivityChange,
+  },
+  ref
+) {
+  const isControlledPending = typeof onPendingAudioChange === 'function';
+
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
-  const [restoredNotice, setRestoredNotice] = useState(false);
   const [retakeExpandedFor, setRetakeExpandedFor] = useState<Blob | 'none' | null>(null);
   const [confirmShortSubmit, setConfirmShortSubmit] = useState(false);
 
-  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
-  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
-  const [recordedDuration, setRecordedDuration] = useState(0);
+  // Uncontrolled fallback state if parent does not pass onPendingAudioChange
+  const [localPendingAudio, setLocalPendingAudio] = useState<PendingSpeakingAudio | null>(null);
+  const effectivePending = isControlledPending ? pendingAudio : localPendingAudio;
 
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
-  const [uploadedDuration, setUploadedDuration] = useState(0);
+  const updatePendingAudio = useCallback(
+    (next: PendingSpeakingAudio | null) => {
+      setConfirmShortSubmit(false);
+      if (isControlledPending) {
+        onPendingAudioChange(next);
+      } else {
+        setLocalPendingAudio(next);
+      }
+    },
+    [isControlledPending, onPendingAudioChange]
+  );
 
-  const savedAudioUrl = useMemo(() => {
-    if (typeof window === 'undefined' || !savedAudio?.blob) return null;
-    return URL.createObjectURL(savedAudio.blob);
-  }, [savedAudio]);
+  // Leak-free ObjectURLs paired with deterministic useEffect cleanup
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+  const pendingBlob = effectivePending?.blob ?? null;
+  useEffect(() => {
+    if (typeof window === 'undefined' || !pendingBlob) {
+      setPendingUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(pendingBlob);
+    setPendingUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [pendingBlob]);
+
+  const [savedAudioUrl, setSavedAudioUrl] = useState<string | null>(null);
+  const savedBlob = savedAudio?.blob ?? null;
+  useEffect(() => {
+    if (typeof window === 'undefined' || !savedBlob) {
+      setSavedAudioUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(savedBlob);
+    setSavedAudioUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [savedBlob]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -72,6 +135,15 @@ export function AudioRecorderUploader({
   const secondsRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const appliedRestoredKeyRef = useRef<string | null>(null);
+  const discardOnStopRef = useRef(false);
+  const pendingStopResolverRef = useRef<((audio: PendingSpeakingAudio | null) => void) | null>(
+    null
+  );
+  const updatePendingAudioRef = useRef(updatePendingAudio);
+
+  useEffect(() => {
+    updatePendingAudioRef.current = updatePendingAudio;
+  }, [updatePendingAudio]);
 
   const stopMeter = useCallback(() => {
     if (levelRafRef.current !== null) {
@@ -97,43 +169,40 @@ export function AudioRecorderUploader({
     }
   }, [stopMeter]);
 
-  const startMeter = useCallback(
-    (stream: MediaStream) => {
-      if (typeof window === 'undefined') return;
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      try {
-        const ctx = new AudioCtx();
-        const source = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.72;
-        source.connect(analyser);
-        audioCtxRef.current = ctx;
+  const startMeter = useCallback((stream: MediaStream) => {
+    if (typeof window === 'undefined') return;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.72;
+      source.connect(analyser);
+      audioCtxRef.current = ctx;
 
-        const samples = new Uint8Array(analyser.frequencyBinCount);
-        const tick = () => {
-          if (!audioCtxRef.current) return;
-          analyser.getByteTimeDomainData(samples);
-          let sumSquares = 0;
-          for (let i = 0; i < samples.length; i += 1) {
-            const normalized = (samples[i] - 128) / 128;
-            sumSquares += normalized * normalized;
-          }
-          const rms = Math.sqrt(sumSquares / samples.length);
-          const scaled = Math.min(1, rms * 4.2);
-          setMicLevel(scaled);
-          levelRafRef.current = window.requestAnimationFrame(tick);
-        };
+      const samples = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        if (!audioCtxRef.current) return;
+        analyser.getByteTimeDomainData(samples);
+        let sumSquares = 0;
+        for (let i = 0; i < samples.length; i += 1) {
+          const normalized = (samples[i] - 128) / 128;
+          sumSquares += normalized * normalized;
+        }
+        const rms = Math.sqrt(sumSquares / samples.length);
+        const scaled = Math.min(1, rms * 4.2);
+        setMicLevel(scaled);
         levelRafRef.current = window.requestAnimationFrame(tick);
-      } catch {
-        // Gracefully fall back if Web Audio API is unavailable
-      }
-    },
-    []
-  );
+      };
+      levelRafRef.current = window.requestAnimationFrame(tick);
+    } catch {
+      // Gracefully fall back if Web Audio API is unavailable
+    }
+  }, []);
 
   // Restore pending audio captured before guest sign-in
   useEffect(() => {
@@ -143,7 +212,6 @@ export function AudioRecorderUploader({
     appliedRestoredKeyRef.current = token;
 
     const rafId = window.requestAnimationFrame(() => {
-      const url = URL.createObjectURL(restoredAudio.blob);
       if (restoredAudio.isUpload && typeof File !== 'undefined') {
         const restoredFile =
           restoredAudio.blob instanceof File
@@ -151,61 +219,53 @@ export function AudioRecorderUploader({
             : new File([restoredAudio.blob], restoredAudio.fileName || 'speaking-answer.m4a', {
                 type: restoredAudio.blob.type || 'audio/mp4',
               });
-        setUploadedFile(restoredFile);
-        setUploadedUrl(url);
-        setUploadedDuration(restoredAudio.durationSeconds);
-        setRecordedBlob(null);
-        setRecordedUrl(null);
-        setRecordedDuration(0);
+        updatePendingAudioRef.current({
+          blob: restoredFile,
+          durationSeconds: restoredAudio.durationSeconds,
+          isUpload: true,
+          fileName: restoredFile.name,
+          restored: true,
+        });
       } else {
-        setRecordedBlob(restoredAudio.blob);
-        setRecordedUrl(url);
-        setRecordedDuration(Math.max(1, restoredAudio.durationSeconds));
-        setUploadedFile(null);
-        setUploadedUrl(null);
-        setUploadedDuration(0);
+        updatePendingAudioRef.current({
+          blob: restoredAudio.blob,
+          durationSeconds: Math.max(1, restoredAudio.durationSeconds),
+          isUpload: false,
+          restored: true,
+        });
       }
-      setRestoredNotice(true);
     });
     return () => window.cancelAnimationFrame(rafId);
   }, [restoredAudio]);
 
-  // Cleanup on unmount
+  // Cleanup on unmount — always stop MediaRecorder and release microphone tracks
   const unmountedRef = useRef(false);
   useEffect(() => {
     unmountedRef.current = false;
     return () => {
       unmountedRef.current = true;
+      discardOnStopRef.current = true;
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-        mediaRecorderRef.current.stop();
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop race on unmount
+        }
       }
+      mediaRecorderRef.current = null;
       stopTracks();
+      if (pendingStopResolverRef.current) {
+        pendingStopResolverRef.current(null);
+        pendingStopResolverRef.current = null;
+      }
     };
   }, [stopTracks]);
-
-  useEffect(() => {
-    return () => {
-      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
-    };
-  }, [recordedUrl]);
-
-  useEffect(() => {
-    return () => {
-      if (uploadedUrl) URL.revokeObjectURL(uploadedUrl);
-    };
-  }, [uploadedUrl]);
-
-  useEffect(() => {
-    return () => {
-      if (savedAudioUrl) URL.revokeObjectURL(savedAudioUrl);
-    };
-  }, [savedAudioUrl]);
 
   const savedAudioToken: Blob | 'none' = savedAudio?.blob ?? 'none';
   const retakeExpanded =
     retakeExpandedFor !== null && retakeExpandedFor === savedAudioToken;
 
-  const activeAudioRaw = recordedBlob ?? uploadedFile;
+  const activeAudioRaw = effectivePending?.blob ?? null;
   const hasPendingAudio = Boolean(
     activeAudioRaw && (!hasGradedResult || savedAudio?.blob !== activeAudioRaw)
   );
@@ -218,17 +278,92 @@ export function AudioRecorderUploader({
   }, [isRecording, hasPendingAudio, onActivityChange]);
 
   const stopRecording = useCallback(() => {
+    discardOnStopRef.current = false;
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // Ignore already-stopped recorder
+      }
     }
     stopTracks();
     setIsRecording(false);
   }, [stopTracks]);
 
+  const stopAndDiscard = useCallback(() => {
+    discardOnStopRef.current = true;
+    chunksRef.current = [];
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // Ignore already-stopped recorder
+      }
+    }
+    stopTracks();
+    setIsRecording(false);
+    setRecordSeconds(0);
+    if (pendingStopResolverRef.current) {
+      pendingStopResolverRef.current(null);
+      pendingStopResolverRef.current = null;
+    }
+  }, [stopTracks]);
+
+  const stopAndSave = useCallback((): Promise<PendingSpeakingAudio | null> => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder || recorder.state === 'inactive') {
+      stopTracks();
+      setIsRecording(false);
+      return Promise.resolve(effectivePending ?? null);
+    }
+
+    discardOnStopRef.current = false;
+    return new Promise<PendingSpeakingAudio | null>((resolve) => {
+      let settled = false;
+      const finish = (audio: PendingSpeakingAudio | null) => {
+        if (settled) return;
+        settled = true;
+        pendingStopResolverRef.current = null;
+        resolve(audio);
+      };
+      pendingStopResolverRef.current = finish;
+
+      const timeoutId = window.setTimeout(() => {
+        stopTracks();
+        setIsRecording(false);
+        finish(null);
+      }, 1000);
+
+      const originalResolve = pendingStopResolverRef.current;
+      pendingStopResolverRef.current = (audio) => {
+        window.clearTimeout(timeoutId);
+        originalResolve(audio);
+      };
+
+      try {
+        recorder.stop();
+      } catch {
+        stopTracks();
+        setIsRecording(false);
+        finish(null);
+      }
+      setIsRecording(false);
+    });
+  }, [effectivePending, stopTracks]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      stopAndSave,
+      stopAndDiscard,
+    }),
+    [stopAndSave, stopAndDiscard]
+  );
+
   const startRecording = async () => {
     stopBrowserSpeech();
     setMicError(null);
-    setRestoredNotice(false);
+    setConfirmShortSubmit(false);
     if (
       typeof window === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
@@ -242,6 +377,10 @@ export function AudioRecorderUploader({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       startMeter(stream);
 
@@ -250,6 +389,7 @@ export function AudioRecorderUploader({
         ? new MediaRecorder(stream, { mimeType: selectedMime })
         : new MediaRecorder(stream);
 
+      discardOnStopRef.current = false;
       chunksRef.current = [];
       secondsRef.current = 0;
       setRecordSeconds(0);
@@ -261,7 +401,15 @@ export function AudioRecorderUploader({
       };
 
       recorder.onstop = () => {
-        if (unmountedRef.current) return;
+        stopTracks();
+        const shouldDiscard = discardOnStopRef.current || unmountedRef.current;
+        if (shouldDiscard) {
+          chunksRef.current = [];
+          if (pendingStopResolverRef.current) {
+            pendingStopResolverRef.current(null);
+          }
+          return;
+        }
         const effectiveMime =
           recorder.mimeType ||
           selectedMime ||
@@ -270,15 +418,19 @@ export function AudioRecorderUploader({
         const blob = new Blob(chunksRef.current, {
           type: effectiveMime,
         });
+        chunksRef.current = [];
         if (blob.size > 0) {
-          const url = URL.createObjectURL(blob);
-          setRecordedBlob(blob);
-          setRecordedUrl(url);
-          setRecordedDuration(Math.max(1, secondsRef.current));
-          // Clear uploaded file if user records fresh audio
-          setUploadedFile(null);
-          setUploadedUrl(null);
-          setUploadedDuration(0);
+          const nextPending: PendingSpeakingAudio = {
+            blob,
+            durationSeconds: Math.max(1, secondsRef.current),
+            isUpload: false,
+          };
+          updatePendingAudioRef.current(nextPending);
+          if (pendingStopResolverRef.current) {
+            pendingStopResolverRef.current(nextPending);
+          }
+        } else if (pendingStopResolverRef.current) {
+          pendingStopResolverRef.current(null);
         }
       };
 
@@ -318,19 +470,9 @@ export function AudioRecorderUploader({
     }
   };
 
-  const clearRecordedAudio = () => {
-    setRecordedBlob(null);
-    setRecordedUrl(null);
-    setRecordedDuration(0);
+  const clearPendingAudio = () => {
     setRecordSeconds(0);
-    setRestoredNotice(false);
-  };
-
-  const clearUploadedAudio = () => {
-    setUploadedFile(null);
-    setUploadedUrl(null);
-    setUploadedDuration(0);
-    setRestoredNotice(false);
+    updatePendingAudio(null);
   };
 
   const handleUploadChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -344,19 +486,25 @@ export function AudioRecorderUploader({
       return;
     }
     setMicError(null);
-    setRestoredNotice(false);
-    clearRecordedAudio();
-    const url = URL.createObjectURL(file);
-    setUploadedFile(file);
-    setUploadedUrl(url);
-    setUploadedDuration(0);
+    updatePendingAudio({
+      blob: file,
+      durationSeconds: 0,
+      isUpload: true,
+      fileName: file.name,
+    });
   };
 
-  const activeAudio = recordedBlob ?? uploadedFile;
-  const activeDuration = recordedBlob
-    ? recordedDuration
-    : uploadedDuration || minRecordingSeconds;
-  const playbackUrl = recordedUrl ?? uploadedUrl ?? savedAudioUrl;
+  const isRecordedPending = Boolean(effectivePending && !effectivePending.isUpload);
+  const isUploadedPending = Boolean(effectivePending && effectivePending.isUpload);
+  const restoredNotice = Boolean(effectivePending?.restored);
+
+  const activeAudio = effectivePending?.blob ?? null;
+  const activeDuration = effectivePending
+    ? effectivePending.isUpload
+      ? effectivePending.durationSeconds || minRecordingSeconds
+      : effectivePending.durationSeconds
+    : 0;
+  const playbackUrl = pendingUrl ?? savedAudioUrl;
   const showCompactGradedBar =
     hasGradedResult && !isRecording && !retakeExpanded && !hasPendingAudio;
 
@@ -417,7 +565,9 @@ export function AudioRecorderUploader({
           className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>Đã khôi phục bản thu âm vừa làm của bạn — bấm <strong>Gửi chấm điểm</strong> ngay bên dưới.</span>
+          <span>
+            Đã khôi phục bản thu âm vừa làm của bạn — bấm <strong>Gửi chấm điểm</strong> ngay bên dưới.
+          </span>
         </div>
       )}
 
@@ -454,7 +604,7 @@ export function AudioRecorderUploader({
                 disabled={isSubmitting}
                 onClick={() => void startRecording()}
                 aria-label="Bắt đầu thu âm câu trả lời"
-                className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 transition hover:scale-105 hover:bg-emerald-700 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg shadow-emerald-700/25 transition hover:scale-105 hover:bg-emerald-800 active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 <Mic className="h-7 w-7" />
               </button>
@@ -473,8 +623,10 @@ export function AudioRecorderUploader({
           <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
             {isRecording
               ? 'Đang thu âm câu trả lời của bạn...'
-              : recordedBlob
-              ? 'Đã thu âm xong — nghe lại hoặc gửi chấm'
+              : isRecordedPending
+              ? `Đã thu âm xong (${effectivePending?.durationSeconds ?? 0}s) — nghe lại hoặc gửi chấm`
+              : isUploadedPending
+              ? 'Đã chọn tệp âm thanh — nghe lại hoặc gửi chấm'
               : 'Bấm Micro để bắt đầu trả lời'}
           </p>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -491,13 +643,15 @@ export function AudioRecorderUploader({
           {/* Live Microphone Level Visualizer + Progress Bar + Stop Button */}
           {isRecording && (
             <div className="mt-4 w-full max-w-md space-y-2.5">
-              {/* Real-time mic level meter so users know their mic is actually capturing audio */}
               <div
                 aria-label="Tín hiệu âm thanh micro trực tiếp"
                 className="flex h-8 items-center justify-center gap-1.5"
               >
                 {WAVE_BAR_MULTIPLIERS.map((mult, idx) => {
-                  const pct = Math.max(18, Math.min(100, Math.round((0.15 + micLevel * mult) * 100)));
+                  const pct = Math.max(
+                    18,
+                    Math.min(100, Math.round((0.15 + micLevel * mult) * 100))
+                  );
                   return (
                     <span
                       key={idx}
@@ -523,7 +677,7 @@ export function AudioRecorderUploader({
                 <span
                   className={
                     reachedMin
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-slate-500 dark:text-slate-400'
                   }
                 >
@@ -553,15 +707,20 @@ export function AudioRecorderUploader({
           )}
 
           {/* Recorded Audio Preview + Re-record / Delete */}
-          {!isRecording && recordedUrl && (
+          {!isRecording && isRecordedPending && pendingUrl && (
             <div className="mt-4 flex w-full max-w-lg items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5 dark:border-emerald-900 dark:bg-emerald-950/30">
-              <audio controls src={recordedUrl} className="h-9 min-w-0 flex-1" />
+              <audio
+                controls
+                src={pendingUrl}
+                aria-label="Nghe lại bản ghi âm chưa gửi"
+                className="h-9 min-w-0 flex-1"
+              />
               <button
                 type="button"
-                onClick={clearRecordedAudio}
+                onClick={clearPendingAudio}
                 aria-label="Xóa bản ghi âm để thu lại"
                 title="Thu lại"
-                className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Thu lại</span>
@@ -580,40 +739,58 @@ export function AudioRecorderUploader({
                 className="hidden"
               />
 
-              {!uploadedUrl ? (
+              {!(isUploadedPending && pendingUrl) ? (
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/40 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300 dark:hover:border-emerald-700 cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/40 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300 dark:hover:border-emerald-700 cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   Hoặc tải file âm thanh lên
                 </button>
               ) : (
                 <div className="space-y-1.5 text-left">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <FileAudio className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span className="truncate">{uploadedFile?.name}</span>
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <FileAudio className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate">
+                        {effectivePending?.fileName || 'speaking-audio'}
+                      </span>
+                    </span>
+                    {effectivePending && effectivePending.durationSeconds > 0 && (
+                      <span className="shrink-0 tabular-nums text-[11px] text-slate-500">
+                        {effectivePending.durationSeconds}s
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-950">
                     <audio
                       controls
-                      src={uploadedUrl}
+                      src={pendingUrl}
+                      aria-label="Nghe lại tệp âm thanh đã chọn"
                       onLoadedMetadata={(e) => {
                         const dur = Math.round(e.currentTarget.duration || 0);
-                        if (Number.isFinite(dur) && dur > 0) {
-                          setUploadedDuration(dur);
+                        if (
+                          Number.isFinite(dur) &&
+                          dur > 0 &&
+                          effectivePending &&
+                          effectivePending.durationSeconds !== dur
+                        ) {
+                          updatePendingAudio({
+                            ...effectivePending,
+                            durationSeconds: dur,
+                          });
                         }
                       }}
                       className="h-9 min-w-0 flex-1"
                     />
                     <button
                       type="button"
-                      onClick={clearUploadedAudio}
+                      onClick={clearPendingAudio}
                       aria-label="Xóa file âm thanh đã tải lên"
                       title="Xóa file"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-slate-500 shadow-2xs transition hover:bg-red-50 hover:text-red-600 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-400 cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -685,4 +862,4 @@ export function AudioRecorderUploader({
       </div>
     </div>
   );
-}
+});

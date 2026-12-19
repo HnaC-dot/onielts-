@@ -7,7 +7,7 @@ import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { isSafeNavHref } from "@/lib/appearance-shared";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default async function NotFoundPage() {
   const [locale, authState] = await Promise.all([getLocale(), getAuthState()]);
@@ -43,17 +43,13 @@ export default async function NotFoundPage() {
       </p>
 
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/tests">
-          <Button size="lg">
-            <BookOpen className="h-4 w-4" />
-            {isEn ? "Explore IELTS Tests" : "Vào kho đề thi IELTS"}
-          </Button>
+        <Link href="/tests" className={buttonVariants({ size: "lg" })}>
+          <BookOpen className="h-4 w-4" />
+          {isEn ? "Explore IELTS Tests" : "Vào kho đề thi IELTS"}
         </Link>
-        <Link href="/">
-          <Button size="lg" variant="outline">
-            <Home className="h-4 w-4" />
-            {buttonLabel}
-          </Button>
+        <Link href="/" className={buttonVariants({ size: "lg", variant: "outline" })}>
+          <Home className="h-4 w-4" />
+          {buttonLabel}
         </Link>
       </div>
 

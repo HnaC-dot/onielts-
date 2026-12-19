@@ -57,6 +57,7 @@ export interface QuestionGroupRendererProps {
   answers: Record<string, string>;
   flagged: Record<string, boolean>;
   graded: GradedTestResult | null;
+  fontSize?: "sm" | "base" | "lg";
   isEn: boolean;
   onAnswerChange: (questionId: string, value: string) => void;
   onAnswersPatch: (patch: Record<string, string>) => void;
@@ -173,11 +174,44 @@ export function QuestionGroupRenderer({
   canLocateEvidence = false,
   activeEvidenceQuestion = null,
   matchedEvidenceQuestionIds,
+  fontSize = "base",
 }: QuestionGroupRendererProps) {
   const [activeDiagramQuestion, setActiveDiagramQuestion] = useState<string | null>(null);
   const [armedOptionId, setArmedOptionId] = useState<string | null>(null);
   const [dragOverQuestionId, setDragOverQuestionId] = useState<string | null>(null);
   const [explainLangOverride, setExplainLangOverride] = useState<"vi" | "en" | null>(null);
+
+  // Responsive typography scale bound to A- / A / A+ toolbar control (#05)
+  const bodySizeCls =
+    fontSize === "sm"
+      ? "text-xs leading-6"
+      : fontSize === "lg"
+      ? "text-base leading-8"
+      : "text-sm leading-7";
+  const listSizeCls =
+    fontSize === "sm"
+      ? "text-xs leading-7"
+      : fontSize === "lg"
+      ? "text-base leading-9"
+      : "text-sm leading-8";
+  const optionSizeCls =
+    fontSize === "sm"
+      ? "text-xs"
+      : fontSize === "lg"
+      ? "text-sm sm:text-base"
+      : "text-xs sm:text-sm";
+  const inlineInputSizeCls =
+    fontSize === "sm"
+      ? "h-10 lg:h-8 text-base lg:text-xs"
+      : fontSize === "lg"
+      ? "h-11 lg:h-10 text-base lg:text-base"
+      : "h-10 lg:h-9 text-base lg:text-sm";
+  const tableSizeCls =
+    fontSize === "sm"
+      ? "text-xs"
+      : fontSize === "lg"
+      ? "text-sm sm:text-base"
+      : "text-xs sm:text-sm";
 
   const questionByNumber = useMemo(
     () => new Map(questions.map((q) => [q.number, q])),
@@ -267,7 +301,7 @@ export function QuestionGroupRenderer({
             : `Đánh dấu câu ${q.number} để xem lại`
         }
         title={isEn ? "Flag for review" : "Đánh dấu xem lại"}
-        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+        className={`inline-flex h-11 w-11 lg:h-8 lg:w-8 shrink-0 items-center justify-center rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
           isFlagged
             ? "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
             : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
@@ -632,7 +666,7 @@ export function QuestionGroupRenderer({
             aria-label={isEn ? `Answer for question ${q.number}` : `Đáp án câu ${q.number}`}
             aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
             placeholder={isLocked ? "" : isEn ? "Type answer" : "Nhập đáp án"}
-            className={`h-9 lg:h-8 w-36 sm:w-40 rounded-lg border px-2.5 text-base lg:text-xs font-semibold transition focus:outline-none ${borderCls}`}
+            className={`w-36 sm:w-40 max-w-full rounded-lg border px-2.5 font-semibold transition focus:outline-none ${inlineInputSizeCls} ${borderCls}`}
           />
         </span>
         {!isLocked && warning.wordCount > 0 && effectiveLimit?.maxWords ? (
@@ -1043,7 +1077,7 @@ export function QuestionGroupRenderer({
               >
                 <div data-pen-anchor={`q:${q.id}:body`}>
                 <div className="flex items-start justify-between gap-3">
-                  <legend className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
+                  <legend className={`flex items-start gap-2.5 font-medium text-slate-900 dark:text-white ${bodySizeCls}`}>
                     <span className="mt-0.5 inline-flex shrink-0">
                       {renderQuestionNumberBadge(q)}
                     </span>
@@ -1087,7 +1121,7 @@ export function QuestionGroupRenderer({
                         aria-checked={isSelected}
                         disabled={isLocked}
                         onClick={() => { if (!hasOptionTextSelection()) onAnswerChange(q.id, parts.value); }}
-                        className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+                        className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${optionSizeCls} ${
                           isLocked ? "cursor-default" : "cursor-pointer"
                         } ${
                           isWrongSelected
@@ -1209,7 +1243,7 @@ export function QuestionGroupRenderer({
                   <React.Fragment key={q.id}>{renderQuestionNumberBadge(q)}</React.Fragment>
                 ))}
               </div>
-              <p className="text-sm font-medium leading-relaxed text-slate-900 dark:text-white" data-annotatable>
+              <p className={`font-medium text-slate-900 dark:text-white ${bodySizeCls}`} data-annotatable>
                 {renderFormattedText(stem)}
               </p>
             </div>
@@ -1286,7 +1320,7 @@ export function QuestionGroupRenderer({
                     aria-disabled={isDisabled}
                     disabled={isDisabled}
                     onClick={() => { if (!hasOptionTextSelection()) toggleOption(optLetter); }}
-                    className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${btnCls}`}
+                    className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${optionSizeCls} ${btnCls}`}
                   >
                     <span
                       className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
@@ -1740,7 +1774,7 @@ export function QuestionGroupRenderer({
 
       return (
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
+          <div className={`rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100 ${listSizeCls}`}>
             {summaryTitle && (
               <h4 data-annotatable data-pen-anchor={`grp:${group.id}:summary-title`} className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(summaryTitle)}
@@ -1815,30 +1849,79 @@ export function QuestionGroupRenderer({
         !headerHasBlank &&
         headers.length >= 2 &&
         rows.every((row) => row.length === headers.length);
+      // Decide table-vs-stacked card layout by actual pane width (@container/qgroup), not viewport width (#21)
+      const wideTable = headers.length >= 4;
+      const tableLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block @[740px]/qgroup:table"
+          : "block @[580px]/qgroup:table"
+        : "";
+      const theadLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block @[740px]/qgroup:table-header-group"
+          : "block @[580px]/qgroup:table-header-group"
+        : undefined;
+      const titleRowLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block @[740px]/qgroup:table-row"
+          : "block @[580px]/qgroup:table-row"
+        : "";
+      const titleCellLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block @[740px]/qgroup:table-cell"
+          : "block @[580px]/qgroup:table-cell"
+        : "";
+      const headerRowLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "hidden @[740px]/qgroup:table-row"
+          : "hidden @[580px]/qgroup:table-row"
+        : "";
+      const tbodyLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block @[740px]/qgroup:table-row-group"
+          : "block @[580px]/qgroup:table-row-group"
+        : "";
+      const bodyRowLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block space-y-2.5 p-3.5 @[740px]/qgroup:table-row @[740px]/qgroup:space-y-0 @[740px]/qgroup:p-0"
+          : "block space-y-2.5 p-3.5 @[580px]/qgroup:table-row @[580px]/qgroup:space-y-0 @[580px]/qgroup:p-0"
+        : undefined;
+      const bodyCellLayoutCls = canStackOnMobile
+        ? wideTable
+          ? "block border-b border-slate-100 pb-2 last:border-b-0 last:pb-0 @[740px]/qgroup:table-cell @[740px]/qgroup:border-b-0 @[740px]/qgroup:border-r @[740px]/qgroup:last:border-r-0 @[740px]/qgroup:border-slate-200 @[740px]/qgroup:px-3 @[740px]/qgroup:py-2.5 dark:border-slate-800/70 @[740px]/qgroup:dark:border-slate-800"
+          : "block border-b border-slate-100 pb-2 last:border-b-0 last:pb-0 @[580px]/qgroup:table-cell @[580px]/qgroup:border-b-0 @[580px]/qgroup:border-r @[580px]/qgroup:last:border-r-0 @[580px]/qgroup:border-slate-200 @[580px]/qgroup:px-3 @[580px]/qgroup:py-2.5 dark:border-slate-800/70 @[580px]/qgroup:dark:border-slate-800"
+        : "border-r last:border-r-0 border-slate-200 px-3 py-2.5 dark:border-slate-800";
+      const mobileHeaderLabelCls = wideTable
+        ? "mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 @[740px]/qgroup:hidden dark:text-slate-400"
+        : "mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 @[580px]/qgroup:hidden dark:text-slate-400";
+
       return (
         <div>
           {!canStackOnMobile && (
-            <p className="mb-1.5 text-[11px] font-medium text-slate-500 sm:hidden dark:text-slate-400">
+            <p className="mb-1.5 text-[11px] font-medium text-slate-500 @[740px]/qgroup:hidden dark:text-slate-400">
               {isEn ? "← Swipe horizontally to view all columns →" : "← Vuốt ngang bảng để xem đầy đủ các cột →"}
             </p>
           )}
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60">
-            <table className={`w-full border-collapse text-left text-xs sm:text-sm ${canStackOnMobile ? "block sm:table" : ""}`}>
+          <div
+            onFocusCapture={(e) => {
+              if (e.target instanceof HTMLElement) {
+                e.target.scrollIntoView({ inline: "nearest", block: "nearest" });
+              }
+            }}
+            className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60"
+          >
+            <table className={`w-full border-collapse text-left ${tableSizeCls} ${tableLayoutCls}`}>
               <thead
                 data-pen-anchor={`grp:${group.id}:thead`}
-                className={canStackOnMobile ? "block sm:table-header-group" : undefined}
+                className={theadLayoutCls}
               >
                 {title && (
                   <tr
-                    className={`border-b border-slate-200 bg-emerald-50/70 dark:border-slate-800 dark:bg-emerald-950/30 ${
-                      canStackOnMobile ? "block sm:table-row" : ""
-                    }`}
+                    className={`border-b border-slate-200 bg-emerald-50/70 dark:border-slate-800 dark:bg-emerald-950/30 ${titleRowLayoutCls}`}
                   >
                     <th
                       colSpan={Math.max(1, headers.length)}
-                      className={`px-4 py-2.5 text-center text-sm font-bold text-slate-900 dark:text-white ${
-                        canStackOnMobile ? "block sm:table-cell" : ""
-                      }`}
+                      className={`px-4 py-2.5 text-center text-sm font-bold text-slate-900 dark:text-white ${titleCellLayoutCls}`}
                     >
                       {renderTemplateText(title, completionMode)}
                     </th>
@@ -1846,15 +1929,13 @@ export function QuestionGroupRenderer({
                 )}
                 {headers.length > 0 && (
                   <tr
-                    className={`border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 ${
-                      canStackOnMobile ? "hidden sm:table-row" : ""
-                    }`}
+                    className={`border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900 ${headerRowLayoutCls}`}
                   >
                     {headers.map((h, hIdx) => (
                       <th
                         key={hIdx}
                         scope="col"
-                        className="border-r last:border-r-0 border-slate-200 px-3.5 py-2.5 font-bold text-slate-700 dark:border-slate-800 dark:text-slate-200"
+                        className="border-r last:border-r-0 border-slate-200 px-3 py-2.5 font-bold text-slate-700 dark:border-slate-800 dark:text-slate-200"
                       >
                         {renderTemplateText(h, completionMode)}
                       </th>
@@ -1863,15 +1944,13 @@ export function QuestionGroupRenderer({
                 )}
               </thead>
               <tbody
-                className={`divide-y divide-slate-200 dark:divide-slate-800 ${
-                  canStackOnMobile ? "block sm:table-row-group" : ""
-                }`}
+                className={`divide-y divide-slate-200 dark:divide-slate-800 ${tbodyLayoutCls}`}
               >
                 {rows.map((row, rIdx) => (
                   <tr
                     key={rIdx}
                     data-pen-anchor={`grp:${group.id}:row-${rIdx}`}
-                    className={canStackOnMobile ? "block space-y-2.5 p-3.5 sm:table-row sm:space-y-0 sm:p-0" : undefined}
+                    className={bodyRowLayoutCls}
                   >
                     {row.map((cell, cIdx) => {
                       const lines = cell.split(/\n+/).map((l) => l.trim()).filter(Boolean);
@@ -1881,14 +1960,10 @@ export function QuestionGroupRenderer({
                           key={cIdx}
                           className={`align-top leading-7 text-slate-800 dark:text-slate-200 ${
                             cIdx === 0 && headers.length >= 3 ? "sm:min-w-[96px]" : ""
-                          } ${
-                            canStackOnMobile
-                              ? "block border-b border-slate-100 pb-2 last:border-b-0 last:pb-0 sm:table-cell sm:border-b-0 sm:border-r sm:last:border-r-0 sm:border-slate-200 sm:px-3.5 sm:py-3 dark:border-slate-800/70 sm:dark:border-slate-800"
-                              : "border-r last:border-r-0 border-slate-200 px-3.5 py-3 dark:border-slate-800"
-                          }`}
+                          } ${bodyCellLayoutCls}`}
                         >
                           {canStackOnMobile && colHeader && (
-                            <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:hidden dark:text-slate-400">
+                            <div className={mobileHeaderLabelCls}>
                               {renderTemplateText(colHeader, completionMode)}
                             </div>
                           )}
@@ -1932,7 +2007,7 @@ export function QuestionGroupRenderer({
                 <React.Fragment key={sIdx}>
                   <div
                     data-pen-anchor={`grp:${group.id}:step-${sIdx}`}
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm leading-7 text-slate-800 dark:border-slate-700/80 dark:bg-slate-950/60 dark:text-slate-100"
+                    className={`rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-800 dark:border-slate-700/80 dark:bg-slate-950/60 dark:text-slate-100 ${bodySizeCls}`}
                   >
                     {renderTemplateText(step, completionMode)}
                   </div>
@@ -1971,7 +2046,7 @@ export function QuestionGroupRenderer({
                     {renderTemplateText(sec.heading, completionMode)}
                   </p>
                 )}
-                <ul className="list-disc space-y-2.5 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
+                <ul className={`list-disc space-y-2.5 pl-5 text-slate-800 dark:text-slate-100 ${listSizeCls}`}>
                   {sec.bullets.map((bullet, bIdx) => (
                     <li key={bIdx} data-pen-anchor={`grp:${group.id}:notes-${sIdx}-${bIdx}`}>
                       {renderTemplateText(bullet, completionMode)}
@@ -1992,7 +2067,7 @@ export function QuestionGroupRenderer({
       const summaryTitle = display.listTitle || rawGroupTitle;
       return (
         <div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100">
+          <div className={`rounded-xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100 ${listSizeCls}`}>
             {summaryTitle && (
               <h4 data-annotatable data-pen-anchor={`grp:${group.id}:summary-title`} className="text-sm font-bold text-slate-900 dark:text-white">
                 {renderFormattedText(summaryTitle)}
@@ -2012,7 +2087,7 @@ export function QuestionGroupRenderer({
       const sentences = display.text.split(/\n+/).filter(Boolean);
       return (
         <div>
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-8 text-slate-800 dark:text-slate-100">
+          <ul className={`list-disc space-y-2 pl-5 text-slate-800 dark:text-slate-100 ${listSizeCls}`}>
             {sentences.map((sentence, index) => (
               <li key={index}>
                 <span data-pen-anchor={`grp:${group.id}:sent-${index}`}>
@@ -2036,7 +2111,7 @@ export function QuestionGroupRenderer({
               <div
                 key={lIdx}
                 data-pen-anchor={`grp:${group.id}:plain-${lIdx}`}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-8 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100"
+                className={`rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100 ${listSizeCls}`}
               >
                 {renderTemplateText(line, completionMode)}
               </div>
@@ -2071,7 +2146,7 @@ export function QuestionGroupRenderer({
             >
               <div data-pen-anchor={`q:${q.id}:body`}>
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5 text-sm font-medium leading-relaxed text-slate-900 dark:text-white">
+                <div className={`flex items-start gap-2.5 font-medium text-slate-900 dark:text-white ${bodySizeCls}`}>
                   <span className="mt-0.5 inline-flex shrink-0">
                     {renderQuestionNumberBadge(q)}
                   </span>
@@ -2091,7 +2166,13 @@ export function QuestionGroupRenderer({
                   onChange={(e) => onAnswerChange(q.id, e.target.value)}
                   aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
                   placeholder={isLocked ? "" : isEn ? "Type your answer..." : "Nhập câu trả lời..."}
-                  className={`min-h-[44px] w-full max-w-md rounded-xl border px-3.5 py-2 text-sm font-medium transition focus:outline-none ${
+                  className={`min-h-[44px] w-full max-w-md rounded-xl border px-3.5 py-2 font-medium transition focus:outline-none ${
+                    fontSize === "sm"
+                      ? "text-base lg:text-xs"
+                      : fontSize === "lg"
+                      ? "text-base"
+                      : "text-base lg:text-sm"
+                  } ${
                     detail
                       ? detail.isCorrect
                         ? "border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-100"
@@ -2234,7 +2315,7 @@ export function QuestionGroupRenderer({
   }
 
   return (
-    <Card className="p-3.5 sm:p-4 space-y-3">
+    <Card data-exam-font-size={fontSize} className="@container/qgroup p-3.5 sm:p-4 space-y-3">
       {/* Shared Group Header */}
       <div
         data-pen-anchor={`grp:${group.id}:header`}

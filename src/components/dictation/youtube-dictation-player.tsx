@@ -146,6 +146,8 @@ export function YouTubeDictationPlayer({
   const [speed, setSpeed] = useState<number>(0.9);
   const [autoReplay, setAutoReplay] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsAlign, setSettingsAlign] = useState<"left" | "right">("right");
+  const [settingsShiftX, setSettingsShiftX] = useState(0);
 
   // Translation & Pronunciation state
   const [translation, setTranslation] = useState<string>("");
@@ -180,6 +182,9 @@ export function YouTubeDictationPlayer({
   const progressLoadedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ctrlPressedAloneRef = useRef(false);
+  const settingsContainerRef = useRef<HTMLDivElement | null>(null);
+  const settingsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const settingsPopoverRef = useRef<HTMLDivElement | null>(null);
 
   const safeIndex = cues.length > 0 ? Math.min(currentIndex, cues.length - 1) : 0;
   const currentCue = cues[safeIndex] ?? null;
@@ -819,7 +824,8 @@ export function YouTubeDictationPlayer({
     [speakFallback]
   );
 
-  // 6. Keyboard shortcuts: Ctrl (solo tap) or Tab -> replay current sentence
+  // 6. Keyboard shortcuts: Ctrl (solo tap) or Alt+R -> replay current sentence
+  // Standard Tab / Shift+Tab navigation is intentionally preserved (WCAG 2.1.2).
   useEffect(() => {
     if (activeTab !== "dictation" || !currentCue) return;
 
@@ -831,7 +837,7 @@ export function YouTubeDictationPlayer({
         ctrlPressedAloneRef.current = false;
       }
 
-      if (e.key === "Tab" && document.activeElement === textareaRef.current) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "r") {
         e.preventDefault();
         playCueSegment(currentCue);
       }
@@ -851,6 +857,64 @@ export function YouTubeDictationPlayer({
       window.removeEventListener("keyup", onKeyUp);
     };
   }, [activeTab, currentCue, playCueSegment]);
+
+  // 7. Playback speed popover: viewport clamping, Escape (restore focus), and outside click dismissal
+  useEffect(() => {
+    if (!settingsOpen) return;
+
+    const updatePlacement = () => {
+      const triggerRect = settingsTriggerRef.current?.getBoundingClientRect();
+      const popRect = settingsPopoverRef.current?.getBoundingClientRect();
+      if (!triggerRect) return;
+      const vw = window.innerWidth;
+      const popWidth = popRect?.width || Math.min(256, vw - 24);
+      const margin = 12;
+
+      const fitsRightAnchored = triggerRect.right - popWidth >= margin;
+      const fitsLeftAnchored = triggerRect.left + popWidth <= vw - margin;
+
+      if (fitsRightAnchored) {
+        setSettingsAlign("right");
+        setSettingsShiftX(0);
+      } else if (fitsLeftAnchored) {
+        setSettingsAlign("left");
+        setSettingsShiftX(0);
+      } else {
+        // Narrow viewport where neither edge aligns cleanly: anchor left and clamp within viewport
+        setSettingsAlign("left");
+        const desiredLeft = Math.max(margin, Math.min(triggerRect.left, vw - margin - popWidth));
+        setSettingsShiftX(Math.round(desiredLeft - triggerRect.left));
+      }
+    };
+
+    updatePlacement();
+    const rafId = window.requestAnimationFrame(updatePlacement);
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (settingsContainerRef.current && target && !settingsContainerRef.current.contains(target)) {
+        setSettingsOpen(false);
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setSettingsOpen(false);
+        settingsTriggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", updatePlacement);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", updatePlacement);
+    };
+  }, [settingsOpen]);
 
   const handleApplyManualTranscript = (e: React.FormEvent) => {
     e.preventDefault();
@@ -924,9 +988,15 @@ export function YouTubeDictationPlayer({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Mode Switcher: Dictation vs Full transcript */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
+            <div
+              role="tablist"
+              aria-label={isEn ? "Practice view" : "Chế độ xem bài luyện"}
+              className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "dictation"}
                 onClick={() => setActiveTab("dictation")}
                 className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   activeTab === "dictation"
@@ -934,10 +1004,12 @@ export function YouTubeDictationPlayer({
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                Dictation
+                {isEn ? "Dictation" : "Chép chính tả"}
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "transcript"}
                 onClick={() => setActiveTab("transcript")}
                 className={`inline-flex items-center gap-1 rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   activeTab === "transcript"
@@ -946,7 +1018,7 @@ export function YouTubeDictationPlayer({
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
-                Full transcript
+                {isEn ? "Full transcript" : "Toàn bộ lời thoại"}
               </button>
             </div>
 
@@ -1248,7 +1320,7 @@ export function YouTubeDictationPlayer({
                     )}
                   </div>
 
-                  <div className="relative flex items-center gap-1.5">
+                  <div ref={settingsContainerRef} className="relative flex items-center gap-1.5">
                     <Button
                       type="button"
                       size="sm"
@@ -1261,18 +1333,29 @@ export function YouTubeDictationPlayer({
                     </Button>
 
                     <Button
+                      ref={settingsTriggerRef}
                       type="button"
                       size="sm"
                       variant="outline"
                       onClick={() => setSettingsOpen((v) => !v)}
                       aria-expanded={settingsOpen}
+                      aria-haspopup="dialog"
+                      aria-label={isEn ? `Playback speed ${speed}x` : `Tốc độ phát ${speed}x`}
                     >
                       <Settings className="h-3.5 w-3.5" />
                       {speed}x
                     </Button>
 
                     {settingsOpen && (
-                      <div className="absolute right-0 top-10 z-30 w-64 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl space-y-3 dark:border-slate-700 dark:bg-slate-900">
+                      <div
+                        ref={settingsPopoverRef}
+                        role="dialog"
+                        aria-label={isEn ? "Playback settings" : "Cài đặt tốc độ phát"}
+                        style={settingsShiftX !== 0 ? { transform: `translateX(${settingsShiftX}px)` } : undefined}
+                        className={`absolute top-10 z-30 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl space-y-3 dark:border-slate-700 dark:bg-slate-900 ${
+                          settingsAlign === "left" ? "left-0" : "right-0"
+                        }`}
+                      >
                         <div className="space-y-1.5">
                           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                             {isEn ? "Playback Speed" : "Tốc độ phát (Tin tức)"}
@@ -1282,10 +1365,11 @@ export function YouTubeDictationPlayer({
                               <button
                                 key={opt}
                                 type="button"
+                                aria-pressed={speed === opt}
                                 onClick={() => setSpeed(opt)}
-                                className={`rounded-lg py-1 text-xs font-bold transition cursor-pointer ${
+                                className={`min-h-9 rounded-lg py-1.5 text-xs font-bold transition cursor-pointer ${
                                   speed === opt
-                                    ? "bg-emerald-600 text-white"
+                                    ? "bg-emerald-700 text-white"
                                     : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                                 }`}
                               >
@@ -1295,13 +1379,13 @@ export function YouTubeDictationPlayer({
                           </div>
                         </div>
 
-                        <label className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-200 cursor-pointer">
+                        <label className="flex min-h-9 items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs font-medium text-slate-700 dark:border-slate-800 dark:text-slate-200 cursor-pointer">
                           <span>{isEn ? "Auto-replay sentence" : "Tự động lặp lại câu"}</span>
                           <input
                             type="checkbox"
                             checked={autoReplay}
                             onChange={(e) => setAutoReplay(e.target.checked)}
-                            className="h-4 w-4 accent-emerald-600"
+                            className="h-4 w-4 accent-emerald-700"
                           />
                         </label>
                       </div>
@@ -1335,8 +1419,8 @@ export function YouTubeDictationPlayer({
                     }}
                     placeholder={
                       isEn
-                        ? "Listen and type what you hear... (Press Ctrl or Tab to replay, Enter to check)"
-                        : "Nghe và gõ lại chính xác câu bạn nghe được... (Bấm Ctrl hoặc Tab để nghe lại, Enter để kiểm tra)"
+                        ? "Listen and type what you hear... (Press Ctrl or Alt+R to replay, Enter to check)"
+                        : "Nghe và gõ lại chính xác câu bạn nghe được... (Bấm Ctrl hoặc Alt+R để nghe lại, Enter để kiểm tra)"
                     }
                     className={`w-full rounded-xl border-2 bg-white p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition focus:outline-none dark:bg-slate-950 dark:text-white ${
                       isExactMatch
@@ -1353,13 +1437,17 @@ export function YouTubeDictationPlayer({
                     </kbd>{" "}
                     /{" "}
                     <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
-                      Tab
+                      Alt+R
                     </kbd>{" "}
                     {isEn ? "to replay · " : "để nghe lại · "}
                     <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
                       Enter
                     </kbd>{" "}
-                    {isEn ? "to check / next sentence" : "để kiểm tra / sang câu tiếp theo"}
+                    {isEn ? "to check / next sentence · " : "để kiểm tra / sang câu tiếp · "}
+                    <kbd className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                      Tab
+                    </kbd>{" "}
+                    {isEn ? "to move focus" : "để chuyển nút"}
                   </p>
                 </div>
 
@@ -1384,7 +1472,7 @@ export function YouTubeDictationPlayer({
                         : "border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
                     }
                   >
-                    {isEn ? "Next" : "Next"}
+                    {isEn ? "Next" : "Câu tiếp"}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
 
@@ -1395,7 +1483,7 @@ export function YouTubeDictationPlayer({
                     onClick={handleHint}
                   >
                     <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
-                    {isEn ? "Hint (1 word)" : "Hint (Gợi ý 1 từ)"}
+                    {isEn ? "Hint (1 word)" : "Gợi ý 1 từ"}
                   </Button>
 
                   <Button
@@ -1406,7 +1494,7 @@ export function YouTubeDictationPlayer({
                     onClick={() => playCueSegment(currentCue)}
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    Replay
+                    {isEn ? "Replay" : "Nghe lại"}
                   </Button>
 
                   <Button
@@ -1416,7 +1504,7 @@ export function YouTubeDictationPlayer({
                     onClick={() => setNoteOpen((v) => !v)}
                   >
                     <StickyNote className="h-3.5 w-3.5 text-amber-600" />
-                    + Note{currentNote.trim() ? " •" : ""}
+                    {isEn ? "+ Note" : "+ Ghi chú"}{currentNote.trim() ? " •" : ""}
                   </Button>
 
                   <Button
@@ -1469,7 +1557,7 @@ export function YouTubeDictationPlayer({
                         {evaluation.isExactMatch
                           ? isEn
                             ? "Perfect! Exact match."
-                            : "Chính xác hoàn toàn! Bấm Enter hoặc Next để sang câu tiếp."
+                            : "Chính xác hoàn toàn! Bấm Enter hoặc Câu tiếp để sang câu kế tiếp."
                           : isEn
                           ? `Accuracy: ${evaluation.accuracyPercent}% (${evaluation.correctCount}/${evaluation.totalExpected} words)`
                           : `Độ chính xác: ${evaluation.accuracyPercent}% (${evaluation.correctCount}/${evaluation.totalExpected} từ)`}

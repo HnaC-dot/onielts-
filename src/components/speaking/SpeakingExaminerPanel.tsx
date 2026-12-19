@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useDialogA11y } from "@/components/ui/accessible-dialog";
 import {
   ArrowRight,
   Award,
@@ -231,6 +232,10 @@ export function SpeakingExaminerReportModal({
   onClose: () => void;
   onExportPdf: () => void;
 }) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  useDialogA11y({ open, containerRef: modalRef, initialFocusRef: closeBtnRef, onClose });
+
   if (!open) return null;
 
   const criteriaOrder: OfficialSpeakingCriterionKey[] = [
@@ -249,8 +254,10 @@ export function SpeakingExaminerReportModal({
       className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
     >
       <div
+        ref={modalRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-5"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-5 focus:outline-none"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
           <div>
@@ -266,10 +273,11 @@ export function SpeakingExaminerReportModal({
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Đóng báo cáo"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

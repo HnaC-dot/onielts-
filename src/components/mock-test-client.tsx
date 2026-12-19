@@ -103,13 +103,19 @@ export function MockTestClient({
           </p>
         </div>
 
-        <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div
+          role="tablist"
+          aria-label={isEn ? "Mock test view" : "Chế độ xem Thi thử"}
+          className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "bundles"}
             onClick={() => setActiveTab("bundles")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
               activeTab === "bundles"
-                ? "bg-emerald-600 text-white"
+                ? "bg-emerald-700 text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
             }`}
           >
@@ -118,10 +124,12 @@ export function MockTestClient({
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "trf"}
             onClick={() => setActiveTab("trf")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
               activeTab === "trf"
-                ? "bg-emerald-600 text-white"
+                ? "bg-emerald-700 text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
             }`}
           >
@@ -271,13 +279,19 @@ export function MockTestClient({
 
       {/* Tab 2 (and always rendered when printing!): Predicted IELTS TRF Certificate */}
       <div className={activeTab === "trf" ? "space-y-4" : "hidden print:block"}>
-        <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
-            <span>{isEn ? "Score source:" : "Nguồn điểm:"}</span>
+        <div className="print:hidden flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+            <label
+              htmlFor="mock-trf-source-select"
+              className="shrink-0 text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              {isEn ? "Score source:" : "Nguồn điểm:"}
+            </label>
             <select
+              id="mock-trf-source-select"
               value={selectedBundleId}
               onChange={(e) => setSelectedBundleId(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="h-10 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900 sm:h-9 sm:w-auto sm:max-w-md dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             >
               <option value="overall">
                 {isEn
@@ -285,14 +299,19 @@ export function MockTestClient({
                   : "Điểm ước tính tổng hợp của tôi (Tất cả bài gần nhất)"}
               </option>
               {bundles
-                .filter((b) => b.completedSkillsCount > 0)
+                .filter((b) => b.completedSkillsCount > 0 || b.id === selectedBundleId)
                 .map((b) => (
                   <option key={b.id} value={b.id}>
-                    {isEn ? b.titleEn : b.titleVi} ({b.completedSkillsCount}/{b.availableSkillsCount})
+                    {isEn ? b.titleEn : b.titleVi}{" "}
+                    {b.completedSkillsCount > 0
+                      ? `(${b.completedSkillsCount}/${b.availableSkillsCount})`
+                      : isEn
+                      ? "(Not attempted yet)"
+                      : "(Chưa có điểm)"}
                   </option>
                 ))}
             </select>
-          </label>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={handleCopyShare}>

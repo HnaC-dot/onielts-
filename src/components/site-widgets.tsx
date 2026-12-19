@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useDialogA11y } from "@/components/ui/accessible-dialog";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
@@ -87,6 +88,8 @@ export function SiteWidgets({
 
   const effectivePopupOpen = !suppressOverlays && popupOpen;
   const effectiveCookieOpen = !suppressOverlays && cookieOpen;
+  const popupDialogRef = useRef<HTMLDivElement | null>(null);
+  const popupCloseBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const todayKey = new Date(serverNowMs).toISOString().slice(0, 10);
 
@@ -154,6 +157,19 @@ export function SiteWidgets({
       // ignore storage failure
     }
   };
+
+  useDialogA11y({
+    open: Boolean(
+      effectivePopupOpen &&
+        (widgets.popup.titleVi ||
+          widgets.popup.titleEn ||
+          widgets.popup.bodyVi ||
+          widgets.popup.bodyEn)
+    ),
+    containerRef: popupDialogRef,
+    initialFocusRef: popupCloseBtnRef,
+    onClose: dismissPopup,
+  });
 
   const acceptCookies = () => {
     setCookieOpen(false);
@@ -374,10 +390,10 @@ export function SiteWidgets({
 
       {pathname === "/" && !effectivePopupOpen && !effectiveCookieOpen && <HomeMascot en={isEn} />}
 
-      {!suppressOverlays && shouldShowStudyWithMeWidget(pathname) && (
+      {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && shouldShowStudyWithMeWidget(pathname) && (
         <StudyWithMeWidget
           en={isEn}
-          liftBottom={showFloatingChat || (effectiveCookieOpen && Boolean(cookieText))}
+          liftBottom={showFloatingChat}
         />
       )}
 
@@ -391,14 +407,17 @@ export function SiteWidgets({
           aria-label={popupTitle || "Notice"}
         >
           <div
-            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            ref={popupDialogRef}
+            tabIndex={-1}
+            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              ref={popupCloseBtnRef}
               type="button"
               onClick={dismissPopup}
               aria-label={isEn ? "Close" : "Đóng"}
-              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-600 shadow-sm hover:bg-slate-100 dark:bg-slate-800/90 dark:text-slate-200 cursor-pointer"
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/90 text-slate-600 shadow-sm hover:bg-slate-100 dark:bg-slate-800/90 dark:text-slate-200 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

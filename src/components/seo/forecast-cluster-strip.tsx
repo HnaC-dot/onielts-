@@ -63,7 +63,7 @@ export function ForecastClusterStrip({
           )}
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {FORECAST_PILLAR_LINKS.map((item) => {
             const Icon = SKILL_ICON[item.skill];
             const isActive = item.skill === activeSkill;
@@ -72,7 +72,7 @@ export function ForecastClusterStrip({
                 key={item.slug}
                 href={item.href}
                 prefetch={false}
-                className={`group flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                className={`group flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
                   isActive
                     ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-200"
                     : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-400"

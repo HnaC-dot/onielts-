@@ -120,9 +120,17 @@ export function ConversationsClient({
   };
 
   const sendMessage = async (textToSend?: string) => {
-    const content = (textToSend ?? input).trim();
+    const content = (textToSend ?? input).trim().slice(0, 1000);
     if (!content || loading) return;
+    if (content.length < 2) {
+      setErrorMsg(isEn ? "Please type at least 2 characters." : "Vui lòng nhập ít nhất 2 ký tự.");
+      return;
+    }
 
+    const priorHistory = messages.slice(-6).map((m) => ({
+      role: m.role,
+      text: m.text.slice(0, 1000),
+    }));
     const nextHistory: ChatTurn[] = [...messages, { role: "user", text: content }];
     setMessages(nextHistory);
     setInput("");
@@ -137,17 +145,21 @@ export function ConversationsClient({
         body: JSON.stringify({
           topicSlug: activeTopic.slug,
           topicTitle: activeTopic.title_en,
-          history: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+          history: priorHistory,
           userMessage: content,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 402 || data.limitReached) {
+        setMessages(messages);
+        if (!textToSend) setInput(content);
         setBlockedUsage(data.usage ?? null);
         setPaywallOpen(true);
         return;
       }
       if (!res.ok) {
+        setMessages(messages);
+        if (!textToSend) setInput(content);
         if (res.status === 401 || data.loginRequired) {
           setLoginRequired(true);
         }

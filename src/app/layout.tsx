@@ -275,7 +275,7 @@ window.dispatchEvent(new Event('onielts:ga-ready'));`}
                 branding={appearance.branding}
                 headerMenu={publicHeaderNavigation(appearance.menus.publicHeader)}
               />
-              <main className="flex-1">{children}</main>
+              <main className="flex-1 min-h-[calc(100svh-4rem)]">{children}</main>
               <SiteFooter />
               <GlobalFlashcardModal authenticated={Boolean(authState.user)} />
             </SiteWidgets>

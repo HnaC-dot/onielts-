@@ -10,8 +10,9 @@ import { formatDuration } from "@/lib/utils";
 import { TestEngineClient } from "./test-engine-client";
 import { ChallengeInviteButton } from "./exam/challenge-banner";
 import { Card } from "./ui/card";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { cn } from "@/lib/utils";
 
 interface DailyExamClientProps {
   examDate: string;
@@ -36,8 +37,14 @@ export function DailyExamClient({
   const isEn = locale === "en";
 
   const [attempt, setAttempt] = useState<DailyExamAttempt | null>(initialAttempt);
+  const initialExpired = Boolean(
+    initialAttempt &&
+      !initialAttempt.is_completed &&
+      typeof initialRemainingSeconds === "number" &&
+      initialRemainingSeconds <= 0
+  );
   const [started, setStarted] = useState(
-    Boolean(initialAttempt && !initialAttempt.is_completed)
+    Boolean(initialAttempt && !initialAttempt.is_completed && !initialExpired)
   );
   const [stayInReview, setStayInReview] = useState(false);
   const [submittedReview, setSubmittedReview] = useState<{
@@ -46,13 +53,27 @@ export function DailyExamClient({
     graded: GradedTestResult;
     durationSeconds: number;
   } | null>(null);
+  const [activeReviewSeed, setActiveReviewSeed] = useState<{
+    id: string;
+    answers: Record<string, string>;
+    graded: GradedTestResult;
+    durationSeconds: number;
+  } | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState(
     initialRemainingSeconds ?? durationSeconds
   );
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    initialExpired
+      ? isEn
+        ? "Today's Daily Exam timer has already expired. Come back tomorrow for the next attempt."
+        : "Thời gian làm Đề thi hôm nay đã hết. Hẹn bạn quay lại vào ngày mai nhé."
+      : ""
+  );
   const [starting, setStarting] = useState(false);
+  const submittingRef = React.useRef(false);
 
   const handleStart = async () => {
+    if (starting) return;
     setStarting(true);
     setError("");
     try {
@@ -68,6 +89,7 @@ export function DailyExamClient({
       }
       setAttempt(data.attempt);
       setRemainingSeconds(data.remainingSeconds ?? durationSeconds);
+      setActiveReviewSeed(null);
       setStarted(true);
     } catch {
       setError(
@@ -83,6 +105,9 @@ export function DailyExamClient({
   const handleDailySubmit = async (
     answers: Record<string, string>
   ): Promise<GradedTestResult | null> => {
+    if (submittingRef.current) return null;
+    submittingRef.current = true;
+    setError("");
     try {
       const res = await fetch("/api/daily-exam", {
         method: "POST",
@@ -96,6 +121,8 @@ export function DailyExamClient({
       }
       setAttempt(data.attempt);
       setStayInReview(true);
+      // Save review snapshot for later "Review Today's Answers" WITHOUT changing activeReviewSeed mid-submit
+      // so ExamSession stays mounted and keeps its graded state + draft cleanup intact.
       if (data.attempt?.id && data.graded) {
         setSubmittedReview({
           id: String(data.attempt.id),
@@ -112,6 +139,8 @@ export function DailyExamClient({
           : "Lỗi kết nối khi nộp bài. Vui lòng bấm Nộp bài lại."
       );
       return null;
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -142,11 +171,12 @@ export function DailyExamClient({
               >
                 ← {isEn ? "Daily Overview" : "Về tổng quan Đề hôm nay"}
               </Button>
-              <Link href="/leaderboard">
-                <Button size="sm" variant="outline">
-                  <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                  {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
-                </Button>
+              <Link
+                href="/leaderboard"
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+              >
+                <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
               </Link>
             </div>
           </div>
@@ -157,7 +187,7 @@ export function DailyExamClient({
           dailyAttemptId={attempt.id}
           draftOwnerId={attempt.user_id}
           initialSecondsLeft={remainingSeconds}
-          initialReviewAttempt={submittedReview ?? undefined}
+          initialReviewAttempt={activeReviewSeed ?? undefined}
           onDailySubmit={handleDailySubmit}
         />
       </div>
@@ -166,7 +196,7 @@ export function DailyExamClient({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-8">
-      <div className="rounded-3xl bg-emerald-900 p-7 text-white sm:p-10">
+      <div className="rounded-3xl bg-emerald-900 p-5 text-white sm:p-10">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-100">
           <Flame className="h-4 w-4 text-amber-300" />
           <span>
@@ -215,6 +245,7 @@ export function DailyExamClient({
                     type="button"
                     className="bg-white text-emerald-900 hover:bg-emerald-50"
                     onClick={() => {
+                      setActiveReviewSeed(submittedReview);
                       setStayInReview(true);
                       setStarted(true);
                     }}
@@ -222,25 +253,27 @@ export function DailyExamClient({
                     {isEn ? "Review Today's Answers" : "Xem lại bài hôm nay"}
                   </Button>
                 )}
-                <Link href="/leaderboard">
-                  <Button
-                    variant={submittedReview ? "outline" : "default"}
-                    className={
-                      submittedReview
-                        ? "border-white/40 bg-transparent text-white hover:bg-white/15"
-                        : "bg-white text-emerald-900 hover:bg-emerald-50"
-                    }
-                  >
-                    {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
-                  </Button>
+                <Link
+                  href="/leaderboard"
+                  className={cn(
+                    buttonVariants({
+                      variant: submittedReview ? "outline" : "default",
+                    }),
+                    submittedReview
+                      ? "border-white/40 bg-transparent text-white hover:bg-white/15"
+                      : "bg-white text-emerald-900 hover:bg-emerald-50"
+                  )}
+                >
+                  {isEn ? "View Leaderboard" : "Xem bảng xếp hạng"}
                 </Link>
-                <Link href="/progress">
-                  <Button
-                    variant="outline"
-                    className="border-white/40 bg-transparent text-white hover:bg-white/15"
-                  >
-                    {isEn ? "My Progress →" : "Xem Tiến độ →"}
-                  </Button>
+                <Link
+                  href="/progress"
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "border-white/40 bg-transparent text-white hover:bg-white/15"
+                  )}
+                >
+                  {isEn ? "My Progress →" : "Xem Tiến độ →"}
                 </Link>
                 <ChallengeInviteButton
                   pathname="/daily-exam"
@@ -255,11 +288,26 @@ export function DailyExamClient({
               </div>
             </div>
           ) : !isLoggedIn ? (
-            <Link href="/auth?next=/daily-exam">
-              <Button size="lg" className="bg-white text-emerald-900 hover:bg-emerald-50">
-                <Lock className="h-4 w-4" />
-                {isEn ? "Sign in to Start Daily Exam" : "Đăng nhập để bắt đầu thi hôm nay"}
-              </Button>
+            <Link
+              href="/auth?next=/daily-exam"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "h-auto min-h-12 w-full sm:w-auto max-w-full whitespace-normal bg-white px-5 py-3 text-center text-emerald-900 hover:bg-emerald-50"
+              )}
+            >
+              <Lock className="h-4 w-4 shrink-0" />
+              <span>{isEn ? "Sign in to Start Daily Exam" : "Đăng nhập để bắt đầu thi hôm nay"}</span>
+            </Link>
+          ) : initialExpired ? (
+            <Link
+              href="/leaderboard"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "h-auto min-h-12 w-full sm:w-auto max-w-full whitespace-normal bg-white px-5 py-3 text-center text-emerald-900 hover:bg-emerald-50"
+              )}
+            >
+              <Trophy className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>{isEn ? "View Today's Leaderboard" : "Xem bảng xếp hạng hôm nay"}</span>
             </Link>
           ) : (
             <Button
@@ -268,10 +316,10 @@ export function DailyExamClient({
               id="start-daily-exam-btn"
               disabled={starting}
               onClick={handleStart}
-              className="bg-white text-emerald-900 hover:bg-emerald-50"
+              className="h-auto min-h-12 w-full sm:w-auto max-w-full whitespace-normal bg-white px-5 py-3 text-center text-emerald-900 hover:bg-emerald-50"
             >
-              {isEn ? "Start Timed Daily Exam" : "Bắt đầu làm Đề hôm nay"}
-              <ArrowRight className="h-4 w-4" />
+              <span>{isEn ? "Start Timed Daily Exam" : "Bắt đầu làm Đề hôm nay"}</span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
             </Button>
           )}
         </div>

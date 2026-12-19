@@ -10,8 +10,8 @@
   --surface-muted: #f1f5f9;
   --border: #e2e8f0;
   --muted-foreground: #475569;
-  --primary: #059669;
-  --primary-hover: #047857;
+  --primary: #047857;
+  --primary-hover: #065f46;
   --primary-soft: #ecfdf5;
   --primary-foreground: #ffffff;
   --secondary: #0284c7;
@@ -26,10 +26,10 @@
   --surface-muted: #1e293b;
   --border: #1f2937;
   --muted-foreground: #94a3b8;
-  --primary: #10b981;
+  --primary: #047857;
   --primary-hover: #059669;
   --primary-soft: #064e3b;
-  --primary-foreground: #022c22;
+  --primary-foreground: #ffffff;
   --secondary: #0284c7;
 }
 
@@ -213,6 +213,9 @@ html.exam-focus-active body {
 /* Hide site marketing footer inside active exam workspaces to prevent double-scroll & clutter */
 body:has([data-exam-room="true"]) footer[data-site-footer="true"] {
   display: none;
+}
+body:has([data-exam-room="true"]) main {
+  min-height: 0;
 }
 
 @media print {

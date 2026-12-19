@@ -9,7 +9,7 @@ import { ProfileClient } from "@/components/profile-client";
 import { AuthErrorActions } from "@/components/auth-error-actions";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
@@ -65,8 +65,11 @@ export default async function ProfilePage() {
           <h1 className="text-xl font-bold">
             {isEn ? "Sign in to view your Profile" : "Đăng nhập để quản lý hồ sơ"}
           </h1>
-          <Link href="/auth?next=/profile">
-            <Button>{isEn ? "Sign in" : "Đăng nhập ngay"}</Button>
+          <Link
+            href="/auth?next=/profile"
+            className={buttonVariants({ className: "min-h-11 w-full sm:w-auto whitespace-normal" })}
+          >
+            {isEn ? "Sign in" : "Đăng nhập ngay"}
           </Link>
         </Card>
       </div>

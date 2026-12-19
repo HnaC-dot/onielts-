@@ -39,6 +39,7 @@ export function PaywallModal({ open, onClose, skill, usage, reason = "quota" }: 
   return (
     <dialog ref={dialog} id="paywall-modal" aria-labelledby="paywall-title"
       onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === dialog.current) onClose(); }}
       className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/60 dark:bg-slate-900 dark:text-white">
       <div className="flex items-start justify-between gap-2">
         <h2 id="paywall-title" className="pt-2 text-xl font-bold">

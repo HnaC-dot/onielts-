@@ -27,8 +27,14 @@ export const maxDuration = 45;
 const reqSchema = z.object({
   message: z.string().trim().min(2).max(1500),
   history: z
-    .array(z.object({ role: z.enum(["mentor", "user"]), text: z.string().max(1500) }))
-    .max(12)
+    .array(
+      z.object({
+        role: z.enum(["mentor", "user"]),
+        text: z.string().transform((s) => s.slice(0, 1500)),
+      })
+    )
+    .max(50)
+    .transform((items) => items.slice(-6))
     .optional()
     .default([]),
 });

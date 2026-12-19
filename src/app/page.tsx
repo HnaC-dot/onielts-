@@ -40,7 +40,7 @@ import { DailyWarmupCard } from "@/components/habit/daily-warmup-card";
 import { OnieCompanionCard } from "@/components/habit/onie-companion-card";
 import { getDailyWarmupForDate } from "@/lib/daily-warmup";
 import { FREE_LIMITS } from "@/lib/usage-limits";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HorizontalCarouselSection } from "@/components/horizontal-carousel";
@@ -200,7 +200,7 @@ export default async function HomePage() {
                     {isEn ? "4-skill IELTS · Writing & Speaking feedback from Onie AI" : "IELTS 4 kỹ năng · Chấm Writing & Speaking cùng trợ lý AI Onie"}
                   </p>}
                   <h1
-                    className="ht-home-h1 text-balance text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl sm:leading-[1.12] dark:text-white"
+                    className="ht-home-h1 text-balance tracking-tight text-slate-900 dark:text-white"
                     data-title-size={sec.titleSize || undefined}
                   >
                     {title || t("heroTitle")}
@@ -434,8 +434,8 @@ export default async function HomePage() {
         return (
           <section key={sec.id} className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
             <div className="overflow-hidden rounded-3xl border border-emerald-200/80 bg-emerald-900 text-white shadow-sm dark:border-emerald-900">
-              <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-7 space-y-4">
+              <div className="grid grid-cols-1 gap-8 p-5 sm:p-10 lg:grid-cols-12 lg:items-center">
+                <div className="min-w-0 lg:col-span-7 space-y-4">
                   <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-100">
                     <Flame className="h-3.5 w-3.5 text-amber-300" />
                     <span>
@@ -455,32 +455,33 @@ export default async function HomePage() {
                   </p>
                   <div className="flex flex-wrap gap-3 pt-1">
                     {primaryLabel && (
-                      <Link href={primaryHref}>
-                        <Button
-                          size="lg"
-                          className="bg-white text-emerald-900 hover:bg-emerald-50"
-                        >
-                          {primaryLabel}
-                          <ArrowRight className="h-4 w-4" />
-                        </Button>
+                      <Link
+                        href={primaryHref}
+                        className={cn(
+                          buttonVariants({ size: "lg" }),
+                          "h-auto min-h-12 max-w-full whitespace-normal bg-white px-5 py-2.5 text-center text-emerald-900 hover:bg-emerald-50"
+                        )}
+                      >
+                        <span>{primaryLabel}</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" />
                       </Link>
                     )}
                     {secondaryLabel && (
-                      <Link href={secondaryHref}>
-                        <Button
-                          size="lg"
-                          variant="outline"
-                          className="border-emerald-400/50 bg-transparent text-white hover:bg-white/10"
-                        >
-                          <Trophy className="h-4 w-4 text-amber-300" />
-                          {secondaryLabel}
-                        </Button>
+                      <Link
+                        href={secondaryHref}
+                        className={cn(
+                          buttonVariants({ size: "lg", variant: "outline" }),
+                          "h-auto min-h-12 max-w-full whitespace-normal border-emerald-400/50 bg-transparent px-5 py-2.5 text-center text-white hover:bg-white/10"
+                        )}
+                      >
+                        <Trophy className="h-4 w-4 shrink-0 text-amber-300" />
+                        <span>{secondaryLabel}</span>
                       </Link>
                     )}
                   </div>
                 </div>
 
-                <div className="lg:col-span-5">
+                <div className="min-w-0 lg:col-span-5">
                   <div className="rounded-2xl bg-white/10 p-5 backdrop-blur-xs">
                     <div className="flex items-center justify-between text-xs font-semibold text-emerald-100">
                       <span>{isEn ? "Today's Top Scorers" : "Top dẫn đầu hôm nay"}</span>
@@ -789,8 +790,8 @@ export default async function HomePage() {
               className="border-b border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40"
             >
               <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-                <div className="grid gap-5 lg:grid-cols-12">
-                  <div className="lg:col-span-7">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  <div className="min-w-0 lg:col-span-7">
                     <DailyWarmupCard
                       vnDate={dailyWarmup.vnDate}
                       puzzleNumber={dailyWarmup.puzzleNumber}
@@ -799,7 +800,7 @@ export default async function HomePage() {
                       isAuthenticated={Boolean(authState.user)}
                     />
                   </div>
-                  <div className="lg:col-span-5">
+                  <div className="min-w-0 lg:col-span-5">
                     <OnieCompanionCard
                       vnDate={dailyWarmup.vnDate}
                       streakCount={Number(authState.user?.streak_count ?? 0)}
@@ -811,7 +812,7 @@ export default async function HomePage() {
                 </div>
 
                 {/* U25 Viral Discovery Strip: 90s Persona Quiz + VocabLoop 4-Level + Monthly IELTS Wrapped */}
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <Link
                     href="/he-ielts"
                     prefetch={false}

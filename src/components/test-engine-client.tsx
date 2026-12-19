@@ -7,6 +7,7 @@ import { ListeningReviewSummary } from "./exam/listening-review-summary";
 import { GradedResultSummary } from "./exam/graded-result-summary";
 import { ExamBottomNavigator } from "./exam/exam-bottom-navigator";
 import { ExamSubmitDialog } from "./exam/exam-submit-dialog";
+import { LegacySectionAudioCard } from "./exam/legacy-section-audio-card";
 import { ChallengeIncomingBanner } from "./exam/challenge-banner";
 import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
 import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
@@ -40,7 +41,6 @@ import {
   RotateCcw,
   StickyNote,
   Undo2,
-  Volume2,
   X,
 } from "lucide-react";
 import type { IeltsTest, QuestionType } from "@/lib/types";
@@ -176,6 +176,10 @@ function readLocalDraft(storageKey: string): ExamDraftPayload | null {
         Number.isFinite(parsed.listeningAudio.seconds) && parsed.listeningAudio.part >= 0 && parsed.listeningAudio.seconds >= 0
         ? parsed.listeningAudio : undefined,
       activeQuestionId: typeof parsed.activeQuestionId === "string" ? parsed.activeQuestionId : undefined,
+      mobilePane:
+        parsed.mobilePane === "questions" || parsed.mobilePane === "passage"
+          ? parsed.mobilePane
+          : undefined,
       timerPaused: parsed.timerPaused === true,
       revision: typeof parsed.revision === "number" ? parsed.revision : undefined,
       testSlug: typeof parsed.testSlug === "string" ? parsed.testSlug : "",
@@ -370,6 +374,13 @@ function ExamSession({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "local" | "synced" | "conflict">("idle");
   const [dialog, setDialog] = useState<"restore" | "retake" | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogPrimaryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dailyDeadlineMsRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (isDaily && !initialReviewAttempt && dailyDeadlineMsRef.current === null) {
+      dailyDeadlineMsRef.current = Date.now() + totalSeconds * 1000;
+    }
+  }, [isDaily, initialReviewAttempt, totalSeconds]);
   const discarded = useRef(false);
   const [questionId, setQuestionId] = useState("");
   useEffect(() => {
@@ -377,6 +388,9 @@ function ExamSession({
       if (dialogRef.current && !dialogRef.current.open) {
         dialogRef.current.showModal();
       }
+      window.requestAnimationFrame(() => {
+        dialogPrimaryBtnRef.current?.focus();
+      });
     } else if (dialogRef.current?.open) {
       dialogRef.current.close();
     }
@@ -702,11 +716,29 @@ function ExamSession({
   }, [currentSection?.id]);
 
   useEffect(() => {
-    if (graded || dialog || !draftReady) return;
+    if (graded || !draftReady) return;
+    if (!isDaily && dialog) return;
     if (!isCountdown && isTimerPaused) return;
     let lastTickMs = Date.now();
     const syncClock = () => {
       const now = Date.now();
+      if (isDaily && dailyDeadlineMsRef.current !== null) {
+        const remaining = Math.max(
+          0,
+          Math.ceil((dailyDeadlineMsRef.current - now) / 1000)
+        );
+        const deltaSec = Math.floor((now - lastTickMs) / 1000);
+        if (deltaSec > 0) {
+          lastTickMs += deltaSec * 1000;
+          const activeSecId = activeSectionIdRef.current;
+          if (activeSecId) {
+            sectionDurationsRef.current[activeSecId] =
+              (sectionDurationsRef.current[activeSecId] ?? 0) + deltaSec;
+          }
+        }
+        setSecondsLeft(remaining);
+        return;
+      }
       const deltaSec = Math.floor((now - lastTickMs) / 1000);
       if (deltaSec <= 0) return;
       lastTickMs += deltaSec * 1000;
@@ -721,6 +753,7 @@ function ExamSession({
         setElapsedSeconds((prev) => prev + deltaSec);
       }
     };
+    syncClock();
     const id = setInterval(syncClock, 1000);
     const onVisibility = () => {
       if (document.visibilityState === "visible") syncClock();
@@ -730,7 +763,7 @@ function ExamSession({
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [graded, dialog, draftReady, isCountdown, isTimerPaused]);
+  }, [graded, dialog, draftReady, isCountdown, isTimerPaused, isDaily]);
 
   const restoreListeningAudio = useEffectEvent((saved: ExamDraftPayload | null, sectionIdx: number) => {
     const position = saved?.listeningAudio;
@@ -745,17 +778,23 @@ function ExamSession({
   );
 
   useEffect(() => {
-    if (!isDaily || !dailyDraftKey || !dailyAnnotationKey) return;
+    if (!isDaily || !dailyDraftKey || !dailyAnnotationKey || initialReviewAttempt) return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
       const saved = readScopedDraft(readLocalDraft(dailyDraftKey), "daily") ?? readScopedDraft(readLocalDraft(snapshotKey), "daily");
       restoreListeningAudio(saved, saved?.activeSectionIdx ?? 0);
-      if (saved && (hasMeaningfulDraftContent(saved) || saved.timerSeconds !== totalSeconds)) {
-        setDialog("restore");
-        setSecondsLeft(Math.min(totalSeconds, saved.timerSeconds));
+      if (saved && hasMeaningfulDraftContent(saved)) {
+        // Daily Exam is bound to a live server deadline: auto-restore saved answers without freezing the countdown.
         setActiveSectionIdx(Math.min(test.sections.length - 1, saved.activeSectionIdx));
         setQuestionId(saved.activeQuestionId ?? "");
+        if (saved.mobilePane === "questions" || saved.activeQuestionId) {
+          setMobilePane("questions");
+        }
+        setRestoredInfo({
+          answeredCount: Object.keys(saved.answers).length,
+          updatedAt: saved.updatedAt,
+        });
       }
       setAnswers(saved?.answers ?? {});
       setFlagged(saved?.flagged ?? {});
@@ -764,7 +803,7 @@ function ExamSession({
       setDailyLoadedKey(dailyDraftKey);
     });
     return () => { active = false; };
-  }, [isDaily, dailyDraftKey, snapshotKey, dailyAnnotationKey, totalSeconds, test.sections.length]);
+  }, [isDaily, dailyDraftKey, snapshotKey, dailyAnnotationKey, totalSeconds, test.sections.length, initialReviewAttempt]);
 
   // Hydrate saved review annotations on client after mount (hydration-safe)
   useEffect(() => {
@@ -880,10 +919,17 @@ function ExamSession({
       }
       rememberActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey, attemptId);
       discarded.current = false;
-      setQuestionId(merged?.activeQuestionId ?? localDraft?.activeQuestionId ?? "");
+      const restoredQuestionId = merged?.activeQuestionId ?? localDraft?.activeQuestionId ?? "";
+      const restoredMobilePane = merged?.mobilePane ?? localDraft?.mobilePane;
+      setQuestionId(restoredQuestionId);
       if (merged) {
         restoreListeningAudio(localDraft ?? merged, merged.activeSectionIdx);
         if (hasMeaningfulDraftContent(merged) || merged.timerSeconds !== (isCountdown ? totalSeconds : 0)) setDialog("restore");
+        if (restoredMobilePane === "questions" || (!restoredMobilePane && Boolean(restoredQuestionId))) {
+          setMobilePane("questions");
+        } else if (restoredMobilePane === "passage") {
+          setMobilePane("passage");
+        }
         setAnswers(merged.answers);
         setFlagged(merged.flagged);
         setAnnotations(merged.annotations ?? []);
@@ -958,6 +1004,7 @@ function ExamSession({
       modeKey: attemptModeKey ?? modeKey,
       listeningAudio: isListening && practiceMode === "full" ? { part: effectiveSectionIdx, seconds: listeningTime.current } : undefined,
       activeQuestionId: questionId,
+      mobilePane,
       timerPaused: isTimerPaused,
       answers: scopedAnswers,
       flagged,
@@ -975,6 +1022,7 @@ function ExamSession({
     modeKey,
     scopedAnswers,
     questionId,
+    mobilePane,
     isTimerPaused,
     flagged,
     annotations,
@@ -985,7 +1033,7 @@ function ExamSession({
     effectiveSectionIdx,
   ]);
 
-  const draftSignature = JSON.stringify({ attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, isTimerPaused });
+  const draftSignature = JSON.stringify({ attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, mobilePane, isTimerPaused });
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
     if (discarded.current || dialog || isPreview || graded || !draftReady) return false;
@@ -1093,12 +1141,13 @@ function ExamSession({
     writeAnnotationSnapshot(`onielts_review_annotations_v1:${submittedAttemptId}`, annotations);
   }, [graded, isPreview, submittedAttemptId, annotations]);
 
-  // Warn via beforeunload & in-app leave dialog when an unsubmitted exam has active progress
+  // Warn via beforeunload & in-app leave dialog when an unsubmitted exam has active progress.
+  // Focusing a question alone (questionId !== "") is intentionally excluded so first touch never shifts layout or triggers leave guards.
   const hasUnsavedWork =
     !isPreview &&
     !graded &&
     dialog !== "restore" && draftReady &&
-    (effectiveSectionIdx !== safeInitialSectionIdx || questionId !== "" || Object.values(flagged).some(Boolean) || scopedAnsweredCount > 0 ||
+    (effectiveSectionIdx !== safeInitialSectionIdx || Object.values(flagged).some(Boolean) || scopedAnsweredCount > 0 ||
       notesText.trim().length > 0 ||
       annotations.length > 0);
   const shouldGuardLeave =
@@ -1225,13 +1274,40 @@ function ExamSession({
     setIsPlayingTts(false);
   };
 
+  const buildGuestSectionUnlockCopy = (targetPartNumber?: number) => {
+    const unit =
+      test.skill === "listening"
+        ? "Part"
+        : test.module === "general"
+        ? "Section"
+        : "Passage";
+    const totalSections = Math.max(2, test.sections.length);
+    const remainingRange =
+      totalSections > 2 ? `${unit} 2–${totalSections}` : `${unit} 2`;
+    const targetLabel =
+      targetPartNumber && targetPartNumber > 1
+        ? `${unit} ${targetPartNumber}`
+        : remainingRange;
+    return {
+      title: isEn
+        ? `Sign in free to unlock ${targetLabel}`
+        : `Đăng nhập miễn phí để mở khóa ${targetLabel}`,
+      description: isEn
+        ? `You're trying ${unit} 1 as a guest. Sign in quickly with Google or Email (10 seconds, 100% free) to unlock ${remainingRange}, full timed tests, and save your Band score history.`
+        : `Bạn đang làm thử miễn phí ${unit} 1. Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để mở khóa ${remainingRange}, thi đủ đề và lưu lịch sử điểm Band.`,
+      continueLabel: isEn ? `Keep trying ${unit} 1` : `Tiếp tục làm ${unit} 1`,
+    };
+  };
+
   const switchSection = (nextIdx: number, continuePlayback = false) => {
     if (submitting && practiceMode === "part") return;
     if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return;
     if (!isAuthenticated && !isPreview && !isDaily && nextIdx > 0) {
+      persistCurrentLocalDraft();
       setGuestLoginModal({
         open: true,
         loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}?mode=part&part=${nextIdx + 1}`)}`,
+        ...buildGuestSectionUnlockCopy(nextIdx + 1),
       });
       return;
     }
@@ -1295,9 +1371,11 @@ function ExamSession({
   const handleChangePracticeMode = (nextMode: ExamPracticeMode) => {
     if (isDaily || submitting || isFocusLocked || nextMode === practiceMode) return;
     if (!isAuthenticated && !isPreview && nextMode !== "part") {
+      persistCurrentLocalDraft();
       setGuestLoginModal({
         open: true,
         loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}`)}`,
+        ...buildGuestSectionUnlockCopy(),
       });
       return;
     }
@@ -1336,6 +1414,7 @@ function ExamSession({
         loginHref: `/auth?next=${encodeURIComponent(
           `/tests/${test.slug}?mode=group&part=${targetEntry.sectionIdx + 1}&group=${targetEntry.group.id}`
         )}`,
+        ...buildGuestSectionUnlockCopy(targetEntry.sectionIdx + 1),
       });
       return;
     }
@@ -1428,7 +1507,11 @@ function ExamSession({
     setAnnotations([]);
     setNotesText("");
     setAnnotationHistory([]);
-    setSecondsLeft(totalSeconds);
+    if (isDaily && dailyDeadlineMsRef.current !== null) {
+      setSecondsLeft(Math.max(0, Math.ceil((dailyDeadlineMsRef.current - Date.now()) / 1000)));
+    } else {
+      setSecondsLeft(totalSeconds);
+    }
     setElapsedSeconds(0);
     setIsTimerPaused(false);
     setGraded(null);
@@ -1708,16 +1791,27 @@ function ExamSession({
       typeof window !== "undefined"
         ? `${window.location.pathname}${window.location.search}`
         : `/tests/${test.slug}?mode=part&part=1`;
+    const unit =
+      test.skill === "listening"
+        ? "Part"
+        : test.module === "general"
+        ? "Section"
+        : "Passage";
+    const hasAnsweredAny = scopedAnsweredCount > 0;
     setGuestLoginModal({
       open: true,
       loginHref: `/auth?next=${encodeURIComponent(returnUrl)}`,
       title: isEn
         ? "Sign in free to submit & see your score"
         : "Đăng nhập miễn phí để nộp bài & xem điểm",
-      description: isEn
-        ? "Your Part 1 answers are safely saved in this browser and will be restored right after sign-in (Google or Email, ~10 seconds) so you can submit and view bilingual explanations."
-        : "Đáp án Phần 1 bạn vừa làm đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập (Google hoặc Email, mất ~10 giây, miễn phí 100%) để nộp bài, xem điểm và lời giải chi tiết.",
-      continueLabel: isEn ? "Keep practicing Part 1" : "Tiếp tục làm Phần 1",
+      description: hasAnsweredAny
+        ? isEn
+          ? `Your ${scopedAnsweredCount} ${unit} 1 answer(s) are safely saved in this browser and will be restored right after sign-in (Google or Email, ~10 seconds) so you can submit and view bilingual explanations.`
+          : `${scopedAnsweredCount} đáp án ${unit} 1 bạn vừa làm đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập (Google hoặc Email, mất ~10 giây, miễn phí 100%) để nộp bài, xem điểm và lời giải chi tiết.`
+        : isEn
+        ? `Sign in quickly with Google or Email (~10 seconds, 100% free) to submit ${unit} 1, unlock all sections, and view bilingual explanations.`
+        : `Đăng nhập nhanh bằng Google hoặc Email (mất ~10 giây, miễn phí 100%) để nộp bài ${unit} 1, mở khóa toàn bộ đề thi và xem lời giải chi tiết.`,
+      continueLabel: isEn ? `Keep practicing ${unit} 1` : `Tiếp tục làm ${unit} 1`,
     });
   };
 
@@ -1874,7 +1968,8 @@ function ExamSession({
 
   // Auto-submit cleanly when countdown reaches 00:00 in Full Test or Daily Exam mode
   useEffect(() => {
-    if (!isCountdown || graded || submitting || dialog || !draftReady) return;
+    if (!isCountdown || graded || submitting || !draftReady) return;
+    if (!isDaily && dialog) return;
     if (secondsLeft > 0) {
       autoSubmittedRef.current = false;
       return;
@@ -1882,7 +1977,7 @@ function ExamSession({
     if (autoSubmittedRef.current) return;
     autoSubmittedRef.current = true;
     triggerTimeUpAutoSubmit();
-  }, [isCountdown, secondsLeft, graded, submitting, dialog, draftReady]);
+  }, [isCountdown, secondsLeft, graded, submitting, dialog, draftReady, isDaily]);
 
   const jumpToQuestion = (qId: string, sectionIndex: number) => {
     setQuestionId(qId);
@@ -1988,8 +2083,23 @@ function ExamSession({
             }`
       }
     >
-      <dialog ref={dialogRef} aria-labelledby="exam-progress-prompt" onCancel={e => e.preventDefault()}
-        className="fixed inset-0 m-auto w-[min(92vw,26rem)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 dark:border-slate-800 dark:bg-slate-900 dark:text-white">
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="exam-progress-prompt"
+        onCancel={(e) => {
+          if (dialog === "restore") {
+            e.preventDefault();
+            return;
+          }
+          setDialog(null);
+        }}
+        onClick={(e) => {
+          if (dialog === "retake" && e.target === dialogRef.current) {
+            setDialog(null);
+          }
+        }}
+        className="fixed inset-0 m-auto w-[min(92vw,26rem)] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+      >
         <h2 id="exam-progress-prompt" className="text-base font-bold">
           {dialog === "restore"
             ? isEn
@@ -2018,10 +2128,27 @@ function ExamSession({
               ? "Retake"
               : "Làm lại"}
           </Button>
-          <Button onClick={() => {
-            if (dialog === "restore" && questionId) requestAnimationFrame(() => document.getElementById(`question-card-${questionId}`)?.scrollIntoView({ block: "center" }));
-            setDialog(null);
-          }}>
+          <Button
+            ref={dialogPrimaryBtnRef}
+            autoFocus
+            onClick={() => {
+              const targetQId = questionId;
+              const isRestore = dialog === "restore";
+              if (isRestore && targetQId) {
+                setMobilePane("questions");
+              }
+              setDialog(null);
+              if (isRestore && targetQId) {
+                window.requestAnimationFrame(() => {
+                  window.requestAnimationFrame(() => {
+                    document
+                      .getElementById(`question-card-${targetQId}`)
+                      ?.scrollIntoView({ block: "center" });
+                  });
+                });
+              }
+            }}
+          >
             {dialog === "restore"
               ? isEn
                 ? "Continue test"
@@ -2514,54 +2641,56 @@ function ExamSession({
       {/* Unified Single-Row Practice Mode + Section / Group Bar (Hidden in Daily Sprint) */}
       {!isDaily && (
         <div className="shrink-0 flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-slate-200 bg-slate-50/90 px-2 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
-          {/* Practice Modes */}
-          <div
-            role="tablist"
-            aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
-            className="inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-10 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg:not([data-keep-mobile])]:hidden dark:border-slate-700 dark:bg-slate-950"
-          >
-            {(
-              [
-                {
-                  id: "full" as const,
-                  labelVi: `Thi đủ đề (${totalQuestionCount})`,
-                  labelEn: `Full (${totalQuestionCount}Q)`,
-                  icon: CheckCircle2,
-                },
-                {
-                  id: "part" as const,
-                  labelVi: "Từng phần",
-                  labelEn: "By Part",
-                  icon: Layers,
-                },
-                {
-                  id: "group" as const,
-                  labelVi: "Theo dạng",
-                  labelEn: isListening ? "By Type" : "By Group",
-                  icon: ListChecks,
-                },
-              ] as const
-            ).filter(item => !isListening || item.id !== "part").map((item) => {
-              const Icon = item.icon;
-              const active = practiceMode === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handleChangePracticeMode(item.id)}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                    active
-                      ? "bg-emerald-600 text-white shadow-2xs"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <Icon className="h-3 w-3 shrink-0" />
-                  {isEn ? item.labelEn : item.labelVi}
-                </button>
-              );
-            })}
+          {/* Practice Modes + optional Dictation action kept outside role="tablist" for strict ARIA semantics */}
+          <div className="inline-flex shrink-0 flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 max-sm:flex max-sm:w-full max-sm:flex-nowrap dark:border-slate-700 dark:bg-slate-950">
+            <div
+              role="tablist"
+              aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
+              className="inline-flex shrink-0 items-center gap-0.5 max-sm:grid max-sm:flex-1 max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-10 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg:not([data-keep-mobile])]:hidden"
+            >
+              {(
+                [
+                  {
+                    id: "full" as const,
+                    labelVi: `Thi đủ đề (${totalQuestionCount})`,
+                    labelEn: `Full (${totalQuestionCount}Q)`,
+                    icon: CheckCircle2,
+                  },
+                  {
+                    id: "part" as const,
+                    labelVi: "Từng phần",
+                    labelEn: "By Part",
+                    icon: Layers,
+                  },
+                  {
+                    id: "group" as const,
+                    labelVi: "Theo dạng",
+                    labelEn: isListening ? "By Type" : "By Group",
+                    icon: ListChecks,
+                  },
+                ] as const
+              ).filter(item => !isListening || item.id !== "part").map((item) => {
+                const Icon = item.icon;
+                const active = practiceMode === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleChangePracticeMode(item.id)}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                      active
+                        ? "bg-emerald-700 text-white shadow-2xs"
+                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" />
+                    {isEn ? item.labelEn : item.labelVi}
+                  </button>
+                );
+              })}
+            </div>
             {hasListeningDictation && (
               !isAuthenticated && !isPreview ? (
                 <button
@@ -2583,9 +2712,9 @@ function ExamSession({
                       continueLabel: isEn ? "Keep practicing Part 1" : "Tiếp tục làm Phần 1",
                     });
                   }}
-                  className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1 max-sm:min-h-10 max-sm:px-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
                 >
-                  <Headphones className="h-3 w-3 shrink-0" />
+                  <Headphones className="h-3 w-3 shrink-0 max-sm:hidden" />
                   {isEn ? "Dictation" : "Nghe chép"}
                   <Lock data-keep-mobile="true" className="h-2.5 w-2.5 opacity-60" aria-hidden="true" />
                 </button>
@@ -2603,21 +2732,21 @@ function ExamSession({
                     persistCurrentLocalDraft();
                     stopAllAudio();
                   }}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap ${
+                  className={`inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1 max-sm:min-h-10 max-sm:px-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 whitespace-nowrap ${
                     isFocusLocked ? "pointer-events-none opacity-45" : ""
                   }`}>
-                  <Headphones className="h-3 w-3 shrink-0" />
+                  <Headphones className="h-3 w-3 shrink-0 max-sm:hidden" />
                   {isEn ? "Dictation" : "Nghe chép"}
                 </Link>
               )
             )}
           </div>
 
-          {/* Right side: Section Pills / Group Picker + compact Prev/Next + Reset */}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1.5 lg:justify-end">
+          {/* Right side: Section Pills / Group Picker + compact Prev/Next + Reset (always single-row height to prevent mobile tap shift) */}
+          <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-between gap-1.5 lg:justify-end">
             {/* Section Pills (Full & Part modes) */}
             {practiceMode !== "group" && test.sections.length > 1 && (
-              <div className="flex min-w-0 flex-wrap items-center gap-1 max-sm:grid max-sm:w-full max-sm:grid-cols-[repeat(auto-fit,minmax(70px,1fr))]">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 sm:flex-initial max-sm:grid max-sm:grid-cols-[repeat(auto-fit,minmax(70px,1fr))]">
                 {test.sections.map((sec, idx) => {
                   const secAnswered = Object.keys(getScopedExamAnswers(sec.questions, scopedAnswers)).length;
                   const secCorrect = graded
@@ -2732,15 +2861,16 @@ function ExamSession({
                   </button>
                 </div>
               )}
-              {!graded && hasUnsavedWork && (
+              {!graded && (
                 <button
                   type="button"
-                  disabled={isFocusLocked}
+                  disabled={isFocusLocked || !hasUnsavedWork}
                   onClick={handleResetSession}
+                  aria-label={isEn ? "Retake test" : "Làm lại bài"}
                   title={isEn ? "Retake test" : "Làm lại bài"}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-red-950/40 cursor-pointer"
+                  className="inline-flex h-10 w-10 sm:h-8 sm:w-auto sm:px-2 items-center justify-center gap-1 rounded-lg text-[11px] font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-35 dark:text-slate-400 dark:hover:bg-red-950/40 cursor-pointer"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                   <span className="hidden xl:inline">{isEn ? "Retake" : "Làm lại"}</span>
                 </button>
               )}
@@ -2914,6 +3044,7 @@ function ExamSession({
             playerRef={listeningAudioRef}
             isEn={isEn}
             focusMode={focusMode}
+            fontSize={fontSize}
             activeQuestionNumber={activeEvidenceQuestion}
             onSelectQuestion={handleClickEvidenceBadge}
             className={`${mobilePane === "passage" ? "flex" : "hidden lg:flex"} lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full`}
@@ -2939,224 +3070,42 @@ function ExamSession({
               )}
             </div>
 
-            {/* REAL MP3 AUDIO PLAYER (Preferred when audioUrl is present) */}
-            {currentSection.audioUrl && !isListening ? (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3 dark:border-emerald-900 dark:bg-emerald-950/30">
-                <audio
-                  ref={audioRef}
-                  key={currentSection.audioUrl}
-                  src={currentSection.audioUrl}
-                  preload="metadata"
-                  onTimeUpdate={(e) => setMp3Time(e.currentTarget.currentTime)}
-                  onLoadedMetadata={(e) =>
-                    setMp3Duration(e.currentTarget.duration || 0)
-                  }
-                  onEnded={() => setMp3Playing(false)}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Button type="button" size="sm" onClick={toggleMp3Play}>
-                      {mp3Playing ? (
-                        <>
-                          <Pause className="h-4 w-4" />
-                          {isEn ? "Pause" : "Tạm dừng"}
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4" />
-                          {isEn ? "Play Audio" : "Phát file nghe"}
-                        </>
-                      )}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={restartMp3}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {isEn ? "Restart" : "Nghe lại"}
-                    </Button>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs">
-                    <Headphones className="h-4 w-4 text-emerald-600" />
-                    <select
-                      aria-label={isEn ? "Playback speed" : "Tốc độ phát"}
-                      value={audioRate}
-                      onChange={(e) => setAudioRate(Number(e.target.value))}
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900"
-                    >
-                      <option value={0.85}>0.85x</option>
-                      <option value={1.0}>{isEn ? "1.0x (Normal)" : "1.0x (Chuẩn)"}</option>
-                      <option value={1.15}>1.15x</option>
-                      <option value={1.25}>1.25x</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Seekable Timeline */}
-                <div className="flex items-center gap-3">
-                  <span className="w-10 font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    {formatDuration(Math.floor(mp3Time))}
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(1, mp3Duration)}
-                    step={0.5}
-                    value={mp3Time}
-                    onChange={(e) => {
-                      const next = Number(e.target.value);
-                      if (audioRef.current) audioRef.current.currentTime = next;
-                      setMp3Time(next);
-                    }}
-                    className="h-2 flex-1 accent-emerald-600 cursor-pointer"
-                  />
-                  <span className="w-10 text-right font-mono text-[11px] text-slate-500">
-                    {formatDuration(Math.floor(mp3Duration))}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                  <span className="inline-flex items-center gap-1 font-medium text-emerald-800 dark:text-emerald-300">
-                    <Volume2 className="h-3.5 w-3.5" />
-                    {isEn
-                      ? "Real multi-speaker MP3 recording (UK / AU / US voices)"
-                      : "Băng nghe MP3 thật (đa giọng Anh / Úc / Mỹ)"}
-                  </span>
-                  {currentSection.audioScript && (
-                    <button
-                      type="button"
-                      onClick={() => setShowScript((v) => !v)}
-                      className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
-                    >
-                      {showScript
-                        ? isEn
-                          ? "Hide Transcript"
-                          : "Ẩn bản ghi (Transcript)"
-                        : isEn
-                        ? "Show Transcript"
-                        : "Xem bản ghi (Transcript)"}
-                    </button>
-                  )}
-                </div>
-
-                {currentSection.audioScript && (showScript || graded) && (
-                  <div className="mt-2 rounded-xl bg-white p-3.5 dark:bg-slate-950">
-                    <AnnotatablePassage
-                      source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Transcript`}
-                      sectionId={`${currentSection.id}::transcript`}
-                      paragraphs={audioPassageParagraphs}
-                      annotations={annotations}
-                      textSizeClass="text-xs leading-6"
-                      isEn={isEn}
-                      flashedAnnotationId={flashedAnnotationId}
-                      highlightedEvidenceParagraphIndex={
-                        evidenceHighlight?.sectionId === `${currentSection.id}::transcript`
-                          ? evidenceHighlight.paragraphIndex
-                          : null
-                      }
-                      evidenceBadgeText={
-                        evidenceHighlight?.sectionId === `${currentSection.id}::transcript`
-                          ? evidenceHighlight.label
-                          : null
-                      }
-                      evidenceSpans={sectionEvidenceSpans}
-                      activeEvidenceQuestion={activeEvidenceQuestion}
-                      onClickEvidenceBadge={handleClickEvidenceBadge}
-                      onAddAnnotations={handleAddAnnotations}
-                      onUpdateAnnotation={handleUpdateAnnotation}
-                      onDeleteAnnotation={handleDeleteAnnotation}
-                      allowTranslate={allowSelectionTranslate}
-                      showHint={false}
-                    />
-                  </div>
-                )}
-              </div>
-            ) : currentSection.audioScript ? (
-              /* Fallback Web Speech player only for custom tests without MP3 */
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3 dark:border-emerald-900 dark:bg-emerald-950/30">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {!isPlayingTts ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => playTtsFrom(activeAudioParagraph)}
-                      >
-                        <Play className="h-4 w-4" />
-                        {isEn ? "Play Audio" : "Phát băng nghe"}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={stopAllAudio}
-                      >
-                        <Pause className="h-4 w-4" />
-                        {isEn ? "Pause" : "Tạm dừng"}
-                      </Button>
-                    )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => playTtsFrom(0)}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      {isEn ? "Restart" : "Nghe lại từ đầu"}
-                    </Button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowScript((v) => !v)}
-                    className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
-                  >
-                    {showScript
-                      ? isEn
-                        ? "Hide Transcript"
-                        : "Ẩn bản ghi"
-                      : isEn
-                      ? "Show Transcript"
-                      : "Xem bản ghi"}
-                  </button>
-                </div>
-                {(showScript || graded) && (
-                  <div className="mt-2 rounded-xl bg-white p-3.5 dark:bg-slate-950">
-                    <AnnotatablePassage
-                      source={`${isEn ? test.title_en : test.title_vi} · ${currentSection.title} · Transcript`}
-                      sectionId={`${currentSection.id}::transcript`}
-                      paragraphs={audioPassageParagraphs}
-                      annotations={annotations}
-                      textSizeClass="text-xs leading-6"
-                      isEn={isEn}
-                      flashedAnnotationId={flashedAnnotationId}
-                      highlightedEvidenceParagraphIndex={
-                        evidenceHighlight?.sectionId === `${currentSection.id}::transcript`
-                          ? evidenceHighlight.paragraphIndex
-                          : null
-                      }
-                      evidenceBadgeText={
-                        evidenceHighlight?.sectionId === `${currentSection.id}::transcript`
-                          ? evidenceHighlight.label
-                          : null
-                      }
-                      evidenceSpans={sectionEvidenceSpans}
-                      activeEvidenceQuestion={activeEvidenceQuestion}
-                      onClickEvidenceBadge={handleClickEvidenceBadge}
-                      onAddAnnotations={handleAddAnnotations}
-                      onUpdateAnnotation={handleUpdateAnnotation}
-                      onDeleteAnnotation={handleDeleteAnnotation}
-                      allowTranslate={allowSelectionTranslate}
-                      showHint={false}
-                    />
-                  </div>
-                )}
-              </div>
-            ) : null}
+            <LegacySectionAudioCard
+              section={currentSection}
+              testTitle={isEn ? test.title_en : test.title_vi}
+              isListening={isListening}
+              isEn={isEn}
+              graded={Boolean(graded)}
+              textSizeCls={textSizeCls}
+              audioRef={audioRef}
+              mp3Playing={mp3Playing}
+              mp3Time={mp3Time}
+              mp3Duration={mp3Duration}
+              audioRate={audioRate}
+              isPlayingTts={isPlayingTts}
+              activeAudioParagraph={activeAudioParagraph}
+              showScript={showScript}
+              audioPassageParagraphs={audioPassageParagraphs}
+              annotations={annotations}
+              flashedAnnotationId={flashedAnnotationId}
+              evidenceHighlight={evidenceHighlight}
+              sectionEvidenceSpans={sectionEvidenceSpans}
+              activeEvidenceQuestion={activeEvidenceQuestion}
+              allowSelectionTranslate={allowSelectionTranslate}
+              onSetMp3Playing={setMp3Playing}
+              onSetMp3Time={setMp3Time}
+              onSetMp3Duration={setMp3Duration}
+              onSetAudioRate={setAudioRate}
+              onToggleMp3Play={toggleMp3Play}
+              onRestartMp3={restartMp3}
+              onPlayTtsFrom={playTtsFrom}
+              onStopAllAudio={stopAllAudio}
+              onToggleShowScript={() => setShowScript((v) => !v)}
+              onClickEvidenceBadge={handleClickEvidenceBadge}
+              onAddAnnotations={handleAddAnnotations}
+              onUpdateAnnotation={handleUpdateAnnotation}
+              onDeleteAnnotation={handleDeleteAnnotation}
+            />
 
             {sectionGroupsList[effectiveSectionIdx]?.passageDiagram && (
               <DiagramViewer diagram={sectionGroupsList[effectiveSectionIdx].passageDiagram} isEn={isEn} />
@@ -3369,6 +3318,7 @@ function ExamSession({
                 answers={scopedAnswers}
                 flagged={flagged}
                 graded={graded}
+                fontSize={fontSize}
                 isEn={isEn}
                 onAnswerChange={(qId, value) =>
                   draftReady && !submitting && setAnswers((prev) => ({ ...prev, [qId]: value }))

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, ExternalLink, Loader2, X } from "lucide-react";
 import { formatVnd } from "@/lib/utils";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { useDialogA11y } from "./ui/accessible-dialog";
 
 export interface ActiveCheckout {
   orderCode: number;
@@ -34,6 +35,17 @@ export function PricingCheckoutDialog({
   const router = useRouter();
   const [simulating, setSimulating] = useState(false);
   const [activatedExpiry, setActivatedExpiry] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useDialogA11y({
+    open: true,
+    containerRef: panelRef,
+    initialFocusRef: closeBtnRef,
+    onClose: () => {
+      if (!simulating) onClose();
+    },
+  });
 
   const handleSimulatePayos = async () => {
     setSimulating(true);
@@ -67,8 +79,15 @@ export function PricingCheckoutDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="checkout-qr-title"
+      onClick={() => {
+        if (!simulating) onClose();
+      }}
     >
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div
+        ref={panelRef}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
         <div className="flex items-start justify-between">
           <div>
             <Badge>{checkout.sandboxMocked ? "PayOS Sandbox (VietQR)" : "PayOS VietQR"}</Badge>
@@ -77,10 +96,11 @@ export function PricingCheckoutDialog({
             </h3>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label={isEn ? "Close payment details" : "Đóng thông tin thanh toán"}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

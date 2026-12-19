@@ -1,9 +1,12 @@
 "use client";
 
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
+  AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Headphones,
   Mic,
@@ -17,7 +20,7 @@ import type { DictationLesson } from "@/lib/types";
 import { diffDictationSentence, type DictationDiffResult } from "@/lib/srs";
 import { pickSupportedAudioMimeType, speakEnglish } from "@/lib/audio-recorder";
 import { Card } from "./ui/card";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Badge } from "./ui/badge";
 
 export function DictationClient({
@@ -44,54 +47,96 @@ export function DictationClient({
 
   // Shadowing self-recording
   const [isRecording, setIsRecording] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
   const [shadowAudioUrl, setShadowAudioUrl] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const shadowAudioUrlRef = useRef<string | null>(null);
   const unmountedRef = useRef(false);
+  const discardOnStopRef = useRef(false);
+  const startingMicRef = useRef(false);
+  const recordingSessionRef = useRef(0);
   const chunksRef = useRef<Blob[]>([]);
   const sentenceAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopShadowRecording = useCallback((discard: boolean) => {
+    recordingSessionRef.current += 1;
+    discardOnStopRef.current = discard;
+    startingMicRef.current = false;
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      try {
+        recorderRef.current.stop();
+      } catch {
+        // ignore stop race
+      }
+    }
+    recorderRef.current = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (discard) {
+      chunksRef.current = [];
+    }
+    setIsRecording(false);
+  }, []);
+
+  const stopSentenceAudio = useCallback(() => {
+    if (sentenceAudioRef.current) {
+      sentenceAudioRef.current.pause();
+      sentenceAudioRef.current.currentTime = 0;
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
 
   useEffect(() => {
     unmountedRef.current = false;
     return () => {
       unmountedRef.current = true;
-      if (sentenceAudioRef.current) {
-        sentenceAudioRef.current.pause();
-        sentenceAudioRef.current = null;
-      }
-      if (recorderRef.current && recorderRef.current.state !== "inactive") {
-        try {
-          recorderRef.current.stop();
-        } catch {
-          // ignore
-        }
-      }
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
+      stopSentenceAudio();
+      stopShadowRecording(true);
       if (shadowAudioUrlRef.current) {
         URL.revokeObjectURL(shadowAudioUrlRef.current);
         shadowAudioUrlRef.current = null;
       }
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
     };
-  }, []);
+  }, [stopSentenceAudio, stopShadowRecording]);
 
   const lesson = lessons.find((l) => l.slug === lessonSlug) ?? lessons[0];
-  if (!lesson) return null;
-  const sentence = lesson.sentences[sentIdx] ?? lesson.sentences[0];
+  const sentence = lesson?.sentences[sentIdx] ?? lesson?.sentences[0];
 
-  const stopSentenceAudio = () => {
-    if (sentenceAudioRef.current) {
-      sentenceAudioRef.current.pause();
-      sentenceAudioRef.current.currentTime = 0;
-    }
-  };
+  if (!lesson || !sentence) {
+    return (
+      <Card className="p-8 text-center space-y-3">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <Headphones className="h-6 w-6" />
+        </div>
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          {isEn
+            ? "No sample IELTS Dictation / Shadowing lessons available yet"
+            : "Chưa có bài mẫu IELTS Dictation & Shadowing khả dụng"}
+        </h2>
+        <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-slate-400">
+          {isEn
+            ? "Practice right away with synced YouTube videos or browse our full Listening catalog."
+            : "Bạn có thể chuyển sang tab YouTube Dictation hoặc mở kho Video chép chính tả để luyện nghe từng câu ngay bây giờ."}
+        </p>
+        <div className="pt-1">
+          <Link href="/luyen-nghe" className={buttonVariants({ size: "sm" })}>
+            {isEn ? "Go to Video Dictation" : "Về kho Video chép chính tả"}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </Card>
+    );
+  }
 
   const switchSentence = (nextIdx: number) => {
+    stopShadowRecording(true);
     stopSentenceAudio();
+    setMicError(null);
     setSentIdx(nextIdx);
     setTyped("");
     setDiff(null);
@@ -101,6 +146,14 @@ export function DictationClient({
       shadowAudioUrlRef.current = null;
     }
     setShadowAudioUrl(null);
+  };
+
+  const switchMode = (nextMode: "dictation" | "shadowing") => {
+    if (nextMode === mode) return;
+    stopShadowRecording(true);
+    stopSentenceAudio();
+    setMicError(null);
+    setMode(nextMode);
   };
 
   const handlePlay = () => {
@@ -129,28 +182,51 @@ export function DictationClient({
 
   const toggleShadowRecord = async () => {
     if (isRecording) {
-      recorderRef.current?.stop();
-      setIsRecording(false);
+      stopShadowRecording(false);
       return;
     }
+    if (startingMicRef.current) return;
+    setMicError(null);
+    if (
+      typeof window === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setMicError(
+        isEn
+          ? "Your browser does not support direct microphone recording."
+          : "Trình duyệt của bạn không hỗ trợ thu âm trực tiếp qua Micro."
+      );
+      return;
+    }
+    startingMicRef.current = true;
+    const sessionId = ++recordingSessionRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (unmountedRef.current) {
+      if (unmountedRef.current || recordingSessionRef.current !== sessionId) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
       streamRef.current = stream;
       const mime = pickSupportedAudioMimeType();
       const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      discardOnStopRef.current = false;
       chunksRef.current = [];
       rec.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-        if (unmountedRef.current) return;
+        if (streamRef.current === stream) {
+          streamRef.current = null;
+        }
+        if (unmountedRef.current || discardOnStopRef.current) {
+          chunksRef.current = [];
+          return;
+        }
         const blob = new Blob(chunksRef.current, { type: rec.mimeType || mime || "audio/webm" });
+        chunksRef.current = [];
+        if (blob.size === 0) return;
         const nextUrl = URL.createObjectURL(blob);
         if (shadowAudioUrlRef.current) {
           URL.revokeObjectURL(shadowAudioUrlRef.current);
@@ -161,8 +237,20 @@ export function DictationClient({
       recorderRef.current = rec;
       rec.start();
       setIsRecording(true);
-    } catch {
+    } catch (err) {
       setIsRecording(false);
+      const name = err instanceof Error ? err.name : "";
+      setMicError(
+        name === "NotAllowedError" || name === "PermissionDeniedError"
+          ? isEn
+            ? "Microphone permission was denied. Please allow microphone access in your browser settings."
+            : "Trình duyệt đang chặn quyền Micro. Vui lòng cấp quyền truy cập Micro rồi thử lại."
+          : isEn
+          ? "Could not start the microphone. Please check your device and try again."
+          : "Không thể khởi động Micro. Vui lòng kiểm tra thiết bị thu âm rồi thử lại."
+      );
+    } finally {
+      startingMicRef.current = false;
     }
   };
 
@@ -208,13 +296,19 @@ export function DictationClient({
       {/* Active Dictation / Shadowing Arena */}
       <Card className="p-6 lg:col-span-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-          <div className="flex gap-2">
+          <div
+            role="tablist"
+            aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
+            className="flex gap-2"
+          >
             <button
               type="button"
-              onClick={() => setMode("dictation")}
-              className={`rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
+              role="tab"
+              aria-selected={mode === "dictation"}
+              onClick={() => switchMode("dictation")}
+              className={`min-h-10 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
                 mode === "dictation"
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-emerald-700 text-white"
                   : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               }`}
             >
@@ -223,10 +317,12 @@ export function DictationClient({
             </button>
             <button
               type="button"
-              onClick={() => setMode("shadowing")}
-              className={`rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
+              role="tab"
+              aria-selected={mode === "shadowing"}
+              onClick={() => switchMode("shadowing")}
+              className={`min-h-10 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
                 mode === "shadowing"
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-emerald-700 text-white"
                   : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               }`}
             >
@@ -239,6 +335,16 @@ export function DictationClient({
             {isEn ? `Sentence ${sentIdx + 1}/${lesson.sentences.length}` : `Câu ${sentIdx + 1} / ${lesson.sentences.length}`}
           </Badge>
         </div>
+
+        {micError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{micError}</span>
+          </div>
+        )}
 
         {/* Audio Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50/50 p-4 dark:bg-emerald-950/30">

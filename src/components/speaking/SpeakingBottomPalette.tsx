@@ -10,6 +10,7 @@ export interface SpeakingBottomPaletteProps {
   activeQuestionNumber: number;
   activePartNumber: SpeakingPartNumber;
   gradedQuestionNumbers: Set<number>;
+  pendingQuestionNumbers?: Set<number>;
   onSelectQuestion: (questionNumber: number) => void;
   onSelectPart: (partNumber: SpeakingPartNumber) => void;
 }
@@ -19,6 +20,7 @@ export function SpeakingBottomPalette({
   activeQuestionNumber,
   activePartNumber,
   gradedQuestionNumbers,
+  pendingQuestionNumbers,
   onSelectQuestion,
   onSelectPart,
 }: SpeakingBottomPaletteProps) {
@@ -47,6 +49,7 @@ export function SpeakingBottomPalette({
                   {part.questions.map((q) => {
                     const isSelected = q.questionNumber === activeQuestionNumber;
                     const isGraded = gradedQuestionNumbers.has(q.questionNumber);
+                    const hasPending = Boolean(pendingQuestionNumbers?.has(q.questionNumber));
                     return (
                       <button
                         key={q.questionNumber}
@@ -54,13 +57,19 @@ export function SpeakingBottomPalette({
                         onClick={() => onSelectQuestion(q.questionNumber)}
                         aria-current={isSelected ? 'step' : undefined}
                         title={`Part ${part.partNumber} · Question ${q.questionNumber}${
-                          isGraded ? ' (Đã chấm)' : ''
-                        }`}
-                        className={`relative inline-flex min-h-9 min-w-[36px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                           isGraded
-                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            ? ' (Đã chấm)'
+                            : hasPending
+                            ? ' (Có bản ghi chưa gửi)'
+                            : ''
+                        }`}
+                        className={`relative inline-flex min-h-10 min-w-[40px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
+                          isGraded
+                            ? 'border-emerald-700 bg-emerald-700 text-white'
+                            : hasPending
+                            ? 'border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200'
                             : isSelected
-                            ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                            ? 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
                         } ${
                           isSelected
@@ -70,6 +79,12 @@ export function SpeakingBottomPalette({
                       >
                         <span>{q.questionNumber}</span>
                         {isGraded && <Check className="h-3 w-3 stroke-[3]" />}
+                        {!isGraded && hasPending && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-amber-500 dark:border-slate-900"
+                          />
+                        )}
                       </button>
                     );
                   })}

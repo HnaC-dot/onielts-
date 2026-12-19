@@ -30,10 +30,11 @@ const reqSchema = z.object({
     .array(
       z.object({
         role: z.enum(["ai", "user"]),
-        text: z.string().max(1000),
+        text: z.string().transform((s) => s.slice(0, 1000)),
       })
     )
-    .max(20),
+    .max(50)
+    .transform((items) => items.slice(-6)),
   userMessage: z.string().trim().min(2).max(1000),
 });
 

@@ -38,7 +38,7 @@ export async function generateMetadata({
 export default async function DictationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lesson?: string }>;
+  searchParams: Promise<{ lesson?: string; mode?: string }>;
 }) {
   const [locale, params, lessons, feed] = await Promise.all([
     getLocale(),
@@ -70,6 +70,7 @@ export default async function DictationPage({
       <DictationHubClient
         lessons={lessons}
         initialSlug={params.lesson}
+        initialMode={params.mode === "shadowing" ? "shadowing" : "dictation"}
         initialVideos={feed.videos}
         initialFeedError={feed.partialError}
       />

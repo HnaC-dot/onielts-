@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpenCheck,
   Loader2,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useDialogA11y } from '@/components/ui/accessible-dialog';
 import { WritingTask2GuideView } from '@/components/writing/WritingTask2GuideView';
 import type { WritingSample, WritingTask } from '@/lib/writing.types';
 import type { WritingTask2Guide } from '@/lib/writing-task2-guide';
@@ -45,21 +46,28 @@ export function QuestionPanel({
   const [task2Loading, setTask2Loading] = useState(false);
   const [task2Error, setTask2Error] = useState('');
   const task2Guide = cachedTask2Guide ?? localTask2Guide;
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
+  const lightboxCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const task2AbortRef = useRef<AbortController | null>(null);
+
+  useDialogA11y({
+    open: lightboxOpen,
+    containerRef: lightboxRef,
+    initialFocusRef: lightboxCloseBtnRef,
+    onClose: () => setLightboxOpen(false),
+  });
 
   useEffect(() => {
-    if (!lightboxOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setLightboxOpen(false);
-      }
+    return () => {
+      task2AbortRef.current?.abort();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxOpen]);
+  }, []);
 
   const handleLoadTask2Guide = async () => {
-    if (!testSlug || task.partNumber !== 2) return;
+    if (!testSlug || task.partNumber !== 2 || task2Loading) return;
+    task2AbortRef.current?.abort();
+    const controller = new AbortController();
+    task2AbortRef.current = controller;
     setTask2Loading(true);
     setTask2Error('');
     try {
@@ -67,8 +75,10 @@ export function QuestionPanel({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ testSlug }),
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
       if (res.status === 402 && onPaywallTriggered) {
         onPaywallTriggered();
         return;
@@ -85,23 +95,29 @@ export function QuestionPanel({
       setLocalTask2Guide(loaded);
       onTask2GuideLoaded?.(loaded);
       setTask2Cached(Boolean(data.cached));
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setTask2Error('Lỗi kết nối máy chủ. Vui lòng thử lại.');
     } finally {
-      setTask2Loading(false);
+      if (task2AbortRef.current === controller) {
+        setTask2Loading(false);
+      }
     }
   };
 
-  // Close Lightbox on ESC
+  // Zoom keyboard shortcuts while Lightbox is open (Escape & focus trap handled by useDialogA11y)
   useEffect(() => {
     if (!lightboxOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setLightboxOpen(false);
-      } else if (e.key === '+' || e.key === '=') {
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
         setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))));
       } else if (e.key === '-') {
+        e.preventDefault();
         setZoom((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))));
+      } else if (e.key === '0') {
+        e.preventDefault();
+        setZoom(1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -343,56 +359,61 @@ export function QuestionPanel({
       {/* Lightbox Modal for Chart Zoom */}
       {lightboxOpen && task.imageUrl && (
         <div
+          ref={lightboxRef}
           role="dialog"
           aria-modal="true"
           aria-label="Phóng to biểu đồ Task 1"
-          className="fixed inset-0 z-[70] flex flex-col bg-slate-950/85 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[70] flex flex-col bg-slate-950/85 p-3 sm:p-4 backdrop-blur-xs"
           onClick={() => setLightboxOpen(false)}
         >
           <div
-            className="mx-auto mb-3 flex w-full max-w-5xl items-center justify-between gap-2 rounded-2xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 text-white shadow-xl"
+            className="mx-auto mb-3 flex w-full max-w-5xl items-center justify-between gap-2 rounded-2xl border border-slate-700 bg-slate-900/95 px-3 sm:px-4 py-2 text-white shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="truncate text-xs font-semibold text-slate-200 sm:text-sm">
               {task.imageAlt || 'Biểu đồ Task 1'}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
+                disabled={zoom <= 0.75}
                 onClick={() =>
                   setZoom((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))))
                 }
                 aria-label="Thu nhỏ"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer"
+                className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ZoomOut className="h-4 w-4" />
               </button>
-              <span className="min-w-[48px] text-center text-xs font-bold tabular-nums text-emerald-400">
+              <span className="min-w-[44px] text-center text-xs font-bold tabular-nums text-emerald-400">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
+                disabled={zoom >= 2.5}
                 onClick={() =>
                   setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))
                 }
                 aria-label="Phóng to"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer"
+                className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ZoomIn className="h-4 w-4" />
               </button>
               <button
                 type="button"
+                disabled={zoom === 1}
                 onClick={() => setZoom(1)}
                 aria-label="Đặt lại tỷ lệ 100%"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer"
+                className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
               <button
+                ref={lightboxCloseBtnRef}
                 type="button"
                 onClick={() => setLightboxOpen(false)}
                 aria-label="Đóng xem ảnh"
-                className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-red-600 hover:text-white cursor-pointer"
+                className="ml-1 inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-red-600 hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -400,7 +421,7 @@ export function QuestionPanel({
           </div>
 
           <div
-            className="mx-auto my-auto flex max-h-[calc(100dvh-6rem)] w-full max-w-5xl overflow-auto rounded-2xl border border-slate-700 bg-white p-2 sm:p-4"
+            className="mx-auto my-auto block max-h-[calc(100dvh-6rem)] w-full max-w-5xl overflow-auto rounded-2xl border border-slate-700 bg-white p-2 sm:p-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -409,9 +430,9 @@ export function QuestionPanel({
               alt={task.imageAlt || 'Biểu đồ Task 1'}
               style={{
                 width: `${Math.round(zoom * 100)}%`,
-                maxWidth: zoom > 1 ? 'none' : '100%',
+                maxWidth: 'none',
               }}
-              className="m-auto h-auto min-w-full object-contain transition-[width] duration-150"
+              className="mx-auto block h-auto shrink-0 object-contain transition-[width] duration-150"
             />
           </div>
         </div>

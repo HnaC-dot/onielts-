@@ -77,7 +77,7 @@
 }
 
 /* ----------------------------------------------------------------------------
- * 1. HOME AREA
+ * 1. HOME AREA (single source of truth for CMS heading typography tokens)
  * ---------------------------------------------------------------------------- */
 .ht-home-h1 {
   font-family: var(--ht-home-font);

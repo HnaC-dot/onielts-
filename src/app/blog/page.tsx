@@ -116,7 +116,7 @@ export default async function BlogIndexPage({
             : "Chưa có bài viết nào trong danh mục này."}
         </Card>
       ) : (
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map(oniePost).map((post, idx) => (
             <Link key={post.id} href={`/blog/${post.slug}`} prefetch={false}>
               <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-400 hover:shadow-md">

@@ -11,7 +11,7 @@ import { getUserStudyPlan } from "@/lib/study-plan-server";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { ProgressDashboardClient } from "@/components/progress-dashboard-client";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +44,11 @@ export default async function ProgressPage() {
               ? "Your test history, question-type analytics, flashcards, and study streak are stored privately in your account."
               : "Lịch sử làm đề, phân tích lỗi sai theo dạng câu hỏi, thẻ Flashcard và chuỗi ngày học được lưu riêng tư trong tài khoản của bạn."}
           </p>
-          <Link href="/auth?next=/progress">
-            <Button>{isEn ? "Sign in" : "Đăng nhập ngay"}</Button>
+          <Link
+            href="/auth?next=/progress"
+            className={buttonVariants({ className: "min-h-11 w-full sm:w-auto whitespace-normal" })}
+          >
+            {isEn ? "Sign in" : "Đăng nhập ngay"}
           </Link>
         </Card>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
   AlertTriangle,
@@ -47,8 +48,9 @@ import {
 import { playCardPronunciation, playVocabSound } from "@/lib/vocabloop-sound";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import { Card } from "./ui/card";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { useDialogA11y } from "./ui/accessible-dialog";
 
 const SOUND_STORAGE_KEY = "onielts_vocabloop_sound_v1";
 const SPEED_RECALL_LIMIT_MS = 8000;
@@ -296,6 +298,7 @@ export function FlashcardsClient({
 
   // CRUD modals & error state
   const [actionError, setActionError] = useState("");
+  const [modalError, setModalError] = useState<{ message: string; requiresAuth?: boolean } | null>(null);
   const [editingCard, setEditingCard] = useState<FlashcardItem | null>(null);
   const [editTerm, setEditTerm] = useState("");
   const [editPhonetic, setEditPhonetic] = useState("");
@@ -310,6 +313,45 @@ export function FlashcardsClient({
   const [savingSet, setSavingSet] = useState(false);
   const [confirmDeleteSet, setConfirmDeleteSet] = useState<FlashcardSet | null>(null);
   const [deletingSet, setDeletingSet] = useState(false);
+
+  const editCardDialogRef = useRef<HTMLDivElement | null>(null);
+  const deckModalDialogRef = useRef<HTMLDivElement | null>(null);
+  const deckTitleInputRef = useRef<HTMLInputElement | null>(null);
+  const deleteDeckDialogRef = useRef<HTMLDivElement | null>(null);
+  const deleteDeckCancelBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useDialogA11y({
+    open: Boolean(editingCard),
+    containerRef: editCardDialogRef,
+    onClose: () => {
+      if (!savingEdit) {
+        setEditingCard(null);
+        setModalError(null);
+      }
+    },
+  });
+  useDialogA11y({
+    open: Boolean(setModalMode),
+    containerRef: deckModalDialogRef,
+    initialFocusRef: deckTitleInputRef,
+    onClose: () => {
+      if (!savingSet) {
+        setSetModalMode(null);
+        setModalError(null);
+      }
+    },
+  });
+  useDialogA11y({
+    open: Boolean(confirmDeleteSet),
+    containerRef: deleteDeckDialogRef,
+    initialFocusRef: deleteDeckCancelBtnRef,
+    onClose: () => {
+      if (!deletingSet) {
+        setConfirmDeleteSet(null);
+        setModalError(null);
+      }
+    },
+  });
 
   const userOwnedSets = useMemo(
     () => sets.filter((s) => s.user_id !== "public"),
@@ -938,15 +980,16 @@ export function FlashcardsClient({
     const cleanTerm = editTerm.trim();
     const cleanDef = editDefVi.trim();
     if (!cleanTerm || !cleanDef) {
-      setActionError(
-        isEn
+      setModalError({
+        message: isEn
           ? "Please enter both the term and Vietnamese meaning."
-          : "Vui lòng nhập đầy đủ từ vựng và nghĩa tiếng Việt."
-      );
+          : "Vui lòng nhập đầy đủ từ vựng và nghĩa tiếng Việt.",
+      });
       return;
     }
     setSavingEdit(true);
     setActionError("");
+    setModalError(null);
     try {
       const res = await fetch(`/api/flashcards/${encodeURIComponent(editingCard.id)}`, {
         method: "PATCH",
@@ -962,17 +1005,23 @@ export function FlashcardsClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.card) {
-        setActionError(
-          data.error || (isEn ? "Could not update flashcard." : "Không thể cập nhật thẻ lúc này.")
-        );
+        setModalError({
+          message:
+            data.error ||
+            (isEn ? "Could not update flashcard." : "Không thể cập nhật thẻ lúc này."),
+          requiresAuth: res.status === 401,
+        });
         return;
       }
       setCards((prev) => prev.map((c) => (c.id === editingCard.id ? data.card : c)));
       setEditingCard(null);
+      setModalError(null);
     } catch {
-      setActionError(
-        isEn ? "Network error while updating flashcard." : "Lỗi kết nối máy chủ khi cập nhật thẻ."
-      );
+      setModalError({
+        message: isEn
+          ? "Network error while updating flashcard."
+          : "Lỗi kết nối máy chủ khi cập nhật thẻ.",
+      });
     } finally {
       setSavingEdit(false);
     }
@@ -986,6 +1035,7 @@ export function FlashcardsClient({
 
     setSavingSet(true);
     setActionError("");
+    setModalError(null);
     try {
       const isCreate = setModalMode === "create";
       const res = await fetch("/api/flashcards/sets", {
@@ -997,7 +1047,18 @@ export function FlashcardsClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.set) {
-        setActionError(data.error || (isEn ? "Could not save deck." : "Không thể lưu bộ thẻ lúc này."));
+        setModalError({
+          message:
+            data.error ||
+            (res.status === 401
+              ? isEn
+                ? "Please sign in to create or manage Flashcard decks."
+                : "Vui lòng đăng nhập để tạo và lưu bộ thẻ Flashcard."
+              : isEn
+              ? "Could not save deck."
+              : "Không thể lưu bộ thẻ lúc này."),
+          requiresAuth: res.status === 401,
+        });
         return;
       }
       if (isCreate) {
@@ -1008,8 +1069,13 @@ export function FlashcardsClient({
       }
       setSetModalMode(null);
       setSetTitleDraft("");
+      setModalError(null);
     } catch {
-      setActionError(isEn ? "Network error while saving deck." : "Lỗi kết nối máy chủ khi lưu bộ thẻ.");
+      setModalError({
+        message: isEn
+          ? "Network error while saving deck."
+          : "Lỗi kết nối máy chủ khi lưu bộ thẻ.",
+      });
     } finally {
       setSavingSet(false);
     }
@@ -1019,6 +1085,7 @@ export function FlashcardsClient({
     if (!confirmDeleteSet || deletingSet) return;
     setDeletingSet(true);
     setActionError("");
+    setModalError(null);
     try {
       const res = await fetch("/api/flashcards/sets", {
         method: "DELETE",
@@ -1027,7 +1094,12 @@ export function FlashcardsClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
-        setActionError(data.error || (isEn ? "Could not delete deck." : "Không thể xóa bộ thẻ lúc này."));
+        setModalError({
+          message:
+            data.error ||
+            (isEn ? "Could not delete deck." : "Không thể xóa bộ thẻ lúc này."),
+          requiresAuth: res.status === 401,
+        });
         return;
       }
       const deletedId = confirmDeleteSet.id;
@@ -1035,8 +1107,13 @@ export function FlashcardsClient({
       setCards((prev) => prev.filter((c) => c.set_id !== deletedId));
       if (selectedSetId === deletedId) setSelectedSetId("all");
       setConfirmDeleteSet(null);
+      setModalError(null);
     } catch {
-      setActionError(isEn ? "Network error while deleting deck." : "Lỗi kết nối máy chủ khi xóa bộ thẻ.");
+      setModalError({
+        message: isEn
+          ? "Network error while deleting deck."
+          : "Lỗi kết nối máy chủ khi xóa bộ thẻ.",
+      });
     } finally {
       setDeletingSet(false);
     }
@@ -2432,9 +2509,15 @@ export function FlashcardsClient({
           aria-modal="true"
           aria-labelledby="edit-flashcard-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => !savingEdit && setEditingCard(null)}
+          onClick={() => {
+            if (!savingEdit) {
+              setEditingCard(null);
+              setModalError(null);
+            }
+          }}
         >
           <div
+            ref={editCardDialogRef}
             className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2447,33 +2530,54 @@ export function FlashcardsClient({
               </h2>
               <button
                 type="button"
-                onClick={() => setEditingCard(null)}
+                onClick={() => {
+                  setEditingCard(null);
+                  setModalError(null);
+                }}
                 aria-label={isEn ? "Close" : "Đóng"}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSaveCardEdit} className="mt-4 space-y-3.5">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300 space-y-2"
+                >
+                  <p>{modalError.message}</p>
+                  {modalError.requiresAuth && (
+                    <Link href="/auth?next=/flashcards" className={buttonVariants({ size: "sm" })}>
+                      {isEn ? "Sign in now" : "Đăng nhập ngay"}
+                    </Link>
+                  )}
+                </div>
+              )}
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="fc-edit-term" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {isEn ? "Term" : "Từ vựng"}
                 </label>
                 <input
+                  id="fc-edit-term"
                   type="text"
                   required
                   maxLength={120}
                   value={editTerm}
-                  onChange={(e) => setEditTerm(e.target.value)}
+                  onChange={(e) => {
+                    setEditTerm(e.target.value);
+                    if (modalError) setModalError(null);
+                  }}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="fc-edit-ipa" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     IPA
                   </label>
                   <input
+                    id="fc-edit-ipa"
                     type="text"
                     maxLength={120}
                     value={editPhonetic}
@@ -2483,10 +2587,11 @@ export function FlashcardsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="fc-edit-pos" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {isEn ? "Part of speech" : "Từ loại"}
                   </label>
                   <input
+                    id="fc-edit-pos"
                     type="text"
                     maxLength={60}
                     value={editPos}
@@ -2497,23 +2602,28 @@ export function FlashcardsClient({
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="fc-edit-def" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {isEn ? "Vietnamese meaning" : "Nghĩa tiếng Việt"}
                 </label>
                 <input
+                  id="fc-edit-def"
                   type="text"
                   required
                   maxLength={400}
                   value={editDefVi}
-                  onChange={(e) => setEditDefVi(e.target.value)}
+                  onChange={(e) => {
+                    setEditDefVi(e.target.value);
+                    if (modalError) setModalError(null);
+                  }}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="fc-edit-example" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {isEn ? "Example sentence" : "Câu ví dụ"}
                 </label>
                 <textarea
+                  id="fc-edit-example"
                   rows={2}
                   maxLength={500}
                   value={editExample}
@@ -2523,10 +2633,11 @@ export function FlashcardsClient({
               </div>
               {userOwnedSets.length > 0 && (
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="fc-edit-set" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {isEn ? "Deck" : "Bộ thẻ"}
                   </label>
                   <select
+                    id="fc-edit-set"
                     value={editSetId}
                     onChange={(e) => setEditSetId(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
@@ -2540,7 +2651,14 @@ export function FlashcardsClient({
                 </div>
               )}
               <div className="flex items-center justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setEditingCard(null)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setEditingCard(null);
+                    setModalError(null);
+                  }}
+                >
                   {isEn ? "Cancel" : "Hủy"}
                 </Button>
                 <Button type="submit" disabled={savingEdit}>
@@ -2559,9 +2677,15 @@ export function FlashcardsClient({
           aria-modal="true"
           aria-labelledby="deck-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => !savingSet && setSetModalMode(null)}
+          onClick={() => {
+            if (!savingSet) {
+              setSetModalMode(null);
+              setModalError(null);
+            }
+          }}
         >
           <div
+            ref={deckModalDialogRef}
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2580,24 +2704,45 @@ export function FlashcardsClient({
               </h2>
               <button
                 type="button"
-                onClick={() => setSetModalMode(null)}
+                onClick={() => {
+                  setSetModalMode(null);
+                  setModalError(null);
+                }}
                 aria-label={isEn ? "Close" : "Đóng"}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSubmitSetModal} className="mt-4 space-y-4">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300 space-y-2"
+                >
+                  <p>{modalError.message}</p>
+                  {modalError.requiresAuth && (
+                    <Link href="/auth?next=/flashcards" className={buttonVariants({ size: "sm" })}>
+                      {isEn ? "Sign in to save deck" : "Đăng nhập để tạo bộ thẻ"}
+                    </Link>
+                  )}
+                </div>
+              )}
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="fc-deck-title" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {isEn ? "Deck name" : "Tên bộ thẻ"}
                 </label>
                 <input
+                  id="fc-deck-title"
+                  ref={deckTitleInputRef}
                   type="text"
                   required
                   maxLength={120}
                   value={setTitleDraft}
-                  onChange={(e) => setSetTitleDraft(e.target.value)}
+                  onChange={(e) => {
+                    setSetTitleDraft(e.target.value);
+                    if (modalError) setModalError(null);
+                  }}
                   placeholder={
                     isEn
                       ? "e.g., Reading Passage 1 Vocabulary"
@@ -2607,7 +2752,14 @@ export function FlashcardsClient({
                 />
               </div>
               <div className="flex items-center justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setSetModalMode(null)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setSetModalMode(null);
+                    setModalError(null);
+                  }}
+                >
                   {isEn ? "Cancel" : "Hủy"}
                 </Button>
                 <Button type="submit" disabled={savingSet || !setTitleDraft.trim()}>
@@ -2632,9 +2784,15 @@ export function FlashcardsClient({
           aria-modal="true"
           aria-labelledby="delete-deck-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => !deletingSet && setConfirmDeleteSet(null)}
+          onClick={() => {
+            if (!deletingSet) {
+              setConfirmDeleteSet(null);
+              setModalError(null);
+            }
+          }}
         >
           <div
+            ref={deleteDeckDialogRef}
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2644,6 +2802,14 @@ export function FlashcardsClient({
             >
               {isEn ? "Delete this flashcard deck?" : "Xóa bộ thẻ Flashcard này?"}
             </h2>
+            {modalError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {modalError.message}
+              </div>
+            )}
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {isEn
                 ? `Deck "${confirmDeleteSet.title}" and all ${cards.filter((c) => c.set_id === confirmDeleteSet.id).length} cards inside it will be permanently deleted.`
@@ -2651,9 +2817,13 @@ export function FlashcardsClient({
             </p>
             <div className="flex items-center justify-end gap-2">
               <Button
+                ref={deleteDeckCancelBtnRef}
                 type="button"
                 variant="outline"
-                onClick={() => setConfirmDeleteSet(null)}
+                onClick={() => {
+                  setConfirmDeleteSet(null);
+                  setModalError(null);
+                }}
               >
                 {isEn ? "Cancel" : "Hủy"}
               </Button>

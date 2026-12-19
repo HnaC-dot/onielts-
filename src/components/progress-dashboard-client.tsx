@@ -47,6 +47,7 @@ import { OnieCompanionCard } from "@/components/habit/onie-companion-card";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useDialogA11y } from "@/components/ui/accessible-dialog";
 
 interface ProgressDashboardClientProps {
   showCourseProgress: boolean;
@@ -117,6 +118,21 @@ export function ProgressDashboardClient({
   const [clearModalOpen, setClearModalOpen] = useState(false);
   const [clearScope, setClearScope] = useState<"all" | "tests" | "writing" | "speaking" | "daily">("all");
   const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState("");
+  const clearDialogRef = useRef<HTMLDivElement | null>(null);
+  const clearCancelBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useDialogA11y({
+    open: clearModalOpen,
+    containerRef: clearDialogRef,
+    initialFocusRef: clearCancelBtnRef,
+    onClose: () => {
+      if (!clearing) {
+        setClearModalOpen(false);
+        setClearError("");
+      }
+    },
+  });
 
   const [historyError, setHistoryError] = useState("");
   const historyRequest = useRef<AbortController | null>(null);
@@ -266,6 +282,7 @@ export function ProgressDashboardClient({
   const handleClearHistory = async () => {
     setClearing(true);
     setStatusMsg("");
+    setClearError("");
     try {
       const res = await fetch("/api/progress", {
         method: "DELETE",
@@ -274,10 +291,11 @@ export function ProgressDashboardClient({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setStatusMsg(err.error || "Xóa lịch sử thất bại.");
+        setClearError(err.error || "Xóa lịch sử thất bại.");
         return;
       }
       setClearModalOpen(false);
+      setClearError("");
       const [sumRes] = await Promise.all([
         fetch("/api/progress"),
         fetchHistoryPage(skillFilter, 1),
@@ -1208,21 +1226,36 @@ export function ProgressDashboardClient({
           aria-modal="true"
           aria-label={isEn ? "Clear Learning History" : "Xóa lịch sử học tập"}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => setClearModalOpen(false)}
+          onClick={() => {
+            if (!clearing) {
+              setClearModalOpen(false);
+              setClearError("");
+            }
+          }}
         >
-          <Card
-            className="w-full max-w-md p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div ref={clearDialogRef} className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+          <Card className="w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               {isEn ? "Clear Learning History" : "Xóa lịch sử học tập"}
             </h3>
+            {clearError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {clearError}
+              </div>
+            )}
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               {isEn
                 ? "Select which records to permanently delete from your account. This action cannot be undone. Note: today's Daily Exam submission is kept to preserve leaderboard fairness."
                 : "Chọn phạm vi dữ liệu muốn xóa vĩnh viễn khỏi tài khoản của bạn. Thao tác này không thể hoàn tác. Lưu ý: bài Đề thi mỗi ngày hôm nay sẽ được giữ lại để đảm bảo công bằng bảng xếp hạng."}
             </p>
+            <label htmlFor="progress-clear-scope" className="sr-only">
+              {isEn ? "Scope to delete" : "Phạm vi dữ liệu cần xóa"}
+            </label>
             <select
+              id="progress-clear-scope"
               value={clearScope}
               disabled={clearing}
               onChange={(e) =>
@@ -1252,10 +1285,14 @@ export function ProgressDashboardClient({
             </select>
             <div className="flex justify-end gap-2 pt-2">
               <Button
+                ref={clearCancelBtnRef}
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setClearModalOpen(false)}
+                onClick={() => {
+                  setClearModalOpen(false);
+                  setClearError("");
+                }}
               >
                 {isEn ? "Cancel" : "Hủy"}
               </Button>
@@ -1270,6 +1307,7 @@ export function ProgressDashboardClient({
               </Button>
             </div>
           </Card>
+          </div>
         </div>
       )}
     </div>

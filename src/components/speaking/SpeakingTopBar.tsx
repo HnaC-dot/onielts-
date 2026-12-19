@@ -173,7 +173,7 @@ export function SpeakingTopBar({
               onClick={onTogglePause}
               aria-label={isPaused ? 'Tiếp tục đồng hồ' : 'Tạm dừng đồng hồ'}
               title={isPaused ? 'Tiếp tục' : 'Tạm dừng'}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+              className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
             >
               {isPaused ? (
                 <Play className="h-3.5 w-3.5 fill-current" />

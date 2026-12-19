@@ -60,12 +60,14 @@ function loadPomodoroState(): StoredPomodoroState {
       if (left > 0) {
         return { phase, remainingSec: left, running: true, endsAtMs: parsed.endsAtMs };
       }
-      return {
+      const rolled: StoredPomodoroState = {
         phase: phase === "focus" ? "break" : "focus",
         remainingSec: phase === "focus" ? BREAK_SECONDS : FOCUS_SECONDS,
         running: false,
         endsAtMs: null,
       };
+      savePomodoroState(rolled);
+      return rolled;
     }
     const maxForPhase = phase === "focus" ? FOCUS_SECONDS : BREAK_SECONDS;
     const remainingSec =
@@ -325,8 +327,18 @@ export default function StudyWithMeWidget({
   };
 
   const positionClass = liftBottom
-    ? "left-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
-    : "left-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
+    ? "right-3 sm:right-auto sm:left-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
+    : "right-3 sm:right-auto sm:left-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
+
+  const collapsedTimerLabel = formatClock(pomodoro.remainingSec);
+  const ambientShortLabel =
+    ambient === "rain"
+      ? en
+        ? "Rain"
+        : "Mưa"
+      : ambient === "brown"
+      ? "Brown"
+      : null;
 
   if (!expanded) {
     return (
@@ -335,14 +347,19 @@ export default function StudyWithMeWidget({
           type="button"
           onClick={() => setExpanded(true)}
           aria-expanded={false}
-          className="group inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-white/95 px-3.5 py-2 text-xs font-bold text-slate-800 shadow-lg backdrop-blur-md transition hover:scale-[1.02] hover:border-emerald-400 dark:border-emerald-800/80 dark:bg-slate-900/95 dark:text-slate-100 cursor-pointer"
+          aria-label={
+            en
+              ? `Study With Onie (${pomodoro.phase === "break" ? "Break" : "Focus"} ${collapsedTimerLabel})`
+              : `Ngồi học cùng Onie (${pomodoro.phase === "break" ? "Nghỉ" : "Tập trung"} ${collapsedTimerLabel})`
+          }
+          className="group inline-flex min-h-11 items-center gap-1.5 sm:gap-2 rounded-full border border-emerald-200/90 bg-white/95 px-2.5 sm:px-3.5 py-2 text-xs font-bold text-slate-800 shadow-lg backdrop-blur-md transition hover:scale-[1.02] hover:border-emerald-400 dark:border-emerald-800/80 dark:bg-slate-900/95 dark:text-slate-100 cursor-pointer"
         >
           <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
           </span>
-          <Headphones className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>
+          <Headphones className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+          <span className="hidden sm:inline">
             {onlineCount >= 2
               ? en
                 ? `${onlineCount} studying together`
@@ -351,14 +368,15 @@ export default function StudyWithMeWidget({
               ? "Study With Onie"
               : "Ngồi học cùng Onie"}
           </span>
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-            {pomodoro.running
-              ? formatClock(pomodoro.remainingSec)
-              : ambient !== "off"
-              ? en
-                ? "Rain"
-                : "Mưa"
-              : "25:00"}
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
+              pomodoro.phase === "break"
+                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+            }`}
+          >
+            {collapsedTimerLabel}
+            {ambientShortLabel ? ` · ${ambientShortLabel}` : ""}
           </span>
         </button>
       </div>

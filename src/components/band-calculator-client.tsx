@@ -236,24 +236,35 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
 
             <div>
               <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-slate-900 dark:text-white">
-                  {isEn ? "Correct answers (0–40)" : "Số câu trả lời đúng (0–40)"}
+                <label
+                  htmlFor={`calc-raw-${tab}`}
+                  className="text-sm font-bold text-slate-900 dark:text-white"
+                >
+                  {tab === "listening"
+                    ? isEn
+                      ? "Listening correct answers (0–40)"
+                      : "Số câu đúng Listening (0–40)"
+                    : isEn
+                    ? "Reading correct answers (0–40)"
+                    : "Số câu đúng Reading (0–40)"}
                 </label>
                 <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
                   {tab === "listening" ? lRaw : rRaw} / 40
                 </span>
               </div>
               <input
+                id={`calc-raw-${tab}`}
                 type="range"
                 min={0}
                 max={40}
                 value={tab === "listening" ? lRaw : rRaw}
+                aria-valuetext={`${tab === "listening" ? lRaw : rRaw} / 40`}
                 onChange={(e) =>
                   tab === "listening"
                     ? setLRaw(Number(e.target.value))
                     : setRRaw(Number(e.target.value))
                 }
-                className="mt-4 w-full accent-emerald-600"
+                className="mt-4 w-full accent-emerald-700"
               />
             </div>
 
@@ -324,15 +335,16 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
               {isEn ? "Writing Weighted Score (Task 1 = 1/3, Task 2 = 2/3)" : "Tính điểm Writing (Task 1 chiếm 1/3, Task 2 chiếm 2/3)"}
             </h2>
             {[
-              { label: "Writing Task 1 (1/3)", val: wTask1, set: setWTask1 },
-              { label: "Writing Task 2 (2/3)", val: wTask2, set: setWTask2 },
+              { id: "calc-writing-task1", label: "Writing Task 1 (1/3)", val: wTask1, set: setWTask1 },
+              { id: "calc-writing-task2", label: "Writing Task 2 (2/3)", val: wTask2, set: setWTask2 },
             ].map((item) => (
-              <div key={item.label} className="space-y-1.5">
+              <div key={item.id} className="space-y-1.5">
                 <div className="flex justify-between text-sm font-semibold">
-                  <span>{item.label}</span>
-                  <span className="text-emerald-600">{item.val.toFixed(1)}</span>
+                  <label htmlFor={item.id}>{item.label}</label>
+                  <span className="text-emerald-700 dark:text-emerald-400">{item.val.toFixed(1)}</span>
                 </div>
                 <select
+                  id={item.id}
                   value={item.val}
                   onChange={(e) => item.set(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
@@ -368,16 +380,20 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
               {isEn ? "Speaking 4 Criteria (25% each)" : "Tính điểm Speaking từ 4 tiêu chí (25% mỗi tiêu chí)"}
             </h2>
             {[
-              { label: "Fluency & Coherence (FC)", val: sFC, set: setSFC },
-              { label: "Lexical Resource (LR)", val: sLR, set: setSLR },
-              { label: "Grammatical Range & Accuracy (GRA)", val: sGRA, set: setSGRA },
-              { label: "Pronunciation", val: sPron, set: setSPron },
+              { id: "calc-speaking-fc", label: "Fluency & Coherence (FC)", val: sFC, set: setSFC },
+              { id: "calc-speaking-lr", label: "Lexical Resource (LR)", val: sLR, set: setSLR },
+              { id: "calc-speaking-gra", label: "Grammatical Range & Accuracy (GRA)", val: sGRA, set: setSGRA },
+              { id: "calc-speaking-pron", label: "Pronunciation", val: sPron, set: setSPron },
             ].map((c) => (
-              <div key={c.label} className="flex items-center justify-between gap-4">
-                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <div key={c.id} className="flex items-center justify-between gap-4">
+                <label
+                  htmlFor={c.id}
+                  className="text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
                   {c.label}
-                </span>
+                </label>
                 <select
+                  id={c.id}
                   value={c.val}
                   onChange={(e) => c.set(Number(e.target.value))}
                   className="w-32 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold dark:border-slate-700 dark:bg-slate-950"

@@ -124,21 +124,21 @@ export function ExamBottomNavigator({
             "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300";
           if (detail) {
             if (detail.isCorrect) {
-              cls = "border-emerald-600 bg-emerald-600 text-white";
+              cls = "border-emerald-700 bg-emerald-700 text-white";
             } else if (!detail.userAnswer.trim()) {
               cls =
                 "border-red-400 bg-slate-100 text-red-700 dark:border-red-500/80 dark:bg-slate-900 dark:text-red-300";
             } else {
-              cls = "border-red-500 bg-red-500 text-white";
+              cls = "border-red-600 bg-red-600 text-white";
             }
           } else if (isFlagged && answered) {
             cls =
-              "border-amber-500 bg-emerald-600 text-white ring-1 ring-amber-400/80";
+              "border-amber-500 bg-emerald-700 text-white ring-1 ring-amber-400/80";
           } else if (isFlagged) {
             cls =
               "border-amber-400 bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200";
           } else if (answered) {
-            cls = "border-emerald-600 bg-emerald-600 text-white";
+            cls = "border-emerald-700 bg-emerald-700 text-white";
           }
 
           return (
@@ -152,7 +152,7 @@ export function ExamBottomNavigator({
               <button
                 type="button"
                 onClick={() => onJumpToQuestion(q.id, secIdx)}
-                className={`relative flex items-center justify-center rounded border font-bold tabular-nums leading-none transition cursor-pointer max-sm:h-7 max-sm:w-7 max-sm:shrink-0 max-sm:text-[11px] sm:h-6 sm:w-7 sm:text-[10px] lg:h-6 lg:w-auto lg:min-w-[20px] lg:max-w-8 lg:flex-1 lg:px-0 lg:text-[10px] xl:h-7 xl:text-[11px] ${cls} ${
+                className={`relative flex items-center justify-center rounded-md border font-bold tabular-nums leading-none transition cursor-pointer max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:text-xs sm:h-9 sm:min-w-9 sm:px-1 sm:text-xs lg:h-7 lg:w-auto lg:min-w-[24px] lg:max-w-9 lg:flex-1 lg:px-0 lg:text-[11px] ${cls} ${
                   secIdx === effectiveSectionIdx
                     ? "ring-1 ring-emerald-500/45"
                     : "opacity-80 hover:opacity-100"
@@ -190,11 +190,11 @@ export function ExamBottomNavigator({
                   key={tab.id}
                   type="button"
                   onClick={() => onReviewFilterChange(tab.id)}
-                  className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                  className={`whitespace-nowrap rounded-md px-2 py-1 max-sm:min-h-9 text-[11px] sm:text-[10px] font-bold transition cursor-pointer ${
                     reviewFilter === tab.id
                       ? tab.id === "wrong"
                         ? "bg-red-600 text-white"
-                        : "bg-emerald-600 text-white"
+                        : "bg-emerald-700 text-white"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                   }`}
                 >

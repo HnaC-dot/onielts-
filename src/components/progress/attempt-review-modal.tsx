@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 import { getReviewExplanation } from "@/lib/review-explanation";
@@ -11,7 +11,8 @@ import {
   getQuestionTypeLabel,
   type ProgressAttemptReviewPayload,
 } from "@/lib/progress-shared";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { useDialogA11y } from "@/components/ui/accessible-dialog";
 
 function cleanReviewPrompt(prompt: string): string {
   return prompt.replace(/\{\{\s*(\d+)\s*\}\}/g, "______").trim();
@@ -38,8 +39,12 @@ export function AttemptReviewModal({
   const reviewedAnnotations = useAnnotationStorage(
     `onielts_review_annotations_v1:${reviewData?.id ?? ""}`
   );
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const isOpen = Boolean(reviewLoading || reviewData || reviewError);
+  useDialogA11y({ open: isOpen, containerRef: modalRef, initialFocusRef: closeBtnRef, onClose });
 
-  if (!reviewLoading && !reviewData && !reviewError) {
+  if (!isOpen) {
     return null;
   }
 
@@ -54,7 +59,9 @@ export function AttemptReviewModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        ref={modalRef}
+        tabIndex={-1}
+        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
@@ -76,18 +83,21 @@ export function AttemptReviewModal({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {reviewData && fullReviewHref && (
-              <Link href={fullReviewHref} onClick={onClose}>
-                <Button type="button" size="sm">
-                  {isEn ? "Open Full Review" : "Mở phòng chữa bài"}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                href={fullReviewHref}
+                onClick={onClose}
+                className={buttonVariants({ size: "sm" })}
+              >
+                {isEn ? "Open Full Review" : "Mở phòng chữa bài"}
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label={isEn ? "Close" : "Đóng"}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

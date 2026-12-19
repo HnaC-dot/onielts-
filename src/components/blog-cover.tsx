@@ -191,8 +191,12 @@ export function BlogCover({
       role="img"
       aria-label={alt}
       data-blog-cover-theme={theme.key}
-      className={`${containerClass} relative flex flex-col justify-between bg-gradient-to-br ${theme.gradientClass} text-white select-none ${
-        isHero ? "p-6 sm:p-9" : isCompact ? "p-3.5" : "p-5"
+      className={`${containerClass} @container/cover relative flex flex-col justify-between bg-gradient-to-br ${theme.gradientClass} text-white select-none ${
+        isHero
+          ? "min-h-[180px] p-6 sm:p-9"
+          : isCompact
+          ? "p-3.5"
+          : "min-h-[156px] p-3.5 @[280px]/cover:p-5"
       }`}
     >
       {/* Subtle geometric accent */}
@@ -206,17 +210,17 @@ export function BlogCover({
         />
       </div>
 
-      <div className="relative flex items-center justify-between gap-2">
+      <div className="relative flex min-w-0 items-center justify-between gap-2">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-bold backdrop-blur-xs ${theme.badgeClass} ${
+          className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-bold backdrop-blur-xs ${theme.badgeClass} ${
             isCompact ? "text-[10px]" : "text-[11px]"
           }`}
         >
           <ThemeIcon themeKey={theme.key} className="h-3 w-3 shrink-0" />
-          <span className="truncate max-w-[180px]">{displayCategory}</span>
+          <span className="truncate">{displayCategory}</span>
         </span>
         <span
-          className={`inline-flex items-center gap-1 font-semibold opacity-90 ${theme.accentClass} ${
+          className={`hidden @[250px]/cover:inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold opacity-90 ${theme.accentClass} ${
             isCompact ? "text-[10px]" : "text-[11px]"
           }`}
         >
@@ -225,20 +229,20 @@ export function BlogCover({
         </span>
       </div>
 
-      <div className="relative space-y-1">
+      <div className="relative min-w-0 space-y-1">
         <p
           className={`line-clamp-2 font-extrabold tracking-tight text-white drop-shadow-xs ${
             isHero
               ? "text-xl sm:text-3xl leading-tight max-w-2xl"
               : isCompact
               ? "text-xs leading-snug"
-              : "text-sm sm:text-base leading-snug"
+              : "text-sm @[300px]/cover:text-base leading-snug"
           }`}
         >
           {title}
         </p>
         {!isCompact && (
-          <p className={`text-[11px] font-medium opacity-85 ${theme.accentClass}`}>
+          <p className={`hidden @[260px]/cover:block truncate text-[11px] font-medium opacity-85 ${theme.accentClass}`}>
             {isEn
               ? "Smart IELTS practice with Onie"
               : "Tự học IELTS chuẩn bài thi cùng Onie"}

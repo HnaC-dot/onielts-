@@ -26,7 +26,8 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { PublicMenuIcon as DynamicMenuIcon } from "./public-menu-icon";
-import { Button, buttonVariants } from "./ui/button";
+import { buttonVariants } from "./ui/button";
+import { useDialogA11y } from "./ui/accessible-dialog";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import {
   DEFAULT_BRANDING_CONFIG,
@@ -77,7 +78,14 @@ export function SiteHeader({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [resolvedSearchQuery, setResolvedSearchQuery] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [searchIdx, setSearchIdx] = useState(0);
+  const searchDialogRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchItemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const searchKeyboardNavRef = useRef(false);
 
   const quickCommandItems: SearchResult[] = [
     {
@@ -136,9 +144,54 @@ export function SiteHeader({
       category: isEn ? "Tool" : "Công cụ",
     },
   ];
-  const isShowingQuickCommands = searchQuery.trim().length === 0;
-  const displayedPaletteItems = isShowingQuickCommands ? quickCommandItems : searchResults;
+  const trimmedSearchQuery = searchQuery.trim();
+  const isShowingQuickCommands = trimmedSearchQuery.length === 0;
+  const isSearchPending =
+    !isShowingQuickCommands &&
+    (isSearching || resolvedSearchQuery !== trimmedSearchQuery);
+  const displayedPaletteItems = isShowingQuickCommands
+    ? quickCommandItems
+    : isSearchPending
+    ? []
+    : searchResults;
   const activeSearchIdx = Math.min(searchIdx, Math.max(0, displayedPaletteItems.length - 1));
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearchQuery("");
+    setSearchResults([]);
+    setResolvedSearchQuery("");
+    setIsSearching(false);
+    setSearchError("");
+    setSearchIdx(0);
+  };
+
+  useDialogA11y({
+    open: searchOpen,
+    containerRef: searchDialogRef,
+    initialFocusRef: searchInputRef,
+    onClose: closeSearch,
+    handleEscape: false,
+  });
+
+  useEffect(() => {
+    // Close mobile menu and dropdowns on any route change (#23)
+    const rafId = window.requestAnimationFrame(() => {
+      setMobileOpen(false);
+      setOpenMenuId(null);
+      setAvatarOpen(false);
+      setExpandedMobileId(null);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!searchOpen || !searchKeyboardNavRef.current) return;
+    searchKeyboardNavRef.current = false;
+    searchItemRefs.current[activeSearchIdx]?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [activeSearchIdx, searchOpen, displayedPaletteItems.length]);
 
   const headerRef = useRef<HTMLDivElement>(null);
   const drawerToggleRef = useRef<HTMLButtonElement>(null);
@@ -207,12 +260,32 @@ export function SiteHeader({
     const handleKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setSearchOpen((v) => !v);
+        setSearchOpen((v) => {
+          if (v) {
+            setSearchQuery("");
+            setSearchResults([]);
+            setResolvedSearchQuery("");
+            setIsSearching(false);
+            setSearchError("");
+            setSearchIdx(0);
+          } else {
+            setMobileOpen(false);
+            setOpenMenuId(null);
+            setAvatarOpen(false);
+          }
+          return !v;
+        });
       }
       if (e.key === "Escape") {
         setOpenMenuId(null);
         setAvatarOpen(false);
         setSearchOpen(false);
+        setSearchQuery("");
+        setSearchResults([]);
+        setResolvedSearchQuery("");
+        setIsSearching(false);
+        setSearchError("");
+        setSearchIdx(0);
         if (drawerToggleRef.current?.getAttribute("aria-expanded") === "true") {
           drawerToggleRef.current.focus();
         }
@@ -229,24 +302,69 @@ export function SiteHeader({
 
   useEffect(() => {
     if (!searchOpen) return;
-    if (searchQuery.trim().length === 0) return;
+    const query = searchQuery.trim();
+    if (query.length === 0) {
+      const rafId = window.requestAnimationFrame(() => {
+        setSearchResults([]);
+        setResolvedSearchQuery("");
+        setIsSearching(false);
+        setSearchError("");
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    const controller = new AbortController();
     let active = true;
-    const timer = setTimeout(async () => {
+    const startRaf = window.requestAnimationFrame(() => {
+      if (active) {
+        setIsSearching(true);
+        setSearchError("");
+      }
+    });
+    const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`);
-        if (res.ok && active) {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+        });
+        if (!active || controller.signal.aborted) return;
+        if (res.ok) {
           const data = await res.json().catch(() => ({}));
-          setSearchResults(data.results ?? []);
+          if (!active || controller.signal.aborted) return;
+          setSearchResults(Array.isArray(data.results) ? data.results : []);
+          setResolvedSearchQuery(query);
+          setSearchIdx(0);
+          setSearchError("");
+        } else {
+          setSearchResults([]);
+          setResolvedSearchQuery(query);
+          setSearchError(
+            isEn
+              ? "Search is temporarily unavailable. Please try again."
+              : "Không thể tìm kiếm lúc này. Vui lòng thử lại."
+          );
         }
-      } catch {
-        // ignore transient search network errors
+      } catch (err) {
+        if (!active || (err instanceof DOMException && err.name === "AbortError")) return;
+        setSearchResults([]);
+        setResolvedSearchQuery(query);
+        setSearchError(
+          isEn
+            ? "Network error while searching. Please try again."
+            : "Lỗi kết nối khi tìm kiếm. Vui lòng thử lại."
+        );
+      } finally {
+        if (active && !controller.signal.aborted) {
+          setIsSearching(false);
+        }
       }
     }, 150);
     return () => {
       active = false;
-      clearTimeout(timer);
+      window.cancelAnimationFrame(startRaf);
+      window.clearTimeout(timer);
+      controller.abort();
     };
-  }, [searchOpen, searchQuery]);
+  }, [searchOpen, searchQuery, isEn]);
 
   const toggleLocale = async () => {
     const nextLocale = locale === "vi" ? "en" : "vi";
@@ -290,6 +408,7 @@ export function SiteHeader({
     }`;
 
   return (
+    <>
     <header
       ref={headerRef}
       className="print:hidden sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
@@ -299,6 +418,12 @@ export function SiteHeader({
           <Link
             href="/"
             prefetch={false}
+            onClick={() => {
+              setMobileOpen(false);
+              setOpenMenuId(null);
+              setAvatarOpen(false);
+              setExpandedMobileId(null);
+            }}
             className="shrink-0 xl:max-w-48"
             aria-label={branding.siteName || "Ôn IELTS"}
           >
@@ -467,9 +592,14 @@ export function SiteHeader({
           <button
             type="button"
             id="header-search-btn"
-            onClick={() => setSearchOpen(true)}
+            onClick={() => {
+              setMobileOpen(false);
+              setOpenMenuId(null);
+              setAvatarOpen(false);
+              setSearchOpen(true);
+            }}
             aria-label={t("searchPlaceholder")}
-            className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white sm:w-auto sm:px-2.5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 cursor-pointer shrink-0"
+            className="inline-flex h-11 w-11 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 cursor-pointer shrink-0"
           >
             <Search className="h-4 w-4" />
             <span className="hidden 2xl:inline max-w-[96px] truncate">
@@ -483,7 +613,7 @@ export function SiteHeader({
             id="header-locale-btn"
             onClick={toggleLocale}
             title="Switch Vietnamese / English"
-            className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:px-2.5 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-11 sm:h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Globe className="hidden h-3.5 w-3.5 text-emerald-600 min-[400px]:inline" />
             {locale.toUpperCase()}
@@ -666,7 +796,7 @@ export function SiteHeader({
             aria-label={mobileOpen ? (isEn ? "Close menu" : "Đóng menu") : (isEn ? "Open menu" : "Mở menu")}
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? "header-navigation-drawer" : undefined}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200 cursor-pointer ${hasExtraNavItems ? "" : "xl:hidden"}`}
+            className={`inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200 cursor-pointer ${hasExtraNavItems ? "" : "xl:hidden"}`}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -893,14 +1023,17 @@ export function SiteHeader({
 
           {!user && authStatus === "profile_error" ? (
             <div className="mt-3">
-              <Link href="/profile" onClick={() => setMobileOpen(false)} className="block">
-                <Button
-                  variant="outline"
-                  className="w-full border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-300"
-                >
-                  <AlertTriangle className="h-4 w-4" />
-                  {locale === "en" ? "Profile error — Retry" : "Lỗi tải hồ sơ — Thử lại"}
-                </Button>
+              <Link
+                href="/profile"
+                onClick={() => setMobileOpen(false)}
+                className={buttonVariants({
+                  variant: "outline",
+                  className:
+                    "min-h-11 w-full border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-300",
+                })}
+              >
+                <AlertTriangle className="h-4 w-4" />
+                {locale === "en" ? "Profile error — Retry" : "Lỗi tải hồ sơ — Thử lại"}
               </Link>
             </div>
           ) : (
@@ -915,37 +1048,52 @@ export function SiteHeader({
           )}
         </nav>
       )}
+    </header>
 
-      {/* Search / Command Palette Modal */}
+      {/* Search / Command Palette Modal (rendered outside backdrop-blur header so fixed inset-0 covers full viewport) */}
       {searchOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={isEn ? "Quick search and navigation" : "Tìm kiếm & điều hướng nhanh"}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-20 backdrop-blur-xs"
-          onClick={() => setSearchOpen(false)}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-16 sm:pt-20 backdrop-blur-xs"
+          onClick={closeSearch}
         >
           <div
+            ref={searchDialogRef}
             className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
               <Search className="h-5 w-5 text-slate-400" />
               <input
+                ref={searchInputRef}
                 type="text"
                 autoFocus
+                aria-label={t("searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => {
-                  setSearchQuery(e.target.value);
+                  const nextValue = e.target.value;
+                  setSearchQuery(nextValue);
                   setSearchIdx(0);
+                  if (nextValue.trim() !== resolvedSearchQuery) {
+                    setSearchResults([]);
+                  }
                 }}
                 onKeyDown={(e) => {
-                  if (displayedPaletteItems.length === 0) return;
+                  if (isSearchPending || displayedPaletteItems.length === 0) {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                    }
+                    return;
+                  }
                   if (e.key === "ArrowDown") {
                     e.preventDefault();
+                    searchKeyboardNavRef.current = true;
                     setSearchIdx((prev) => (prev + 1) % displayedPaletteItems.length);
                   } else if (e.key === "ArrowUp") {
                     e.preventDefault();
+                    searchKeyboardNavRef.current = true;
                     setSearchIdx(
                       (prev) =>
                         (prev - 1 + displayedPaletteItems.length) %
@@ -955,7 +1103,7 @@ export function SiteHeader({
                     const target = displayedPaletteItems[activeSearchIdx];
                     if (target) {
                       e.preventDefault();
-                      setSearchOpen(false);
+                      closeSearch();
                       router.push(target.href);
                     }
                   }
@@ -965,9 +1113,9 @@ export function SiteHeader({
               />
               <button
                 type="button"
-                onClick={() => setSearchOpen(false)}
+                onClick={closeSearch}
                 aria-label={isEn ? "Close search" : "Đóng tìm kiếm"}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -978,7 +1126,22 @@ export function SiteHeader({
                   {isEn ? "Quick Jump" : "Đi nhanh tới"}
                 </p>
               )}
-              {displayedPaletteItems.length === 0 ? (
+              {isSearchPending ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="py-6 text-center text-sm text-slate-500 dark:text-slate-400"
+                >
+                  {isEn ? "Searching..." : "Đang tìm kiếm..."}
+                </p>
+              ) : searchError ? (
+                <p
+                  role="alert"
+                  className="py-6 text-center text-sm font-medium text-red-600 dark:text-red-400"
+                >
+                  {searchError}
+                </p>
+              ) : displayedPaletteItems.length === 0 ? (
                 <p className="py-6 text-center text-sm text-slate-500">
                   {locale === "vi"
                     ? "Không tìm thấy kết quả phù hợp."
@@ -988,19 +1151,23 @@ export function SiteHeader({
                 displayedPaletteItems.map((item, idx) => (
                   <Link
                     key={item.href + item.title}
+                    ref={(el) => {
+                      searchItemRefs.current[idx] = el;
+                    }}
                     href={item.href}
+                    aria-current={idx === activeSearchIdx ? "true" : undefined}
                     onMouseEnter={() => setSearchIdx(idx)}
-                    onClick={() => setSearchOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition ${
+                    onClick={closeSearch}
+                    className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition ${
                       idx === activeSearchIdx
                         ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100"
                         : "hover:bg-slate-50 dark:hover:bg-slate-800"
                     }`}
                   >
-                    <span className="font-medium text-slate-800 dark:text-slate-100">
+                    <span className="min-w-0 font-medium text-slate-800 dark:text-slate-100">
                       {item.title}
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       {item.category}
                     </span>
                   </Link>
@@ -1018,6 +1185,6 @@ export function SiteHeader({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

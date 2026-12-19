@@ -418,7 +418,7 @@ export function ListeningPlayer({
         <Button
           type="button"
           size="sm"
-          className="size-8 p-0"
+          className="h-11 w-11 sm:size-9 p-0"
           aria-label={playing ? (isEn ? "Pause audio" : "Tạm dừng") : (isEn ? "Play audio" : "Phát audio")}
           title={playing ? (isEn ? "Pause audio" : "Tạm dừng") : (isEn ? "Play audio" : "Phát audio")}
           disabled={status === "error"}
@@ -447,7 +447,7 @@ export function ListeningPlayer({
               type="button"
               size="sm"
               variant="outline"
-              className="h-8 gap-0.5 px-1 text-[11px] font-bold tabular-nums sm:px-1.5"
+              className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
               aria-label={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
               title={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
               disabled={status === "error"}
@@ -460,7 +460,7 @@ export function ListeningPlayer({
               type="button"
               size="sm"
               variant="outline"
-              className="h-8 gap-0.5 px-1 text-[11px] font-bold tabular-nums sm:px-1.5"
+              className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
               aria-label={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
               title={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
               disabled={status === "error"}
@@ -476,7 +476,7 @@ export function ListeningPlayer({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 max-sm:h-9 gap-1 px-2 text-xs font-semibold"
+            className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-1 px-2 text-xs font-semibold"
             aria-label={isEn ? "Skip intro instructions" : "Bỏ qua phần giới thiệu"}
             title={isEn ? "Skip intro instructions" : "Bỏ qua phần giới thiệu"}
             disabled={status === "error"}
@@ -490,7 +490,7 @@ export function ListeningPlayer({
           type="button"
           size="sm"
           variant="outline"
-          className="size-8 p-0"
+          className="h-11 w-11 sm:size-9 p-0"
           aria-label={
             evidence
               ? isEn ? "Replay selected clip" : "Nghe lại đoạn đã chọn"
@@ -556,7 +556,7 @@ export function ListeningPlayer({
               onPlaybackRateChange?.(next);
               if (audio.current) audio.current.playbackRate = next;
             }}
-            className="h-8 cursor-pointer rounded-lg border border-emerald-200 bg-white px-1.5 text-base font-semibold text-slate-800 outline-none focus:border-emerald-500 sm:px-2 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="h-11 sm:h-9 cursor-pointer rounded-lg border border-emerald-200 bg-white px-2 text-base font-semibold text-slate-800 outline-none focus:border-emerald-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
               <option key={rate} value={rate}>

@@ -12,6 +12,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ExplanationMarkdown } from '@/components/exam/explanation-markdown';
 import { OnieRoastPanel, type OnieRoastPanelHandle } from '@/components/onie-roast-panel';
 import type {
   SpeakingCriterionFeedback,
@@ -25,9 +26,9 @@ export interface SpeakingBandScoreCardProps {
 }
 
 function getScoreBadgeCls(score: number): string {
-  if (score >= 7.5) return 'bg-emerald-600 text-white';
-  if (score >= 6.0) return 'bg-sky-600 text-white';
-  return 'bg-amber-500 text-white';
+  if (score >= 7.5) return 'bg-emerald-700 text-white';
+  if (score >= 6.0) return 'bg-sky-700 text-white';
+  return 'bg-amber-700 text-white';
 }
 
 function localizeRepetition(value: string): string {
@@ -115,9 +116,10 @@ export function SpeakingBandScoreCard({
           Thu gọn
         </button>
       </div>
-      <p className="text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
-        {item.data.comment}
-      </p>
+      <ExplanationMarkdown
+        content={item.data.comment}
+        className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 break-words"
+      />
     </div>
   );
 
@@ -136,13 +138,13 @@ export function SpeakingBandScoreCard({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="@container/rubric space-y-4">
       {/* Question Band Score Card */}
       <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
         <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+              <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                 <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
                   Câu {result.questionNumber}
                 </span>
@@ -167,7 +169,7 @@ export function SpeakingBandScoreCard({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               {canRoastSpeaking && (
                 <Button
                   type="button"
@@ -181,7 +183,7 @@ export function SpeakingBandScoreCard({
               )}
               <Link
                 href="/progress"
-                className="inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                className="inline-flex h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
               >
                 Xem Tiến độ →
               </Link>
@@ -199,7 +201,7 @@ export function SpeakingBandScoreCard({
           </div>
 
           {/* 2 Quick Metrics */}
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 @[460px]/rubric:grid-cols-2">
             <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -234,7 +236,7 @@ export function SpeakingBandScoreCard({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @[460px]/rubric:grid-cols-2">
           {officialCriteriaList.map((item) => {
             const isOpen = activeCriterionKey === item.key;
             return (
@@ -242,6 +244,7 @@ export function SpeakingBandScoreCard({
                 <button
                   type="button"
                   aria-expanded={isOpen}
+                  title={`${item.title} (${item.shortCode})`}
                   onClick={() =>
                     setActiveCriterionKey((prev) => (prev === item.key ? null : item.key))
                   }
@@ -259,7 +262,7 @@ export function SpeakingBandScoreCard({
                     >
                       {item.data.score.toFixed(1)}
                     </span>
-                    <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs font-bold leading-snug text-slate-900 dark:text-white break-words">
                       {item.title}{' '}
                       <span className="font-medium text-slate-500 dark:text-slate-400">
                         ({item.shortCode})
@@ -272,7 +275,7 @@ export function SpeakingBandScoreCard({
                     }`}
                   />
                 </button>
-                {isOpen && <div className="sm:hidden">{renderDetail(item)}</div>}
+                {isOpen && <div className="@[460px]/rubric:hidden">{renderDetail(item)}</div>}
               </React.Fragment>
             );
           })}
@@ -303,7 +306,7 @@ export function SpeakingBandScoreCard({
                     {trItem.data.score.toFixed(1)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                    <p className="text-xs font-bold leading-snug text-slate-800 dark:text-slate-100 break-words">
                       Mức độ trả lời đúng trọng tâm (TR)
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -317,13 +320,13 @@ export function SpeakingBandScoreCard({
                   }`}
                 />
               </button>
-              {isOpen && <div className="sm:hidden">{renderDetail(trItem)}</div>}
+              {isOpen && <div className="@[460px]/rubric:hidden">{renderDetail(trItem)}</div>}
             </div>
           );
         })()}
 
         {activeCriterion && (
-          <div className="hidden sm:block">{renderDetail(activeCriterion)}</div>
+          <div className="hidden @[460px]/rubric:block">{renderDetail(activeCriterion)}</div>
         )}
       </div>
 

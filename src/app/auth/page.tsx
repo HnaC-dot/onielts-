@@ -515,13 +515,19 @@ export default function AuthPage() {
               aria-hidden="true"
             />
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="auth-email"
+                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
                 {t("emailLabel")}
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
                 <input
+                  id="auth-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -548,11 +554,18 @@ export default function AuthPage() {
               </p>
             )}
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="auth-otp"
+                className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
                 {t("otpLabel")}
               </label>
               <input
+                id="auth-otp"
+                name="otp"
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
                 maxLength={6}
                 value={otpCode}
@@ -589,10 +602,10 @@ export default function AuthPage() {
                 size="sm"
                 id="demo-login-free"
                 onClick={() => handleDemoSwitch("demo-free-001")}
-                className="justify-start"
+                className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left"
               >
-                <User className="h-4 w-4 text-slate-500" />
-                {t("demoFree")} (minh.anh@onielts.vn)
+                <User className="h-4 w-4 shrink-0 text-slate-500" />
+                <span className="min-w-0 break-words">{t("demoFree")} (minh.anh@onielts.vn)</span>
               </Button>
               <Button
                 type="button"
@@ -600,10 +613,10 @@ export default function AuthPage() {
                 size="sm"
                 id="demo-login-premium"
                 onClick={() => handleDemoSwitch("demo-premium-002")}
-                className="justify-start"
+                className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left"
               >
-                <Crown className="h-4 w-4 text-amber-500" />
-                {t("demoPremium")} (hoang.nam@onielts.vn)
+                <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                <span className="min-w-0 break-words">{t("demoPremium")} (hoang.nam@onielts.vn)</span>
               </Button>
               <Button
                 type="button"
@@ -611,10 +624,10 @@ export default function AuthPage() {
                 size="sm"
                 id="demo-login-admin"
                 onClick={() => handleDemoSwitch("demo-admin-003")}
-                className="justify-start"
+                className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left"
               >
-                <Shield className="h-4 w-4 text-emerald-600" />
-                {t("demoAdmin")} (admin@onielts.vn)
+                <Shield className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span className="min-w-0 break-words">{t("demoAdmin")} (admin@onielts.vn)</span>
               </Button>
             </div>
           </div>

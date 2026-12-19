@@ -31,7 +31,7 @@ export default async function DailyExamPage() {
     const startedMs = Date.parse(existingAttempt.started_at);
     if (Number.isFinite(startedMs)) {
       const elapsedSec = Math.max(0, Math.floor((getServerNowMs() - startedMs) / 1000));
-      initialRemainingSeconds = Math.max(1, totalDuration - elapsedSec);
+      initialRemainingSeconds = Math.max(0, totalDuration - elapsedSec);
     }
   }
 

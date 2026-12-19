@@ -7,6 +7,7 @@ import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-s
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useDialogA11y } from '@/components/ui/accessible-dialog';
 import { countWords } from '@/lib/writing-diff';
 import { trackStartTest, trackSubmitTest } from '@/lib/analytics';
 import { exportGradingResultDocx } from '@/lib/writing-export';
@@ -128,6 +129,42 @@ export function WritingTestWorkspace({
   const [guestLoginModal, setGuestLoginModal] = useState<{ open: boolean; loginHref: string; title?: string; description?: string }>({
     open: false,
     loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}`)}`,
+  });
+
+  const resetDialogRef = useRef<HTMLDivElement | null>(null);
+  const resetCancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const restoreDialogRef = useRef<HTMLDivElement | null>(null);
+  const restoreContinueBtnRef = useRef<HTMLButtonElement | null>(null);
+  const timeUpDialogRef = useRef<HTMLDivElement | null>(null);
+  const submitConfirmDialogRef = useRef<HTMLDivElement | null>(null);
+  const shortWarningDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y({
+    open: resetConfirmOpen,
+    containerRef: resetDialogRef,
+    initialFocusRef: resetCancelBtnRef,
+    onClose: () => setResetConfirmOpen(false),
+  });
+  useDialogA11y({
+    open: restoreDialogOpen && !grading,
+    containerRef: restoreDialogRef,
+    initialFocusRef: restoreContinueBtnRef,
+    onClose: () => setRestoreDialogOpen(false),
+  });
+  useDialogA11y({
+    open: timeUpModalOpen && !grading,
+    containerRef: timeUpDialogRef,
+    onClose: () => setTimeUpModalOpen(false),
+  });
+  useDialogA11y({
+    open: submitConfirmOpen && !grading,
+    containerRef: submitConfirmDialogRef,
+    onClose: () => setSubmitConfirmOpen(false),
+  });
+  useDialogA11y({
+    open: shortWarningOpen && !grading,
+    containerRef: shortWarningDialogRef,
+    onClose: () => setShortWarningOpen(false),
   });
 
   // Per-part revision state (cached by part + mode + targetBand)
@@ -413,16 +450,34 @@ export function WritingTestWorkspace({
   const part2Task = test.tasks[1];
   const part1WordCount = useMemo(() => countWords(answers[1]), [answers]);
   const part2WordCount = useMemo(() => countWords(answers[2]), [answers]);
-  const activePartWordCount = activePart === 1 ? part1WordCount : part2WordCount;
+  const singlePartWordCount = practicePart === 2 ? part2WordCount : part1WordCount;
   const hasMinWordsToSubmit = isSinglePart
     ? (practicePart === 1 ? part1WordCount : part2WordCount) >= MIN_SUBMIT_WORDS
     : part1WordCount >= MIN_SUBMIT_WORDS || part2WordCount >= MIN_SUBMIT_WORDS;
+
+  const openGuestWritingSubmitModal = useCallback(() => {
+    persistDraftNow();
+    setTimeUpModalOpen(false);
+    setShortWarningOpen(false);
+    setSubmitConfirmOpen(false);
+    setGuestLoginModal({
+      open: true,
+      loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}?part=1`)}`,
+      title: 'Đăng nhập miễn phí để AI Onie chấm bài',
+      description:
+        'Bài viết Task 1 của bạn đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập. Đăng nhập nhanh (Google/Email, miễn phí 100%) để nộp bài và nhận nhận xét chi tiết 4 tiêu chí.',
+    });
+  }, [persistDraftNow, test.slug]);
 
   // Execute grading submission
   const executeSubmit = useCallback(async () => {
     if (!hasMinWordsToSubmit) {
       setTimeUpModalOpen(false);
       setShortWarningOpen(true);
+      return;
+    }
+    if (!isAuthenticated) {
+      openGuestWritingSubmitModal();
       return;
     }
     setTimeUpModalOpen(false);
@@ -497,10 +552,11 @@ export function WritingTestWorkspace({
     } finally {
       setIsSubmitting(false);
     }
-  }, [test, elapsedSeconds, answers, activePart, storageKey, gradedSnapshotKey, persistDraftNow, hasMinWordsToSubmit, isSinglePart, practicePart]);
+  }, [test, elapsedSeconds, answers, activePart, storageKey, gradedSnapshotKey, persistDraftNow, hasMinWordsToSubmit, isSinglePart, practicePart, isAuthenticated, openGuestWritingSubmitModal]);
 
   const handleSelectPart = (part: 1 | 2) => {
     if (!isAuthenticated && part === 2) {
+      persistDraftNow();
       setGuestLoginModal({
         open: true,
         loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}?part=2`)}`,
@@ -519,14 +575,7 @@ export function WritingTestWorkspace({
       return;
     }
     if (!isAuthenticated) {
-      persistDraftNow();
-      setGuestLoginModal({
-        open: true,
-        loginHref: `/auth?next=${encodeURIComponent(`/writing/${test.slug}?part=1`)}`,
-        title: 'Đăng nhập miễn phí để AI Onie chấm bài',
-        description:
-          'Bài viết Task 1 của bạn đã được lưu tạm và sẽ tự động khôi phục ngay sau khi đăng nhập. Đăng nhập nhanh (Google/Email, miễn phí 100%) để nộp bài và nhận nhận xét chi tiết 4 tiêu chí.',
-      });
+      openGuestWritingSubmitModal();
       return;
     }
     if (isSinglePart) {
@@ -582,7 +631,7 @@ export function WritingTestWorkspace({
     setElapsedSeconds(0);
     taskDurationsRef.current = { task1Seconds: 0, task2Seconds: 0 };
     setIsPaused(false);
-    setActivePart(1);
+    setActivePart(practicePart ?? initialPart);
     setSubmitError(null);
     setActiveRevisionByPart({ 1: null, 2: null });
     setRevisionsCache({});
@@ -878,6 +927,7 @@ export function WritingTestWorkspace({
           onClick={() => setResetConfirmOpen(false)}
         >
           <div
+            ref={resetDialogRef}
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
@@ -891,7 +941,12 @@ export function WritingTestWorkspace({
               Thao tác này sẽ xóa nội dung bài viết hiện tại của cả 2 Task và kết quả chấm trên màn hình (bài đã nộp trước đó vẫn lưu trong mục Tiến độ). Nếu chỉ muốn sửa bài để nâng điểm, hãy dùng <strong>Sửa bài &amp; Nộp lại</strong>.
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setResetConfirmOpen(false)}>
+              <Button
+                ref={resetCancelBtnRef}
+                type="button"
+                variant="outline"
+                onClick={() => setResetConfirmOpen(false)}
+              >
                 Hủy
               </Button>
               <Button type="button" variant="destructive" onClick={handleResetSession}>
@@ -908,9 +963,14 @@ export function WritingTestWorkspace({
           role="dialog"
           aria-modal="true"
           aria-labelledby="writing-restore-dialog-title"
+          onClick={() => setRestoreDialogOpen(false)}
           className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div
+            ref={restoreDialogRef}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
             <h2
               id="writing-restore-dialog-title"
               className="text-base font-bold text-slate-900 dark:text-white"
@@ -925,7 +985,11 @@ export function WritingTestWorkspace({
               <Button type="button" variant="outline" onClick={handleResetSession}>
                 Làm lại từ đầu
               </Button>
-              <Button type="button" onClick={() => setRestoreDialogOpen(false)}>
+              <Button
+                ref={restoreContinueBtnRef}
+                type="button"
+                onClick={() => setRestoreDialogOpen(false)}
+              >
                 Tiếp tục viết
               </Button>
             </div>
@@ -945,9 +1009,14 @@ export function WritingTestWorkspace({
           role="dialog"
           aria-modal="true"
           aria-labelledby="time-up-modal-title"
+          onClick={() => setTimeUpModalOpen(false)}
           className="print:hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div
+            ref={timeUpDialogRef}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                 <Clock className="h-5 w-5" />
@@ -996,6 +1065,7 @@ export function WritingTestWorkspace({
           onClick={() => setSubmitConfirmOpen(false)}
         >
           <div
+            ref={submitConfirmDialogRef}
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1080,9 +1150,14 @@ export function WritingTestWorkspace({
           role="dialog"
           aria-modal="true"
           aria-labelledby="short-warning-title"
+          onClick={() => setShortWarningOpen(false)}
           className="print:hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div
+            ref={shortWarningDialogRef}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
@@ -1095,7 +1170,7 @@ export function WritingTestWorkspace({
                   >
                     {!hasMinWordsToSubmit
                       ? isSinglePart
-                        ? activePartWordCount === 0
+                        ? singlePartWordCount === 0
                           ? `Task ${practicePart} đang bỏ trống`
                           : `Task ${practicePart} chưa đủ tối thiểu ${MIN_SUBMIT_WORDS} từ`
                         : part1WordCount === 0 && part2WordCount === 0
@@ -1112,7 +1187,7 @@ export function WritingTestWorkspace({
                       isSinglePart ? (
                         <>
                           Hiện tại Task {practicePart} có{' '}
-                          <strong>{activePartWordCount} từ</strong> (tối thiểu{' '}
+                          <strong>{singlePartWordCount} từ</strong> (tối thiểu{' '}
                           {currentTask.minWords}). Vui lòng viết ít nhất{' '}
                           <strong>{MIN_SUBMIT_WORDS} từ</strong> trước khi nộp để tránh lãng phí lượt chấm Onie.
                         </>
@@ -1126,7 +1201,7 @@ export function WritingTestWorkspace({
                     ) : isSinglePart ? (
                       <>
                         Hiện tại Task {practicePart} có{' '}
-                        <strong>{activePartWordCount} từ</strong> (khuyến nghị tối thiểu{' '}
+                        <strong>{singlePartWordCount} từ</strong> (khuyến nghị tối thiểu{' '}
                         {currentTask.minWords} từ). Bạn vẫn muốn nộp ngay để Onie chấm điểm chứ?
                       </>
                     ) : (

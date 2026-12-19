@@ -39,6 +39,7 @@ export function ListeningReviewTranscript({
   playerRef,
   isEn,
   focusMode,
+  fontSize = "base",
   activeQuestionNumber = null,
   onSelectQuestion,
   onListen,
@@ -51,6 +52,7 @@ export function ListeningReviewTranscript({
   playerRef: RefObject<HTMLDivElement | null>;
   isEn: boolean;
   focusMode: boolean;
+  fontSize?: "sm" | "base" | "lg";
   activeQuestionNumber?: number | null;
   onSelectQuestion?: (questionNumber: number, questionId: string) => void;
   onListen: (cue: ListeningEvidence) => void;
@@ -455,7 +457,13 @@ export function ListeningReviewTranscript({
         data-review-transcript-viewport
         className={`${
           isDialogueTranscript ? "space-y-1.5" : "space-y-3"
-        } min-h-0 flex-1 overflow-y-auto pr-1.5 text-sm leading-7 text-slate-800 dark:text-slate-100 max-lg:max-h-[62dvh]`}
+        } min-h-0 flex-1 overflow-y-auto pr-1.5 ${
+          fontSize === "sm"
+            ? "text-xs leading-6"
+            : fontSize === "lg"
+            ? "text-base leading-8"
+            : "text-sm leading-7"
+        } text-slate-800 dark:text-slate-100 max-lg:max-h-[62dvh]`}
       >
         {blocks.length ? (
           blocks.map((block) =>

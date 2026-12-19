@@ -8,7 +8,7 @@ import type { DailyExamAttempt } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
+import { buttonVariants } from "./ui/button";
 
 export interface StreakLeaderRow {
   id: string;
@@ -41,14 +41,19 @@ export function LeaderboardClient({
   const isEn = locale === "en";
   const [tab, setTab] = useState<"daily" | "weekly" | "monthly" | "yearly">("daily");
   const normalizedSelfName = currentUserName?.trim().toLowerCase() || "";
+  const isGenericMaskedName =
+    normalizedSelfName === "học viên ôn ielts" || normalizedSelfName === "ielts learner";
   const isSelfRow = (name: string, isDemo?: boolean) =>
-    !isDemo && normalizedSelfName.length > 0 && name.trim().toLowerCase() === normalizedSelfName;
+    !isDemo &&
+    !isGenericMaskedName &&
+    normalizedSelfName.length > 0 &&
+    name.trim().toLowerCase() === normalizedSelfName;
 
   const tabs = [
     { id: "daily", label: isEn ? "Today (Score + Speed)" : "Hôm nay (Điểm + Tốc độ)" },
-    { id: "weekly", label: isEn ? "Weekly Streaks" : "Tuần này (Streak)" },
-    { id: "monthly", label: isEn ? "Monthly Streaks" : "Tháng này (Streak)" },
-    { id: "yearly", label: isEn ? "Yearly Hall of Fame" : "Cả năm (Bền bỉ)" },
+    { id: "weekly", label: isEn ? "7-Day Streak Cap" : "Chuỗi 7 ngày" },
+    { id: "monthly", label: isEn ? "30-Day Streak Cap" : "Chuỗi 30 ngày" },
+    { id: "yearly", label: isEn ? "All-Time Streak" : "Chuỗi bền bỉ (365 ngày)" },
   ] as const;
 
   const activeStreakRows =
@@ -72,15 +77,21 @@ export function LeaderboardClient({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div
+          role="tablist"
+          aria-label={isEn ? "Leaderboard periods" : "Kỳ xếp hạng"}
+          className="flex flex-wrap gap-2"
+        >
           {tabs.map((item) => (
             <button
               key={item.id}
               type="button"
+              role="tab"
+              aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              className={`min-h-10 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
                 tab === item.id
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-emerald-700 text-white"
                   : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
@@ -89,11 +100,12 @@ export function LeaderboardClient({
           ))}
         </div>
 
-        <Link href="/daily-exam">
-          <Button size="sm">
-            <Flame className="h-4 w-4" />
-            {isEn ? "Join Today's Exam" : "Thi Đề hôm nay"}
-          </Button>
+        <Link
+          href="/daily-exam"
+          className={buttonVariants({ size: "sm", className: "min-h-10" })}
+        >
+          <Flame className="h-4 w-4" />
+          {isEn ? "Join Today's Exam" : "Thi Đề hôm nay"}
         </Link>
       </div>
 
@@ -224,7 +236,9 @@ export function LeaderboardClient({
                           {row.isDemo && <Badge variant="amber">Demo</Badge>}
                         </div>
                         <p className="text-xs text-slate-500">
-                          {row.examsDone} {isEn ? "active days" : "ngày hoạt động"}
+                          {isEn
+                            ? `Current streak: ${row.examsDone} days`
+                            : `Chuỗi hiện tại: ${row.examsDone} ngày`}
                         </p>
                       </div>
                     </div>

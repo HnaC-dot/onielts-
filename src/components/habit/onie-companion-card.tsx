@@ -73,7 +73,7 @@ export function OnieCompanionCard({
   });
 
   return (
-    <Card className="flex flex-col justify-between overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-amber-50/30 p-5 sm:p-6 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+    <Card className="flex min-w-0 flex-col justify-between overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/50 via-white to-amber-50/30 p-5 sm:p-6 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
       <div className="space-y-4">
         {/* Onie Mascot + Live Mood Header */}
         <div className="flex items-center gap-4">
@@ -134,28 +134,28 @@ export function OnieCompanionCard({
               ? `3 Daily Quests (${questSummary.completedCount}/3)`
               : `3 Nhiệm vụ hôm nay (${questSummary.completedCount}/3)`}
           </p>
-          <ul className="space-y-1.5">
+          <ul className="min-w-0 space-y-1.5">
             {questSummary.quests.map((q) => (
-              <li key={q.id}>
+              <li key={q.id} className="min-w-0">
                 <Link
                   href={q.href}
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
+                  className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${
                     q.done
                       ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-200"
                       : "border-slate-200/90 bg-white/90 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/30 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-200"
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-2">
+                  <span className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
                     {q.done ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 sm:mt-0" />
                     ) : (
-                      <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
+                      <Circle className="mt-0.5 h-4 w-4 shrink-0 text-slate-300 sm:mt-0 dark:text-slate-600" />
                     )}
-                    <span className={`truncate font-semibold ${q.done ? "line-through opacity-80" : ""}`}>
+                    <span className={`min-w-0 break-words font-semibold leading-snug sm:truncate ${q.done ? "line-through opacity-80" : ""}`}>
                       {isEn ? q.titleEn : q.titleVi}
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="shrink-0 whitespace-nowrap rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     +{q.xp} XP
                   </span>
                 </Link>
@@ -165,7 +165,7 @@ export function OnieCompanionCard({
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 pt-3 text-xs dark:border-slate-800">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-3 text-xs dark:border-slate-800">
         <span className="text-slate-500 dark:text-slate-400">
           {isAuthenticated
             ? isEn

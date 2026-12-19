@@ -57,7 +57,10 @@ const nextConfig: NextConfig = {
     ],
   },
   async redirects() {
-    return [{ source: "/demo/speaking", destination: "/demo/writing", permanent: false }];
+    return [
+      { source: "/demo", destination: "/demo/writing", permanent: false },
+      { source: "/demo/speaking", destination: "/demo/writing", permanent: false },
+    ];
   },
   async rewrites() {
     return [{

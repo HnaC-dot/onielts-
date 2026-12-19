@@ -229,7 +229,7 @@ export function BandEvolutionSlider({
     activeStop.kind !== 'original' && loadingRevisionMode === activeStop.kind;
 
   return (
-    <div className="space-y-3">
+    <div className="@container/slider space-y-3">
       {/* Interactive Band Evolution Slider Card */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
         {/* Slider Control Header */}
@@ -296,7 +296,7 @@ export function BandEvolutionSlider({
               {/* Clickable Milestone Pills */}
               <div
                 className={`mt-2 grid gap-2 ${
-                  stops.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'
+                  stops.length === 2 ? 'grid-cols-2' : 'grid-cols-2 @[520px]/slider:grid-cols-4'
                 }`}
               >
                 {stops.map((stop) => {
@@ -388,11 +388,11 @@ export function BandEvolutionSlider({
 
               {selectedIssue && (
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-100">
-                  <div className="space-y-0.5">
-                    <p className="font-bold">
+                  <div className="min-w-0 space-y-0.5 break-words">
+                    <p className="font-bold break-words">
                       &ldquo;{selectedIssue.text}&rdquo; → {selectedIssue.suggestion}
                     </p>
-                    <p className="text-xs text-rose-800 dark:text-rose-300">
+                    <p className="text-xs text-rose-800 dark:text-rose-300 break-words">
                       {selectedIssue.reason}
                     </p>
                   </div>
@@ -406,7 +406,7 @@ export function BandEvolutionSlider({
                 </div>
               )}
 
-              <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-900 dark:text-slate-100">
+              <div className="whitespace-pre-wrap break-words text-[15px] leading-8 text-slate-900 dark:text-slate-100">
                 {renderHighlightedOriginal()}
               </div>
             </>

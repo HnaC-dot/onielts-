@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, Lock, Sparkles, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useDialogA11y } from "@/components/ui/accessible-dialog";
 
 export interface GuestPartLoginModalProps {
   open: boolean;
@@ -24,6 +25,9 @@ export function GuestPartLoginModal({
   continueLabel,
   isEn = false,
 }: GuestPartLoginModalProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -36,6 +40,14 @@ export function GuestPartLoginModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
+  useDialogA11y({
+    open,
+    containerRef: panelRef,
+    initialFocusRef: closeBtnRef,
+    onClose,
+    handleEscape: false,
+  });
+
   if (!open) return null;
 
   return (
@@ -47,6 +59,7 @@ export function GuestPartLoginModal({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
@@ -56,10 +69,11 @@ export function GuestPartLoginModal({
             {isEn ? "Free account required" : "Cần đăng nhập miễn phí"}
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label={isEn ? "Close" : "Đóng"}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -72,14 +86,14 @@ export function GuestPartLoginModal({
           >
             {title ||
               (isEn
-                ? "Sign in for free to unlock Parts 2–4"
+                ? "Sign in for free to unlock the full test"
                 : "Đăng nhập miễn phí để mở khóa phần tiếp theo")}
           </h3>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {description ||
               (isEn
-                ? "You're trying Part 1 as a guest. Sign in quickly with Google or Email (10 seconds, 100% free) to unlock Parts 2, 3, 4, full timed tests, and save your Band score history."
-                : "Bạn đang làm thử miễn phí Phần 1. Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để mở khóa trọn bộ Part 2, 3, 4, thi full đề và lưu lịch sử điểm Band.")}
+                ? "You're trying the first section as a guest. Sign in quickly with Google or Email (10 seconds, 100% free) to unlock all remaining sections, full timed tests, and save your Band score history."
+                : "Bạn đang làm thử miễn phí Phần 1. Đăng nhập nhanh bằng Google hoặc Email (mất 10 giây, miễn phí 100%) để mở khóa toàn bộ các phần còn lại, thi đủ đề và lưu lịch sử điểm Band.")}
           </p>
         </div>
 

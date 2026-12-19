@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, BookOpen, Home, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { reportClientBoundaryError } from "@/lib/client-error-reporter";
 
 export function RouteErrorCard({
@@ -52,17 +52,13 @@ export function RouteErrorCard({
             <RefreshCw className="h-4 w-4" />
             Thử lại
           </Button>
-          <Link href="/tests">
-            <Button variant="outline">
-              <BookOpen className="h-4 w-4" />
-              Kho đề thi IELTS
-            </Button>
+          <Link href="/tests" className={buttonVariants({ variant: "outline" })}>
+            <BookOpen className="h-4 w-4" />
+            Kho đề thi IELTS
           </Link>
-          <Link href="/">
-            <Button variant="outline">
-              <Home className="h-4 w-4" />
-              Về trang chủ
-            </Button>
+          <Link href="/" className={buttonVariants({ variant: "outline" })}>
+            <Home className="h-4 w-4" />
+            Về trang chủ
           </Link>
         </div>
       </Card>

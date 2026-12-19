@@ -17,6 +17,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+  ExplanationMarkdown,
+  renderExplanationInline,
+} from '@/components/exam/explanation-markdown';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 import { TimePacingCard } from '@/components/exam/time-pacing-card';
 import { ChallengeInviteButton } from '@/components/exam/challenge-banner';
@@ -70,12 +74,12 @@ interface CriterionItem {
 
 function getScoreTone(score: number): string {
   if (score >= 7.5) {
-    return 'bg-emerald-600 text-white';
+    return 'bg-emerald-700 text-white';
   }
   if (score >= 6.0) {
-    return 'bg-sky-600 text-white';
+    return 'bg-sky-700 text-white';
   }
-  return 'bg-amber-500 text-white';
+  return 'bg-amber-700 text-white';
 }
 
 function localizeRepetition(value: string): string {
@@ -193,9 +197,10 @@ export function BandScorePanel({
           Thu gọn
         </button>
       </div>
-      <p className="text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
-        {criterion.data.comment}
-      </p>
+      <ExplanationMarkdown
+        content={criterion.data.comment}
+        className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 break-words"
+      />
 
       {criterion.data.strengths && criterion.data.strengths.length > 0 && (
         <div className="rounded-lg bg-emerald-50/60 p-3 dark:bg-emerald-950/30">
@@ -204,9 +209,9 @@ export function BandScorePanel({
           </p>
           <ul className="space-y-1.5 text-xs leading-relaxed text-emerald-950 dark:text-emerald-200">
             {criterion.data.strengths.map((s, idx) => (
-              <li key={idx} className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>{s}</span>
+              <li key={idx} className="flex items-start gap-1.5 break-words">
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <span className="min-w-0 break-words">{renderExplanationInline(s)}</span>
               </li>
             ))}
           </ul>
@@ -220,9 +225,9 @@ export function BandScorePanel({
           </p>
           <ul className="space-y-1.5 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
             {criterion.data.improvements.map((imp, idx) => (
-              <li key={idx} className="flex items-start gap-1.5">
+              <li key={idx} className="flex items-start gap-1.5 break-words">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>{imp}</span>
+                <span className="min-w-0 break-words">{renderExplanationInline(imp)}</span>
               </li>
             ))}
           </ul>
@@ -232,7 +237,7 @@ export function BandScorePanel({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="@container/rubric space-y-5">
       {/* 1. BandScoreCard + 4 IELTS Criteria FIRST (score immediately visible on submit) */}
       {isTaskBlank ? (
         <Card className="p-5 space-y-3 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -247,7 +252,7 @@ export function BandScorePanel({
             </div>
             <Link
               href="/progress"
-              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
             >
               Xem Tiến độ →
             </Link>
@@ -256,7 +261,7 @@ export function BandScorePanel({
       ) : scoreSummaryCollapsed ? (
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
+            <span className="inline-flex items-center rounded-lg bg-primary px-2.5 py-1 text-xs font-extrabold text-primary-foreground">
               Task {partNumber}: {taskResult.overallBand.toFixed(1)}
             </span>
             <span className="font-semibold text-slate-700 dark:text-slate-200">
@@ -266,7 +271,7 @@ export function BandScorePanel({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/progress"
-              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
             >
               Tiến độ →
             </Link>
@@ -294,7 +299,7 @@ export function BandScorePanel({
             <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                  <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
                       Task {partNumber}
                     </span>
@@ -330,7 +335,7 @@ export function BandScorePanel({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                   {!isTaskBlank && submittedEssay.trim().length >= 10 && (
                     <Button
                       type="button"
@@ -356,7 +361,7 @@ export function BandScorePanel({
                   )}
                   <Link
                     href="/progress"
-                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
+                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
                   >
                     Xem Tiến độ →
                   </Link>
@@ -395,7 +400,7 @@ export function BandScorePanel({
               </div>
 
               {/* 3 Quick Metrics */}
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-2.5 @[480px]/rubric:grid-cols-3">
                 <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -455,7 +460,7 @@ export function BandScorePanel({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 @[460px]/rubric:grid-cols-2">
               {criteriaList.map((item) => {
                 const isOpen = activeCriterionKey === item.key;
                 return (
@@ -463,6 +468,7 @@ export function BandScorePanel({
                     <button
                       type="button"
                       aria-expanded={isOpen}
+                      title={`${item.title} (${item.shortCode})`}
                       onClick={() => toggleCriterion(item.key)}
                       className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
                         isOpen
@@ -479,7 +485,7 @@ export function BandScorePanel({
                           {item.data.score.toFixed(1)}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                          <p className="text-xs font-bold leading-snug text-slate-900 dark:text-white break-words">
                             {item.title}{' '}
                             <span className="font-medium text-slate-500 dark:text-slate-400">
                               ({item.shortCode})
@@ -495,7 +501,7 @@ export function BandScorePanel({
                       />
                     </button>
                     {isOpen && (
-                      <div className="sm:hidden">{renderCriterionDetailBox(item)}</div>
+                      <div className="@[460px]/rubric:hidden">{renderCriterionDetailBox(item)}</div>
                     )}
                   </React.Fragment>
                 );
@@ -503,7 +509,7 @@ export function BandScorePanel({
             </div>
 
             {activeCriterion && (
-              <div className="hidden sm:block">{renderCriterionDetailBox(activeCriterion)}</div>
+              <div className="hidden @[460px]/rubric:block">{renderCriterionDetailBox(activeCriterion)}</div>
             )}
           </div>
         </>

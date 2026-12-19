@@ -58,7 +58,12 @@ import type {
 import { SpeakingTopBar } from './SpeakingTopBar';
 import { PartAnnouncementBar } from './PartAnnouncementBar';
 import { Part2NotesDrawer } from './Part2NotesDrawer';
-import { AudioRecorderUploader } from './AudioRecorderUploader';
+import {
+  AudioRecorderUploader,
+  type AudioRecorderUploaderHandle,
+  type PendingSpeakingAudio,
+} from './AudioRecorderUploader';
+import { useDialogA11y } from '@/components/ui/accessible-dialog';
 import { PronunciationFeedbackCard } from './PronunciationFeedbackCard';
 import { SpeakingBandScoreCard } from './SpeakingBandScoreCard';
 import { getSpeechRevisionCacheKey } from '@/lib/writing-band-slider';
@@ -348,6 +353,22 @@ export function SpeakingTestWorkspace({
   const [sessionAudioByQ, setSessionAudioByQ] = useState<
     Record<number, { blob: Blob; durationSeconds: number }>
   >({});
+  const [pendingAudioByQ, setPendingAudioByQ] = useState<
+    Record<number, PendingSpeakingAudio>
+  >({});
+  const [recordingGuard, setRecordingGuard] = useState<{
+    open: boolean;
+    action: () => void;
+  } | null>(null);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+
+  const recorderRef = useRef<AudioRecorderUploaderHandle | null>(null);
+  const restoreDialogRef = useRef<HTMLDivElement | null>(null);
+  const restoreContinueBtnRef = useRef<HTMLButtonElement | null>(null);
+  const recordingGuardDialogRef = useRef<HTMLDivElement | null>(null);
+  const recordingGuardStayBtnRef = useRef<HTMLButtonElement | null>(null);
+  const resetConfirmDialogRef = useRef<HTMLDivElement | null>(null);
+  const resetConfirmCancelBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const hydratedKeyRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
@@ -626,14 +647,46 @@ export function SpeakingTestWorkspace({
   const currentResult = usePilotGroq ? null : gradedByQuestion[currentQuestion.questionNumber] ?? null;
   const currentPilotFeedback = pilotFeedback[currentQuestion.questionNumber];
 
-  const handleResetSpeakingSession = useCallback(() => {
+  const pendingQuestionNumbers = useMemo(
+    () => new Set<number>(Object.keys(pendingAudioByQ).map(Number)),
+    [pendingAudioByQ]
+  );
+
+  const hasAnyPendingAudio = pendingQuestionNumbers.size > 0;
+
+  useDialogA11y({
+    open: restoreDialogOpen,
+    containerRef: restoreDialogRef,
+    initialFocusRef: restoreContinueBtnRef,
+    onClose: () => setRestoreDialogOpen(false),
+  });
+
+  useDialogA11y({
+    open: Boolean(recordingGuard?.open),
+    containerRef: recordingGuardDialogRef,
+    initialFocusRef: recordingGuardStayBtnRef,
+    onClose: () => setRecordingGuard(null),
+  });
+
+  useDialogA11y({
+    open: resetConfirmOpen,
+    containerRef: resetConfirmDialogRef,
+    initialFocusRef: resetConfirmCancelBtnRef,
+    onClose: () => setResetConfirmOpen(false),
+  });
+
+  const executeResetSpeakingSession = useCallback(() => {
+    recorderRef.current?.stopAndDiscard();
     stopQuestionAudio();
     setListeningQuestion(false);
     setRestoreDialogOpen(false);
+    setResetConfirmOpen(false);
+    setRecordingGuard(null);
     setPart2Notes('');
     setGradedByQuestion({});
     setPilotFeedback({});
     setSessionAudioByQ({});
+    setPendingAudioByQ({});
     setRestoredAudioByQ({});
     setActiveRevisionByQ({});
     setRevisionsCache({});
@@ -650,11 +703,36 @@ export function SpeakingTestWorkspace({
     }
   }, [initialQuestionNumber, stopQuestionAudio, storageKey, draftOwnerId, test.slug]);
 
+  const handleResetSpeakingSession = useCallback(() => {
+    if (restoreDialogOpen) {
+      executeResetSpeakingSession();
+      return;
+    }
+    if (
+      recorderActivity.isRecording ||
+      hasAnyPendingAudio ||
+      visibleGradedCount > 0 ||
+      part2Notes.trim().length > 0
+    ) {
+      setResetConfirmOpen(true);
+      return;
+    }
+    executeResetSpeakingSession();
+  }, [
+    restoreDialogOpen,
+    executeResetSpeakingSession,
+    recorderActivity.isRecording,
+    hasAnyPendingAudio,
+    visibleGradedCount,
+    part2Notes,
+  ]);
+
   const shouldGuardLeave =
     isFocusLocked ||
     (!restoreDialogOpen &&
       (recorderActivity.isRecording ||
         recorderActivity.hasPendingAudio ||
+        hasAnyPendingAudio ||
         isSubmitting ||
         (!allVisibleGraded &&
           (part2Notes.trim().length > 0 || visibleGradedCount > 0))));
@@ -669,6 +747,7 @@ export function SpeakingTestWorkspace({
   const leaveGuard = useExamLeaveGuard({
     enabled: shouldGuardLeave,
     onBeforeLeave: () => {
+      recorderRef.current?.stopAndDiscard();
       persistSpeakingDraftNow();
       stopQuestionAudio();
     },
@@ -713,12 +792,31 @@ export function SpeakingTestWorkspace({
     [test.parts, gradedByQuestion]
   );
 
+  const performNavigateToQuestion = useCallback(
+    (qNum: number) => {
+      stopQuestionAudio();
+      setListeningQuestion(false);
+      setSubmitError(null);
+      setScoreSummaryCollapsed(false);
+      setActiveQuestionNumber(qNum);
+    },
+    [stopQuestionAudio]
+  );
+
+  const runWithRecordingGuard = useCallback(
+    (action: () => void) => {
+      if (recorderActivity.isRecording) {
+        setRecordingGuard({ open: true, action });
+        return;
+      }
+      action();
+    },
+    [recorderActivity.isRecording]
+  );
+
   const navigateToQuestion = (qNum: number) => {
-    stopQuestionAudio();
-    setListeningQuestion(false);
-    setSubmitError(null);
-    setScoreSummaryCollapsed(false);
-    setActiveQuestionNumber(qNum);
+    if (qNum === currentQuestion.questionNumber) return;
+    runWithRecordingGuard(() => performNavigateToQuestion(qNum));
   };
 
   const syncUrlForMode = (nextPart: SpeakingPartNumber | null) => {
@@ -740,16 +838,18 @@ export function SpeakingTestWorkspace({
       });
       return;
     }
-    setPracticePart(nextPart);
-    if (nextPart !== null) setExaminerMode(false);
-    syncUrlForMode(nextPart);
-    const targetPart = nextPart
-      ? test.parts.find((p) => p.partNumber === nextPart)
-      : test.parts[0];
-    const firstQ = targetPart?.questions[0];
-    if (firstQ) {
-      navigateToQuestion(firstQ.questionNumber);
-    }
+    runWithRecordingGuard(() => {
+      setPracticePart(nextPart);
+      if (nextPart !== null) setExaminerMode(false);
+      syncUrlForMode(nextPart);
+      const targetPart = nextPart
+        ? test.parts.find((p) => p.partNumber === nextPart)
+        : test.parts[0];
+      const firstQ = targetPart?.questions[0];
+      if (firstQ) {
+        performNavigateToQuestion(firstQ.questionNumber);
+      }
+    });
   };
 
   const handleSelectPart = (partNumber: SpeakingPartNumber) => {
@@ -763,15 +863,17 @@ export function SpeakingTestWorkspace({
       });
       return;
     }
-    if (practicePart !== null) {
-      setPracticePart(partNumber);
-      syncUrlForMode(partNumber);
-    }
-    const targetPart = test.parts.find((p) => p.partNumber === partNumber);
-    const firstQ = targetPart?.questions[0];
-    if (firstQ) {
-      navigateToQuestion(firstQ.questionNumber);
-    }
+    runWithRecordingGuard(() => {
+      if (practicePart !== null) {
+        setPracticePart(partNumber);
+        syncUrlForMode(partNumber);
+      }
+      const targetPart = test.parts.find((p) => p.partNumber === partNumber);
+      const firstQ = targetPart?.questions[0];
+      if (firstQ) {
+        performNavigateToQuestion(firstQ.questionNumber);
+      }
+    });
   };
 
   const handleStartExaminerMode = () => {
@@ -785,19 +887,21 @@ export function SpeakingTestWorkspace({
       });
       return;
     }
-    setPracticePart(null);
-    setExaminerMode(true);
-    syncUrlForMode(null);
-    const firstUngraded = allQuestions.find((q) => !gradedByQuestion[q.questionNumber]);
-    const targetQ = firstUngraded ?? allQuestions[0];
-    if (targetQ) {
-      navigateToQuestion(targetQ.questionNumber);
-      const prompt = formatSpeakingPromptForTts(targetQ.promptParagraphs);
-      window.setTimeout(() => {
-        setListeningQuestion(true);
-        speakTextWithVoice(prompt, 'female', () => setListeningQuestion(false));
-      }, 150);
-    }
+    runWithRecordingGuard(() => {
+      setPracticePart(null);
+      setExaminerMode(true);
+      syncUrlForMode(null);
+      const firstUngraded = allQuestions.find((q) => !gradedByQuestion[q.questionNumber]);
+      const targetQ = firstUngraded ?? allQuestions[0];
+      if (targetQ) {
+        performNavigateToQuestion(targetQ.questionNumber);
+        const prompt = formatSpeakingPromptForTts(targetQ.promptParagraphs);
+        window.setTimeout(() => {
+          setListeningQuestion(true);
+          speakTextWithVoice(prompt, 'female', () => setListeningQuestion(false));
+        }, 150);
+      }
+    });
   };
 
   const handleExaminerNextQuestion = () => {
@@ -918,6 +1022,12 @@ export function SpeakingTestWorkspace({
           ...prev,
           [currentQuestion.questionNumber]: { blob: audioBlob, durationSeconds },
         }));
+        setPendingAudioByQ((prev) => {
+          if (!prev[currentQuestion.questionNumber]) return prev;
+          const next = { ...prev };
+          delete next[currentQuestion.questionNumber];
+          return next;
+        });
         setRestoredAudioByQ((prev) => {
           if (!prev[currentQuestion.questionNumber]) return prev;
           const next = { ...prev };
@@ -953,6 +1063,12 @@ export function SpeakingTestWorkspace({
         ...prev,
         [qNum]: { blob: audioBlob, durationSeconds },
       }));
+      setPendingAudioByQ((prev) => {
+        if (!prev[qNum]) return prev;
+        const next = { ...prev };
+        delete next[qNum];
+        return next;
+      });
       setRestoredAudioByQ((prev) => {
         if (!prev[qNum]) return prev;
         const next = { ...prev };
@@ -1154,11 +1270,25 @@ export function SpeakingTestWorkspace({
       )}
       {/* Recorder & Audio Uploader */}
       <AudioRecorderUploader
+        ref={recorderRef}
         key={currentQuestion.questionNumber}
         minRecordingSeconds={currentQuestion.minRecordingSeconds}
         maxRecordingSeconds={currentQuestion.maxRecordingSeconds}
         isSubmitting={isSubmitting}
         hasGradedResult={Boolean(currentResult || currentPilotFeedback)}
+        pendingAudio={pendingAudioByQ[currentQuestion.questionNumber] ?? null}
+        onPendingAudioChange={(nextAudio) => {
+          const qNum = currentQuestion.questionNumber;
+          setPendingAudioByQ((prev) => {
+            if (!nextAudio) {
+              if (!prev[qNum]) return prev;
+              const next = { ...prev };
+              delete next[qNum];
+              return next;
+            }
+            return { ...prev, [qNum]: nextAudio };
+          });
+        }}
         restoredAudio={restoredAudioByQ[currentQuestion.questionNumber] ?? null}
         savedAudio={sessionAudioByQ[currentQuestion.questionNumber] ?? null}
         onSubmitAudio={(blob, duration) => void handleSubmitAudio(blob, duration)}
@@ -1412,15 +1542,20 @@ export function SpeakingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
-        {/* Practice Mode Bar: wraps cleanly on small phones so Part 1/2/3 never clip off-screen */}
-        <div
-          role="tablist"
-          aria-label="Chế độ luyện Speaking"
-          className="print:hidden flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70"
-        >
-          <span className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400">
+        {/* Practice Mode Bar: label sits outside role="tablist" for strict ARIA semantics (#29) */}
+        <div className="print:hidden flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70">
+          <span
+            id="speaking-mode-label"
+            className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400"
+          >
             Chế độ:
           </span>
+          <div
+            role="tablist"
+            aria-labelledby="speaking-mode-label"
+            aria-label="Chế độ luyện Speaking"
+            className="flex min-w-0 flex-wrap items-center gap-1.5"
+          >
           <button
             type="button"
             role="tab"
@@ -1429,9 +1564,9 @@ export function SpeakingTestWorkspace({
               setExaminerMode(false);
               handleSelectMode(null);
             }}
-            className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               practicePart === null && !examinerMode
-                ? 'bg-emerald-600 text-white shadow-2xs'
+                ? 'bg-emerald-700 text-white shadow-2xs'
                 : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
             }`}
           >
@@ -1442,7 +1577,7 @@ export function SpeakingTestWorkspace({
             role="tab"
             aria-selected={examinerMode}
             onClick={handleStartExaminerMode}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               examinerMode
                 ? 'bg-emerald-700 text-white shadow-2xs'
                 : 'border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
@@ -1460,9 +1595,9 @@ export function SpeakingTestWorkspace({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectMode(part.partNumber)}
-                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
                     : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
@@ -1473,6 +1608,7 @@ export function SpeakingTestWorkspace({
               </button>
             );
           })}
+          </div>
         </div>
 
         {examinerMode && (
@@ -1531,10 +1667,120 @@ export function SpeakingTestWorkspace({
           activeQuestionNumber={currentQuestion.questionNumber}
           activePartNumber={currentQuestion.partNumber}
           gradedQuestionNumbers={gradedQuestionNumbers}
+          pendingQuestionNumbers={pendingQuestionNumbers}
           onSelectQuestion={navigateToQuestion}
           onSelectPart={handleSelectPart}
         />
       </div>
+
+      {/* Active Recording Switch Guard Modal */}
+      {recordingGuard?.open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="speaking-recording-guard-title"
+          onClick={() => setRecordingGuard(null)}
+          className="print:hidden fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            ref={recordingGuardDialogRef}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2
+              id="speaking-recording-guard-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
+              Đang thu âm Câu {currentQuestion.questionNumber}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Nếu rời câu này ngay bây giờ, micro sẽ dừng thu âm. Bạn muốn lưu lại bản thu hiện tại hay hủy bỏ?
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  const nextAction = recordingGuard.action;
+                  recorderRef.current?.stopAndDiscard();
+                  setRecordingGuard(null);
+                  nextAction();
+                }}
+              >
+                Hủy bản thu &amp; chuyển
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={async () => {
+                  const nextAction = recordingGuard.action;
+                  const qNum = currentQuestion.questionNumber;
+                  const saved = await recorderRef.current?.stopAndSave();
+                  if (saved) {
+                    setPendingAudioByQ((prev) => ({ ...prev, [qNum]: saved }));
+                  }
+                  setRecordingGuard(null);
+                  nextAction();
+                }}
+              >
+                Lưu bản thu &amp; chuyển
+              </Button>
+              <Button
+                ref={recordingGuardStayBtnRef}
+                type="button"
+                onClick={() => setRecordingGuard(null)}
+              >
+                Tiếp tục thu âm
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Reset Speaking Session Modal */}
+      {resetConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="speaking-reset-confirm-title"
+          onClick={() => setResetConfirmOpen(false)}
+          className="print:hidden fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            ref={resetConfirmDialogRef}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h2
+              id="speaking-reset-confirm-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
+              Làm lại từ đầu bài Speaking này?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {hasAnyPendingAudio || recorderActivity.isRecording
+                ? 'Bạn vẫn còn bản thu âm chưa gửi chấm. Thao tác này sẽ xóa các bản thu tạm, ghi chú và kết quả hiện tại.'
+                : 'Ghi chú Part 2, đồng hồ và kết quả phiên hiện tại sẽ được xóa để bắt đầu lượt luyện mới.'}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={executeResetSpeakingSession}
+              >
+                Xóa &amp; làm lại
+              </Button>
+              <Button
+                ref={resetConfirmCancelBtnRef}
+                type="button"
+                onClick={() => setResetConfirmOpen(false)}
+              >
+                Giữ lại bài làm
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Restore Saved Speaking Progress Modal */}
       {restoreDialogOpen && (
@@ -1546,6 +1792,7 @@ export function SpeakingTestWorkspace({
           className="print:hidden fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         >
           <div
+            ref={restoreDialogRef}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
           >
@@ -1563,7 +1810,11 @@ export function SpeakingTestWorkspace({
               <Button type="button" variant="outline" onClick={handleResetSpeakingSession}>
                 Làm lại từ đầu
               </Button>
-              <Button type="button" onClick={() => setRestoreDialogOpen(false)}>
+              <Button
+                ref={restoreContinueBtnRef}
+                type="button"
+                onClick={() => setRestoreDialogOpen(false)}
+              >
                 Tiếp tục làm bài
               </Button>
             </div>

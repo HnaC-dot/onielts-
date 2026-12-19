@@ -61,58 +61,60 @@ export function BottomNavBar({
   return (
     <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-2.5 py-2 sm:px-5 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
       <div className={`flex items-center justify-between gap-1.5 sm:gap-2.5 ${isSubmitted ? 'flex-wrap' : 'flex-nowrap'}`}>
-        {/* Left: Part 1 & Part 2 quick switch buttons with word counts */}
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2" role="tablist" aria-label="Chuyển đổi Part">
-          {parts.map((part) => {
-            const isActive = activePart === part.num;
-            const reachedMin = part.wordCount >= part.minWords;
-            return (
-              <button
-                key={part.num}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => onSelectPart(part.num)}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-xl border px-2 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer sm:gap-2 sm:px-3 ${
-                  isActive
-                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span>Task {part.num}</span>
-                <span
-                  className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+        {/* Left: Part 1 & Part 2 quick switch tabs (fullTestHref Link kept outside role="tablist" for valid ARIA) */}
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2" role="tablist" aria-label="Chuyển đổi Part">
+            {parts.map((part) => {
+              const isActive = activePart === part.num;
+              const reachedMin = part.wordCount >= part.minWords;
+              return (
+                <button
+                  key={part.num}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => onSelectPart(part.num)}
+                  className={`inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer sm:gap-2 sm:px-3 ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : reachedMin
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                      : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                      ? 'border-emerald-700 bg-emerald-700 text-white shadow-xs'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {isSubmitted ? (
-                    part.wordCount > 0 && part.band !== null && part.band > 0 ? (
-                      <>
-                        <span className="hidden sm:inline">Band </span>
-                        {part.band.toFixed(1)}
-                      </>
+                  <span>Task {part.num}</span>
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : reachedMin
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {isSubmitted ? (
+                      part.wordCount > 0 && part.band !== null && part.band > 0 ? (
+                        <>
+                          <span className="hidden sm:inline">Band </span>
+                          {part.band.toFixed(1)}
+                        </>
+                      ) : (
+                        <>Chưa làm</>
+                      )
                     ) : (
-                      <>Chưa làm</>
-                    )
-                  ) : (
-                    <>
-                      {reachedMin && <CheckCircle2 className="h-3 w-3" />}
-                      {part.wordCount}
-                      <span className="max-[400px]:hidden"> từ</span>
-                    </>
-                  )}
-                </span>
-              </button>
-            );
-          })}
+                      <>
+                        {reachedMin && <CheckCircle2 className="h-3 w-3" />}
+                        {part.wordCount}
+                        <span className="max-[400px]:hidden"> từ</span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           {practicePart && fullTestHref && (
             <Link
               href={fullTestHref}
-              className="hidden sm:inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-white hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:text-emerald-300"
+              className="hidden sm:inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-white hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:text-emerald-300"
             >
               Chuyển sang đủ 2 Task
             </Link>

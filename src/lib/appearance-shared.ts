@@ -553,7 +553,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
 ];
 
 export const DEFAULT_THEME_CONFIG: ThemeConfig = {
-  primaryColor: "#059669",
+  primaryColor: "#047857",
   secondaryColor: "#0284c7",
   backgroundLight: "#f8fafc",
   backgroundDark: "#0b1120",
@@ -812,9 +812,14 @@ export function buildThemeCssVariables(
   theme: ThemeConfig,
   headingTypography?: HeadingTypographyConfig
 ): string {
-  const primary = HEX_COLOR_REGEX.test(theme.primaryColor)
+  const rawPrimary = HEX_COLOR_REGEX.test(theme.primaryColor)
     ? theme.primaryColor
     : DEFAULT_THEME_CONFIG.primaryColor;
+  // Migrate legacy low-contrast default #059669 (3.77:1 vs white) to WCAG AA #047857 (5.48:1)
+  const primary =
+    rawPrimary.toLowerCase() === "#059669"
+      ? DEFAULT_THEME_CONFIG.primaryColor
+      : rawPrimary;
   const primaryHover = darkenHex(primary, 0.14);
   const primarySoft = hexToSoftTint(primary);
   const secondary = HEX_COLOR_REGEX.test(theme.secondaryColor)
@@ -859,7 +864,7 @@ export function buildThemeCssVariables(
       ? `.rounded-2xl { border-radius: var(--cms-radius) !important; } .rounded-xl { border-radius: calc(var(--cms-radius) * 0.75) !important; }`
       : "",
     isCustomPrimary
-      ? `.bg-emerald-600 { background-color: var(--primary) !important; } .hover\\:bg-emerald-700:hover { background-color: var(--primary-hover) !important; } :root:not(.dark) .text-emerald-600, :root:not(.dark) .text-emerald-700 { color: var(--primary) !important; } .border-emerald-500, .border-emerald-600 { border-color: var(--primary) !important; }`
+      ? `.bg-emerald-600, .bg-emerald-700 { background-color: var(--primary) !important; } .hover\\:bg-emerald-700:hover, .hover\\:bg-emerald-800:hover { background-color: var(--primary-hover) !important; } :root:not(.dark) .text-emerald-600, :root:not(.dark) .text-emerald-700 { color: var(--primary) !important; } .border-emerald-500, .border-emerald-600, .border-emerald-700 { border-color: var(--primary) !important; }`
       : "",
   ]
     .filter(Boolean)

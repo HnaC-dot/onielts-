@@ -154,7 +154,7 @@ export function ObjectiveCatalogGrid({
               </div>
               <div className="grid w-full grid-cols-2 items-stretch gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
-                  href={`${href}?mode=${isReading ? "part" : "group"}`}
+                  href={`${href}?mode=${isReading ? "part" : "group"}&part=1`}
                   rel="nofollow"
                   prefetch={false}
                   className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"

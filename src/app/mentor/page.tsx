@@ -40,11 +40,20 @@ export default function MentorPage() {
   const [loginRequired, setLoginRequired] = useState(false);
 
   const sendMessage = async (textOverride?: string) => {
-    const content = (textOverride ?? input).trim();
+    const content = (textOverride ?? input).trim().slice(0, 1500);
     if (!content || loading) return;
+    if (content.length < 2) {
+      setErrorMsg("Vui lòng nhập ít nhất 2 ký tự để Onie tư vấn rõ hơn.");
+      return;
+    }
 
-    const next = [...messages, { role: "user" as const, text: content }];
-    setMessages(next);
+    // Send only the last 6 completed turns (capped to 1,500 chars each) so long chats never violate API limits
+    const priorHistory = messages.slice(-6).map((m) => ({
+      role: m.role,
+      text: m.text.slice(0, 1500),
+    }));
+    const optimisticMessages = [...messages, { role: "user" as const, text: content }];
+    setMessages(optimisticMessages);
     setInput("");
     setErrorMsg("");
     setLoginRequired(false);
@@ -55,11 +64,14 @@ export default function MentorPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: content,
-          history: next.map((m) => ({ role: m.role, text: m.text })),
+          history: priorHistory,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // Roll back the failed optimistic user turn and preserve the learner's draft so retries stay clean
+        setMessages(messages);
+        if (!textOverride) setInput(content);
         if (res.status === 401 || data.loginRequired) {
           setLoginRequired(true);
         }
@@ -76,7 +88,9 @@ export default function MentorPage() {
         },
       ]);
     } catch {
-      setErrorMsg("Lỗi kết nối máy chủ.");
+      setMessages(messages);
+      if (!textOverride) setInput(content);
+      setErrorMsg("Lỗi kết nối máy chủ. Nội dung bạn nhập vẫn được giữ lại để thử gửi lại.");
     } finally {
       setLoading(false);
     }
@@ -204,15 +218,19 @@ export default function MentorPage() {
           }}
           className="flex items-center gap-2 border-t border-slate-200 p-4 dark:border-slate-800"
         >
+          <label htmlFor="mentor-input" className="sr-only">
+            Nhập mục tiêu Band, điểm hiện tại và thời gian học mỗi ngày
+          </label>
           <input
             id="mentor-input"
             type="text"
+            maxLength={1500}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Nhập mục tiêu Band, điểm hiện tại và thời gian học mỗi ngày..."
             className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
           />
-          <Button type="submit" id="mentor-send-btn" disabled={loading || !input.trim()}>
+          <Button type="submit" id="mentor-send-btn" disabled={loading || input.trim().length < 2}>
             <Send className="h-4 w-4" />
             Gửi
           </Button>

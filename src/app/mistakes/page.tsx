@@ -6,7 +6,7 @@ import { getUserMistakeNotebook } from "@/lib/mistake-notebook-server";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { MistakeNotebookClient } from "@/components/mistake-notebook-client";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +39,11 @@ export default async function MistakeNotebookPage() {
               ? "Every Reading and Listening mistake you make is automatically saved so you can re-drill until mastered."
               : "Mọi câu làm sai trong Reading & Listening đều được tự động lưu riêng tư để bạn luyện lại đến khi thuộc hẳn."}
           </p>
-          <Link href="/auth?next=/mistakes">
-            <Button>{isEn ? "Sign in" : "Đăng nhập ngay"}</Button>
+          <Link
+            href="/auth?next=/mistakes"
+            className={buttonVariants({ className: "min-h-11 w-full sm:w-auto whitespace-normal" })}
+          >
+            {isEn ? "Sign in" : "Đăng nhập ngay"}
           </Link>
         </Card>
       </div>

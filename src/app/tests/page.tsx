@@ -302,7 +302,7 @@ export default async function TestsCatalogPage({
                 <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(112px,1fr))] items-stretch gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
                   {(test.skill === "reading" || test.skill === "listening") && (
                     <Link
-                      href={`/tests/${test.slug}?mode=${test.skill === "listening" ? "group" : "part"}`}
+                      href={`/tests/${test.slug}?mode=${test.skill === "listening" ? "group" : "part"}&part=1`}
                       rel="nofollow"
                       className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >

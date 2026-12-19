@@ -34,8 +34,11 @@ export function ExamSubmitDialog({
     <dialog
       ref={dialogRef}
       aria-labelledby="confirm-test-submit-title"
+      onCancel={(e) => {
+        if (submitting) e.preventDefault();
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) {
+        if (!submitting && e.target === dialogRef.current) {
           dialogRef.current?.close();
         }
       }}

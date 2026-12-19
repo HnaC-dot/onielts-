@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { BookOpen, FileQuestion, Home } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function TestNotFound() {
   return (
@@ -16,17 +16,13 @@ export default function TestNotFound() {
           Đề thi có thể chưa được xuất bản hoặc đường dẫn không tồn tại.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <Link href="/tests">
-            <Button>
-              <BookOpen className="h-4 w-4" />
-              Quay lại kho đề thi
-            </Button>
+          <Link href="/tests" className={buttonVariants()}>
+            <BookOpen className="h-4 w-4" />
+            Quay lại kho đề thi
           </Link>
-          <Link href="/">
-            <Button variant="outline">
-              <Home className="h-4 w-4" />
-              Về trang chủ
-            </Button>
+          <Link href="/" className={buttonVariants({ variant: "outline" })}>
+            <Home className="h-4 w-4" />
+            Về trang chủ
           </Link>
         </div>
       </Card>
