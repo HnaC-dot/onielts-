@@ -3,11 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { useAuthHint } from "@/components/auth-hint-context";
 import type { CompletedTestBadgeInfo } from "@/lib/progress-shared";
 
 type CompletedMap = Record<string, CompletedTestBadgeInfo>;
 
-const CACHE_TTL_MS = 30_000;
+const CACHE_TTL_MS = 120_000;
 let cachedMap: CompletedMap | null = null;
 let cachedAt = 0;
 let inflightRequest: Promise<CompletedMap> | null = null;
@@ -60,9 +61,11 @@ export function CompletedTestBadge({
   slug: string;
   isEn?: boolean;
 }) {
+  const authenticated = useAuthHint();
   const [entry, setEntry] = useState<CompletedTestBadgeInfo | null>(null);
 
   useEffect(() => {
+    if (!authenticated) return;
     let active = true;
     void loadCompletedTestsMap().then((map) => {
       if (active) {
@@ -72,9 +75,9 @@ export function CompletedTestBadge({
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, authenticated]);
 
-  if (!entry) return null;
+  if (!authenticated || !entry) return null;
 
   const scoreText =
     typeof entry.bandScore === "number" && entry.bandScore > 0

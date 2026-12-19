@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   recordAuditLog,
@@ -81,6 +81,7 @@ export async function PATCH(req: Request) {
   });
 
   try {
+    revalidateTag("cms-band-tables", { expire: 0 });
     revalidatePath("/band-calculator");
     revalidatePath("/tests");
     revalidatePath("/admin/band-tables");

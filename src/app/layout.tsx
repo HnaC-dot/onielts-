@@ -263,6 +263,7 @@ window.dispatchEvent(new Event('onielts:ga-ready'));`}
           <NextIntlClientProvider locale={locale} messages={mergedMessages}>
             <SiteWidgets
               widgets={appearance.widgets}
+              authenticated={Boolean(authState.user)}
               isAdmin={isAdmin}
               isPreviewingDraft={isPreviewingDraft}
               locale={locale}

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { shouldShowStudyWithMeWidget } from "@/lib/study-with-me";
+import { AuthHintProvider } from "@/components/auth-hint-context";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -26,6 +27,7 @@ import type { SiteAppearanceConfig } from "@/lib/appearance-shared";
 
 interface SiteWidgetsProps {
   widgets: SiteAppearanceConfig["widgets"];
+  authenticated?: boolean;
   isAdmin: boolean;
   isPreviewingDraft: boolean;
   locale: string;
@@ -46,6 +48,7 @@ function isExternalHref(href: string): boolean {
 
 export function SiteWidgets({
   widgets,
+  authenticated = true,
   isAdmin,
   isPreviewingDraft,
   locale,
@@ -276,7 +279,7 @@ export function SiteWidgets({
       : "/legal/privacy";
 
   return (
-    <>
+    <AuthHintProvider authenticated={authenticated}>
       {/* Admin Draft Preview Bar */}
       {isPreviewingDraft && isAdmin && (
         <div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm">
@@ -530,6 +533,6 @@ export function SiteWidgets({
           </div>
         </div>
       )}
-    </>
+    </AuthHintProvider>
   );
 }

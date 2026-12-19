@@ -107,4 +107,57 @@ describe("Vercel Fluid Active CPU Optimization & Edge Bot Shield", () => {
     expect(proxySrc).toContain("next-router-prefetch");
     expect(proxySrc).toContain('"prefetch"');
   });
+
+  it("caches public catalog & CMS queries cross-instance with matching Admin/Cron tag invalidation", () => {
+    const read = (rel: string) =>
+      fs.readFileSync(path.resolve(process.cwd(), rel), "utf-8");
+
+    const dbSrc = read("src/lib/db.ts");
+    for (const tag of [
+      "cms-band-tables",
+      "cms-pricing",
+      "catalog-courses",
+      "catalog-pronunciation",
+      "catalog-videos",
+      "catalog-conversations",
+      "cms-testimonials",
+    ]) {
+      expect(dbSrc, `db.ts should tag unstable_cache with ${tag}`).toContain(`"${tag}"`);
+    }
+
+    const catalogCardsSrc = read("src/lib/catalog-cards.ts");
+    expect(catalogCardsSrc).toContain("unstable_cache");
+    expect(catalogCardsSrc).toContain('"catalog-tests"');
+
+    const publicAvailSrc = read("src/lib/test-public-availability.ts");
+    expect(publicAvailSrc).toContain("unstable_cache");
+    expect(publicAvailSrc).toContain('"catalog-tests"');
+
+    const learningCmsSrc = read("src/lib/cms-learning.ts");
+    expect(learningCmsSrc).toContain('revalidateTag("catalog-courses"');
+    expect(learningCmsSrc).toContain('revalidateTag("catalog-conversations"');
+
+    const systemCmsSrc = read("src/lib/cms-system.ts");
+    expect(systemCmsSrc).toContain('revalidateTag("cms-pricing"');
+
+    const bandRouteSrc = read("src/app/api/admin/band-tables/route.ts");
+    expect(bandRouteSrc).toContain('revalidateTag("cms-band-tables"');
+
+    const cronPublishSrc = read("src/app/api/cron/publish-scheduled/route.ts");
+    expect(cronPublishSrc).toContain('revalidateTag("catalog-blog"');
+  });
+
+  it("gates CompletedTestBadge client fetch behind AuthHintProvider from RootLayout", () => {
+    const layoutSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/app/layout.tsx"),
+      "utf-8"
+    );
+    const badgeSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/exam/completed-test-badge.tsx"),
+      "utf-8"
+    );
+    expect(layoutSrc).toContain("authenticated={Boolean(authState.user)}");
+    expect(badgeSrc).toContain("useAuthHint");
+    expect(badgeSrc).toContain("if (!authenticated) return;");
+  });
 });

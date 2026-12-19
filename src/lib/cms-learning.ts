@@ -120,6 +120,8 @@ function revalidateModulePaths(mod: LearningModuleKey, slugs: string[]) {
   invalidateServerCache("catalog:");
   const cfg = MODULE_CONFIGS[mod];
   try {
+    if (mod === "courses") revalidateTag("catalog-courses", { expire: 0 });
+    if (mod === "conversations") revalidateTag("catalog-conversations", { expire: 0 });
     if (mod === "videos") revalidateTag("catalog-videos", { expire: 0 });
     if (mod === "dictation") revalidateTag("catalog-dictation", { expire: 0 });
     if (mod === "pronunciation") revalidateTag("catalog-pronunciation", { expire: 0 });

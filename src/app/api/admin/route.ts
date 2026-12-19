@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   recordAuditLog,
@@ -188,6 +188,11 @@ export async function POST(req: Request) {
         entityLabel: `Band ${d.band_score} (${d.min_raw}-${d.max_raw})`,
         summary: `Cập nhật quy đổi ${d.min_raw}-${d.max_raw} câu → Band ${d.band_score}`,
       });
+      try {
+        revalidateTag("cms-band-tables", { expire: 0 });
+      } catch {
+        // ignore outside Next request context
+      }
       revalidatePath("/band-calculator");
       return NextResponse.json({ ok: true });
     }
@@ -207,6 +212,11 @@ export async function POST(req: Request) {
         entityLabel: `Plan ${d.id}`,
         summary: `Cập nhật giá ${d.price_vnd.toLocaleString("vi-VN")}đ (active=${d.is_active})`,
       });
+      try {
+        revalidateTag("cms-pricing", { expire: 0 });
+      } catch {
+        // ignore outside Next request context
+      }
       revalidatePath("/pricing");
       return NextResponse.json({ ok: true });
     }
@@ -232,6 +242,11 @@ export async function POST(req: Request) {
         entityLabel: d.title_vi.slice(0, 80),
         summary: `Cập nhật banner khuyến mãi (active=${d.is_active})`,
       });
+      try {
+        revalidateTag("cms-pricing", { expire: 0 });
+      } catch {
+        // ignore outside Next request context
+      }
       revalidatePath("/pricing");
       revalidatePath("/admin/pricing");
       return NextResponse.json({ ok: true });
@@ -297,6 +312,11 @@ export async function POST(req: Request) {
         entityLabel: d.id,
         summary: `${d.is_published ? "Công khai" : "Chuyển nháp"} đề thi`,
       });
+      try {
+        revalidateTag("catalog-tests", { expire: 0 });
+      } catch {
+        // ignore outside Next request context
+      }
       revalidatePath("/tests");
       revalidatePath("/");
       revalidatePath("/sitemap.xml");
@@ -322,6 +342,11 @@ export async function POST(req: Request) {
         entityLabel: parsedTest.title_vi,
         summary: `Tạo đề thi mới (${parsedTest.skill}, ${created.questionCount} câu, ${created.is_published ? "đã đăng" : "nháp"}) /tests/${parsedTest.slug}`,
       });
+      try {
+        revalidateTag("catalog-tests", { expire: 0 });
+      } catch {
+        // ignore outside Next request context
+      }
       revalidatePath("/tests");
       revalidatePath("/");
       revalidatePath("/sitemap.xml");
@@ -374,6 +399,11 @@ export async function POST(req: Request) {
         entityLabel: d.title_vi,
         summary: `Xuất bản bài blog danh mục ${d.category}`,
       });
+      try {
+        revalidateTag("catalog-blog", { expire: 0 });
+      } catch {
+        // ignore outside Next request context
+      }
       revalidatePath("/blog");
       revalidatePath("/");
       return NextResponse.json({ ok: true });

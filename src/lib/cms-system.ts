@@ -64,6 +64,7 @@ function safeRevalidate(paths: string[]) {
     revalidateTag("cms-settings", { expire: 0 });
     revalidateTag("cms-pages", { expire: 0 });
     revalidateTag("cms-faqs", { expire: 0 });
+    revalidateTag("cms-pricing", { expire: 0 });
   } catch {
     // ignore outside Next request context
   }

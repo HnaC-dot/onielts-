@@ -1,6 +1,6 @@
 import { recordOpsTaskSuccess } from "@/lib/ops-task-status";
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { invalidateServerCache } from "@/lib/server-ttl-cache";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
@@ -42,6 +42,7 @@ async function runPublishScheduled(req: Request) {
   if (promoted.length > 0) {
     invalidateServerCache("catalog:blog:");
     try {
+      revalidateTag("catalog-blog", { expire: 0 });
       revalidatePath("/");
       revalidatePath("/blog");
       revalidatePath("/sitemap.xml");

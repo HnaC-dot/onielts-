@@ -363,11 +363,92 @@ function mapTestRow(row: Record<string, unknown>): IeltsTest {
 }
 
 // =============================================================================
+// 0. CROSS-INSTANCE DATA CACHE HELPERS (Public read-only catalog & CMS tables)
+// =============================================================================
+const CATALOG_CACHE_REVALIDATE_SECONDS = 3600;
+const CATALOG_MEMORY_TTL_MS = 300_000;
+
+function safeRevalidateTag(tag: string): void {
+  try {
+    if (typeof revalidateTag === "function") {
+      revalidateTag(tag, { expire: 0 });
+    }
+  } catch {
+    // ignore outside Next request context (e.g. unit tests / scripts)
+  }
+}
+
+function canUseCrossInstanceCatalogCache(): boolean {
+  return (
+    process.env.NODE_ENV !== "test" &&
+    typeof unstable_cache === "function" &&
+    isSupabaseConfigured() &&
+    Boolean(createSupabaseAdminClient())
+  );
+}
+
+// =============================================================================
 // 1. BAND CONVERSION TABLES
 // =============================================================================
+async function loadBandConversionTablesCrossInstance(): Promise<BandConversionRow[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Band conversion tables unavailable");
+  const { data, error } = await sb
+    .from("band_conversion_tables")
+    .select("id, skill, min_raw, max_raw, band_score")
+    .order("skill")
+    .order("band_score", { ascending: false });
+  if (error || !data || data.length === 0) {
+    throw new Error(error?.message || "Failed to load band conversion tables");
+  }
+  return data.map((r) => ({
+    id: String(r.id),
+    skill: r.skill as BandConversionRow["skill"],
+    min_raw: Number(r.min_raw),
+    max_raw: Number(r.max_raw),
+    band_score: Number(r.band_score),
+  }));
+}
+
 export async function getBandConversionTables(options?: { skipSeed: boolean; strict?: boolean }): Promise<BandConversionRow[]> {
   if (!isSupabaseConfigured()) {
     return readStore().band_conversion_tables;
+  }
+  if (!options?.strict) {
+    return withServerTtlCache(
+      "cms:band_tables",
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              loadBandConversionTablesCrossInstance,
+              ["cms-band-tables-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["cms-band-tables"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through to direct query / default fallback if Data Cache is unavailable
+          }
+        }
+        if (!options?.skipSeed) await ensureSupabaseCatalogSeeded();
+        const sb = await getReadSupabase();
+        if (!sb) return DEFAULT_BAND_CONVERSIONS;
+        const { data, error } = await sb
+          .from("band_conversion_tables")
+          .select("id, skill, min_raw, max_raw, band_score")
+          .order("skill")
+          .order("band_score", { ascending: false });
+        if (error || !data || data.length === 0) return DEFAULT_BAND_CONVERSIONS;
+        return data.map((r) => ({
+          id: String(r.id),
+          skill: r.skill as BandConversionRow["skill"],
+          min_raw: Number(r.min_raw),
+          max_raw: Number(r.max_raw),
+          band_score: Number(r.band_score),
+        }));
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
   }
   if (!options?.skipSeed) await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
@@ -434,6 +515,8 @@ export async function adminUpdateBandRows(
       )
     );
   }
+  invalidateServerCache("cms:band_tables");
+  safeRevalidateTag("cms-band-tables");
 }
 
 // =============================================================================
@@ -446,25 +529,8 @@ export async function getPricingPlans(includeInactive = false): Promise<PricingP
   return readPricingPlans(includeInactive, DEFAULT_PRICING_PLANS);
 }
 
-async function readPricingPlans(includeInactive: boolean, fallback: PricingPlan[]): Promise<PricingPlan[]> {
-  if (!isSupabaseConfigured()) {
-    const list = readStore().pricing_plans;
-    return (includeInactive ? list : list.filter((p) => p.is_active)).sort(
-      (a, b) => a.sort_order - b.sort_order
-    );
-  }
-  await ensureSupabaseCatalogSeeded();
-  const sb = await getReadSupabase();
-  if (!sb) return fallback;
-
-  let query = sb.from("pricing_plans").select("*").order("sort_order", { ascending: true });
-  if (!includeInactive) {
-    query = query.eq("is_active", true);
-  }
-  const { data, error } = await query;
-  if (error || !data || data.length === 0) return fallback;
-
-  return data.map((p) => ({
+function mapPricingPlanRow(p: Record<string, unknown>): PricingPlan {
+  return {
     id: String(p.id),
     slug: String(p.slug),
     name_vi: String(p.name_vi),
@@ -477,7 +543,73 @@ async function readPricingPlans(includeInactive: boolean, fallback: PricingPlan[
     features_en: Array.isArray(p.features_en) ? (p.features_en as string[]) : [],
     is_active: Boolean(p.is_active),
     sort_order: Number(p.sort_order ?? 0),
-  }));
+  };
+}
+
+async function loadActivePricingPlansCrossInstance(): Promise<PricingPlan[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Pricing plans unavailable");
+  const { data, error } = await sb
+    .from("pricing_plans")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  if (error || !data || data.length === 0) {
+    throw new Error(error?.message || "Failed to load active pricing plans");
+  }
+  return data.map((p) => mapPricingPlanRow(p as Record<string, unknown>));
+}
+
+async function readPricingPlans(includeInactive: boolean, fallback: PricingPlan[]): Promise<PricingPlan[]> {
+  if (!isSupabaseConfigured()) {
+    const list = readStore().pricing_plans;
+    return (includeInactive ? list : list.filter((p) => p.is_active)).sort(
+      (a, b) => a.sort_order - b.sort_order
+    );
+  }
+  if (!includeInactive) {
+    try {
+      return await withServerTtlCache(
+        "cms:pricing:plans:active",
+        async () => {
+          if (canUseCrossInstanceCatalogCache()) {
+            const cached = unstable_cache(
+              loadActivePricingPlansCrossInstance,
+              ["cms-pricing-plans-active-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["cms-pricing"] }
+            );
+            return await cached();
+          }
+          await ensureSupabaseCatalogSeeded();
+          const sb = await getReadSupabase();
+          if (!sb) throw new Error("Pricing plans unavailable");
+          const { data, error } = await sb
+            .from("pricing_plans")
+            .select("*")
+            .eq("is_active", true)
+            .order("sort_order", { ascending: true });
+          if (error || !data || data.length === 0) {
+            throw new Error(error?.message || "Failed to load active pricing plans");
+          }
+          return data.map((p) => mapPricingPlanRow(p as Record<string, unknown>));
+        },
+        CATALOG_MEMORY_TTL_MS
+      );
+    } catch {
+      return fallback;
+    }
+  }
+  await ensureSupabaseCatalogSeeded();
+  const sb = await getReadSupabase();
+  if (!sb) return fallback;
+
+  const { data, error } = await sb
+    .from("pricing_plans")
+    .select("*")
+    .order("sort_order", { ascending: true });
+  if (error || !data || data.length === 0) return fallback;
+
+  return data.map((p) => mapPricingPlanRow(p as Record<string, unknown>));
 }
 
 export async function adminUpdatePricingPlan(
@@ -508,23 +640,11 @@ export async function adminUpdatePricingPlan(
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
+  invalidateServerCache("cms:pricing:");
+  safeRevalidateTag("cms-pricing");
 }
 
-export async function getPromoBanner(): Promise<PromoBanner> {
-  if (!isSupabaseConfigured()) {
-    return readStore().promo_banner;
-  }
-  await ensureSupabaseCatalogSeeded();
-  const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_PROMO_BANNER;
-
-  const { data } = await sb
-    .from("promo_banners")
-    .select("*")
-    .eq("key", "main_pricing_promo")
-    .maybeSingle();
-
-  if (!data) return DEFAULT_PROMO_BANNER;
+function mapPromoBannerRow(data: Record<string, unknown>): PromoBanner {
   return {
     id: String(data.id),
     key: String(data.key),
@@ -537,6 +657,54 @@ export async function getPromoBanner(): Promise<PromoBanner> {
     cta_en: String(data.cta_en),
     is_active: Boolean(data.is_active),
   };
+}
+
+async function loadPromoBannerCrossInstance(): Promise<PromoBanner> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Promo banner unavailable");
+  const { data, error } = await sb
+    .from("promo_banners")
+    .select("*")
+    .eq("key", "main_pricing_promo")
+    .maybeSingle();
+  if (error) throw new Error(error.message || "Failed to load promo banner");
+  if (!data) return DEFAULT_PROMO_BANNER;
+  return mapPromoBannerRow(data as Record<string, unknown>);
+}
+
+export async function getPromoBanner(): Promise<PromoBanner> {
+  if (!isSupabaseConfigured()) {
+    return readStore().promo_banner;
+  }
+  try {
+    return await withServerTtlCache(
+      "cms:pricing:banner",
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          const cached = unstable_cache(
+            loadPromoBannerCrossInstance,
+            ["cms-pricing-banner-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: 600, tags: ["cms-pricing"] }
+          );
+          return await cached();
+        }
+        await ensureSupabaseCatalogSeeded();
+        const sb = await getReadSupabase();
+        if (!sb) return DEFAULT_PROMO_BANNER;
+        const { data, error } = await sb
+          .from("promo_banners")
+          .select("*")
+          .eq("key", "main_pricing_promo")
+          .maybeSingle();
+        if (error) throw new Error(error.message || "Failed to load promo banner");
+        if (!data) return DEFAULT_PROMO_BANNER;
+        return mapPromoBannerRow(data as Record<string, unknown>);
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
+  } catch {
+    return DEFAULT_PROMO_BANNER;
+  }
 }
 
 export async function adminUpdatePromoBanner(patch: {
@@ -566,6 +734,8 @@ export async function adminUpdatePromoBanner(patch: {
       updated_at: new Date().toISOString(),
     })
     .eq("key", "main_pricing_promo");
+  invalidateServerCache("cms:pricing:");
+  safeRevalidateTag("cms-pricing");
 }
 
 export async function getPromoCodes(): Promise<PromoCode[]> {
@@ -774,28 +944,6 @@ const getIeltsTestSummariesCached = cache(
     );
   }
 );
-
-function safeRevalidateTag(tag: string): void {
-  try {
-    if (typeof revalidateTag === "function") {
-      revalidateTag(tag, { expire: 0 });
-    }
-  } catch {
-    // ignore outside Next request context (e.g. unit tests / scripts)
-  }
-}
-
-const CATALOG_CACHE_REVALIDATE_SECONDS = 3600;
-const CATALOG_MEMORY_TTL_MS = 300_000;
-
-function canUseCrossInstanceCatalogCache(): boolean {
-  return (
-    process.env.NODE_ENV !== "test" &&
-    typeof unstable_cache === "function" &&
-    isSupabaseConfigured() &&
-    Boolean(createSupabaseAdminClient())
-  );
-}
 
 async function loadPublishedIeltsTestSummariesCrossInstance(): Promise<IeltsTest[]> {
   const sb = createSupabaseAdminClient();
@@ -1170,6 +1318,7 @@ export async function adminCreateTest(
     created_by: isValidUuid(createdBy) ? createdBy : null,
   });
   invalidateServerCache("catalog:tests");
+  safeRevalidateTag("catalog-tests");
   return { is_published: shouldPublish, questionCount: qCount };
 }
 
@@ -4222,7 +4371,56 @@ const getCoursesCached = cache(
   }
 );
 
+async function loadPublishedCoursesCrossInstance(): Promise<CourseItem[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Courses catalog unavailable");
+  const { data, error } = await sb
+    .from("courses")
+    .select("*")
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message || "Failed to load published courses");
+  if (!data || data.length === 0) return [];
+  return data.map((r) => mapCourseRow(r as Record<string, unknown>));
+}
+
+async function loadPublishedCourseBySlugCrossInstance(slug: string): Promise<CourseItem | null> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Course lookup unavailable");
+  const { data, error } = await sb
+    .from("courses")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message || "Failed to load course by slug");
+  if (!data) return null;
+  return mapCourseRow(data as Record<string, unknown>);
+}
+
 export async function getCourses(includeUnpublished = false, options?: { skipSeed: boolean }): Promise<CourseItem[]> {
+  if (!includeUnpublished && isSupabaseConfigured()) {
+    return withServerTtlCache(
+      "catalog:courses:published",
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              loadPublishedCoursesCrossInstance,
+              ["catalog-courses-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-courses"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        return getCoursesCached(false, Boolean(options?.skipSeed));
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
+  }
   return getCoursesCached(Boolean(includeUnpublished), Boolean(options?.skipSeed));
 }
 
@@ -4235,6 +4433,33 @@ export async function getCourseBySlug(
     if (!found) return null;
     if (!includeUnpublished && !found.is_published) return null;
     return found;
+  }
+  if (!includeUnpublished) {
+    return withServerTtlCache(
+      `catalog:courses:slug:${slug}`,
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              () => loadPublishedCourseBySlugCrossInstance(slug),
+              ["catalog-courses-slug-v1", slug, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-courses"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        await ensureSupabaseCatalogSeeded();
+        const sb = await getReadSupabase();
+        if (!sb) return null;
+        const { data } = await sb.from("courses").select("*").eq("slug", slug).maybeSingle();
+        if (!data) return null;
+        const mapped = mapCourseRow(data as Record<string, unknown>);
+        return mapped.is_published ? mapped : null;
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
@@ -4626,6 +4851,7 @@ export async function adminCreateBlogPost(input: {
     published_at: new Date().toISOString(),
   });
   invalidateServerCache("catalog:blog");
+  safeRevalidateTag("catalog-blog");
 }
 
 const getDictationLessonsCached = cache(
@@ -4753,6 +4979,22 @@ export async function getPronunciationSounds(
   return getPronunciationSoundsCached(Boolean(includeUnpublished));
 }
 
+async function loadPublishedPronunciationSoundBySlugCrossInstance(
+  slug: string
+): Promise<PronunciationSound | null> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Pronunciation lookup unavailable");
+  const { data, error } = await sb
+    .from("pronunciation_sounds")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message || "Failed to load pronunciation sound");
+  if (!data) return null;
+  return mapPronunciationRow(data as Record<string, unknown>);
+}
+
 export async function getPronunciationSoundBySlug(
   slug: string,
   includeUnpublished = false
@@ -4762,6 +5004,37 @@ export async function getPronunciationSoundBySlug(
     if (!found) return null;
     if (!includeUnpublished && found.is_published === false) return null;
     return found;
+  }
+  if (!includeUnpublished) {
+    return withServerTtlCache(
+      `catalog:pronunciation:slug:${slug}`,
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              () => loadPublishedPronunciationSoundBySlugCrossInstance(slug),
+              ["catalog-pronunciation-slug-v1", slug, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-pronunciation"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        await ensureSupabaseCatalogSeeded();
+        const sb = await getReadSupabase();
+        if (!sb) return null;
+        const { data } = await sb
+          .from("pronunciation_sounds")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (!data) return null;
+        const mapped = mapPronunciationRow(data as Record<string, unknown>);
+        return mapped.is_published === false ? null : mapped;
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
   }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
@@ -4843,6 +5116,22 @@ export async function getLearnVideos(includeUnpublished = false): Promise<LearnV
   return getLearnVideosCached(Boolean(includeUnpublished));
 }
 
+async function loadPublishedLearnVideoBySlugCrossInstance(
+  slug: string
+): Promise<LearnVideo | null> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Video lookup unavailable");
+  const { data, error } = await sb
+    .from("learn_videos")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message || "Failed to load video by slug");
+  if (!data) return null;
+  return mapVideoRow(data as Record<string, unknown>);
+}
+
 export async function getLearnVideoBySlug(
   slug: string,
   includeUnpublished = false
@@ -4852,6 +5141,36 @@ export async function getLearnVideoBySlug(
     if (!found) return null;
     if (!includeUnpublished && found.is_published === false) return null;
     return found;
+  }
+  if (!includeUnpublished) {
+    return withServerTtlCache(
+      `catalog:videos:slug:${slug}`,
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              () => loadPublishedLearnVideoBySlugCrossInstance(slug),
+              ["catalog-videos-slug-v1", slug, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-videos"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        const sb = await getReadSupabase();
+        if (!sb) return null;
+        const { data } = await sb
+          .from("learn_videos")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (!data) return null;
+        const mapped = mapVideoRow(data as Record<string, unknown>);
+        return mapped.is_published === false ? null : mapped;
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
   }
   const sb = await getReadSupabase();
   if (!sb) return null;
@@ -4960,14 +5279,58 @@ const getConversationTopicsCached = cache(
   }
 );
 
+async function loadPublishedConversationTopicsCrossInstance(): Promise<ConversationTopic[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Conversation topics unavailable");
+  const { data, error } = await sb
+    .from("conversation_topics")
+    .select("*")
+    .eq("status", "published")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message || "Failed to load conversation topics");
+  if (!data || data.length === 0) return [];
+  return data.map((row) => mapConversationRow(row as Record<string, unknown>));
+}
+
+async function loadPublishedConversationTopicBySlugCrossInstance(
+  slug: string
+): Promise<ConversationTopic | null> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Conversation topic unavailable");
+  const { data, error } = await sb
+    .from("conversation_topics")
+    .select("*")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (error) throw new Error(error.message || "Failed to load conversation topic");
+  if (!data) return null;
+  return mapConversationRow(data as Record<string, unknown>);
+}
+
 export async function getConversationTopics(
   includeUnpublished = false
 ): Promise<ConversationTopic[]> {
   if (!includeUnpublished && isSupabaseConfigured()) {
     return withServerTtlCache(
       "catalog:conversations:published",
-      () => getConversationTopicsCached(false),
-      60_000
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              loadPublishedConversationTopicsCrossInstance,
+              ["catalog-conversations-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-conversations"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        return getConversationTopicsCached(false);
+      },
+      CATALOG_MEMORY_TTL_MS
     );
   }
   return getConversationTopicsCached(Boolean(includeUnpublished));
@@ -4984,6 +5347,37 @@ export async function getConversationTopicBySlug(
     if (!includeUnpublished && found.status === "draft") return null;
     return found;
   }
+  if (!includeUnpublished) {
+    return withServerTtlCache(
+      `catalog:conversations:slug:${slug}`,
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          try {
+            const cached = unstable_cache(
+              () => loadPublishedConversationTopicBySlugCrossInstance(slug),
+              ["catalog-conversations-slug-v1", slug, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-conversations"] }
+            );
+            return await cached();
+          } catch {
+            // Fall through outside Next cache context
+          }
+        }
+        await ensureSupabaseCatalogSeeded();
+        const sb = await getReadSupabase();
+        if (!sb) return null;
+        const { data, error } = await sb
+          .from("conversation_topics")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (error || !data) return null;
+        const mapped = mapConversationRow(data as Record<string, unknown>);
+        return mapped.status === "draft" ? null : mapped;
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
+  }
   await ensureSupabaseCatalogSeeded();
   const sb = await getReadSupabase();
   if (!sb) return null;
@@ -4999,17 +5393,15 @@ export async function getConversationTopicBySlug(
   return mapped;
 }
 
-export async function getSampleTestimonials(): Promise<TestimonialItem[]> {
-  if (!isSupabaseConfigured()) {
-    return readStore().testimonials.filter((t) => t.is_published);
-  }
-  const sb = await getReadSupabase();
-  if (!sb) return DEFAULT_TESTIMONIALS;
-  const { data } = await sb
+async function loadPublishedTestimonialsCrossInstance(): Promise<TestimonialItem[]> {
+  const sb = createSupabaseAdminClient();
+  if (!sb) throw new Error("Testimonials unavailable");
+  const { data, error } = await sb
     .from("testimonials")
     .select("*")
     .eq("is_published", true)
     .order("sort_order", { ascending: true });
+  if (error) throw new Error(error.message || "Failed to load testimonials");
   if (!data || data.length === 0) return DEFAULT_TESTIMONIALS;
   return data.map((t) => ({
     id: String(t.id),
@@ -5023,6 +5415,50 @@ export async function getSampleTestimonials(): Promise<TestimonialItem[]> {
     role_en: String(t.role_en),
     is_published: Boolean(t.is_published),
   }));
+}
+
+export async function getSampleTestimonials(): Promise<TestimonialItem[]> {
+  if (!isSupabaseConfigured()) {
+    return readStore().testimonials.filter((t) => t.is_published);
+  }
+  try {
+    return await withServerTtlCache(
+      "cms:testimonials:published",
+      async () => {
+        if (canUseCrossInstanceCatalogCache()) {
+          const cached = unstable_cache(
+            loadPublishedTestimonialsCrossInstance,
+            ["cms-testimonials-published-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+            { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["cms-testimonials"] }
+          );
+          return await cached();
+        }
+        const sb = await getReadSupabase();
+        if (!sb) return DEFAULT_TESTIMONIALS;
+        const { data } = await sb
+          .from("testimonials")
+          .select("*")
+          .eq("is_published", true)
+          .order("sort_order", { ascending: true });
+        if (!data || data.length === 0) return DEFAULT_TESTIMONIALS;
+        return data.map((t) => ({
+          id: String(t.id),
+          learner_name: String(t.learner_name),
+          target_achieved: String(t.target_achieved),
+          previous_band: Number(t.previous_band),
+          new_band: Number(t.new_band),
+          quote_vi: String(t.quote_vi),
+          quote_en: String(t.quote_en),
+          role_vi: String(t.role_vi),
+          role_en: String(t.role_en),
+          is_published: Boolean(t.is_published),
+        }));
+      },
+      CATALOG_MEMORY_TTL_MS
+    );
+  } catch {
+    return DEFAULT_TESTIMONIALS;
+  }
 }
 
 // =============================================================================
