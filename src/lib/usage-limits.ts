@@ -17,7 +17,8 @@ export type MeteredFeature =
   | "mentor"
   | "pronunciation"
   | "writing_exercise"
-  | "flashcard_autofill";
+  | "flashcard_autofill"
+  | "onie_roast";
 
 export interface UsageCheckResult {
   allowed: boolean;
@@ -56,6 +57,7 @@ export const FREE_LIMITS: Record<
   pronunciation: { limit: 10, period: "daily" },
   writing_exercise: { limit: 10, period: "daily" },
   flashcard_autofill: { limit: 15, period: "daily" },
+  onie_roast: { limit: 3, period: "daily" },
 };
 
 const FREE_LIMIT_LABELS_VI: Record<MeteredFeature, string> = {
@@ -68,6 +70,7 @@ const FREE_LIMIT_LABELS_VI: Record<MeteredFeature, string> = {
   pronunciation: "kiểm tra phát âm với Onie miễn phí hôm nay",
   writing_exercise: "chấm câu nâng cấp Writing với Onie miễn phí hôm nay",
   flashcard_autofill: "tự điền từ vựng Flashcard với Onie miễn phí hôm nay",
+  onie_roast: "nhờ Onie Giám khảo Roast bài làm miễn phí hôm nay",
 };
 
 /**

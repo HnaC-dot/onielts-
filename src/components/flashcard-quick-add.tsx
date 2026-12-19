@@ -300,11 +300,19 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     setErrorMsg("");
     try {
       const cleanContext = exampleSentence.split("\n\n— ")[0].trim();
+      const pageHeading =
+        typeof document !== "undefined"
+          ? document.querySelector("main h1, h1")?.textContent?.replace(/\s+/g, " ").trim() ?? ""
+          : "";
+      const fallbackTitle =
+        typeof document !== "undefined"
+          ? document.title.replace(/\s*\|\s*Ôn IELTS.*$/i, "").trim()
+          : "";
       const inferredSource =
         selection?.source?.trim() ||
         (typeof window !== "undefined" &&
         /^\/(tests|luyen-nghe|videos|dictation|writing|speaking)\b/.test(window.location.pathname)
-          ? document.title.replace(/\s*\|\s*Ôn IELTS.*$/i, "").trim().slice(0, 160)
+          ? (pageHeading && pageHeading.length <= 90 ? pageHeading : fallbackTitle).slice(0, 120)
           : "");
       const payload = {
         term: term.trim(),

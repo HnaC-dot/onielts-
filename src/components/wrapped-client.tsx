@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
@@ -20,7 +20,7 @@ import {
   type MonthlyWrappedData,
   type WrappedSkillKey,
 } from "@/lib/wrapped-shared";
-import { downloadPngBlob, renderWrappedSlidePng } from "@/lib/share-card";
+import { renderWrappedSlidePng, shareOrDownloadPngBlob } from "@/lib/share-card";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
@@ -62,6 +62,7 @@ export function WrappedClient({
   const [slideIdx, setSlideIdx] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const touchStartXRef = useRef<number | null>(null);
 
   const activeData = previewSample ? buildSampleWrappedData(data.monthKey) : data;
   const showEmptyInvite = !activeData.hasRealData;
@@ -177,14 +178,24 @@ export function WrappedClient({
     setDownloading(true);
     setDownloadError("");
     try {
+      const exportMonthLabel = activeData.isSample
+        ? `${monthLabel} (${isEn ? "Sample" : "Bản mẫu"})`
+        : monthLabel;
       const blob = await renderWrappedSlidePng({
-        monthLabel,
+        monthLabel: exportMonthLabel,
         headline: currentSlide.headline,
         bigStat: currentSlide.bigStat,
         subtext: currentSlide.subtext,
         accent: currentSlide.accent,
       });
-      downloadPngBlob(blob, `ielts-wrapped-${activeData.monthKey}-slide-${slideIdx + 1}.png`);
+      await shareOrDownloadPngBlob(
+        blob,
+        `ielts-wrapped-${activeData.monthKey}-slide-${slideIdx + 1}.png`,
+        {
+          title: `IELTS Wrapped · ${monthLabel}`,
+          text: `${currentSlide.headline} — onielts.vn/wrapped`,
+        }
+      );
     } catch {
       setDownloadError(
         isEn
@@ -277,9 +288,36 @@ export function WrappedClient({
         </div>
       )}
 
-      {/* 9:16 Vertical Story Card Frame */}
+      {/* 9:16 Vertical Story Card Frame (tap left/right half or swipe like Instagram/TikTok Stories) */}
       <div
-        className={`relative flex aspect-[9/16] max-h-[76dvh] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/30 bg-gradient-to-br ${currentSlide.gradient} p-6 text-white shadow-2xl select-none`}
+        onClick={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest("button, a")) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const relX = e.clientX - rect.left;
+          if (relX < rect.width * 0.35) {
+            setSlideIdx((i) => Math.max(0, i - 1));
+          } else {
+            setSlideIdx((i) => Math.min(3, i + 1));
+          }
+        }}
+        onTouchStart={(e) => {
+          touchStartXRef.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          const startX = touchStartXRef.current;
+          touchStartXRef.current = null;
+          if (startX === null) return;
+          const endX = e.changedTouches[0]?.clientX ?? startX;
+          const dx = endX - startX;
+          if (Math.abs(dx) < 42) return;
+          if (dx < 0) {
+            setSlideIdx((i) => Math.min(3, i + 1));
+          } else {
+            setSlideIdx((i) => Math.max(0, i - 1));
+          }
+        }}
+        className={`relative flex aspect-[9/16] max-h-[76dvh] w-full flex-col justify-between overflow-hidden rounded-[2rem] border border-emerald-500/30 bg-gradient-to-br ${currentSlide.gradient} p-6 text-white shadow-2xl select-none cursor-pointer`}
       >
         {/* Top Story Segmented Progress Bars */}
         <div className="space-y-4 z-10">

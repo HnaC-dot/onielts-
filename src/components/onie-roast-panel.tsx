@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useImperativeHandle, useState } from "react";
 import { useLocale } from "next-intl";
 import { Download, Flame, Loader2, Sparkles } from "lucide-react";
-import { downloadPngBlob, renderRoastCardPng } from "@/lib/share-card";
+import { renderRoastCardPng, shareOrDownloadPngBlob } from "@/lib/share-card";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
@@ -13,11 +13,17 @@ export interface OnieRoastResult {
   seriousFix: string;
 }
 
+export interface OnieRoastPanelHandle {
+  triggerRoast: () => void;
+}
+
 interface OnieRoastPanelProps {
   skill: "writing" | "speaking";
   promptText: string;
   answerText: string;
   bandScore: number;
+  panelId?: string;
+  actionRef?: React.RefObject<OnieRoastPanelHandle | null>;
 }
 
 export function OnieRoastPanel({
@@ -25,6 +31,8 @@ export function OnieRoastPanel({
   promptText,
   answerText,
   bandScore,
+  panelId,
+  actionRef,
 }: OnieRoastPanelProps) {
   const locale = useLocale();
   const isEn = locale === "en";
@@ -35,10 +43,9 @@ export function OnieRoastPanel({
   const [downloading, setDownloading] = useState(false);
 
   const canRoast = answerText.trim().length >= 10;
-  if (!canRoast) return null;
 
   const handleTriggerRoast = async () => {
-    if (loading) return;
+    if (!canRoast || loading) return;
     setLoading(true);
     setErrorMsg("");
     try {
@@ -75,6 +82,16 @@ export function OnieRoastPanel({
     }
   };
 
+  useImperativeHandle(actionRef, () => ({
+    triggerRoast: () => {
+      if (!roast && !loading && canRoast) {
+        void handleTriggerRoast();
+      }
+    },
+  }));
+
+  if (!canRoast) return null;
+
   const handleDownloadCard = async () => {
     if (!roast || downloading) return;
     setDownloading(true);
@@ -85,7 +102,14 @@ export function OnieRoastPanel({
         bandTip: roast.seriousFix,
         bandScore,
       });
-      downloadPngBlob(blob, `onie-roast-${skill}-band-${bandScore.toFixed(1)}.png`);
+      await shareOrDownloadPngBlob(
+        blob,
+        `onie-roast-${skill}-band-${bandScore.toFixed(1)}.png`,
+        {
+          title: isEn ? "Onie Examiner Roast" : "Onie Giám khảo Roast",
+          text: roast.roastHeadline,
+        }
+      );
     } catch {
       setErrorMsg(
         isEn
@@ -98,7 +122,10 @@ export function OnieRoastPanel({
   };
 
   return (
-    <Card className="overflow-hidden border-amber-200/90 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/40 p-4 sm:p-5 dark:border-amber-900/60 dark:from-amber-950/25 dark:via-slate-900 dark:to-emerald-950/20">
+    <Card
+      id={panelId}
+      className="scroll-mt-24 overflow-hidden border-amber-200/90 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/40 p-4 sm:p-5 dark:border-amber-900/60 dark:from-amber-950/25 dark:via-slate-900 dark:to-emerald-950/20"
+    >
       {!roast ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

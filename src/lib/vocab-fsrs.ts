@@ -184,14 +184,14 @@ export function mapBehaviorToFsrsRating(input: VocabBehaviorInput): VocabFsrsRat
   if (input.usedHint) return 2;
 
   if (input.exerciseLevel === 1) {
-    if (responseMs > 0 && responseMs <= 3000) return 4;
-    if (responseMs > 8500) return 2;
+    if (responseMs > 0 && responseMs <= 3500) return 4;
+    if (responseMs > 12000) return 2;
     return 3;
   }
 
   if (input.exerciseLevel === 2) {
-    if (responseMs > 0 && responseMs <= 4500) return 4;
-    if (responseMs > 12000) return 2;
+    if (responseMs > 0 && responseMs <= 6000) return 4;
+    if (responseMs > 25000) return 2;
     return 3;
   }
 

@@ -2,7 +2,7 @@
 
 import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade } from "@/components/study-upgrade";
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronUp,
   FileDown,
+  Flame,
   Repeat,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +24,7 @@ import { analyzeWritingPacing } from '@/lib/time-analytics';
 import { WritingProgressCompareCard } from './WritingProgressCompareCard';
 import type { WritingAttemptSnapshot } from '@/lib/writing-rewrite-compare';
 import { BandEvolutionSlider } from './BandEvolutionSlider';
-import { OnieRoastPanel } from '@/components/onie-roast-panel';
+import { OnieRoastPanel, type OnieRoastPanelHandle } from '@/components/onie-roast-panel';
 import { mergeWritingInlineIssues } from '@/lib/writing-inline-issues';
 import { countWords } from '@/lib/writing-diff';
 import type {
@@ -115,6 +116,15 @@ export function BandScorePanel({
     CriterionItem['key'] | null
   >(null);
   const [scoreSummaryCollapsed, setScoreSummaryCollapsed] = useState(false);
+  const roastRef = useRef<OnieRoastPanelHandle | null>(null);
+  const roastPanelId = `onie-roast-writing-task-${partNumber}`;
+
+  const jumpToRoast = () => {
+    roastRef.current?.triggerRoast();
+    if (typeof document !== 'undefined') {
+      document.getElementById(roastPanelId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   const inlineIssues = useMemo(
     () => mergeWritingInlineIssues(submittedEssay, taskResult.inlineIssues),
@@ -321,6 +331,17 @@ export function BandScorePanel({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {!isTaskBlank && submittedEssay.trim().length >= 10 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={jumpToRoast}
+                      className="shrink-0 bg-amber-600 text-white hover:bg-amber-700"
+                    >
+                      <Flame className="h-3.5 w-3.5" />
+                      Nhờ Onie Roast
+                    </Button>
+                  )}
                   {onStartRewrite && !isTaskBlank && (
                     <Button
                       type="button"
@@ -510,6 +531,8 @@ export function BandScorePanel({
       {/* On-demand Onie Examiner Roast (Writing) */}
       {!isTaskBlank && (
         <OnieRoastPanel
+          panelId={roastPanelId}
+          actionRef={roastRef}
           skill="writing"
           promptText={promptText || testTitle || `IELTS Writing Task ${partNumber}`}
           answerText={submittedEssay}

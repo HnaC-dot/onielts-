@@ -95,6 +95,19 @@ function defaultStatsFallback(): UserVocabStats {
   };
 }
 
+function formatCompactSourceRef(raw: string): string {
+  const cleaned = raw
+    .replace(/\s*\|\s*Ôn IELTS.*$/i, "")
+    .replace(/^\d+\s+đề luyện thi\s+/i, "")
+    .replace(/\s+có đáp án.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= 34) return cleaned;
+  const cut = cleaned.slice(0, 34);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 18 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+}
+
 function energyBarTone(status: CardEnergyStatus): string {
   if (status === "critical") return "bg-rose-500";
   if (status === "fading") return "bg-amber-500";
@@ -1384,9 +1397,9 @@ export function FlashcardsClient({
                     {currentCard.source_ref && (
                       <span
                         title={currentCard.source_ref}
-                        className="hidden sm:inline-flex max-w-[200px] truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        className="hidden sm:inline-flex max-w-[220px] truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                       >
-                        {currentCard.source_ref}
+                        {formatCompactSourceRef(currentCard.source_ref)}
                       </span>
                     )}
                   </div>
@@ -1863,7 +1876,34 @@ export function FlashcardsClient({
                       “{currentCard.example_sentence.split("\n\n— ")[0]}”
                     </p>
                   )}
-                  <div className="flex justify-end pt-1">
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
+                    {feedback.isCorrect &&
+                      feedback.nextMasteryLevel &&
+                      feedback.nextMasteryLevel > feedback.exerciseLevel && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const targetLvl = feedback.nextMasteryLevel!;
+                            setLevelOverride(targetLvl);
+                            setFeedback(null);
+                            setClozeInput("");
+                            setClozeHintShown(false);
+                            setSpeedInput("");
+                            setSpeedElapsedMs(0);
+                            setSentenceInput("");
+                            setSentenceAiFeedback(null);
+                            setActionError("");
+                            cardShownAtRef.current = Date.now();
+                          }}
+                          className="border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+                        >
+                          {isEn
+                            ? `Try Level ${feedback.nextMasteryLevel} Now →`
+                            : `Luyện ngay Cấp ${feedback.nextMasteryLevel} →`}
+                        </Button>
+                      )}
                     <Button type="button" size="sm" onClick={advanceToNextCard}>
                       {sessionIdx + 1 < sessionQueue.length
                         ? isEn

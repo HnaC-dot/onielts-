@@ -21,7 +21,7 @@ import {
   PERSONA_QUESTIONS,
   type PersonaId,
 } from "@/lib/ielts-persona";
-import { downloadPngBlob, renderPersonaCardPng } from "@/lib/share-card";
+import { renderPersonaCardPng, shareOrDownloadPngBlob } from "@/lib/share-card";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -92,7 +92,12 @@ export function HeIeltsQuizClient({ invitedByPersona }: HeIeltsQuizClientProps) 
           value: s.value,
         })),
       });
-      downloadPngBlob(blob, `he-ielts-${result.persona.id}.png`);
+      await shareOrDownloadPngBlob(blob, `he-ielts-${result.persona.id}.png`, {
+        title: isEn ? result.persona.titleEn : result.persona.titleVi,
+        text: isEn
+          ? `${result.persona.titleEn} — discover yours at onielts.vn/he-ielts`
+          : `Mình thuộc ${result.persona.titleVi}! Test thử hệ của bạn tại onielts.vn/he-ielts`,
+      });
     } catch {
       setDownloadError(
         isEn
@@ -211,22 +216,40 @@ export function HeIeltsQuizClient({ invitedByPersona }: HeIeltsQuizClientProps) 
             })}
           </div>
 
-          {/* Instant Onie Micro-Reaction */}
+          {/* Instant Onie Micro-Reaction + Thumb-Reachable Continue CTA */}
           {selectedOptionObj && (
-            <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-xs font-semibold text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white p-0.5 dark:bg-slate-950">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={
-                    selectedOptionObj.isTrapCorrect === false
-                      ? "/images/mascot/milk-tea.webp?v=3"
-                      : "/images/mascot/blush.webp?v=3"
-                  }
-                  alt="Onie"
-                  className="h-full w-full object-contain"
-                />
+            <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-semibold text-emerald-900 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white p-0.5 dark:bg-slate-950">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={
+                      selectedOptionObj.isTrapCorrect === false
+                        ? "/images/mascot/milk-tea.webp?v=3"
+                        : "/images/mascot/blush.webp?v=3"
+                    }
+                    alt="Onie"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <p className="leading-relaxed">
+                  {isEn ? selectedOptionObj.reactionEn : selectedOptionObj.reactionVi}
+                </p>
               </div>
-              <p>{isEn ? selectedOptionObj.reactionEn : selectedOptionObj.reactionVi}</p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleNext}
+                className="shrink-0 w-full sm:w-auto"
+              >
+                {step + 1 < PERSONA_QUESTIONS.length
+                  ? isEn
+                    ? "Next →"
+                    : "Tiếp theo →"
+                  : isEn
+                  ? "See Result →"
+                  : "Xem kết quả →"}
+              </Button>
             </div>
           )}
 

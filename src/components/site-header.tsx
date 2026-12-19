@@ -116,7 +116,7 @@ export function SiteHeader({
       category: "Speaking",
     },
     {
-      title: isEn ? "VocabLoop Flashcards (FSRS 3-Level)" : "VocabLoop — Trạm Sạc Từ (FSRS)",
+      title: isEn ? "VocabLoop Flashcards (FSRS 4-Level)" : "VocabLoop — Trạm Sạc Từ (FSRS 4 cấp)",
       href: "/flashcards",
       category: "Vocab",
     },
@@ -443,6 +443,20 @@ export function SiteHeader({
 
         {/* Right utilities */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          {/* Quick U25 viral quiz pill on wide desktop */}
+          <Link
+            href="/he-ielts"
+            prefetch={false}
+            className={`hidden xl:inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition shrink-0 ${
+              isNavHrefActive("/he-ielts")
+                ? "border-emerald-500 bg-emerald-600 text-white"
+                : "border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100/80 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span>{isEn ? "90s Quiz" : "Hệ IELTS 90s"}</span>
+          </Link>
+
           {/* Search button */}
           <button
             type="button"

@@ -1,17 +1,18 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BookMarked,
   ChevronDown,
   FileDown,
+  Flame,
   Repeat,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { OnieRoastPanel } from '@/components/onie-roast-panel';
+import { OnieRoastPanel, type OnieRoastPanelHandle } from '@/components/onie-roast-panel';
 import type {
   SpeakingCriterionFeedback,
   SpeakingQuestionGradingResult,
@@ -120,6 +121,20 @@ export function SpeakingBandScoreCard({
     </div>
   );
 
+  const roastRef = useRef<OnieRoastPanelHandle | null>(null);
+  const roastPanelId = `onie-roast-speaking-q-${result.questionNumber}`;
+  const speakingAnswerForRoast =
+    result.pronunciation.actualTranscriptWords.map((w) => w.word).join(' ').trim() ||
+    result.pronunciation.polishedTranscript;
+  const canRoastSpeaking = speakingAnswerForRoast.trim().length >= 10;
+
+  const jumpToRoast = () => {
+    roastRef.current?.triggerRoast();
+    if (typeof document !== 'undefined') {
+      document.getElementById(roastPanelId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Question Band Score Card */}
@@ -153,6 +168,17 @@ export function SpeakingBandScoreCard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {canRoastSpeaking && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={jumpToRoast}
+                  className="shrink-0 bg-amber-600 text-white hover:bg-amber-700"
+                >
+                  <Flame className="h-3.5 w-3.5" />
+                  Nhờ Onie Roast
+                </Button>
+              )}
               <Link
                 href="/progress"
                 className="inline-flex h-9 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700"
@@ -303,12 +329,11 @@ export function SpeakingBandScoreCard({
 
       {/* On-demand Onie Examiner Roast (Speaking) */}
       <OnieRoastPanel
+        panelId={roastPanelId}
+        actionRef={roastRef}
         skill="speaking"
         promptText={promptText || `IELTS Speaking Question ${result.questionNumber}`}
-        answerText={
-          result.pronunciation.actualTranscriptWords.map((w) => w.word).join(' ').trim() ||
-          result.pronunciation.polishedTranscript
-        }
+        answerText={speakingAnswerForRoast}
         bandScore={result.overallBand}
       />
     </div>

@@ -78,12 +78,11 @@ export async function POST(req: Request) {
   }
 
   const { skill, promptText, answerText, bandScore, locale } = parsed.data;
-  const bucket = skill === "writing" ? "writing_eval" : "speaking_eval";
   const rawFeatureName = skill === "writing" ? "onie:roast_writing" : "onie:roast_speaking";
 
   const reservation = await reserveUsageLimit({
     user,
-    feature: bucket,
+    feature: "onie_roast",
     rawFeatureName,
     skill,
     model: getActiveAiModel(),

@@ -605,3 +605,42 @@ export function downloadPngBlob(blob: Blob, filename: string): void {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * Uses the native Web Share API (with image File attachment) on mobile browsers that support it
+ * so U25 users can share 1-tap straight to Instagram Story / Zalo / Messenger,
+ * falling back cleanly to PNG download on desktop browsers.
+ */
+export async function shareOrDownloadPngBlob(
+  blob: Blob,
+  filename: string,
+  meta?: { title?: string; text?: string }
+): Promise<"shared" | "downloaded" | "cancelled"> {
+  const safeName = filename.endsWith(".png") ? filename : `${filename}.png`;
+  if (
+    typeof navigator !== "undefined" &&
+    typeof File !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
+    try {
+      const file = new File([blob], safeName, { type: "image/png" });
+      const shareData: ShareData = {
+        files: [file],
+        title: meta?.title,
+        text: meta?.text,
+      };
+      if (navigator.canShare(shareData)) {
+        await navigator.share(shareData);
+        return "shared";
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return "cancelled";
+      }
+      // Fall through to standard download on unsupported platforms or share rejection
+    }
+  }
+  downloadPngBlob(blob, safeName);
+  return "downloaded";
+}

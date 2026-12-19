@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   CloudRain,
   Coffee,
+  Headphones,
   Pause,
   Play,
   RotateCcw,
@@ -340,16 +341,25 @@ export default function StudyWithMeWidget({
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
           </span>
+          <Headphones className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span>
-            {en
-              ? `${onlineCount} studying together`
-              : `${onlineCount} bạn đang cùng cày đề`}
+            {onlineCount >= 2
+              ? en
+                ? `${onlineCount} studying together`
+                : `${onlineCount} bạn đang cùng cày đề`
+              : en
+              ? "Study With Onie"
+              : "Ngồi học cùng Onie"}
           </span>
-          {pomodoro.running && (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              {formatClock(pomodoro.remainingSec)}
-            </span>
-          )}
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+            {pomodoro.running
+              ? formatClock(pomodoro.remainingSec)
+              : ambient !== "off"
+              ? en
+                ? "Rain"
+                : "Mưa"
+              : "25:00"}
+          </span>
         </button>
       </div>
     );
@@ -382,9 +392,13 @@ export default function StudyWithMeWidget({
             <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
               <Users className="h-3 w-3" />
-              {en
-                ? `${onlineCount} learners online`
-                : `${onlineCount} bạn đang cùng cày đề`}
+              {onlineCount >= 2
+                ? en
+                  ? `${onlineCount} learners online`
+                  : `${onlineCount} bạn đang cùng cày đề`
+                : en
+                ? "Quiet focus room · Onie is here"
+                : "Phòng tập trung yên tĩnh cùng Onie"}
             </p>
           </div>
         </div>

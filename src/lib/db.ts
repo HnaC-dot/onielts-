@@ -2939,18 +2939,19 @@ const guestMemoryLogs: AiUsageLog[] = [];
 const STALE_RESERVATION_MS = 3 * 60 * 1000;
 
 export function inferQuotaBucketFromFeature(feature: string): string {
+  if (feature === "onie:roast_writing" || feature === "onie:roast_speaking") {
+    return "onie_roast";
+  }
   if (
     feature === "writing:evaluate" ||
-    feature === "writing:cbt_submit" ||
-    feature === "onie:roast_writing"
+    feature === "writing:cbt_submit"
   ) {
     return "writing_eval";
   }
   if (
     feature === "speaking:evaluate" ||
     feature === "speaking:cbt_submit" ||
-    feature === "speaking:pilot-feedback" ||
-    feature === "onie:roast_speaking"
+    feature === "speaking:pilot-feedback"
   ) {
     return "speaking_eval";
   }

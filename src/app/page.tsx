@@ -225,6 +225,30 @@ export default async function HomePage() {
                         : freeAction
                     }
                   />
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <Link
+                      href="/he-ielts"
+                      prefetch={false}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    >
+                      <span>{isEn ? "90s IELTS Archetype Quiz" : "Test hệ IELTS 90s"}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                    <Link
+                      href="/flashcards"
+                      prefetch={false}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700"
+                    >
+                      <span>{isEn ? "VocabLoop 4-Level" : "VocabLoop Sạc Từ 4 cấp"}</span>
+                    </Link>
+                    <Link
+                      href="/wrapped"
+                      prefetch={false}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100/80 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                    >
+                      <span>{isEn ? "Monthly Wrapped" : "IELTS Wrapped"}</span>
+                    </Link>
+                  </div>
                   {standardActions && !authState.user && (
                     <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                       {isEn ? "Want to try right away with no sign-in? Open " : "Muốn dùng thử ngay không cần đăng nhập? Mở "}
@@ -786,8 +810,8 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                {/* U25 Viral Discovery Strip: 90s Persona Quiz + Monthly IELTS Wrapped */}
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {/* U25 Viral Discovery Strip: 90s Persona Quiz + VocabLoop 4-Level + Monthly IELTS Wrapped */}
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <Link
                     href="/he-ielts"
                     prefetch={false}
@@ -804,17 +828,38 @@ export default async function HomePage() {
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         {isEn
-                          ? "No sign-in · 6 fun traps · Shareable 9:16 Story card"
-                          : "Không cần đăng nhập · 6 câu cực vui · Tải thẻ Story 9:16"}
+                          ? "No sign-in · 6 fun traps · Shareable 9:16 Story"
+                          : "Không cần đăng nhập · 6 câu cực vui · Tải Story 9:16"}
                       </p>
                     </div>
                     <ArrowRight className="h-4 w-4 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-0.5 dark:text-emerald-400" />
                   </Link>
 
                   <Link
+                    href="/flashcards"
+                    prefetch={false}
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-teal-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-teal-400 hover:bg-teal-50/40 dark:border-teal-900/60 dark:bg-slate-900 dark:hover:border-teal-700"
+                  >
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                        {isEn ? "VocabLoop · FSRS 4-Level" : "VocabLoop · FSRS 4 cấp độ"}
+                      </span>
+                      <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                        {isEn ? "3-Min IELTS Vocab Charging Station" : "Trạm Sạc Từ IELTS trong 3 phút"}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? "Memory energy bar, 8s Speed Recall & Onie Keyword cues"
+                          : "Pin năng lượng, Speed Recall 8s & cứu trợ Keyword"}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-teal-600 transition-transform group-hover:translate-x-0.5 dark:text-teal-400" />
+                  </Link>
+
+                  <Link
                     href="/wrapped"
                     prefetch={false}
-                    className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-amber-900/60 dark:bg-slate-900 dark:hover:border-amber-700"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-amber-900/60 dark:bg-slate-900 dark:hover:border-amber-700 sm:col-span-2 lg:col-span-1"
                   >
                     <div className="min-w-0">
                       <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
