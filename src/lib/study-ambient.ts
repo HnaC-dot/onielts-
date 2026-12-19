@@ -145,6 +145,53 @@ export function getCollapsedAmbientBadge(
   return null;
 }
 
+export const DEFAULT_FOCUS_MINUTES = 25;
+export const DEFAULT_BREAK_MINUTES = 5;
+export const FOCUS_PRESET_MINUTES = [15, 25, 45, 60] as const;
+export const BREAK_PRESET_MINUTES = [5, 10, 15] as const;
+
+export function clampDurationMinutes(
+  phase: "focus" | "break",
+  value: number
+): number {
+  const fallback = phase === "break" ? DEFAULT_BREAK_MINUTES : DEFAULT_FOCUS_MINUTES;
+  if (!Number.isFinite(value)) return fallback;
+  const max = phase === "break" ? 60 : 180;
+  return Math.max(1, Math.min(max, Math.round(value)));
+}
+
+/**
+ * Honest, time-of-day companion greeting from Onie (no fake viewer counts).
+ */
+export function getOnieStudyGreeting(
+  hour: number,
+  phase: "focus" | "break",
+  en: boolean,
+  breakMinutes = DEFAULT_BREAK_MINUTES
+): string {
+  if (phase === "break") {
+    const mins = clampDurationMinutes("break", breakMinutes);
+    return en ? `Take ${mins}m to recharge` : `Nghỉ ${mins}p uống nước chút nhé`;
+  }
+  const h = ((Math.floor(hour) % 24) + 24) % 24;
+  if (h >= 23 || h < 5) {
+    return en ? "Onie is up late with you" : "Onie thức cày cùng bạn";
+  }
+  if (h < 9) {
+    return en ? "Fresh morning with Onie" : "Sáng sớm vào bài cùng Onie";
+  }
+  if (h < 12) {
+    return en ? "Morning focus with Onie" : "Sáng nay cày cùng Onie nhé";
+  }
+  if (h < 14) {
+    return en ? "Quiet midday with Onie" : "Ôn nhẹ buổi trưa cùng Onie";
+  }
+  if (h < 18) {
+    return en ? "Afternoon focus with Onie" : "Vào guồng chiều cùng Onie";
+  }
+  return en ? "Evening focus with Onie" : "Tối nay cày cùng Onie nhé";
+}
+
 export function isAmbientPresetId(value: unknown): value is AmbientPresetId {
   return value === "rainy_night" || value === "study_focus" || value === "rain_only";
 }

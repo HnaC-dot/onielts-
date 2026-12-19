@@ -3,12 +3,16 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   AMBIENT_PRESETS,
+  BREAK_PRESET_MINUTES,
+  FOCUS_PRESET_MINUTES,
   LOFI_TRACKS,
   RAIN_AUDIO_SRC,
   applyAmbientPreset,
+  clampDurationMinutes,
   clampLevel,
   getCollapsedAmbientBadge,
   getNextLofiTrackId,
+  getOnieStudyGreeting,
   hasActiveAudioChannel,
   levelToGain,
 } from "@/lib/study-ambient";
@@ -94,6 +98,60 @@ describe("Study ambient mixer assets & state logic", () => {
     expect(getCollapsedAmbientBadge(rainOnly, true, true)).toBe("Rain");
   });
 
+  it("returns honest, compact time-of-day Onie greetings across day, night, and break", () => {
+    const cases: Array<[number, "focus" | "break", boolean, string]> = [
+      [1, "focus", false, "Onie thức cày cùng bạn"],
+      [23, "focus", false, "Onie thức cày cùng bạn"],
+      [6, "focus", false, "Sáng sớm"],
+      [10, "focus", false, "Sáng nay"],
+      [13, "focus", false, "buổi trưa"],
+      [15, "focus", false, "chiều"],
+      [20, "focus", false, "Tối nay"],
+      [20, "break", false, "Nghỉ 5p"],
+      [1, "focus", true, "up late"],
+      [10, "break", true, "Take 5m"],
+    ];
+    for (const [hour, phase, en, expected] of cases) {
+      const msg = getOnieStudyGreeting(hour, phase, en);
+      expect(msg).toContain(expected);
+      // Keep every greeting compact enough to never truncate inside the 258px card
+      expect(msg.length).toBeLessThanOrEqual(27);
+    }
+  });
+
+  it("supports customizable Pomodoro focus/break durations with safe clamping", () => {
+    expect([...FOCUS_PRESET_MINUTES]).toEqual([15, 25, 45, 60]);
+    expect([...BREAK_PRESET_MINUTES]).toEqual([5, 10, 15]);
+
+    expect(clampDurationMinutes("focus", 0)).toBe(1);
+    expect(clampDurationMinutes("focus", 45)).toBe(45);
+    expect(clampDurationMinutes("focus", 250)).toBe(180);
+    expect(clampDurationMinutes("focus", Number.NaN)).toBe(25);
+
+    expect(clampDurationMinutes("break", 0)).toBe(1);
+    expect(clampDurationMinutes("break", 10)).toBe(10);
+    expect(clampDurationMinutes("break", 90)).toBe(60);
+    expect(clampDurationMinutes("break", Number.NaN)).toBe(5);
+
+    expect(getOnieStudyGreeting(14, "break", false, 10)).toBe(
+      "Nghỉ 10p uống nước chút nhé"
+    );
+    expect(getOnieStudyGreeting(14, "break", true, 15)).toBe(
+      "Take 15m to recharge"
+    );
+  });
+
+  it("shows HomeMascot alongside StudyWithMeWidget across all study routes (hidden in exam rooms)", () => {
+    const siteWidgets = fs.readFileSync(
+      path.join(ROOT, "src/components/site-widgets.tsx"),
+      "utf8"
+    );
+    expect(siteWidgets).not.toContain('pathname === "/" && !effectivePopupOpen');
+    expect(siteWidgets).toMatch(
+      /shouldShowStudyWithMeWidget\(pathname\)[\s\S]{0,120}<HomeMascot[\s\S]{0,120}<StudyWithMeWidget/
+    );
+  });
+
   it("renders only Rain and Lofi channels (no Café) and uses lazy streaming engine", () => {
     const widget = fs.readFileSync(
       path.join(ROOT, "src/components/study-with-me-widget.tsx"),
@@ -102,6 +160,8 @@ describe("Study ambient mixer assets & state logic", () => {
     expect(widget).toContain("StudyAmbientEngine");
     expect(widget).toContain("study-ambient-rain-slider");
     expect(widget).toContain("study-ambient-lofi-slider");
+    expect(widget).toContain("study-pomodoro-minutes-input");
+    expect(widget).toContain("applyCustomMinutes");
     expect(widget).toContain("handleNextTrack");
     expect(widget).toContain("min-w-[66px] flex-col");
     expect(widget).toContain('role="tooltip"');

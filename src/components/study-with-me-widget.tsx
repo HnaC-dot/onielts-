@@ -2,11 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Check,
   CloudRain,
   Coffee,
   Headphones,
   Music,
   Pause,
+  Pencil,
   Play,
   RotateCcw,
   SkipForward,
@@ -19,12 +21,18 @@ import { useAuthOwnerId } from "@/components/auth-hint-context";
 import { playVocabSound } from "@/lib/vocabloop-sound";
 import {
   AMBIENT_PRESETS,
+  BREAK_PRESET_MINUTES,
+  DEFAULT_BREAK_MINUTES,
+  DEFAULT_FOCUS_MINUTES,
+  FOCUS_PRESET_MINUTES,
   applyAmbientPreset,
+  clampDurationMinutes,
   clampLevel,
   getAmbientPreset,
   getCollapsedAmbientBadge,
   getLofiTrackById,
   getNextLofiTrackId,
+  getOnieStudyGreeting,
   hasActiveAudioChannel,
   loadStoredAmbientState,
   saveStoredAmbientState,
@@ -35,16 +43,24 @@ import { StudyAmbientEngine } from "@/lib/study-ambient-engine";
 
 const POMODORO_STORAGE_KEY = "onielts_study_pomodoro_v1";
 const PRESENCE_KEY_STORAGE = "onielts_study_presence_id_v1";
-const FOCUS_SECONDS = 25 * 60;
-const BREAK_SECONDS = 5 * 60;
 
 type PomodoroPhase = "focus" | "break";
 
 interface StoredPomodoroState {
   phase: PomodoroPhase;
+  focusMinutes: number;
+  breakMinutes: number;
   remainingSec: number;
   running: boolean;
   endsAtMs: number | null;
+}
+
+function phaseDurationSeconds(
+  phase: PomodoroPhase,
+  focusMinutes: number,
+  breakMinutes: number
+): number {
+  return (phase === "break" ? breakMinutes : focusMinutes) * 60;
 }
 
 function formatClock(totalSeconds: number): string {
@@ -57,7 +73,9 @@ function formatClock(totalSeconds: number): string {
 function loadPomodoroState(): StoredPomodoroState {
   const fallback: StoredPomodoroState = {
     phase: "focus",
-    remainingSec: FOCUS_SECONDS,
+    focusMinutes: DEFAULT_FOCUS_MINUTES,
+    breakMinutes: DEFAULT_BREAK_MINUTES,
+    remainingSec: DEFAULT_FOCUS_MINUTES * 60,
     running: false,
     endsAtMs: null,
   };
@@ -67,26 +85,52 @@ function loadPomodoroState(): StoredPomodoroState {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<StoredPomodoroState>;
     const phase: PomodoroPhase = parsed.phase === "break" ? "break" : "focus";
+    const focusMinutes =
+      typeof parsed.focusMinutes === "number"
+        ? clampDurationMinutes("focus", parsed.focusMinutes)
+        : DEFAULT_FOCUS_MINUTES;
+    const breakMinutes =
+      typeof parsed.breakMinutes === "number"
+        ? clampDurationMinutes("break", parsed.breakMinutes)
+        : DEFAULT_BREAK_MINUTES;
+
     if (parsed.running && typeof parsed.endsAtMs === "number") {
       const left = Math.max(0, Math.ceil((parsed.endsAtMs - Date.now()) / 1000));
       if (left > 0) {
-        return { phase, remainingSec: left, running: true, endsAtMs: parsed.endsAtMs };
+        return {
+          phase,
+          focusMinutes,
+          breakMinutes,
+          remainingSec: left,
+          running: true,
+          endsAtMs: parsed.endsAtMs,
+        };
       }
+      const nextPhase: PomodoroPhase = phase === "focus" ? "break" : "focus";
       const rolled: StoredPomodoroState = {
-        phase: phase === "focus" ? "break" : "focus",
-        remainingSec: phase === "focus" ? BREAK_SECONDS : FOCUS_SECONDS,
+        phase: nextPhase,
+        focusMinutes,
+        breakMinutes,
+        remainingSec: phaseDurationSeconds(nextPhase, focusMinutes, breakMinutes),
         running: false,
         endsAtMs: null,
       };
       savePomodoroState(rolled);
       return rolled;
     }
-    const maxForPhase = phase === "focus" ? FOCUS_SECONDS : BREAK_SECONDS;
+    const maxForPhase = phaseDurationSeconds(phase, focusMinutes, breakMinutes);
     const remainingSec =
       typeof parsed.remainingSec === "number" && parsed.remainingSec > 0
         ? Math.min(maxForPhase, Math.floor(parsed.remainingSec))
         : maxForPhase;
-    return { phase, remainingSec, running: false, endsAtMs: null };
+    return {
+      phase,
+      focusMinutes,
+      breakMinutes,
+      remainingSec,
+      running: false,
+      endsAtMs: null,
+    };
   } catch {
     return fallback;
   }
@@ -131,7 +175,10 @@ export default function StudyWithMeWidget({
   const ownerId = useAuthOwnerId();
   const [expanded, setExpanded] = useState(false);
   const [onlineCount, setOnlineCount] = useState(1);
+  const [currentHour, setCurrentHour] = useState<number>(() => new Date().getHours());
   const [pomodoro, setPomodoro] = useState<StoredPomodoroState>(() => loadPomodoroState());
+  const [editingTimer, setEditingTimer] = useState(false);
+  const [minutesDraft, setMinutesDraft] = useState<string>("");
 
   // Persisted mixer settings; never auto-plays until user interacts (`audioSessionActive`).
   const [ambient, setAmbient] = useState<StudyAmbientState>(() => loadStoredAmbientState());
@@ -345,6 +392,15 @@ export default function StudyWithMeWidget({
     };
   }, [expanded, ownerId]);
 
+  // Refresh local hour gently while expanded so Onie's greeting stays accurate across midnight/morning.
+  useEffect(() => {
+    if (!expanded) return;
+    const syncHour = () => setCurrentHour(new Date().getHours());
+    syncHour();
+    const timer = window.setInterval(syncHour, 60_000);
+    return () => window.clearInterval(timer);
+  }, [expanded]);
+
   // Pomodoro tick interval
   useEffect(() => {
     if (!pomodoro.running || !pomodoro.endsAtMs) return;
@@ -356,8 +412,13 @@ export default function StudyWithMeWidget({
         setPomodoro((prev) => {
           const nextPhase: PomodoroPhase = prev.phase === "focus" ? "break" : "focus";
           const next: StoredPomodoroState = {
+            ...prev,
             phase: nextPhase,
-            remainingSec: nextPhase === "focus" ? FOCUS_SECONDS : BREAK_SECONDS,
+            remainingSec: phaseDurationSeconds(
+              nextPhase,
+              prev.focusMinutes,
+              prev.breakMinutes
+            ),
             running: false,
             endsAtMs: null,
           };
@@ -372,6 +433,7 @@ export default function StudyWithMeWidget({
   }, [pomodoro.running, pomodoro.endsAtMs]);
 
   const togglePomodoro = () => {
+    setEditingTimer(false);
     setPomodoro((prev) => {
       const next: StoredPomodoroState = prev.running
         ? {
@@ -393,14 +455,54 @@ export default function StudyWithMeWidget({
     setPomodoro((prev) => {
       const phase = targetPhase ?? prev.phase;
       const next: StoredPomodoroState = {
+        ...prev,
         phase,
-        remainingSec: phase === "focus" ? FOCUS_SECONDS : BREAK_SECONDS,
+        remainingSec: phaseDurationSeconds(phase, prev.focusMinutes, prev.breakMinutes),
+        running: false,
+        endsAtMs: null,
+      };
+      savePomodoroState(next);
+      if (editingTimer) {
+        setMinutesDraft(String(phase === "break" ? prev.breakMinutes : prev.focusMinutes));
+      }
+      return next;
+    });
+  };
+
+  const openTimerEditor = () => {
+    if (editingTimer) {
+      setEditingTimer(false);
+      return;
+    }
+    const activeMinutes =
+      pomodoro.phase === "break" ? pomodoro.breakMinutes : pomodoro.focusMinutes;
+    setMinutesDraft(String(activeMinutes));
+    setEditingTimer(true);
+  };
+
+  const applyCustomMinutes = (minutesValue: number) => {
+    setPomodoro((prev) => {
+      const clamped = clampDurationMinutes(prev.phase, minutesValue);
+      const focusMinutes = prev.phase === "focus" ? clamped : prev.focusMinutes;
+      const breakMinutes = prev.phase === "break" ? clamped : prev.breakMinutes;
+      const next: StoredPomodoroState = {
+        ...prev,
+        focusMinutes,
+        breakMinutes,
+        remainingSec: clamped * 60,
         running: false,
         endsAtMs: null,
       };
       savePomodoroState(next);
       return next;
     });
+    setEditingTimer(false);
+  };
+
+  const handleCustomMinutesSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const parsed = Number(minutesDraft);
+    applyCustomMinutes(parsed);
   };
 
   // Keep StudyWithMeWidget anchored bottom-left on BOTH mobile & desktop so it sits on
@@ -420,6 +522,12 @@ export default function StudyWithMeWidget({
   const isCustomMix =
     ambient.rainLevel !== activePreset.rainLevel ||
     ambient.musicLevel !== activePreset.musicLevel;
+  const onieSubtitle =
+    onlineCount >= 2
+      ? en
+        ? `${onlineCount} learners focusing now`
+        : `${onlineCount} bạn đang cùng tập trung`
+      : getOnieStudyGreeting(currentHour, pomodoro.phase, en, pomodoro.breakMinutes);
 
   if (!expanded) {
     const hoverTitle =
@@ -507,10 +615,10 @@ export default function StudyWithMeWidget({
       aria-label={en ? "Study With Me" : "Góc Ngồi học chung"}
       className={`fixed ${positionClass} z-40 w-[258px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100svh-5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/96 shadow-xl backdrop-blur-xl dark:border-slate-800/90 dark:bg-[#14171d]/96 print:hidden`}
     >
-      {/* Compact single-row header */}
+      {/* Compact header with Onie's time-aware companion note */}
       <div className="flex items-center justify-between gap-1.5 border-b border-emerald-100/90 bg-emerald-50/75 px-3 py-2 dark:border-slate-800/90 dark:bg-emerald-950/25">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="h-6 w-6 shrink-0 overflow-hidden rounded-lg border border-emerald-200 bg-white p-0.5 dark:border-emerald-800/80 dark:bg-slate-950">
+          <div className="h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-emerald-200 bg-white p-0.5 dark:border-emerald-800/80 dark:bg-slate-950">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={
@@ -522,29 +630,28 @@ export default function StudyWithMeWidget({
               className="h-full w-full object-contain"
             />
           </div>
-          <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
-            {en ? "Study · Onie" : "Học cùng Onie"}
-          </p>
-          <span
-            title={
-              onlineCount >= 2
-                ? en
-                  ? `${onlineCount} learners online`
-                  : `${onlineCount} bạn đang cùng cày đề`
-                : en
-                ? "Quiet focus room"
-                : "Phòng tập trung"
-            }
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100/90 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            {onlineCount >= 2 && (
-              <>
-                <Users className="h-2.5 w-2.5" />
-                {onlineCount}
-              </>
-            )}
-          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <p className="truncate text-xs font-extrabold leading-tight text-slate-900 dark:text-slate-100">
+                {en ? "Study · Onie" : "Học cùng Onie"}
+              </p>
+              {onlineCount >= 2 ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100/90 px-1.5 py-0.5 text-[10px] font-bold leading-none text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <Users className="h-2.5 w-2.5" />
+                  {onlineCount}
+                </span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
+                />
+              )}
+            </div>
+            <p className="truncate text-[10.5px] font-medium leading-tight text-emerald-700/90 dark:text-emerald-300/85">
+              {onieSubtitle}
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -558,60 +665,146 @@ export default function StudyWithMeWidget({
 
       {/* Compact body: Single-strip Pomodoro + Rain & Lofi Mixer */}
       <div className="p-3 space-y-2.5">
-        {/* Unified Pomodoro strip */}
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/85 px-2 py-1.5 dark:border-slate-800/90 dark:bg-slate-900/70">
-          <div className="inline-flex rounded-lg bg-slate-200/75 p-0.5 text-[10px] font-bold dark:bg-slate-800">
+        {/* Unified Pomodoro strip (click clock to customize minutes) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/85 px-2 py-1.5 dark:border-slate-800/90 dark:bg-slate-900/70">
+            <div className="inline-flex rounded-lg bg-slate-200/75 p-0.5 text-[10px] font-bold dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => resetPomodoro("focus")}
+                className={`rounded-md px-1.5 py-1 transition cursor-pointer ${
+                  pomodoro.phase === "focus"
+                    ? "bg-emerald-600 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                }`}
+              >
+                {pomodoro.focusMinutes}
+                {en ? "m" : "p"}
+              </button>
+              <button
+                type="button"
+                onClick={() => resetPomodoro("break")}
+                className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 transition cursor-pointer ${
+                  pomodoro.phase === "break"
+                    ? "bg-amber-500 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                }`}
+              >
+                <Coffee className="h-2.5 w-2.5" />
+                {pomodoro.breakMinutes}
+                {en ? "m" : "p"}
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => resetPomodoro("focus")}
-              className={`rounded-md px-1.5 py-1 transition cursor-pointer ${
-                pomodoro.phase === "focus"
-                  ? "bg-emerald-600 text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              onClick={openTimerEditor}
+              aria-expanded={editingTimer}
+              aria-label={en ? "Edit timer duration" : "Chỉnh số phút đồng hồ"}
+              title={en ? "Click to change duration" : "Bấm để chỉnh số phút"}
+              className={`group inline-flex items-center gap-1 rounded-lg px-1 py-0.5 font-mono text-[15px] font-extrabold tracking-tight tabular-nums transition cursor-pointer ${
+                editingTimer
+                  ? "bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                  : "text-slate-900 hover:bg-slate-200/70 dark:text-white dark:hover:bg-slate-800"
               }`}
             >
-              {en ? "25m" : "25p"}
+              <span>{formatClock(pomodoro.remainingSec)}</span>
+              <Pencil className="h-2.5 w-2.5 text-slate-400 transition group-hover:text-emerald-600 dark:text-slate-500 dark:group-hover:text-emerald-400" />
             </button>
-            <button
-              type="button"
-              onClick={() => resetPomodoro("break")}
-              className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 transition cursor-pointer ${
-                pomodoro.phase === "break"
-                  ? "bg-amber-500 text-white shadow-2xs"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
-            >
-              <Coffee className="h-2.5 w-2.5" />
-              {en ? "5m" : "5p"}
-            </button>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={togglePomodoro}
+                aria-label={pomodoro.running ? (en ? "Pause" : "Tạm dừng") : (en ? "Start" : "Bắt đầu")}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs transition hover:bg-emerald-700 cursor-pointer"
+              >
+                {pomodoro.running ? (
+                  <Pause className="h-3 w-3" />
+                ) : (
+                  <Play className="h-3 w-3" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => resetPomodoro()}
+                aria-label={en ? "Reset timer" : "Đặt lại"}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              >
+                <RotateCcw className="h-3 w-3" />
+              </button>
+            </div>
           </div>
 
-          <span className="font-mono text-base font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
-            {formatClock(pomodoro.remainingSec)}
-          </span>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={togglePomodoro}
-              aria-label={pomodoro.running ? (en ? "Pause" : "Tạm dừng") : (en ? "Start" : "Bắt đầu")}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs transition hover:bg-emerald-700 cursor-pointer"
+          {/* Collapsible compact duration editor */}
+          {editingTimer && (
+            <form
+              onSubmit={handleCustomMinutesSubmit}
+              className="space-y-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-2 dark:border-slate-700/80 dark:bg-slate-900/90"
             >
-              {pomodoro.running ? (
-                <Pause className="h-3 w-3" />
-              ) : (
-                <Play className="h-3 w-3" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => resetPomodoro()}
-              aria-label={en ? "Reset timer" : "Đặt lại"}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </button>
-          </div>
+              <div className="flex items-center gap-1">
+                {(pomodoro.phase === "break"
+                  ? BREAK_PRESET_MINUTES
+                  : FOCUS_PRESET_MINUTES
+                ).map((mins) => {
+                  const activeMins =
+                    pomodoro.phase === "break"
+                      ? pomodoro.breakMinutes
+                      : pomodoro.focusMinutes;
+                  const isCurrent = activeMins === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => applyCustomMinutes(mins)}
+                      className={`flex-1 rounded-lg py-1 font-mono text-[10.5px] font-bold transition cursor-pointer ${
+                        isCurrent
+                          ? "bg-emerald-600 text-white shadow-2xs"
+                          : "bg-white text-slate-600 ring-1 ring-slate-200/80 hover:text-emerald-700 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700 dark:hover:text-emerald-300"
+                      }`}
+                    >
+                      {mins}
+                      {en ? "m" : "p"}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-1.5">
+                <label
+                  htmlFor="study-pomodoro-minutes-input"
+                  className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-400"
+                >
+                  {pomodoro.phase === "break"
+                    ? en
+                      ? "Break (1–60m)"
+                      : "Nghỉ (1–60p)"
+                    : en
+                    ? "Focus (1–180m)"
+                    : "Học (1–180p)"}
+                </label>
+                <div className="flex items-center gap-1">
+                  <input
+                    id="study-pomodoro-minutes-input"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={pomodoro.phase === "break" ? 60 : 180}
+                    value={minutesDraft}
+                    onChange={(e) => setMinutesDraft(e.target.value)}
+                    aria-label={en ? "Custom minutes" : "Nhập số phút"}
+                    className="w-13 rounded-lg border border-slate-300 bg-white px-1.5 py-0.5 text-center font-mono text-xs font-bold text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                  <button
+                    type="submit"
+                    aria-label={en ? "Save duration" : "Lưu số phút"}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700 cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
         </div>
 
         {/* Compact Rain & Lofi Mixer */}

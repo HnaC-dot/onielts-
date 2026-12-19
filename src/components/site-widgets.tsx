@@ -402,13 +402,14 @@ export function SiteWidgets({
 
       {children}
 
-      {pathname === "/" && !effectivePopupOpen && !effectiveCookieOpen && <HomeMascot en={isEn} />}
-
       {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && shouldShowStudyWithMeWidget(pathname) && (
-        <StudyWithMeWidget
-          en={isEn}
-          liftBottom={showFloatingChat}
-        />
+        <>
+          <HomeMascot en={isEn} />
+          <StudyWithMeWidget
+            en={isEn}
+            liftBottom={showFloatingChat}
+          />
+        </>
       )}
 
       {/* Scheduled Popup Notice */}
