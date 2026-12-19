@@ -103,6 +103,8 @@ describe("Study ambient mixer assets & state logic", () => {
     expect(widget).toContain("study-ambient-rain-slider");
     expect(widget).toContain("study-ambient-lofi-slider");
     expect(widget).toContain("handleNextTrack");
+    expect(widget).toContain("min-w-[66px] flex-col");
+    expect(widget).toContain('role="tooltip"');
     expect(widget).not.toContain("Café");
     expect(widget).not.toContain("Math.random() * 2 - 1");
   });

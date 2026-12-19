@@ -230,7 +230,7 @@ body:has([data-exam-room="true"]) main {
 .study-ambient-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 5px;
   border-radius: 9999px;
   outline: none;
 }
@@ -238,37 +238,37 @@ body:has([data-exam-room="true"]) main {
 .study-ambient-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   border-radius: 9999px;
   background: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22), 0 1px 4px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.22), 0 1px 3px rgba(15, 23, 42, 0.35);
   cursor: pointer;
   transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
 
 .study-ambient-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+  transform: scale(1.12);
   background: #fbbf24;
-  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.28), 0 1px 6px rgba(15, 23, 42, 0.4);
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28), 0 1px 5px rgba(15, 23, 42, 0.4);
 }
 
 .study-ambient-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.45);
+  box-shadow: 0 0 0 3.5px rgba(245, 158, 11, 0.45);
 }
 
 .study-ambient-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   border: 0;
   border-radius: 9999px;
   background: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22), 0 1px 4px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.22), 0 1px 3px rgba(15, 23, 42, 0.35);
   cursor: pointer;
   transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
 
 .study-ambient-slider::-moz-range-thumb:hover {
-  transform: scale(1.1);
+  transform: scale(1.12);
   background: #fbbf24;
 }

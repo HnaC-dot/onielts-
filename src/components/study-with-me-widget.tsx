@@ -420,53 +420,84 @@ export default function StudyWithMeWidget({
   const isCustomMix =
     ambient.rainLevel !== activePreset.rainLevel ||
     ambient.musicLevel !== activePreset.musicLevel;
-  const moodCaption = isCustomMix
-    ? en
-      ? "Custom blend of rain and Lofi beats tuned to your focus."
-      : "Bản phối riêng của bạn — tự do cân chỉnh mưa và nhạc Lofi."
-    : en
-    ? activePreset.descEn
-    : activePreset.descVi;
 
   if (!expanded) {
+    const hoverTitle =
+      onlineCount >= 2
+        ? en
+          ? `${onlineCount} studying together`
+          : `${onlineCount} bạn đang cùng cày đề`
+        : en
+        ? "Study With Onie"
+        : "Ngồi học cùng Onie";
+    const fullAriaLabel = en
+      ? `Study With Onie (${pomodoro.phase === "break" ? "Break" : "Focus"} ${collapsedTimerLabel}${ambientShortLabel ? ` · ${ambientShortLabel}` : ""})`
+      : `Ngồi học cùng Onie (${pomodoro.phase === "break" ? "Nghỉ" : "Tập trung"} ${collapsedTimerLabel}${ambientShortLabel ? ` · ${ambientShortLabel}` : ""})`;
+
     return (
       <div className={`fixed ${positionClass} z-30 print:hidden`}>
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          aria-expanded={false}
-          aria-label={
-            en
-              ? `Study With Onie (${pomodoro.phase === "break" ? "Break" : "Focus"} ${collapsedTimerLabel})`
-              : `Ngồi học cùng Onie (${pomodoro.phase === "break" ? "Nghỉ" : "Tập trung"} ${collapsedTimerLabel})`
-          }
-          className="group inline-flex min-h-11 items-center gap-1.5 sm:gap-2 rounded-full border border-emerald-200/90 bg-white/95 px-2.5 sm:px-3.5 py-2 text-xs font-bold text-slate-800 shadow-lg backdrop-blur-md transition hover:scale-[1.02] hover:border-emerald-400 dark:border-emerald-800/80 dark:bg-slate-900/95 dark:text-slate-100 cursor-pointer"
-        >
-          <span className="relative flex h-2.5 w-2.5 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-          </span>
-          <Headphones className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
-          <span className="hidden sm:inline">
-            {onlineCount >= 2
-              ? en
-                ? `${onlineCount} studying together`
-                : `${onlineCount} bạn đang cùng cày đề`
-              : en
-              ? "Study With Onie"
-              : "Ngồi học cùng Onie"}
-          </span>
-          <span
-            className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
-              pomodoro.phase === "break"
-                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+        <div className="group relative flex items-center">
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            aria-expanded={false}
+            aria-label={fullAriaLabel}
+            title={
+              ambientShortLabel ? `${hoverTitle} · ${ambientShortLabel}` : hoverTitle
+            }
+            className={`flex min-w-[66px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white/95 px-2.5 py-2 text-xs font-bold text-slate-800 shadow-lg backdrop-blur-md transition hover:scale-[1.03] dark:bg-slate-900/95 dark:text-slate-100 cursor-pointer ${
+              isAudible
+                ? "border-amber-300/90 hover:border-amber-400 dark:border-amber-700/80 dark:hover:border-amber-500"
+                : "border-emerald-200/90 hover:border-emerald-400 dark:border-emerald-800/80 dark:hover:border-emerald-600"
             }`}
           >
-            {collapsedTimerLabel}
-            {ambientShortLabel ? ` · ${ambientShortLabel}` : ""}
+            <span className="flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span
+                  className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
+                    isAudible ? "bg-amber-400" : "bg-emerald-400"
+                  }`}
+                />
+                <span
+                  className={`relative inline-flex h-2 w-2 rounded-full ${
+                    isAudible ? "bg-amber-500" : "bg-emerald-500"
+                  }`}
+                />
+              </span>
+              <Headphones
+                className={`h-4 w-4 shrink-0 ${
+                  isAudible
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-emerald-700 dark:text-emerald-400"
+                }`}
+              />
+            </span>
+            <span
+              className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-extrabold leading-none tabular-nums ${
+                pomodoro.phase === "break"
+                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                  : isAudible
+                  ? "bg-amber-50 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300"
+                  : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+              }`}
+            >
+              {collapsedTimerLabel}
+            </span>
+          </button>
+
+          {/* Hover tooltip revealed cleanly beside compact dock on desktop */}
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-full ml-2 hidden whitespace-nowrap rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 opacity-0 shadow-md backdrop-blur-md transition duration-150 group-hover:opacity-100 group-focus-within:opacity-100 sm:inline-flex items-center gap-1.5 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"
+          >
+            <span>{hoverTitle}</span>
+            {ambientShortLabel && (
+              <span className="text-amber-600 dark:text-amber-400">
+                · {ambientShortLabel}
+              </span>
+            )}
           </span>
-        </button>
+        </div>
       </div>
     );
   }
@@ -474,12 +505,12 @@ export default function StudyWithMeWidget({
   return (
     <aside
       aria-label={en ? "Study With Me" : "Góc Ngồi học chung"}
-      className={`fixed ${positionClass} z-40 w-[324px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-3xl border border-slate-200/90 bg-white/96 shadow-2xl backdrop-blur-xl dark:border-slate-800/90 dark:bg-[#14171d]/96 print:hidden`}
+      className={`fixed ${positionClass} z-40 w-[258px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100svh-5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/96 shadow-xl backdrop-blur-xl dark:border-slate-800/90 dark:bg-[#14171d]/96 print:hidden`}
     >
-      {/* Header with Onie */}
-      <div className="flex items-center justify-between gap-2 border-b border-emerald-100/90 bg-emerald-50/75 px-4 py-3 dark:border-slate-800/90 dark:bg-emerald-950/25">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-emerald-200 bg-white p-0.5 dark:border-emerald-800/80 dark:bg-slate-950">
+      {/* Compact single-row header */}
+      <div className="flex items-center justify-between gap-1.5 border-b border-emerald-100/90 bg-emerald-50/75 px-3 py-2 dark:border-slate-800/90 dark:bg-emerald-950/25">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="h-6 w-6 shrink-0 overflow-hidden rounded-lg border border-emerald-200 bg-white p-0.5 dark:border-emerald-800/80 dark:bg-slate-950">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={
@@ -491,104 +522,110 @@ export default function StudyWithMeWidget({
               className="h-full w-full object-contain"
             />
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
-              {en ? "Study With Me · Onie" : "Ngồi học chung cùng Onie"}
-            </p>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-              <Users className="h-3 w-3" />
-              {onlineCount >= 2
+          <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+            {en ? "Study · Onie" : "Học cùng Onie"}
+          </p>
+          <span
+            title={
+              onlineCount >= 2
                 ? en
                   ? `${onlineCount} learners online`
                   : `${onlineCount} bạn đang cùng cày đề`
                 : en
-                ? "Quiet focus room · Onie is here"
-                : "Phòng tập trung yên tĩnh cùng Onie"}
-            </p>
-          </div>
+                ? "Quiet focus room"
+                : "Phòng tập trung"
+            }
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100/90 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            {onlineCount >= 2 && (
+              <>
+                <Users className="h-2.5 w-2.5" />
+                {onlineCount}
+              </>
+            )}
+          </span>
         </div>
         <button
           type="button"
           onClick={() => setExpanded(false)}
           aria-label={en ? "Minimize" : "Thu gọn"}
-          className="rounded-xl p-1.5 text-slate-500 transition hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      {/* Body: Pomodoro 25/5 + Rain & Lofi Mixer */}
-      <div className="p-4 space-y-4">
-        {/* Pomodoro block */}
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold dark:bg-slate-900/90">
+      {/* Compact body: Single-strip Pomodoro + Rain & Lofi Mixer */}
+      <div className="p-3 space-y-2.5">
+        {/* Unified Pomodoro strip */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/85 px-2 py-1.5 dark:border-slate-800/90 dark:bg-slate-900/70">
+          <div className="inline-flex rounded-lg bg-slate-200/75 p-0.5 text-[10px] font-bold dark:bg-slate-800">
             <button
               type="button"
               onClick={() => resetPomodoro("focus")}
-              className={`rounded-lg py-1.5 transition cursor-pointer ${
+              className={`rounded-md px-1.5 py-1 transition cursor-pointer ${
                 pomodoro.phase === "focus"
                   ? "bg-emerald-600 text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
-              {en ? "Focus 25m" : "Tập trung 25p"}
+              {en ? "25m" : "25p"}
             </button>
             <button
               type="button"
               onClick={() => resetPomodoro("break")}
-              className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition cursor-pointer ${
+              className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 transition cursor-pointer ${
                 pomodoro.phase === "break"
                   ? "bg-amber-500 text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
-              <Coffee className="h-3.5 w-3.5" />
-              {en ? "Break 5m" : "Nghỉ 5p"}
+              <Coffee className="h-2.5 w-2.5" />
+              {en ? "5m" : "5p"}
             </button>
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800/90 dark:bg-slate-900/70">
-            <span className="font-mono text-2xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
-              {formatClock(pomodoro.remainingSec)}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={togglePomodoro}
-                aria-label={pomodoro.running ? (en ? "Pause" : "Tạm dừng") : (en ? "Start" : "Bắt đầu")}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer"
-              >
-                {pomodoro.running ? (
-                  <Pause className="h-3.5 w-3.5" />
-                ) : (
-                  <Play className="h-3.5 w-3.5" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => resetPomodoro()}
-                aria-label={en ? "Reset timer" : "Đặt lại"}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            </div>
+          <span className="font-mono text-base font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
+            {formatClock(pomodoro.remainingSec)}
+          </span>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={togglePomodoro}
+              aria-label={pomodoro.running ? (en ? "Pause" : "Tạm dừng") : (en ? "Start" : "Bắt đầu")}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs transition hover:bg-emerald-700 cursor-pointer"
+            >
+              {pomodoro.running ? (
+                <Pause className="h-3 w-3" />
+              ) : (
+                <Play className="h-3 w-3" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => resetPomodoro()}
+              aria-label={en ? "Reset timer" : "Đặt lại"}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </button>
           </div>
         </div>
 
-        {/* Rain & Lofi Mixer (tailored from reference Sounds UI) */}
-        <div className="space-y-3 border-t border-slate-200/80 pt-3.5 dark:border-slate-800/80">
+        {/* Compact Rain & Lofi Mixer */}
+        <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800/80">
           {/* Sounds Header + Master Mute/Play toggle */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
                 {en ? "Sounds" : "Âm thanh"}
               </h3>
               {isAudible && (
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-2 w-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.75)]"
+                  className="inline-flex h-1.5 w-1.5 rounded-full bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.8)]"
                 />
               )}
             </div>
@@ -613,75 +650,68 @@ export default function StudyWithMeWidget({
                   ? "Play sounds"
                   : "Bật âm thanh"
               }
-              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex h-6 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition cursor-pointer ${
                 isAudible
                   ? "bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               }`}
             >
               {isAudible ? (
-                <Volume2 className="h-4 w-4" />
+                <Volume2 className="h-3.5 w-3.5" />
               ) : (
                 <>
-                  <VolumeX className="h-3.5 w-3.5" />
+                  <VolumeX className="h-3 w-3" />
                   <span>{en ? "Play" : "Phát"}</span>
                 </>
               )}
             </button>
           </div>
 
-          {/* Soundtrack preset switcher */}
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              {en ? "Your soundtrack" : "Nhạc nền của bạn"}
-            </p>
-            <div
-              role="group"
-              aria-label={en ? "Soundtrack presets" : "Chế độ nhạc nền"}
-              className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/90 p-1 dark:border-slate-800/90 dark:bg-[#0b0d11]"
-            >
-              {AMBIENT_PRESETS.map((preset) => {
-                const selected = ambient.preset === preset.id && !isCustomMix;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => handleSelectPreset(preset.id)}
-                    className={`rounded-xl px-2 py-2 text-[11px] font-bold leading-tight transition cursor-pointer ${
-                      selected
-                        ? "bg-white text-amber-700 shadow-xs ring-1 ring-amber-200/90 dark:bg-[#19202a] dark:text-amber-300 dark:ring-amber-400/20"
-                        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-                    }`}
-                  >
-                    {en ? preset.labelEn : preset.labelVi}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              {moodCaption}
-            </p>
+          {/* 3-segment preset switcher */}
+          <div
+            role="group"
+            aria-label={en ? "Soundtrack presets" : "Chế độ nhạc nền"}
+            className="grid grid-cols-3 gap-0.5 rounded-xl border border-slate-200/80 bg-slate-100/90 p-0.5 dark:border-slate-800/90 dark:bg-[#0b0d11]"
+          >
+            {AMBIENT_PRESETS.map((preset) => {
+              const selected = ambient.preset === preset.id && !isCustomMix;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={selected}
+                  title={en ? preset.descEn : preset.descVi}
+                  onClick={() => handleSelectPreset(preset.id)}
+                  className={`rounded-lg px-1.5 py-1.5 text-[10.5px] font-bold leading-tight transition cursor-pointer ${
+                    selected
+                      ? "bg-white text-amber-700 shadow-2xs ring-1 ring-amber-200/90 dark:bg-[#19202a] dark:text-amber-300 dark:ring-amber-400/20"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {en ? preset.labelEn : preset.labelVi}
+                </button>
+              );
+            })}
           </div>
 
           {/* 2-channel Mixer Sliders: Rain + Lofi */}
-          <div className="space-y-3.5 pt-1">
+          <div className="space-y-2 pt-0.5">
             {/* Channel 1: Rain */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleToggleRainChannel}
                 aria-label={en ? "Toggle rain sound" : "Bật hoặc tắt tiếng mưa"}
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition cursor-pointer ${
                   rainAudible
                     ? "bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-amber-400"
                     : "text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/80 dark:hover:text-slate-300"
                 }`}
               >
-                <CloudRain className="h-[18px] w-[18px]" />
+                <CloudRain className="h-3.5 w-3.5" />
               </button>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between text-[11px] leading-none">
                   <label
                     htmlFor="study-ambient-rain-slider"
                     className={`font-semibold ${
@@ -692,7 +722,7 @@ export default function StudyWithMeWidget({
                   >
                     {en ? "Rain" : "Mưa"}
                   </label>
-                  <span className="font-mono text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-[10px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
                     {ambient.rainLevel}
                   </span>
                 </div>
@@ -708,27 +738,27 @@ export default function StudyWithMeWidget({
                   style={{
                     background: sliderTrackBackground(ambient.rainLevel, rainAudible),
                   }}
-                  className="study-ambient-slider w-full cursor-pointer"
+                  className="study-ambient-slider block w-full cursor-pointer"
                 />
               </div>
             </div>
 
             {/* Channel 2: Lofi Music + Now Playing & Next Track */}
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-2">
               <button
                 type="button"
                 onClick={handleToggleMusicChannel}
                 aria-label={en ? "Toggle Lofi music" : "Bật hoặc tắt nhạc Lofi"}
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition cursor-pointer ${
                   musicAudible
                     ? "bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-amber-400"
                     : "text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/80 dark:hover:text-slate-300"
                 }`}
               >
-                <Music className="h-[18px] w-[18px]" />
+                <Music className="h-3.5 w-3.5" />
               </button>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between text-[11px] leading-none">
                   <label
                     htmlFor="study-ambient-lofi-slider"
                     className={`font-semibold ${
@@ -739,7 +769,7 @@ export default function StudyWithMeWidget({
                   >
                     {en ? "Lofi" : "Nhạc Lofi"}
                   </label>
-                  <span className="font-mono text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="font-mono text-[10px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
                     {ambient.musicLevel}
                   </span>
                 </div>
@@ -755,10 +785,10 @@ export default function StudyWithMeWidget({
                   style={{
                     background: sliderTrackBackground(ambient.musicLevel, musicAudible),
                   }}
-                  className="study-ambient-slider w-full cursor-pointer"
+                  className="study-ambient-slider block w-full cursor-pointer"
                 />
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="truncate text-[11px] italic text-slate-500 dark:text-slate-400">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="truncate text-[10.5px] italic text-slate-500 dark:text-slate-400">
                     ♪ {currentTrack.title}
                   </span>
                   <button
@@ -766,9 +796,9 @@ export default function StudyWithMeWidget({
                     onClick={handleNextTrack}
                     aria-label={en ? "Next Lofi track" : "Chuyển bài Lofi"}
                     title={en ? "Next Lofi track" : "Chuyển bài Lofi"}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-300 cursor-pointer"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-300 cursor-pointer"
                   >
-                    <SkipForward className="h-3.5 w-3.5" />
+                    <SkipForward className="h-3 w-3" />
                   </button>
                 </div>
               </div>
