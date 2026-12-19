@@ -292,6 +292,7 @@ export function SiteHeader({
         <div className="flex min-w-0 flex-1 items-center gap-2 xl:gap-3">
           <Link
             href="/"
+            prefetch={false}
             className="shrink-0 xl:max-w-48"
             aria-label={branding.siteName || "Ôn IELTS"}
           >
@@ -328,6 +329,7 @@ export function SiteHeader({
                   <Link
                     key={item.id}
                     href={item.href}
+                    prefetch={false}
                     aria-current={active ? "page" : undefined}
                     className={getNavLinkCls(active)}
                     title={label}
@@ -421,6 +423,7 @@ export function SiteHeader({
                             <Link
                               key={child.id}
                               href={child.href}
+                              prefetch={false}
                               onClick={() => setOpenMenuId(null)}
                               className="flex items-start gap-2.5 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/70"
                             >
@@ -628,7 +631,7 @@ export function SiteHeader({
             </Link>
           ) : (
             <div className="hidden sm:flex items-center gap-1.5">
-              <Link href="/auth" className={buttonVariants({ size: "sm" })}>
+              <Link href="/auth" prefetch={false} className={buttonVariants({ size: "sm" })}>
                 {t("login")}
               </Link>
             </div>

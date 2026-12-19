@@ -54,6 +54,7 @@ export function ForecastClusterStrip({
           {primary && variant === "hub" && (
             <Link
               href={primary.href}
+              prefetch={false}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
             >
               <span>{isEn ? "Open Forecast Guide" : "Xem trọn bộ & bài mẫu"}</span>
@@ -70,6 +71,7 @@ export function ForecastClusterStrip({
               <Link
                 key={item.slug}
                 href={item.href}
+                prefetch={false}
                 className={`group flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
                   isActive
                     ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-200"

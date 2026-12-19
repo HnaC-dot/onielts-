@@ -21,7 +21,7 @@ interface SearchCatalogEntry {
   haystack: string;
 }
 
-const CATALOG_TTL_MS = 60_000;
+const CATALOG_TTL_MS = 600_000;
 let cachedCatalog: { expiresAt: number; entries: SearchCatalogEntry[] } | null = null;
 
 async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
@@ -109,7 +109,10 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
   if (!q) {
-    return NextResponse.json({ results: QUICK_LINKS });
+    return NextResponse.json(
+      { results: QUICK_LINKS },
+      { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } }
+    );
   }
 
   const catalog = await getSearchCatalog();
@@ -125,5 +128,8 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ results });
+  return NextResponse.json(
+    { results },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+  );
 }

@@ -287,7 +287,7 @@ export default async function HomePage() {
                         {(["Writing", "Speaking"] as const).map(skill => {
                           const count = FREE_LIMITS[skill === "Writing" ? "writing_eval" : "speaking_eval"].limit;
                           return (
-                            <Link key={skill} href={skill === "Writing" ? "/writing" : "/speaking"}
+                            <Link key={skill} href={skill === "Writing" ? "/writing" : "/speaking"} prefetch={false}
                               className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-white px-1 text-center text-xs font-bold text-emerald-800 hover:bg-emerald-50">
                               {skill}{!member && (isEn ? ` · ${count} free` : ` · ${count} lượt`)}
                               <ArrowRight aria-hidden className="size-3.5 shrink-0" />
@@ -326,6 +326,7 @@ export default async function HomePage() {
               </div>
               <Link
                 href="/tests"
+                prefetch={false}
                 className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
               >
                 {viewAllLabel}
@@ -368,6 +369,7 @@ export default async function HomePage() {
                         {test.module === "academic" ? "Academic" : "General"}
                       </span>
                       <Link
+                        prefetch={false}
                         href={
                           test.skill === "writing" && (test.writingExam || test.writingSource)
                             ? `/writing/${test.slug}`
@@ -510,6 +512,7 @@ export default async function HomePage() {
               <Link
                 key={ex.id}
                 href={`/writing/exercises?slug=${ex.slug}`}
+                prefetch={false}
                 className="min-w-[300px] max-w-[340px] shrink-0 snap-start"
               >
                 <Card className="h-full p-5 transition hover:border-emerald-300 hover:shadow-md">
@@ -546,6 +549,7 @@ export default async function HomePage() {
               <Link
                 key={sound.slug}
                 href={`/pronunciation/${sound.slug}`}
+                prefetch={false}
                 className="min-w-[165px] shrink-0 snap-start"
               >
                 <Card className="h-full p-4 text-center transition hover:border-emerald-400 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30">
@@ -580,6 +584,7 @@ export default async function HomePage() {
               <Link
                 key={lesson.id}
                 href={dictationLessonHref(lesson.slug)}
+                prefetch={false}
                 className="min-w-[290px] max-w-[330px] shrink-0 snap-start"
               >
                 <Card className="h-full p-5 transition hover:border-emerald-300 hover:shadow-md">
@@ -618,6 +623,7 @@ export default async function HomePage() {
               <Link
                 key={video.id}
                 href={`/videos/${video.slug}`}
+                prefetch={false}
                 className="group min-w-[300px] max-w-[340px] shrink-0 snap-start"
               >
                 <Card className="overflow-hidden h-full transition hover:border-emerald-300 hover:shadow-md">
@@ -687,6 +693,7 @@ export default async function HomePage() {
                 <Link
                   key={post.id}
                   href={`/blog/${post.slug}`}
+                  prefetch={false}
                   className="min-w-[300px] max-w-[340px] shrink-0 snap-start"
                 >
                   <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-300 hover:shadow-md">
@@ -783,6 +790,7 @@ export default async function HomePage() {
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   <Link
                     href="/he-ielts"
+                    prefetch={false}
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-emerald-400 hover:bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-slate-900 dark:hover:border-emerald-700"
                   >
                     <div className="min-w-0">
@@ -805,6 +813,7 @@ export default async function HomePage() {
 
                   <Link
                     href="/wrapped"
+                    prefetch={false}
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-amber-900/60 dark:bg-slate-900 dark:hover:border-amber-700"
                   >
                     <div className="min-w-0">

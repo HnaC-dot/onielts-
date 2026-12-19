@@ -77,7 +77,7 @@ export async function ForecastLiveTestDirectory({
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         {forecastTests.map((test) => (
-          <Link key={test.slug} href={testHrefForSkill(test)}>
+          <Link key={test.slug} href={testHrefForSkill(test)} prefetch={false}>
             <Card className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-emerald-500 hover:text-emerald-700 dark:text-slate-200 dark:hover:text-emerald-400">
               <span className="line-clamp-2">{isEn ? test.title_en : test.title_vi}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-70" />

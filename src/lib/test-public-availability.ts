@@ -44,6 +44,6 @@ export async function getPublicTestDestination(slug: string): Promise<PublicTest
   return withServerTtlCache(
     `public_slug:${normalized}`,
     () => queryPublicTestDestination(normalized),
-    30_000
+    300_000
   );
 }

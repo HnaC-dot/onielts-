@@ -11,8 +11,8 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
-const DEFAULT_TTL_MS = 60_000;
-const MAX_ENTRIES = 200;
+const DEFAULT_TTL_MS = 300_000;
+const MAX_ENTRIES = 500;
 
 const valueCache = new Map<string, CacheEntry<unknown>>();
 const inflightMap = new Map<string, Promise<unknown>>();

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MetadataRoute } from "next";
+import { BLOCKED_SCRAPER_ROBOTS_AGENTS } from "./bot-shield";
 import type { SeoRedirectItem, SiteSeoSettings } from "./types";
 
 // =============================================================================
@@ -16,6 +17,7 @@ export const PROTECTED_ROBOTS_DISALLOW = [
   "/progress",
   "/referral",
   "/flashcards",
+  "/wrapped",
   "/demo",
 ] as const;
 
@@ -165,6 +167,10 @@ export function buildRobotsConfig(
         userAgent: "*",
         allow: "/",
         disallow: Array.from(mergedDisallow),
+      },
+      {
+        userAgent: [...BLOCKED_SCRAPER_ROBOTS_AGENTS],
+        disallow: "/",
       },
     ],
     sitemap: `${cleanBase}/sitemap.xml`,

@@ -1079,7 +1079,7 @@ function ExamSession({
           if (!cancelled) setSaveStatus("local");
         }
       });
-    }, 2500);
+    }, 6000);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);

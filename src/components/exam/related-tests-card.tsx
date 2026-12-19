@@ -33,6 +33,7 @@ export function RelatedTestsCard({
         </h3>
         <Link
           href={hubHref}
+          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
         >
           {hubLabel}
@@ -44,6 +45,7 @@ export function RelatedTestsCard({
           <Link
             key={item.slug}
             href={item.href}
+            prefetch={false}
             className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs font-semibold text-slate-800 transition hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:text-emerald-300"
           >
             <span className="line-clamp-2">{item.title}</span>

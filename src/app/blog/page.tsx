@@ -80,6 +80,7 @@ export default async function BlogIndexPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/blog"
+              prefetch={false}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 !activeCategory
                   ? "bg-emerald-600 text-white"
@@ -92,6 +93,7 @@ export default async function BlogIndexPage({
               <Link
                 key={cat}
                 href={`/blog?category=${encodeURIComponent(cat)}`}
+                prefetch={false}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   activeCategory === cat
                     ? "bg-emerald-600 text-white"
@@ -116,7 +118,7 @@ export default async function BlogIndexPage({
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
           {posts.map(oniePost).map((post, idx) => (
-            <Link key={post.id} href={`/blog/${post.slug}`}>
+            <Link key={post.id} href={`/blog/${post.slug}`} prefetch={false}>
               <Card className="flex h-full flex-col justify-between overflow-hidden transition hover:border-emerald-400 hover:shadow-md">
                 <div>
                   <BlogCover

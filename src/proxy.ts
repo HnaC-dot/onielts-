@@ -8,6 +8,10 @@ import {
   computeCanonicalDomainRedirect,
   isNoindexRoutePath,
 } from "@/lib/domain-redirect";
+import {
+  isBlockedScraperUserAgent,
+  isVulnerabilityProbePath,
+} from "@/lib/bot-shield";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -65,6 +69,45 @@ function verifyApiSameOrigin(request: NextRequest): boolean {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+
+  // -1. Fast-reject vulnerability scanner probes & aggressive AI/SEO scrapers
+  //     before any Supabase call or Next.js App Router SSR runs (<0.1ms CPU).
+  if (isVulnerabilityProbePath(pathname)) {
+    return new NextResponse(null, {
+      status: 404,
+      headers: {
+        "Cache-Control": "public, max-age=86400, s-maxage=86400",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
+
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    !pathname.startsWith("/api/") &&
+    isBlockedScraperUserAgent(request.headers.get("user-agent"))
+  ) {
+    return new NextResponse("Forbidden", {
+      status: 403,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  }
+
+  // -0.5. Fast-path background Next.js Link prefetches on non-admin GET routes
+  //       to avoid redundant DB redirect/session round-trips (~0.05ms CPU).
+  if (
+    request.method === "GET" &&
+    !pathname.startsWith("/admin") &&
+    !pathname.startsWith("/api/") &&
+    (request.headers.get("next-router-prefetch") === "1" ||
+      request.headers.get("purpose") === "prefetch")
+  ) {
+    return NextResponse.next();
+  }
 
   // 0. Central CSRF same-origin enforcement for mutating /api/* routes
   //    (Excludes HMAC/Bearer-authenticated machine endpoints: webhooks, cron, RFC 8058 unsubscribe)
@@ -180,8 +223,8 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - /api/webhooks/* (external webhook endpoints, e.g. PayOS)
-     * - static image/audio/font assets
+     * - static image/audio/font/script/style assets
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|api/webhooks(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|mp3|m4a|ogg|aac|wav|webm|mp4|woff2?|webmanifest|xml|txt|pdf)$).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|api/webhooks(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|mp3|m4a|ogg|aac|wav|webm|mp4|woff2?|webmanifest|xml|txt|pdf|css|js|map)$).*)",
   ],
 };

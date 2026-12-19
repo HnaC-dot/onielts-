@@ -81,7 +81,7 @@ export async function SiteFooter() {
         <div className={`grid gap-8 lg:gap-10 ${outerGridColsClass}`}>
           {/* Brand + Contact + Disclaimer + Socials */}
           <div className="lg:col-span-2 space-y-4">
-            <Link href="/" className="inline-block">
+            <Link href="/" prefetch={false} className="inline-block">
               <BrandLogo branding={branding} />
             </Link>
             {description && (
@@ -144,7 +144,7 @@ export async function SiteFooter() {
           </div>
 
           {!hasBandLink && (
-            <Link href="/band-calculator" className="self-start text-sm font-medium hover:underline">
+            <Link href="/band-calculator" prefetch={false} className="self-start text-sm font-medium hover:underline">
               {isEn ? "IELTS Band Calculator" : "Tính điểm Band IELTS"}
             </Link>
           )}
@@ -193,7 +193,7 @@ export async function SiteFooter() {
                                 {text}
                               </a>
                             ) : (
-                              <Link href={link.href} className="hover:text-emerald-600">
+                              <Link href={link.href} prefetch={false} className="hover:text-emerald-600">
                                 {text}
                               </Link>
                             )}
