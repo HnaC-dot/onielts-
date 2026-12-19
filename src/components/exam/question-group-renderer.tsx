@@ -607,32 +607,34 @@ export function QuestionGroupRenderer({
       <span
         id={`question-card-${q.id}`}
         data-pen-ignore-text="true"
-        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
+        className="ml-1 mr-0.5 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
       >
-        {renderQuestionNumberBadge(q)}
-        {detail && (
-          detail.isCorrect ? (
-            <Check
-              aria-label={isEn ? "Correct" : "Chính xác"}
-              className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-emerald-600 dark:text-emerald-400"
-            />
-          ) : (
-            <X
-              aria-label={isEn ? "Incorrect" : "Chưa đúng"}
-              className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-red-700 dark:text-red-400"
-            />
-          )
-        )}
-        <input
-          type="text"
-          disabled={isLocked}
-          value={val}
-          onChange={(e) => onAnswerChange(q.id, e.target.value)}
-          aria-label={isEn ? `Answer for question ${q.number}` : `Đáp án câu ${q.number}`}
-          aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
-          placeholder={isLocked ? "" : isEn ? "Type answer" : "Nhập đáp án"}
-          className={`h-8 w-36 sm:w-40 rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none ${borderCls}`}
-        />
+        <span className="inline-flex flex-nowrap items-center gap-1.5">
+          {renderQuestionNumberBadge(q)}
+          {detail && (
+            detail.isCorrect ? (
+              <Check
+                aria-label={isEn ? "Correct" : "Chính xác"}
+                className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-emerald-600 dark:text-emerald-400"
+              />
+            ) : (
+              <X
+                aria-label={isEn ? "Incorrect" : "Chưa đúng"}
+                className="h-3.5 w-3.5 shrink-0 stroke-[2.75] text-red-700 dark:text-red-400"
+              />
+            )
+          )}
+          <input
+            type="text"
+            disabled={isLocked}
+            value={val}
+            onChange={(e) => onAnswerChange(q.id, e.target.value)}
+            aria-label={isEn ? `Answer for question ${q.number}` : `Đáp án câu ${q.number}`}
+            aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
+            placeholder={isLocked ? "" : isEn ? "Type answer" : "Nhập đáp án"}
+            className={`h-9 lg:h-8 w-36 sm:w-40 rounded-lg border px-2.5 text-base lg:text-xs font-semibold transition focus:outline-none ${borderCls}`}
+          />
+        </span>
         {!isLocked && warning.wordCount > 0 && effectiveLimit?.maxWords ? (
           <span
             role="status"
@@ -830,31 +832,58 @@ export function QuestionGroupRenderer({
     mode: "input" | "bank"
   ): React.ReactNode => {
     const segments = parseTemplateSegments(text);
-    return segments.map((seg, idx) => {
+    const consumedLeadingPunct = new Map<number, string>();
+    const output: React.ReactNode[] = [];
+
+    for (let idx = 0; idx < segments.length; idx++) {
+      const seg = segments[idx];
       if (seg.type === "text") {
-        return (
+        const trimmed = consumedLeadingPunct.get(idx) ?? seg.value;
+        if (!trimmed) continue;
+        output.push(
           <span key={idx} data-annotatable>
-            {renderFormattedText(seg.value)}
+            {renderFormattedText(trimmed)}
           </span>
         );
+        continue;
       }
+
+      // Glue immediately trailing punctuation (e.g. ".", ",", ";", ":") to the blank
+      // so punctuation never wraps orphaned onto a new line or floats after a gap.
+      let trailingPunct = "";
+      const nextSeg = segments[idx + 1];
+      if (nextSeg && nextSeg.type === "text") {
+        const punctMatch = nextSeg.value.match(/^([.,;:!?)}\]]+)/);
+        if (punctMatch) {
+          trailingPunct = punctMatch[1];
+          consumedLeadingPunct.set(idx + 1, nextSeg.value.slice(trailingPunct.length));
+        }
+      }
+
       const q = questionByNumber.get(seg.number);
-      if (!q) {
-        return (
-          <span
-            key={idx}
-            className="mx-1 inline-flex rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-500 dark:bg-slate-800"
-          >
-            [{seg.number}]
-          </span>
-        );
-      }
-      return (
-        <React.Fragment key={idx}>
-          {mode === "bank" ? renderInlineBankBlank(q) : renderInlineTextBlank(q)}
-        </React.Fragment>
+      const blankNode = !q ? (
+        <span className="mx-1 inline-flex rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-500 dark:bg-slate-800">
+          [{seg.number}]
+        </span>
+      ) : mode === "bank" ? (
+        renderInlineBankBlank(q)
+      ) : (
+        renderInlineTextBlank(q)
       );
-    });
+
+      output.push(
+        trailingPunct ? (
+          <span key={idx} className="inline-flex flex-nowrap items-baseline whitespace-nowrap">
+            {blankNode}
+            <span className="select-none">{trailingPunct}</span>
+          </span>
+        ) : (
+          <React.Fragment key={idx}>{blankNode}</React.Fragment>
+        )
+      );
+    }
+
+    return output;
   };
 
   // =========================================================================
@@ -1851,6 +1880,8 @@ export function QuestionGroupRenderer({
                         <td
                           key={cIdx}
                           className={`align-top leading-7 text-slate-800 dark:text-slate-200 ${
+                            cIdx === 0 && headers.length >= 3 ? "sm:min-w-[96px]" : ""
+                          } ${
                             canStackOnMobile
                               ? "block border-b border-slate-100 pb-2 last:border-b-0 last:pb-0 sm:table-cell sm:border-b-0 sm:border-r sm:last:border-r-0 sm:border-slate-200 sm:px-3.5 sm:py-3 dark:border-slate-800/70 sm:dark:border-slate-800"
                               : "border-r last:border-r-0 border-slate-200 px-3.5 py-3 dark:border-slate-800"
@@ -2141,7 +2172,7 @@ export function QuestionGroupRenderer({
       onAnswerChange(question.id, next);
     };
     const detail = detailById.get(question.id);
-    const controlClass = `w-14 rounded border px-1 py-0.5 text-xs ${
+    const controlClass = `w-14 rounded border px-1 py-0.5 text-base lg:text-xs ${
       detail
         ? detail.isCorrect
           ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-950"

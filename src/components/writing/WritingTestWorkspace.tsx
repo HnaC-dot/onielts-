@@ -112,6 +112,7 @@ export function WritingTestWorkspace({
   const [timeUpModalOpen, setTimeUpModalOpen] = useState(false);
   const timeUpShownRef = useRef(false);
   const [shortWarningOpen, setShortWarningOpen] = useState(false);
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -363,25 +364,39 @@ export function WritingTestWorkspace({
       ) {
         e.preventDefault();
         toggleFocusMode();
-      } else if (
-        e.key === 'Escape' &&
-        focusMode &&
-        !isFocusLocked &&
-        !timeUpModalOpen &&
-        !shortWarningOpen &&
-        !resetConfirmOpen &&
-        !paywallOpen &&
-        !document.querySelector('[aria-modal="true"]')
-      ) {
-        setFocusMode(false);
-        if (document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
+      } else if (e.key === 'Escape') {
+        if (submitConfirmOpen) {
+          e.preventDefault();
+          setSubmitConfirmOpen(false);
+          return;
+        }
+        if (shortWarningOpen) {
+          e.preventDefault();
+          setShortWarningOpen(false);
+          return;
+        }
+        if (resetConfirmOpen) {
+          e.preventDefault();
+          setResetConfirmOpen(false);
+          return;
+        }
+        if (
+          focusMode &&
+          !isFocusLocked &&
+          !timeUpModalOpen &&
+          !paywallOpen &&
+          !document.querySelector('[aria-modal="true"]')
+        ) {
+          setFocusMode(false);
+          if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => {});
+          }
         }
       }
     };
     window.addEventListener('keydown', handleGlobalKey);
     return () => window.removeEventListener('keydown', handleGlobalKey);
-  }, [toggleFocusMode, focusMode, isFocusLocked, timeUpModalOpen, shortWarningOpen, resetConfirmOpen, paywallOpen]);
+  }, [toggleFocusMode, focusMode, isFocusLocked, timeUpModalOpen, shortWarningOpen, submitConfirmOpen, resetConfirmOpen, paywallOpen]);
 
   useEffect(() => {
     if (!focusMode) return;
@@ -412,6 +427,7 @@ export function WritingTestWorkspace({
     }
     setTimeUpModalOpen(false);
     setShortWarningOpen(false);
+    setSubmitConfirmOpen(false);
     setSubmitError(null);
     setIsSubmitting(true);
 
@@ -476,7 +492,7 @@ export function WritingTestWorkspace({
       setSubmitError(
         err instanceof Error && err.message
           ? err.message
-          : 'Có lỗi xảy ra khi chấm bài. Bài viết của bạn vẫn được giữ nguyên, vui lòng thử bấm Submit lại.'
+          : 'Có lỗi xảy ra khi chấm bài. Bài viết của bạn vẫn được giữ nguyên, vui lòng thử bấm Nộp bài lại.'
       );
     } finally {
       setIsSubmitting(false);
@@ -498,6 +514,10 @@ export function WritingTestWorkspace({
   };
 
   const handleSubmitClick = () => {
+    if (!hasMinWordsToSubmit) {
+      setShortWarningOpen(true);
+      return;
+    }
     if (!isAuthenticated) {
       persistDraftNow();
       setGuestLoginModal({
@@ -509,10 +529,6 @@ export function WritingTestWorkspace({
       });
       return;
     }
-    if (!hasMinWordsToSubmit) {
-      setShortWarningOpen(true);
-      return;
-    }
     if (isSinglePart) {
       const targetWords = practicePart === 1 ? part1WordCount : part2WordCount;
       const minWarn = Math.min(practicePart === 1 ? 50 : 80, currentTask.minWords);
@@ -520,18 +536,17 @@ export function WritingTestWorkspace({
         setShortWarningOpen(true);
         return;
       }
-      void executeSubmit();
+      setSubmitConfirmOpen(true);
       return;
     }
-    // Warn if either task is completely empty (so learner doesn't accidentally burn a credit)
-    // OR if both tasks are very short
+    // Warn if either task is empty or too short (prevents accidentally burning a credit on an unfinished task)
     const part1TooShort = part1WordCount < Math.min(50, part1Task.minWords);
     const part2TooShort = part2WordCount < Math.min(80, part2Task.minWords);
-    if (part1WordCount === 0 || part2WordCount === 0 || (part1TooShort && part2TooShort)) {
+    if (part1WordCount === 0 || part2WordCount === 0 || part1TooShort || part2TooShort) {
       setShortWarningOpen(true);
       return;
     }
-    void executeSubmit();
+    setSubmitConfirmOpen(true);
   };
 
   const handleEditAndResubmit = () => {
@@ -666,6 +681,7 @@ export function WritingTestWorkspace({
     <>
       {/* Main Full-Viewport dvh Workspace (prevents mobile browser bar clipping) */}
       <div
+        data-exam-room="true"
         className={
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
@@ -965,6 +981,94 @@ export function WritingTestWorkspace({
                   Nộp bài ngay
                 </Button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Writing Submit Modal (prevents accidental tap burning AI grading credit) */}
+      {submitConfirmOpen && !grading && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="writing-submit-confirm-title"
+          className="print:hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setSubmitConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="writing-submit-confirm-title"
+                  className="text-base font-bold text-slate-900 dark:text-white"
+                >
+                  Xác nhận nộp bài Writing?
+                </h2>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Trợ lý AI Onie sẽ chấm điểm chi tiết theo 4 tiêu chí IELTS (dùng 1 lượt chấm).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubmitConfirmOpen(false)}
+                aria-label="Đóng hộp thoại xác nhận"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+              {(!isSinglePart || practicePart === 1) && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Task 1</span>
+                  <span
+                    className={`font-bold tabular-nums ${
+                      part1WordCount >= part1Task.minWords
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {part1WordCount} / {part1Task.minWords} từ
+                    {part1WordCount < part1Task.minWords ? ' (còn thiếu)' : ' ✓'}
+                  </span>
+                </div>
+              )}
+              {(!isSinglePart || practicePart === 2) && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">Task 2</span>
+                  <span
+                    className={`font-bold tabular-nums ${
+                      part2WordCount >= part2Task.minWords
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {part2WordCount} / {part2Task.minWords} từ
+                    {part2WordCount < part2Task.minWords ? ' (còn thiếu)' : ' ✓'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSubmitConfirmOpen(false)}
+              >
+                Quay lại kiểm tra
+              </Button>
+              <Button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void executeSubmit()}
+              >
+                Nộp bài &amp; Chấm điểm
+              </Button>
             </div>
           </div>
         </div>

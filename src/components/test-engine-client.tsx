@@ -6,6 +6,7 @@ import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
 import { GradedResultSummary } from "./exam/graded-result-summary";
 import { ExamBottomNavigator } from "./exam/exam-bottom-navigator";
+import { ExamSubmitDialog } from "./exam/exam-submit-dialog";
 import { ChallengeIncomingBanner } from "./exam/challenge-banner";
 import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
 import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
@@ -1945,9 +1946,29 @@ function ExamSession({
   // Allow the Focus Mode container to scroll cleanly when showing an expanded result breakdown
   const allowFocusOuterScroll =
     focusMode && Boolean(graded) && !resultSummaryCollapsed;
+  const scopedQuestionIdSet = useMemo(
+    () => new Set(scopedQuestions.map((q) => q.id)),
+    [scopedQuestions]
+  );
+  const scopedGradedDetails = useMemo(() => {
+    if (!graded) return [];
+    if (!subsetSummary) return graded.details;
+    return graded.details.filter((d) => scopedQuestionIdSet.has(d.questionId));
+  }, [graded, subsetSummary, scopedQuestionIdSet]);
+  const unansweredNavigatorItems = useMemo(
+    () => navigatorItems.filter(({ q }) => !Object.hasOwn(scopedAnswers, q.id)),
+    [navigatorItems, scopedAnswers]
+  );
+  const flaggedNavigatorItems = useMemo(
+    () => navigatorItems.filter(({ q }) => Boolean(flagged[q.id])),
+    [navigatorItems, flagged]
+  );
+  const lockReadingDesktopViewport = !focusMode && !isListening && !graded && !isPreview;
+  const showFloatingMobileTabs = !focusMode && Boolean(currentSection) && (!isListening || isListeningReview);
 
   return (
     <div
+      data-exam-room={!isPreview ? "true" : undefined}
       data-disable-translate={!allowSelectionTranslate ? "true" : undefined}
       onFocusCapture={event => {
       const id = event.target.closest('[id^="question-card-"]')?.id;
@@ -1958,7 +1979,13 @@ function ExamSession({
           ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-1.5 bg-slate-50 px-2 py-1.5 sm:px-3 dark:bg-slate-950 ${
               allowFocusOuterScroll ? "overflow-y-auto exam-focus-pane" : "overflow-hidden"
             }`
-          : "mx-auto max-w-[1600px] space-y-2.5 px-2.5 py-2.5 sm:px-4 lg:px-5"
+          : `mx-auto max-w-[1600px] space-y-2.5 px-2.5 py-2.5 sm:px-4 lg:px-5 ${
+              showFloatingMobileTabs ? "max-lg:pb-20" : ""
+            } ${
+              lockReadingDesktopViewport
+                ? "lg:flex lg:h-[calc(100dvh-4rem)] lg:min-h-[540px] lg:flex-col lg:gap-2 lg:space-y-0 lg:overflow-hidden"
+                : ""
+            }`
       }
     >
       <dialog ref={dialogRef} aria-labelledby="exam-progress-prompt" onCancel={e => e.preventDefault()}
@@ -2023,7 +2050,13 @@ function ExamSession({
       {/* Computer-Delivered Top Exam Bar (grouped cleanly with Listening audio bar to prevent sticky collision) */}
       <div
         className={`${
-          focusMode ? "shrink-0" : isPreview ? "sticky top-1 z-30" : "sticky top-16 z-30"
+          focusMode
+            ? "shrink-0"
+            : isPreview
+            ? "sticky top-1 z-30"
+            : lockReadingDesktopViewport
+            ? "sticky top-16 z-30 -mx-2.5 bg-slate-50/95 px-2.5 pt-1 pb-1.5 backdrop-blur-xs sm:-mx-4 sm:px-4 lg:static lg:mx-0 lg:shrink-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none dark:bg-slate-950/95 lg:dark:bg-transparent"
+            : "sticky top-16 z-30 -mx-2.5 bg-slate-50/95 px-2.5 pt-1 pb-1.5 backdrop-blur-xs sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 dark:bg-slate-950/95"
         } space-y-1.5`}
       >
         <div
@@ -2031,7 +2064,7 @@ function ExamSession({
             focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-2 sm:pl-3 max-sm:pl-2"
           }`}
         >
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:min-w-[260px] sm:gap-2 lg:min-w-0">
           {!isDaily && !isPreview && (
             <Link
               href={isListening ? "/tests/listening" : "/tests/reading"}
@@ -2102,9 +2135,9 @@ function ExamSession({
         </div>
 
         <div className="contents sm:flex sm:shrink-0 sm:flex-wrap lg:flex-nowrap sm:items-center sm:gap-1.5">
-          <div className="order-last flex w-full flex-wrap items-center justify-between gap-1 sm:contents max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_button]:px-2">
+          <div className="order-last flex w-full flex-nowrap items-center justify-between gap-1 sm:contents max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-9 max-sm:[&_button]:px-1.5">
           {/* Timer (Countdown for Full/Daily; Count-up + Pause/Resume for Part/Group; Elapsed taken after Submit) */}
-          <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl bg-slate-100 p-0.5 sm:gap-1 dark:bg-slate-800">
             <div
               title={
                 graded
@@ -2113,13 +2146,13 @@ function ExamSession({
                     : "Tổng thời gian đã làm"
                   : undefined
               }
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums ${
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold tabular-nums sm:gap-1.5 sm:px-2.5 sm:text-sm ${
                 !graded && isCountdown && secondsLeft < 300
                   ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
                   : "text-slate-800 dark:text-slate-100"
               }`}
             >
-              <Clock className="h-4 w-4 text-emerald-600" />
+              <Clock className="h-3.5 w-3.5 text-emerald-600 sm:h-4 sm:w-4" />
               {graded
                 ? formatDuration(
                     isCountdown ? Math.max(0, totalSeconds - secondsLeft) : elapsedSeconds
@@ -2485,7 +2518,7 @@ function ExamSession({
           <div
             role="tablist"
             aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
-            className="inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-10 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg]:hidden dark:border-slate-700 dark:bg-slate-950"
+            className="inline-flex shrink-0 flex-wrap items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5 max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-10 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg:not([data-keep-mobile])]:hidden dark:border-slate-700 dark:bg-slate-950"
           >
             {(
               [
@@ -2554,7 +2587,7 @@ function ExamSession({
                 >
                   <Headphones className="h-3 w-3 shrink-0" />
                   {isEn ? "Dictation" : "Nghe chép"}
-                  <Lock className="h-2.5 w-2.5 opacity-60" aria-hidden="true" />
+                  <Lock data-keep-mobile="true" className="h-2.5 w-2.5 opacity-60" aria-hidden="true" />
                 </button>
               ) : (
                 <Link href={`/tests/${test.slug}?mode=dictation&part=${effectiveSectionIdx + 1}`} prefetch={false}
@@ -2650,7 +2683,7 @@ function ExamSession({
                   id="practice-group-select"
                   value={activeGroupEntry?.group.id ?? ""}
                   onChange={(e) => handleSelectGroup(e.target.value)}
-                  className="h-8 min-w-[200px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="h-9 lg:h-8 min-w-[200px] w-full rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 text-base lg:text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >
                   {allGroupEntries.map((entry) => {
                     const listeningType = isListening ? entry.groupQuestions[0]?.listeningType : undefined;
@@ -2752,6 +2785,14 @@ function ExamSession({
             isEn={isEn}
             isSubsetPractice={Boolean(subsetSummary)}
             onSwitchToFullTest={subsetSummary ? () => handleChangePracticeMode("full") : undefined}
+            onRetake={!isDaily ? handleResetSession : undefined}
+            challengePathname={isDaily ? "/daily-exam" : `/tests/${test.slug}`}
+            challengeTitle={isEn ? test.title_en : test.title_vi}
+            durationSeconds={
+              isCountdown
+                ? Math.max(1, totalSeconds - secondsLeft)
+                : Math.max(1, elapsedSeconds)
+            }
             distractionCount={focusLock.distractionCount}
             usedFocusLock={focusLock.usedFocusLock}
           />
@@ -2762,10 +2803,11 @@ function ExamSession({
           test={test}
           graded={graded}
           subsetSummary={subsetSummary}
-          scopedQuestionIds={new Set(scopedQuestions.map((q) => q.id))}
+          scopedQuestionIds={scopedQuestionIdSet}
           collapsed={resultSummaryCollapsed}
           onToggleCollapsed={setResultSummaryCollapsed}
           onSwitchToFullTest={() => handleChangePracticeMode("full")}
+          onRetake={!isDaily ? handleResetSession : undefined}
           isDaily={isDaily}
           isEn={isEn}
           durationSeconds={
@@ -2778,12 +2820,16 @@ function ExamSession({
         />
       )}
 
-      {/* MOBILE VIEW SWITCHER (< lg) — Reading & Listening Review */}
+      {/* MOBILE VIEW SWITCHER (< lg) — Fixed thumb-zone bar in normal mode so it never scrolls out of sight */}
       {currentSection && (!isListening || isListeningReview) && (
         <div
           role="tablist"
           aria-label={isEn ? "Exam view switcher" : "Chuyển đổi khung xem"}
-          className="grid shrink-0 grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1 lg:hidden dark:border-slate-800 dark:bg-slate-900"
+          className={`grid shrink-0 grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 p-1 lg:hidden dark:border-slate-800 ${
+            focusMode
+              ? "bg-slate-100 dark:bg-slate-900"
+              : "max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-30 bg-slate-100/95 shadow-xl backdrop-blur-md dark:bg-slate-900/95"
+          }`}
         >
           <button
             type="button"
@@ -2854,7 +2900,9 @@ function ExamSession({
                     ? allowFocusOuterScroll
                       ? "shrink-0 lg:h-[78dvh] lg:min-h-[460px]"
                       : "flex-1 min-h-0"
-                    : "lg:h-[calc(100dvh-11.5rem)] lg:min-h-[460px]"
+                    : lockReadingDesktopViewport
+                    ? "lg:flex-1 lg:min-h-0"
+                    : "lg:h-[calc(100dvh-14.5rem)] lg:min-h-[460px]"
                 }`
           }
         >
@@ -3362,23 +3410,18 @@ function ExamSession({
         </div>
       )}
 
-      <dialog ref={submitDialogRef} aria-labelledby="confirm-test-submit-title"
-        className="fixed inset-0 m-auto w-[min(90vw,28rem)] space-y-4 rounded-2xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/60 dark:bg-slate-900 dark:text-white">
-        <h2 id="confirm-test-submit-title" className="font-bold">{isEn ? "Submit your answers?" : "Xác nhận nộp bài"}</h2>
-        <p className="text-sm">
-          {isEn
-            ? `Answered: ${scopedAnsweredCount}/${scopedQuestions.length}.`
-            : `Đã làm ${scopedAnsweredCount}/${scopedQuestions.length} câu.`}
-        </p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => submitDialogRef.current?.close()}>
-            {isEn ? "Keep working" : "Làm tiếp"}
-          </Button>
-          <Button type="button" disabled={submitting || !draftReady} onClick={handleSubmit}>
-            {isEn ? "Submit" : "Nộp bài"}
-          </Button>
-        </div>
-      </dialog>
+      <ExamSubmitDialog
+        dialogRef={submitDialogRef}
+        isEn={isEn}
+        answeredCount={scopedAnsweredCount}
+        totalCount={scopedQuestions.length}
+        unansweredItems={unansweredNavigatorItems}
+        flaggedItems={flaggedNavigatorItems}
+        submitting={submitting}
+        draftReady={draftReady}
+        onJumpToQuestion={jumpToQuestion}
+        onSubmit={handleSubmit}
+      />
 
       {/* Bottom Question Navigator (Scoped to Full / Part / Group) */}
       <ExamBottomNavigator
@@ -3441,11 +3484,14 @@ function ExamSession({
       <ExplanationDrawer
         detail={
           graded && activeExplanationQuestionId
-            ? graded.details.find((d) => d.questionId === activeExplanationQuestionId) ?? null
+            ? scopedGradedDetails.find((d) => d.questionId === activeExplanationQuestionId) ??
+              graded.details.find((d) => d.questionId === activeExplanationQuestionId) ??
+              null
             : null
         }
-        allDetails={graded?.details ?? []}
+        allDetails={scopedGradedDetails}
         isEn={isEn}
+        focusMode={focusMode}
         onClose={() => setActiveExplanationQuestionId(null)}
         onSelectDetail={(next) => {
           setActiveExplanationQuestionId(next.questionId);

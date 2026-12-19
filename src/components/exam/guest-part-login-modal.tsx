@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Lock, Sparkles, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,6 +24,18 @@ export function GuestPartLoginModal({
   continueLabel,
   isEn = false,
 }: GuestPartLoginModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (

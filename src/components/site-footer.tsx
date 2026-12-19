@@ -76,7 +76,10 @@ export async function SiteFooter() {
       : "lg:col-span-4 grid-cols-2 sm:grid-cols-4";
 
   return (
-    <footer className="print:hidden mt-20 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <footer
+      data-site-footer="true"
+      className="print:hidden mt-20 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+    >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className={`grid gap-8 lg:gap-10 ${outerGridColsClass}`}>
           {/* Brand + Contact + Disclaimer + Socials */}

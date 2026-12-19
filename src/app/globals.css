@@ -210,6 +210,11 @@ html.exam-focus-active body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Hide site marketing footer inside active exam workspaces to prevent double-scroll & clutter */
+body:has([data-exam-room="true"]) footer[data-site-footer="true"] {
+  display: none;
+}
+
 @media print {
   html.exam-focus-active,
   html.exam-focus-active body {

@@ -532,13 +532,13 @@ export function FocusLockButton({
         onKeyDown={handleKeyDown}
         onKeyUp={handleKeyUp}
         onContextMenu={(e) => e.preventDefault()}
-        className={`focus-lock-btn relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+        className={`focus-lock-btn relative inline-flex min-h-[40px] min-w-[40px] sm:h-8 sm:min-h-8 sm:min-w-8 items-center justify-center gap-1 rounded-xl border px-2 text-xs font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
           isLocked
             ? "border-amber-500 bg-amber-50 text-amber-800 shadow-xs hover:bg-amber-100 dark:border-amber-500/80 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
             : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
         }`}
       >
-        <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center">
+        <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center">
           {/* Smooth circular hold-to-unlock progress ring */}
           {isLocked && (
             <svg
@@ -546,7 +546,7 @@ export function FocusLockButton({
               width={RING_SIZE}
               height={RING_SIZE}
               viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
-              className="pointer-events-none absolute inset-0 m-auto -rotate-90"
+              className="pointer-events-none absolute inset-0 m-auto h-full w-full -rotate-90"
             >
               <circle
                 cx={RING_SIZE / 2}

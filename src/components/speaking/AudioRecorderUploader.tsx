@@ -48,6 +48,7 @@ export function AudioRecorderUploader({
   const [micError, setMicError] = useState<string | null>(null);
   const [restoredNotice, setRestoredNotice] = useState(false);
   const [retakeExpandedFor, setRetakeExpandedFor] = useState<Blob | 'none' | null>(null);
+  const [confirmShortSubmit, setConfirmShortSubmit] = useState(false);
 
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
@@ -624,17 +625,60 @@ export function AudioRecorderUploader({
 
           {/* Submit Answer Button — shown once audio is ready to keep pre-recording view compact */}
           {activeAudio && !isRecording && (
-            <div className="mt-4">
-              <Button
-                type="button"
-                size="lg"
-                disabled={isSubmitting}
-                onClick={() => onSubmitAudio(activeAudio, activeDuration)}
-                className="px-7"
-              >
-                <Send className="h-4 w-4" />
-                {hasGradedResult ? 'Chấm lại câu trả lời' : 'Gửi chấm điểm'}
-              </Button>
+            <div className="mt-4 w-full max-w-lg space-y-2.5">
+              {confirmShortSubmit && activeDuration < minRecordingSeconds ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-left text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                >
+                  <p className="font-bold">
+                    Bản ghi mới dài {activeDuration}s (khuyến nghị tối thiểu {minRecordingSeconds}s)
+                  </p>
+                  <p className="mt-1 leading-relaxed">
+                    Gửi bản ghi quá ngắn có thể cho điểm chưa chính xác và tốn lượt chấm AI. Bạn muốn thu lại hay vẫn gửi chấm?
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap justify-end gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setConfirmShortSubmit(false)}
+                    >
+                      Quay lại thu thêm
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        setConfirmShortSubmit(false);
+                        onSubmitAudio(activeAudio, activeDuration);
+                      }}
+                    >
+                      Vẫn gửi chấm điểm
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex justify-center">
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      if (activeDuration > 0 && activeDuration < minRecordingSeconds) {
+                        setConfirmShortSubmit(true);
+                        return;
+                      }
+                      onSubmitAudio(activeAudio, activeDuration);
+                    }}
+                    className="px-7"
+                  >
+                    <Send className="h-4 w-4" />
+                    {hasGradedResult ? 'Chấm lại câu trả lời' : 'Gửi chấm điểm'}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

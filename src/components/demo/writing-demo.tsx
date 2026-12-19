@@ -188,7 +188,17 @@ export function WritingDemo({ en, placement, prompt, essay, notes, revisions, fe
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between gap-3 bg-emerald-900 px-5 py-4 text-white">
             <div>
-              <h2 className="text-lg font-bold">{en ? "Task 2 estimate" : "Điểm tham khảo Task 2"}</h2>
+              <h2 className="text-lg font-bold">
+                {en ? (
+                  <>
+                    <span className="whitespace-nowrap">Task 2</span> estimate
+                  </>
+                ) : (
+                  <>
+                    Điểm tham khảo <span className="whitespace-nowrap">Task 2</span>
+                  </>
+                )}
+              </h2>
               <p className="mt-1 text-xs text-emerald-100">{en ? "Select a criterion for feedback" : "Chọn tiêu chí để đọc nhận xét"}</p>
             </div>
             <strong className="shrink-0 text-3xl tabular-nums">{feedback.band.toFixed(1)}<span className="text-sm text-emerald-100"> / 9</span></strong>

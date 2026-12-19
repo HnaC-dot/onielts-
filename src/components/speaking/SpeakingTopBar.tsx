@@ -81,8 +81,8 @@ export function SpeakingTopBar({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Back button + Test title (full row on narrow mobile so title never clips) */}
-        <div className="flex min-w-0 max-sm:basis-full sm:flex-1 items-center gap-2.5">
+        {/* Left: Back button + Test title (full row on narrow mobile/tablet portrait so title & badges never squash) */}
+        <div className="flex min-w-0 max-sm:basis-full max-lg:basis-full lg:flex-1 items-center gap-2.5">
           <Link
             href={backHref}
             aria-disabled={isFocusLocked}
@@ -100,9 +100,9 @@ export function SpeakingTopBar({
           </Link>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <Badge className="hidden sm:inline-flex">SPEAKING</Badge>
-              <Badge variant="secondary" className="gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge className="hidden shrink-0 whitespace-nowrap sm:inline-flex">SPEAKING</Badge>
+              <Badge variant="secondary" className="shrink-0 whitespace-nowrap gap-1">
                 <span>
                   {gradedCount}/{totalQuestions}
                 </span>
@@ -206,7 +206,7 @@ export function SpeakingTopBar({
             aria-pressed={focusMode}
             aria-disabled={isFocusLocked}
             onClick={onToggleFocusMode}
-            className={isFocusLocked ? 'opacity-65' : undefined}
+            className={`max-sm:h-10 max-sm:w-10 max-sm:p-0 ${isFocusLocked ? 'opacity-65' : ''}`}
             title={
               isFocusLocked
                 ? 'Đang khóa tập trung — Nhấn giữ nút ổ khóa 1,5 giây để mở'
@@ -244,6 +244,7 @@ export function SpeakingTopBar({
             size="sm"
             variant="outline"
             onClick={onExportPdf}
+            className="hidden sm:inline-flex"
             title="In hoặc xuất toàn bộ đề và câu trả lời ra PDF"
           >
             <Printer className="h-3.5 w-3.5" />

@@ -154,6 +154,12 @@ export function SiteHeader({
     if (targetPath === LISTENING_HUB) {
       return pathname === LISTENING_HUB || pathname.startsWith("/videos/");
     }
+    if (targetPath === "/tests/reading" && pathname.startsWith("/tests/")) {
+      return pathname === "/tests/reading" || pathname.includes("reading");
+    }
+    if (targetPath === "/tests/listening" && pathname.startsWith("/tests/")) {
+      return pathname === "/tests/listening" || pathname.includes("listening");
+    }
     return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
   };
   // Keep /flashcards out of the public top navbar (avoid crawl waste on disallowed/noindex route);

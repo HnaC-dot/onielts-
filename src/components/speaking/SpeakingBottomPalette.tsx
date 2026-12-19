@@ -26,7 +26,7 @@ export function SpeakingBottomPalette({
     <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Question numbers grouped by Part 1, Part 2, Part 3 */}
-        <div className="flex max-h-28 min-w-0 flex-wrap items-center gap-x-4 gap-y-2 overflow-y-auto sm:max-h-none sm:overflow-visible">
+        <div className="flex max-h-28 min-w-0 flex-wrap items-center gap-x-4 gap-y-2 overflow-y-auto px-1 py-1 sm:max-h-none sm:overflow-visible sm:px-0 sm:py-0">
           {parts.map((part) => {
             const isActivePart = part.partNumber === activePartNumber;
             return (

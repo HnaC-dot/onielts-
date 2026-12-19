@@ -994,7 +994,7 @@ export function SpeakingTestWorkspace({
       setSubmitError(
         err instanceof Error && err.message
           ? err.message
-          : 'Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên, hãy bấm Submit Answer lại.'
+          : 'Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên, hãy bấm Gửi chấm điểm lại.'
       );
     } finally {
       setIsSubmitting(false);
@@ -1368,6 +1368,7 @@ export function SpeakingTestWorkspace({
     <>
       {/* Main Full-Viewport dvh Workspace (prevents mobile browser bar clipping) */}
       <div
+        data-exam-room="true"
         className={
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
@@ -1411,11 +1412,11 @@ export function SpeakingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
-        {/* Practice Mode Bar: compact horizontal strip so mobile stays single-row */}
+        {/* Practice Mode Bar: wraps cleanly on small phones so Part 1/2/3 never clip off-screen */}
         <div
           role="tablist"
           aria-label="Chế độ luyện Speaking"
-          className="print:hidden flex shrink-0 items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70"
+          className="print:hidden flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70"
         >
           <span className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400">
             Chế độ:
@@ -1521,7 +1522,7 @@ export function SpeakingTestWorkspace({
         )}
 
         {/* Workspace Body: always centered 1-column layout */}
-        <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 py-4 sm:px-6 sm:py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 pt-4 pb-8 sm:px-6 sm:py-5">
           <div className="mx-auto max-w-3xl">{questionAndGradingContent}</div>
         </div>
 

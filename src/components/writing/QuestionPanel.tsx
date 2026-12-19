@@ -46,6 +46,18 @@ export function QuestionPanel({
   const [task2Error, setTask2Error] = useState('');
   const task2Guide = cachedTask2Guide ?? localTask2Guide;
 
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setLightboxOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxOpen]);
+
   const handleLoadTask2Guide = async () => {
     if (!testSlug || task.partNumber !== 2) return;
     setTask2Loading(true);
@@ -388,7 +400,7 @@ export function QuestionPanel({
           </div>
 
           <div
-            className="mx-auto flex flex-1 w-full max-w-5xl overflow-auto rounded-2xl border border-slate-700 bg-white p-4"
+            className="mx-auto my-auto flex max-h-[calc(100dvh-6rem)] w-full max-w-5xl overflow-auto rounded-2xl border border-slate-700 bg-white p-2 sm:p-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -399,7 +411,7 @@ export function QuestionPanel({
                 width: `${Math.round(zoom * 100)}%`,
                 maxWidth: zoom > 1 ? 'none' : '100%',
               }}
-              className="m-auto h-auto object-contain transition-[width] duration-150"
+              className="m-auto h-auto min-w-full object-contain transition-[width] duration-150"
             />
           </div>
         </div>

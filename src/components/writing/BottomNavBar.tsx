@@ -59,10 +59,10 @@ export function BottomNavBar({
       : allParts;
 
   return (
-    <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-2.5 py-2 sm:px-5 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
+      <div className={`flex items-center justify-between gap-1.5 sm:gap-2.5 ${isSubmitted ? 'flex-wrap' : 'flex-nowrap'}`}>
         {/* Left: Part 1 & Part 2 quick switch buttons with word counts */}
-        <div className="flex items-center gap-2" role="tablist" aria-label="Chuyển đổi Part">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2" role="tablist" aria-label="Chuyển đổi Part">
           {parts.map((part) => {
             const isActive = activePart === part.num;
             const reachedMin = part.wordCount >= part.minWords;
@@ -73,7 +73,7 @@ export function BottomNavBar({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => onSelectPart(part.num)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-xl border px-2 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer sm:gap-2 sm:px-3 ${
                   isActive
                     ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -81,7 +81,7 @@ export function BottomNavBar({
               >
                 <span>Task {part.num}</span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                  className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                     isActive
                       ? 'bg-white/20 text-white'
                       : reachedMin
@@ -91,14 +91,18 @@ export function BottomNavBar({
                 >
                   {isSubmitted ? (
                     part.wordCount > 0 && part.band !== null && part.band > 0 ? (
-                      <>Band {part.band.toFixed(1)}</>
+                      <>
+                        <span className="hidden sm:inline">Band </span>
+                        {part.band.toFixed(1)}
+                      </>
                     ) : (
                       <>Chưa làm</>
                     )
                   ) : (
                     <>
                       {reachedMin && <CheckCircle2 className="h-3 w-3" />}
-                      {part.wordCount} từ
+                      {part.wordCount}
+                      <span className="max-[400px]:hidden"> từ</span>
                     </>
                   )}
                 </span>
@@ -108,7 +112,7 @@ export function BottomNavBar({
           {practicePart && fullTestHref && (
             <Link
               href={fullTestHref}
-              className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-white hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:text-emerald-300"
+              className="hidden sm:inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-white hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:text-emerald-300"
             >
               Chuyển sang đủ 2 Task
             </Link>
@@ -116,16 +120,16 @@ export function BottomNavBar({
         </div>
 
         {/* Right: Submit or Edit/Retry */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!isSubmitted ? (
             <Button
               type="button"
               id="writing-submit-btn"
               disabled={isSubmitting}
               onClick={onSubmitClick}
-              className="px-5 shadow-sm"
+              className="h-9 px-3 text-xs shadow-sm sm:h-10 sm:px-5 sm:text-sm"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Nộp bài
             </Button>
           ) : (
@@ -135,8 +139,10 @@ export function BottomNavBar({
                   type="button"
                   size="sm"
                   onClick={onEditResubmitClick}
+                  className="px-2.5 text-xs sm:px-3"
                 >
-                  Sửa bài &amp; Nộp lại
+                  <span className="sm:hidden">Sửa &amp; Nộp lại</span>
+                  <span className="hidden sm:inline">Sửa bài &amp; Nộp lại</span>
                 </Button>
               )}
               <Button
@@ -144,9 +150,11 @@ export function BottomNavBar({
                 variant="outline"
                 size="sm"
                 onClick={onResetClick}
+                className="px-2.5 text-xs sm:px-3"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Làm lại từ đầu
+                <span className="hidden sm:inline">Làm lại từ đầu</span>
+                <span className="sm:hidden">Làm lại</span>
               </Button>
             </>
           )}
