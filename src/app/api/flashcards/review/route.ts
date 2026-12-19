@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { deleteFlashcardItem, reviewFlashcardItem } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-json";
+import { logError } from "@/lib/logger";
 
 const legacyReviewSchema = z.object({
   cardId: z.string().min(1).max(100),
@@ -19,6 +20,7 @@ const vocabLoopReviewSchema = z.object({
   responseMs: z.number().int().min(0).max(300_000).optional().default(0),
   usedHint: z.boolean().optional().default(false),
   speedRecallBonus: z.boolean().optional().default(false),
+  reviewEventId: z.string().trim().min(6).max(100).optional(),
 });
 
 const deleteSchema = z.object({
@@ -74,6 +76,7 @@ export async function POST(req: Request) {
         stats: result.stats,
         shieldUsed: result.shieldUsed,
         xpAwarded: result.xpAwarded,
+        idempotent: Boolean(result.idempotent),
       });
     }
 
@@ -100,7 +103,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ ok: true, card: updated });
-  } catch {
+  } catch (err) {
+    logError("flashcards.review_failed", err);
     return NextResponse.json({ error: "Lỗi cập nhật lịch ôn tập." }, { status: 500 });
   }
 }

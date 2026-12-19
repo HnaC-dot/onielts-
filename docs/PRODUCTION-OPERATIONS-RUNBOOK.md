@@ -46,13 +46,16 @@ SUPABASE_DB_URL=postgresql://... npm run test:rls
    ```
    Once verified on Staging/Production, delete `public/audio/listening/` from Git.
 
-## 3. Backup and restore
+## 3. Backup, Recovery Objectives (RTO/RPO) & Restore
 
-The nightly GitHub workflow archives PostgreSQL (including Auth and Storage metadata) to a versioned off-site path and incrementally syncs the three app buckets via `rclone sync --size-only` against a persistent `storage-mirror/` prefix to avoid exhausting Supabase Free monthly Uncached Egress. It writes `latest-complete.json` after the encrypted database archive checksum and Storage mirror sync succeed. A separate scheduled job fails if the last completed snapshot is more than 30 hours old.
+> **Supabase Free Constraint:** Automated daily backups and Point-in-Time Recovery (PITR) are **not** included on Supabase Free (`supabase.com/docs/guides/platform/backups`). Disaster recovery relies on `.github/workflows/nightly-backup.yml` plus off-site versioned archives.
 
-Configure the database URL, backup passphrase, off-site S3 credentials and source Storage credentials in the workflow secrets. The backup uses the supplied database TLS settings. Configure a dedicated destination bucket or account and retain the decryption passphrase separately. The workflow keeps versioned snapshots so retention can be set on the storage destination after an isolated restore succeeds.
+- **Recovery Point Objective (RPO):** `<= 24 hours` for PostgreSQL, Supabase Storage (`cms-media`, `speaking-audio`, `writing-charts`), and Cloudflare R2 public exam media (`R2_PUBLIC_MEDIA_BUCKET` mirrored to a second versioned S3/B2 provider).
+- **Recovery Time Objective (RTO):** `<= 4 hours` for full database + media restoration on a fresh Supabase/Postgres target; `< 10 minutes` for application-only rollback via Vercel.
+- **PostgreSQL Major Version Pinning:** Set GitHub repository variable `BACKUP_POSTGRES_IMAGE` (e.g. `postgres:17-alpine`) to match `SELECT version();` on Production so `pg_dump` archives always restore cleanly.
+- **Non-Destructive Mirroring & Retention:** Storage and R2 media syncs use `rclone sync --backup-dir .../archive/$stamp` (without `--size-only`) so accidental deletions or same-size corruptions are moved to timestamped archives instead of erasing the only backup copy. Configure a bucket lifecycle rule (30–90 days per DSAR policy) on both `snapshots/` and `*-archive/` prefixes.
 
-For a restore drill, use an isolated Supabase/PostgreSQL instance on a compatible version. Disable outbound integrations in any restore target that contains copied data. Match the project's roles and extensions before importing. Keep Auth rows and Storage data private.
+For a restore drill, use an isolated Supabase/PostgreSQL instance on a matching major version. Disable outbound integrations in any restore target that contains copied data. Match the project's roles and extensions before importing. Keep Auth rows and Storage data private.
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -61,8 +64,21 @@ pg_restore --list postgres.dump
 pg_restore --single-transaction --exit-on-error --dbname="$STAGING_DB_URL" postgres.dump
 ```
 
-Restore the bucket copies into the isolated project's equivalent buckets and verify referenced objects against the restored metadata. Test a representative learner session, published catalog data and an order record. Managed secrets and platform configuration, including OAuth, JWT and Vault key material, need their own recovery path. Test outbound settings using fixtures.
+Restore the bucket copies (`storage-mirror/` and `r2-media-mirror/`) into the isolated target buckets and verify checksums and referenced objects against the restored metadata. Test a representative learner session, published catalog data and an order record. Managed secrets and platform configuration, including OAuth, JWT and Vault key material, need their own recovery path. Test outbound settings using fixtures.
 
-## 4. Operational checks
+## 4. Operational checks & Production Rollback (< 10 minutes)
 
-Use `/api/health/live` to check whether the app is responding. Use `/api/health` for database readiness and monitor `checks.cron` for stale jobs and PayOS reconciliation backlog. Provider configuration flags describe configuration presence. Check the GitHub Actions results for cron or backup failures and use an external alert on the relevant job status.
+Use `/api/health/live` to check whether the app is responding. Use `/api/health` for database, cron freshness and PayOS reconciliation readiness (`HTTP 503` + `status: "degraded"` when DB fails, any ops cron is `stale`/`unavailable`, or `pendingPayosReconciliation === true`). Provider configuration flags describe configuration presence (`commit` exposes 7-char SHA when deployed on Vercel). Check GitHub Actions results for cron or backup failures and configure external alerts on `/api/health` non-200 responses.
+
+### Fast Production Rollback Procedure (< 10 minutes)
+1. **Application code rollback (zero downtime):**
+   ```bash
+   vercel rollback <previous-stable-deployment-url> --yes
+   ```
+   (Or promote the previous healthy deployment in Vercel Dashboard → Deployments.)
+2. **Database migrations (expand-contract discipline):**
+   Migrations `0031`–`0037` are strictly additive and backward-compatible (`CREATE OR REPLACE`, nullable columns, additive indexes/policies). Do **not** run destructive `DROP TABLE`/`DROP COLUMN` rollbacks on live data during an incident; instead roll back the app deployment first and fix forward with a new migration.
+3. **Emergency containment:**
+   Disable affected scheduled workflows or feature flags (`WRITING_DEMO_ENABLED`, `GA4_MP_API_SECRET`, etc.) and post a maintenance notice via Admin CMS Top Banner if needed.
+4. **Post-rollback verification:**
+   Run `SMOKE_BASE_URL=https://onielts.vn npm run test:smoke` and confirm `/api/health` returns `200 ok:true`.

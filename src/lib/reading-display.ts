@@ -47,6 +47,16 @@ export function normalizeInstructionSpacing(instruction: string): string {
     .replace(
       /(?<=[A-Za-z]{2}|[0-9])\.([A-Z][a-z]+|WRITE|CHOOSE|COMPLETE|MATCH|LABEL|ANSWER|SELECT|USE|NO|ONE|TWO|THREE|NB\b)/g,
       ". $1"
+    )
+    // MASTER-070: Fix single-letter option endings like "A, B or C.Global" or "A-G.Write"
+    .replace(
+      /(?<=\b[A-J])\.([A-Z][a-z]{2,}|WRITE|CHOOSE|COMPLETE|MATCH|LABEL|ANSWER|SELECT|USE|NO|ONE|TWO|THREE|NB\b)/g,
+      ". $1"
+    )
+    // MASTER-070: Fix glued instruction sentence breaks without punctuation (e.g., "belowChoose", "boxWrite")
+    .replace(
+      /\b(below|above|box|text|table|chart|list|map|diagram|notes|summary|sentences|passage|recording|audio|letter|letters|number|numbers|word|words)(Choose|Write|Complete|Match|Label|Answer|Select|Use|Do|Read|Listen|Look|Fill)\b/g,
+      "$1. $2"
     );
 }
 

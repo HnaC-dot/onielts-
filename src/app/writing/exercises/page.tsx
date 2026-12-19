@@ -7,7 +7,7 @@ import { WritingExercisesClient } from "@/components/writing-exercises-client";
 export async function generateMetadata() {
   const exercises = await getWritingExercises(false);
   const totalSentences = exercises.reduce((sum, e) => sum + e.sentences.length, 0);
-  return buildPublicPageMetadata({
+  const meta = await buildPublicPageMetadata({
     title: "Bài tập nâng cấp câu viết IELTS (Band 5.5 → 8.0+)",
     description:
       exercises.length > 0
@@ -16,6 +16,7 @@ export async function generateMetadata() {
     pathname: "/writing/exercises",
     type: "website",
   });
+  return exercises.length === 0 ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function WritingExercisesPage({

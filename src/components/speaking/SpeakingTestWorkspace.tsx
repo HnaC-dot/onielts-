@@ -7,8 +7,12 @@ import type { UsageCheckResult } from "@/lib/usage-limits";
 import { StudyUpgrade, recordEvaluation } from "@/components/study-upgrade";
 import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-session";
 import {
-  consumeGuestSpeakingAudio,
+  clearPendingSpeakingAudioForTest,
+  deletePendingSpeakingAudio,
+  purgeExpiredSpeakingAudio,
+  readPendingSpeakingAudio,
   saveGuestSpeakingAudio,
+  savePendingSpeakingAudio,
   type PendingGuestSpeakingAudio,
 } from "@/lib/speaking-guest-audio";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
@@ -30,7 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { exportSpeakingResultDocx } from '@/lib/speaking-export';
-import { trackStartTest, trackSubmitTest } from '@/lib/analytics';
+import { trackStartTest, trackSubmitTest, trackViewResult } from '@/lib/analytics';
 import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSchema, type SpeakingPilotFeedback } from '@/lib/speaking-pilot';
 import {
   formatSpeakingPromptForTts,
@@ -308,12 +312,16 @@ export function SpeakingTestWorkspace({
   const [focusMode, setFocusMode] = useState(false);
   const [isFocusLocked, setIsFocusLocked] = useState(false);
   const [lockHintSignal, setLockHintSignal] = useState(0);
+  const submittingRef = useRef(false);
+  const submissionIdByQRef = useRef<Record<number, string>>({});
+  const elapsedSecondsRef = useRef(0);
   const [part2Notes, setPart2Notes] = useState('');
 
   // Grading & revision state
   const [gradedByQuestion, setGradedByQuestion] = useState<
     Record<number, SpeakingDraftResult>
   >({});
+  const [mockedByQuestion, setMockedByQuestion] = useState<Record<number, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paywallOpen, setPaywallOpen] = useState(false);
@@ -433,11 +441,19 @@ export function SpeakingTestWorkspace({
     return () => window.cancelAnimationFrame(rafId);
   }, [storageKey, draftOwnerId, isAuthenticated, test.slug, test.parts, initialPracticePart, allQuestions]);
 
-  // Restore any guest audio blob captured right before sign-in
+  // Purge expired (>24h) pending Speaking recordings on mount (MASTER-099)
   useEffect(() => {
-    if (!isAuthenticated) return;
+    void purgeExpiredSpeakingAudio();
+  }, []);
+
+  // Restore pending Speaking audio for current owner & question from IndexedDB WITHOUT deleting it
+  // (survives page reloads for both authenticated and guest learners — MASTER-014 & MASTER-021)
+  useEffect(() => {
     let active = true;
-    void consumeGuestSpeakingAudio(test.slug, activeQuestionNumber).then((pending) => {
+    const owner = isAuthenticated ? draftOwnerId : "guest";
+    void readPendingSpeakingAudio(owner, test.slug, activeQuestionNumber, {
+      migrateGuest: isAuthenticated,
+    }).then((pending) => {
       if (active && pending) {
         setRestoredAudioByQ((prev) => ({ ...prev, [activeQuestionNumber]: pending }));
       }
@@ -445,7 +461,7 @@ export function SpeakingTestWorkspace({
     return () => {
       active = false;
     };
-  }, [isAuthenticated, test.slug, activeQuestionNumber]);
+  }, [isAuthenticated, draftOwnerId, test.slug, activeQuestionNumber]);
 
   const gradedQuestionNumbers = useMemo(() => {
     const nums = new Set<number>(Object.keys(gradedByQuestion).map(Number));
@@ -467,6 +483,12 @@ export function SpeakingTestWorkspace({
   const allVisibleGraded =
     visibleQuestions.length > 0 && visibleGradedCount >= visibleQuestions.length;
 
+  useEffect(() => {
+    elapsedSecondsRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
+
+  // MASTER-044: Read elapsedSeconds via ref so idle timer ticks cause 0 localStorage.setItem writes
+  // while actual note edits, grades, question switches, and pagehide flush exact elapsed time.
   const saveProgress = useCallback(() => {
     const allTestGraded =
       allQuestions.length > 0 &&
@@ -474,23 +496,24 @@ export function SpeakingTestWorkspace({
     const isCompleted = allVisibleGraded || allTestGraded;
     const saved = saveSpeakingDraft(storageKey, {
       activeQuestionNumber,
-      elapsedSeconds,
+      elapsedSeconds: elapsedSecondsRef.current,
       part2Notes,
       gradedByQuestion,
       completed: isCompleted,
     });
     if (isCompleted) {
       clearRememberedStudy(draftOwnerId, test.slug);
+      void clearPendingSpeakingAudioForTest(isAuthenticated ? draftOwnerId : "guest", test.slug);
     } else if (saved && (part2Notes.trim() || Object.keys(gradedByQuestion).length)) {
       rememberStudy(draftOwnerId, { skill: "speaking", title: test.title, slug: test.slug });
     }
   }, [
     activeQuestionNumber,
-    elapsedSeconds,
     part2Notes,
     gradedByQuestion,
     storageKey,
     draftOwnerId,
+    isAuthenticated,
     test.title,
     test.slug,
     allQuestions,
@@ -509,14 +532,15 @@ export function SpeakingTestWorkspace({
     if (Object.keys(gradedByQuestion).length > 0) flushGrade();
   }, [gradedByQuestion]);
 
-  // Persist progress to localStorage
+  // Persist progress to localStorage only when learner has actual notes/grades (MASTER-044: 0 idle writes)
   useEffect(() => {
     if (!hydratedRef.current || restoreDialogOpen || typeof window === 'undefined') return;
+    if (!part2Notes.trim() && Object.keys(gradedByQuestion).length === 0) return;
     const timer = window.setTimeout(() => {
       saveProgress();
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [saveProgress, restoreDialogOpen]);
+  }, [saveProgress, restoreDialogOpen, part2Notes, gradedByQuestion]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -530,10 +554,11 @@ export function SpeakingTestWorkspace({
   useEffect(() => {
     if (startTrackedRef.current) return;
     startTrackedRef.current = true;
-    trackStartTest({
+    return trackStartTest({
       testSlug: test.slug,
       skill: 'speaking',
       mode: practicePart ? `part_${practicePart}` : 'full',
+      attemptKey: practicePart ? `part_${practicePart}` : 'full',
     });
   }, [test.slug, practicePart]);
 
@@ -687,6 +712,7 @@ export function SpeakingTestWorkspace({
     setPilotFeedback({});
     setSessionAudioByQ({});
     setPendingAudioByQ({});
+    submissionIdByQRef.current = {};
     setRestoredAudioByQ({});
     setActiveRevisionByQ({});
     setRevisionsCache({});
@@ -696,12 +722,13 @@ export function SpeakingTestWorkspace({
     setScoreSummaryCollapsed(false);
     setActiveQuestionNumber(initialQuestionNumber);
     clearRememberedStudy(draftOwnerId, test.slug);
+    void clearPendingSpeakingAudioForTest(isAuthenticated ? draftOwnerId : "guest", test.slug);
     try {
       window.localStorage.removeItem(storageKey);
     } catch {
       // Ignore storage errors
     }
-  }, [initialQuestionNumber, stopQuestionAudio, storageKey, draftOwnerId, test.slug]);
+  }, [initialQuestionNumber, stopQuestionAudio, storageKey, draftOwnerId, isAuthenticated, test.slug]);
 
   const handleResetSpeakingSession = useCallback(() => {
     if (restoreDialogOpen) {
@@ -753,44 +780,33 @@ export function SpeakingTestWorkspace({
     },
   });
 
-  // Balance averageBand across visible Parts so Part 1 does not outweigh Part 2/3,
-  // and keep it strictly scoped to visibleParts so TopBar counts and band stay aligned.
-  const partBandSummaries = useMemo(() => {
-    if (usePilotGroq) return [];
-    return visibleParts.map((part) => {
-      const partResults = part.questions
-        .map((q) => gradedByQuestion[q.questionNumber])
-        .filter((r): r is SpeakingDraftResult => Boolean(r && r.overallBand > 0));
-      const mean =
-        partResults.length > 0
-          ? Math.round(
-              (partResults.reduce((s, r) => s + r.overallBand, 0) / partResults.length) * 2
-            ) / 2
-          : null;
-      return {
-        partNumber: part.partNumber,
-        title: part.title,
-        gradedCount: partResults.length,
-        totalCount: part.questions.length,
-        band: mean,
-      };
-    });
-  }, [visibleParts, gradedByQuestion, usePilotGroq]);
-
-  const averageBand = useMemo(() => {
-    if (usePilotGroq) return null;
-    const partMeans = partBandSummaries
-      .map((p) => p.band)
-      .filter((b): b is number => typeof b === 'number');
-    if (partMeans.length === 0) return null;
-    const avg = partMeans.reduce((sum, b) => sum + b, 0) / partMeans.length;
-    return Math.round(avg * 2) / 2;
-  }, [partBandSummaries, usePilotGroq]);
-
+  // Single shared Speaking session band calculator (MASTER-027):
+  // TopBar, completion banner, and Examiner Report all read from the same examinerReport
+  // so there is 0.0 Band discrepancy across the workspace.
   const examinerReport = useMemo(
-    () => buildSpeakingExaminerReport(test.parts, gradedByQuestion),
-    [test.parts, gradedByQuestion]
+    () => buildSpeakingExaminerReport(visibleParts, gradedByQuestion),
+    [visibleParts, gradedByQuestion]
   );
+
+  const partBandSummaries = useMemo(
+    () => (usePilotGroq ? [] : examinerReport.partBreakdown),
+    [examinerReport.partBreakdown, usePilotGroq]
+  );
+
+  const averageBand = useMemo(
+    () => (usePilotGroq ? null : examinerReport.overallBand),
+    [examinerReport.overallBand, usePilotGroq]
+  );
+
+  useEffect(() => {
+    if (averageBand === null) return;
+    return trackViewResult({
+      testSlug: test.slug,
+      skill: 'speaking',
+      bandScore: averageBand,
+      resultKey: `${visibleGradedCount}`,
+    });
+  }, [averageBand, test.slug, visibleGradedCount]);
 
   const performNavigateToQuestion = useCallback(
     (qNum: number) => {
@@ -963,6 +979,7 @@ export function SpeakingTestWorkspace({
   };
 
   const handleSubmitAudio = async (audioBlob: Blob | File, durationSeconds: number) => {
+    if (submittingRef.current) return;
     if (!isAuthenticated) {
       saveSpeakingDraft(storageKey, {
         activeQuestionNumber: currentQuestion.questionNumber,
@@ -984,6 +1001,14 @@ export function SpeakingTestWorkspace({
           'Bản ghi âm vừa thu của bạn đã được giữ tạm và sẽ tự động khôi phục ngay sau khi đăng nhập. Đăng nhập nhanh (Google/Email, miễn phí 100%) để gửi chấm và xem điểm Band.',
       });
       return;
+    }
+    submittingRef.current = true;
+    const submitQNum = currentQuestion.questionNumber;
+    if (!submissionIdByQRef.current[submitQNum]) {
+      submissionIdByQRef.current[submitQNum] =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `ssub-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
     setIsSubmitting(true);
     setSubmitError(null);
@@ -1034,6 +1059,11 @@ export function SpeakingTestWorkspace({
           delete next[currentQuestion.questionNumber];
           return next;
         });
+        void deletePendingSpeakingAudio(
+          draftOwnerId,
+          test.slug,
+          currentQuestion.questionNumber
+        );
         trackSubmitTest({
           testSlug: test.slug,
           skill: 'speaking',
@@ -1052,7 +1082,9 @@ export function SpeakingTestWorkspace({
         questionNumber: currentQuestion.questionNumber,
         audioBlob,
         speakingTimeSeconds: durationSeconds,
+        submissionId: submissionIdByQRef.current[submitQNum],
       }, test);
+      delete submissionIdByQRef.current[submitQNum];
 
       const qNum = currentQuestion.questionNumber;
       setGradeUsage(mocked ? null : usage ?? null);
@@ -1075,6 +1107,7 @@ export function SpeakingTestWorkspace({
         delete next[qNum];
         return next;
       });
+      void deletePendingSpeakingAudio(draftOwnerId, test.slug, qNum);
       // Purge stale revision diffs from previous attempt on this question
       setRevisionsCache((prev) => {
         const prefix = `${qNum}:`;
@@ -1088,6 +1121,10 @@ export function SpeakingTestWorkspace({
       setGradedByQuestion((prev) => ({
         ...prev,
         [qNum]: { ...result, storageWarning: warning },
+      }));
+      setMockedByQuestion((prev) => ({
+        ...prev,
+        [qNum]: Boolean(mocked),
       }));
       trackSubmitTest({
         testSlug: test.slug,
@@ -1113,6 +1150,7 @@ export function SpeakingTestWorkspace({
           : 'Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên, hãy bấm Gửi chấm điểm lại.'
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -1268,6 +1306,25 @@ export function SpeakingTestWorkspace({
           Khi nộp bài, bản ghi được gửi đến Onie để chép lời và góp ý cách diễn đạt.
         </p>
       )}
+      {(Object.keys(pendingAudioByQ).length > 0 || Object.keys(restoredAudioByQ).length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+          <span>
+            Bản ghi tạm chỉ lưu trên trình duyệt này (tự xóa sau 24 giờ).
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const owner = isAuthenticated ? draftOwnerId : "guest";
+              void clearPendingSpeakingAudioForTest(owner, test.slug);
+              setPendingAudioByQ({});
+              setRestoredAudioByQ({});
+            }}
+            className="font-semibold text-rose-700 hover:underline dark:text-rose-400 cursor-pointer"
+          >
+            Xóa bản ghi tạm trên máy này
+          </button>
+        </div>
+      )}
       {/* Recorder & Audio Uploader */}
       <AudioRecorderUploader
         ref={recorderRef}
@@ -1279,6 +1336,25 @@ export function SpeakingTestWorkspace({
         pendingAudio={pendingAudioByQ[currentQuestion.questionNumber] ?? null}
         onPendingAudioChange={(nextAudio) => {
           const qNum = currentQuestion.questionNumber;
+          const owner = isAuthenticated ? draftOwnerId : "guest";
+          delete submissionIdByQRef.current[qNum];
+          if (nextAudio) {
+            void savePendingSpeakingAudio(
+              owner,
+              test.slug,
+              qNum,
+              nextAudio.blob,
+              nextAudio.durationSeconds
+            );
+          } else {
+            void deletePendingSpeakingAudio(owner, test.slug, qNum);
+            setRestoredAudioByQ((prev) => {
+              if (!prev[qNum]) return prev;
+              const next = { ...prev };
+              delete next[qNum];
+              return next;
+            });
+          }
           setPendingAudioByQ((prev) => {
             if (!nextAudio) {
               if (!prev[qNum]) return prev;
@@ -1428,6 +1504,7 @@ export function SpeakingTestWorkspace({
                 key={`band-${currentQuestion.questionNumber}`}
                 result={currentResult}
                 promptText={currentQuestion.promptParagraphs.join('\n')}
+                isMocked={Boolean(mockedByQuestion[currentQuestion.questionNumber])}
                 onExportDocx={() =>
                   exportSpeakingResultDocx(test, currentQuestion, currentResult)
                 }
@@ -1717,6 +1794,14 @@ export function SpeakingTestWorkspace({
                   const qNum = currentQuestion.questionNumber;
                   const saved = await recorderRef.current?.stopAndSave();
                   if (saved) {
+                    delete submissionIdByQRef.current[qNum];
+                    void savePendingSpeakingAudio(
+                      isAuthenticated ? draftOwnerId : "guest",
+                      test.slug,
+                      qNum,
+                      saved.blob,
+                      saved.durationSeconds
+                    );
                     setPendingAudioByQ((prev) => ({ ...prev, [qNum]: saved }));
                   }
                   setRecordingGuard(null);

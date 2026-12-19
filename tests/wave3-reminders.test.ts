@@ -58,13 +58,18 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(start);
   vi.clearAllMocks();
+  // Explicitly exercise max allowed daily cap (90) for the 211-user 3-day batching test
+  vi.stubEnv("RESEND_REMINDER_DAILY_CAP", "90");
   delivered.length = writes.length = 0;
   vi.mocked(sendPremiumExpiryReminderEmail).mockImplementation(async input => {
     delivered.push(input.idempotencyKey!);
     return { ok: true };
   });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
 
 it("reaches 211 users in free-tier daily batches, releasing only a failed item for retry", async () => {
   rows = Array.from({ length: 211 }, (_, i) => makeRow(i));

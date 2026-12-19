@@ -17,6 +17,7 @@ import type { GeneralToolOutput } from "@/lib/ai";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 
 interface HistoryEntry {
   id: string;
@@ -33,7 +34,8 @@ interface AiToolWorkbenchProps {
 export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
   const locale = useLocale();
   const isEn = locale === "en";
-  const storageKey = `onielts_tool_history_${tool.slug}`;
+  const ownerId = useAuthOwnerId();
+  const storageKey = `onielts_tool_history_v2:${ownerId}:${tool.slug}`;
 
   const [input, setInput] = useState("");
   const [options, setOptions] = useState<Record<string, string>>(() =>

@@ -1,13 +1,24 @@
 import "server-only";
 import { getStorefrontPlans } from "./db";
 import { getQuotaWindowStartIso, type UsageCheckResult } from "./usage-limits";
+import { getVietnamDateString } from "./utils";
 import { initialPlan } from "./premium-offer";
 import { createSupabaseAdminClient } from "./supabase/server";
 
 export function nextReset(period: UsageCheckResult["period"], now = new Date()) {
+  if (period === "monthly") {
+    // Compute the 1st of next month at 00:00:00+07:00 directly from Vietnam calendar date (MASTER-037).
+    const [yStr, mStr] = getVietnamDateString(now).split("-");
+    const year = Number(yStr);
+    const month = Number(mStr);
+    const nextYear = month === 12 ? year + 1 : year;
+    const nextMonth = month === 12 ? 1 : month + 1;
+    return new Date(
+      `${nextYear}-${String(nextMonth).padStart(2, "0")}-01T00:00:00+07:00`
+    ).toISOString();
+  }
   const reset = new Date(getQuotaWindowStartIso(period, now));
-  if (period === "monthly") reset.setUTCMonth(reset.getUTCMonth() + 1);
-  else reset.setUTCDate(reset.getUTCDate() + 1);
+  reset.setUTCDate(reset.getUTCDate() + 1);
   return reset.toISOString();
 }
 

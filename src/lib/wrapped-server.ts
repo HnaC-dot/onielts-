@@ -165,7 +165,7 @@ export async function getMonthlyWrappedForUser(
     monthKey,
     testAttempts: (attemptsRes.data ?? []).map((r) => ({
       skill: String(r.skill ?? ""),
-      band_score: Number(r.band_score ?? 0),
+      band_score: r.band_score === null || r.band_score === undefined ? null : Number(r.band_score),
       completed_at: String(r.completed_at ?? ""),
     })),
     writingSubmissions: (writingRes.data ?? []).map((r) => ({

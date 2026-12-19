@@ -1,11 +1,15 @@
 import "server-only";
 import { after } from "next/server";
-import { fulfillPaidOrderIdempotent } from "@/lib/db";
+import { cancelPendingOrder, fulfillPaidOrderIdempotent } from "@/lib/db";
 import { sendPaymentReceiptEmail } from "@/lib/email";
-import { logError } from "@/lib/logger";
+import {
+  getCheckoutAnalyticsConsent,
+  sendServerSideGa4Purchase,
+} from "@/lib/ga4-measurement-protocol";
+import { logError, logWarn } from "@/lib/logger";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { payosProvider } from "./payos";
-import { applyReconciledPayment, getPayosPaymentState } from "./reconcile";
+import { applyReconciledPayment, getPayosPaymentStateDetailed } from "./reconcile";
 
 export interface WebhookProcessResult {
   ok: boolean;
@@ -33,6 +37,32 @@ export async function processVerifiedPayosWebhook(
   }
 
   if (!verified.paid) {
+    // MASTER-036: When PayOS sends a non-paid webhook, verify live status and release
+    // cancelled/expired pending orders so limited promo codes are freed promptly.
+    if (verified.orderCode > 0 && isSupabaseConfigured()) {
+      const lookup = await getPayosPaymentStateDetailed(verified.orderCode);
+      if (
+        lookup.ok &&
+        (lookup.state.status === "CANCELLED" || lookup.state.status === "EXPIRED") &&
+        lookup.state.amountPaidVnd === 0
+      ) {
+        const admin = createSupabaseAdminClient();
+        if (admin) {
+          const { data: pendingRow } = await admin
+            .from("orders")
+            .select("id, status")
+            .eq("order_code", verified.orderCode)
+            .eq("status", "pending")
+            .maybeSingle();
+          if (pendingRow?.id) {
+            await cancelPendingOrder(
+              String(pendingRow.id),
+              lookup.state.status === "EXPIRED" ? "expired" : "cancelled"
+            ).catch((err) => logWarn("payos.cancel_release_failed", { orderCode: verified.orderCode, err }));
+          }
+        }
+      }
+    }
     return { ok: true, status: 200, message: "Bỏ qua trạng thái chưa thanh toán." };
   }
 
@@ -42,11 +72,32 @@ export async function processVerifiedPayosWebhook(
     eventId: verified.eventId,
   });
 
-  if (result.status === 409 && isSupabaseConfigured()) {
-    const state = await getPayosPaymentState(verified.orderCode);
-    if (state && state.amountPaidVnd >= verified.amountVnd) {
-      const confirmed = await applyReconciledPayment(verified.orderCode, state.amountVnd, state);
-      if (confirmed?.ok) result = confirmed;
+  if (result.status === 409) {
+    // Never reconcile cross-order webhook_event_id collision (MASTER-005).
+    const isCrossOrderCollision = result.message.includes("đã được xử lý cho đơn hàng khác");
+    if (!isCrossOrderCollision) {
+      const lookup = await getPayosPaymentStateDetailed(verified.orderCode);
+      if (!lookup.ok && lookup.kind === "network_error") {
+        // MASTER-036: Return HTTP 503 (retryable) on transient PayOS lookup errors
+        // so PayOS retries the late paid webhook instead of permanently dropping it on 409.
+        logWarn("payos.webhook_reconcile_transient_error", {
+          orderCode: verified.orderCode,
+          httpStatus: lookup.httpStatus ?? null,
+        });
+        return {
+          ok: false,
+          status: 503,
+          message: "Tạm thời không đối soát được với PayOS, vui lòng thử lại.",
+        };
+      }
+      if (lookup.ok && lookup.state.amountPaidVnd >= verified.amountVnd) {
+        const confirmed = await applyReconciledPayment(
+          verified.orderCode,
+          lookup.state.amountVnd,
+          lookup.state
+        );
+        if (confirmed?.ok) result = confirmed;
+      }
     }
   }
 
@@ -56,9 +107,28 @@ export async function processVerifiedPayosWebhook(
       if (admin) {
         const { data: orderRow } = await admin
           .from("orders")
-          .select("user_id, buyer_email")
+          .select("id, user_id, buyer_email, duration_months")
           .eq("order_code", verified.orderCode)
           .maybeSingle();
+
+        const analyticsConsented = getCheckoutAnalyticsConsent(verified.orderCode);
+        if (orderRow?.id && analyticsConsented) {
+          const dispatchGa4 = async () => {
+            await sendServerSideGa4Purchase({
+              orderId: String(orderRow.id),
+              orderCode: verified.orderCode,
+              amountVnd: verified.amountVnd,
+              durationMonths: Number(orderRow.duration_months ?? 1),
+              userId: orderRow.user_id ? String(orderRow.user_id) : null,
+              analyticsConsentGranted: true,
+            });
+          };
+          try {
+            after(dispatchGa4);
+          } catch {
+            await dispatchGa4();
+          }
+        }
 
         let recipientEmail = orderRow?.buyer_email ? String(orderRow.buyer_email) : "";
         let recipientName = "";

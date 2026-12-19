@@ -10,6 +10,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 import {
   buildCharAnchorKey,
   buildHighlighterPath,
@@ -837,8 +838,9 @@ export function PenDrawingSurface({
   surfaceId,
   children,
 }: PenDrawingSurfaceProps) {
-  const storageKey = buildPenStorageKey(testId, passageIndex);
-  const resolvedSurfaceId = surfaceId ?? storageKey;
+  const ownerId = useAuthOwnerId();
+  const storageKey = buildPenStorageKey(testId, passageIndex, ownerId);
+  const resolvedSurfaceId = surfaceId ?? `pen:${testId}:p${passageIndex}`;
 
   const contentRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<SVGSVGElement | null>(null);

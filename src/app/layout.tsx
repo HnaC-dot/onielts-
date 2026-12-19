@@ -1,7 +1,6 @@
 import { onieLabel } from "@/lib/onie-copy";
-import { AuthCompletionAnalytics } from "@/components/auth-completion-analytics";
+import { AnalyticsConsentLoader } from "@/components/analytics-consent-loader";
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -33,9 +32,10 @@ import {
 import { getPlatformCounts } from "@/lib/platform-stats";
 import "./globals.css";
 
+// MASTER-084: Trim preloaded weights from 5 -> 3 (~40% fewer .woff2 files on every page)
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "600", "700"],
   preload: true,
   variable: "--font-be-vietnam-pro",
   display: "swap",
@@ -243,27 +243,13 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(webSiteJsonLd) }}
         />
-        {ga4Id && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`}
-              strategy="afterInteractive"
-            />
-            <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
-window.gtag = function(){window.dataLayer.push(arguments);};
-window.gtag('js', new Date());
-window.gtag('config', '${ga4Id}');
-window.dispatchEvent(new Event('onielts:ga-ready'));`}
-            </Script>
-            <AuthCompletionAnalytics />
-          </>
-        )}
+        <AnalyticsConsentLoader ga4Id={ga4Id} />
         <ThemeProvider defaultTheme={appearance.theme.defaultColorMode}>
           <NextIntlClientProvider locale={locale} messages={mergedMessages}>
             <SiteWidgets
               widgets={appearance.widgets}
               authenticated={Boolean(authState.user)}
+              userId={authState.user?.id ?? null}
               isAdmin={isAdmin}
               isPreviewingDraft={isPreviewingDraft}
               locale={locale}

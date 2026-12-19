@@ -355,6 +355,7 @@ export function validateTestCatalog(tests: IeltsTest[]): {
   const seenIds = new Set<string>();
   const seenSlugs = new Set<string>();
   const seenAudioUrls = new Set<string>();
+  const seenContentFingerprints = new Map<string, string>();
 
   for (const test of tests) {
     if (seenIds.has(test.id)) {
@@ -373,6 +374,27 @@ export function validateTestCatalog(tests: IeltsTest[]): {
         .map((i) => `${i.path.join(".")}: ${i.message}`)
         .join("; ");
       errors.push(`[${test.slug}] ${issues}`);
+    }
+
+    if (test.skill === "listening" || test.skill === "reading") {
+      const fpParts = test.sections.flatMap((sec) =>
+        sec.questions.map(
+          (q) =>
+            `${q.number}:${q.type}:${(q.prompt ?? "").trim().toLowerCase()}:${(q.correctAnswers ?? [])
+              .map((a) => a.trim().toLowerCase())
+              .sort()
+              .join("|")}`
+        )
+      );
+      if (fpParts.length >= 20) {
+        const fp = `${test.skill}::${fpParts.join(";")}`;
+        const prevSlug = seenContentFingerprints.get(fp);
+        if (prevSlug) {
+          errors.push(`Duplicate test content between "${prevSlug}" and "${test.slug}"`);
+        } else {
+          seenContentFingerprints.set(fp, test.slug);
+        }
+      }
     }
 
     if (test.skill === "listening") {

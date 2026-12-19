@@ -534,13 +534,20 @@ export function buildCourseJsonLd(course: CourseItem, baseUrl = getAppBaseUrl())
       url: baseUrl,
       sameAs: baseUrl,
     },
-    offers: {
-      "@type": "Offer",
-      category: course.is_premium ? "Paid" : "Free",
-      price: course.is_premium ? undefined : "0",
-      priceCurrency: "VND",
-      availability: "https://schema.org/InStock",
-    },
+    offers: course.is_premium
+      ? {
+          "@type": "Offer",
+          category: "Paid",
+          priceCurrency: "VND",
+          availability: "https://schema.org/InStock",
+        }
+      : {
+          "@type": "Offer",
+          category: "Free",
+          price: "0",
+          priceCurrency: "VND",
+          availability: "https://schema.org/InStock",
+        },
     hasCourseInstance: {
       "@type": "CourseInstance",
       courseMode: "online",

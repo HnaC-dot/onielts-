@@ -24,6 +24,7 @@ export interface ExamBottomNavigatorProps {
   reviewFilter: ExamReviewFilter;
   onReviewFilterChange: (filter: ExamReviewFilter) => void;
   effectiveSectionIdx: number;
+  activeQuestionId?: string | null;
   focusMode: boolean;
   isEn: boolean;
   onJumpToQuestion: (questionId: string, secIdx: number) => void;
@@ -39,6 +40,7 @@ export function ExamBottomNavigator({
   reviewFilter,
   onReviewFilterChange,
   effectiveSectionIdx,
+  activeQuestionId = null,
   focusMode,
   isEn,
   onJumpToQuestion,
@@ -151,9 +153,13 @@ export function ExamBottomNavigator({
               )}
               <button
                 type="button"
+                aria-current={q.id === activeQuestionId ? "location" : undefined}
+                data-nav-active={q.id === activeQuestionId ? "true" : undefined}
                 onClick={() => onJumpToQuestion(q.id, secIdx)}
                 className={`relative flex items-center justify-center rounded-md border font-bold tabular-nums leading-none transition cursor-pointer max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:text-xs sm:h-9 sm:min-w-9 sm:px-1 sm:text-xs lg:h-7 lg:w-auto lg:min-w-[24px] lg:max-w-9 lg:flex-1 lg:px-0 lg:text-[11px] ${cls} ${
-                  secIdx === effectiveSectionIdx
+                  q.id === activeQuestionId
+                    ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-emerald-400 dark:ring-offset-slate-900"
+                    : secIdx === effectiveSectionIdx
                     ? "ring-1 ring-emerald-500/45"
                     : "opacity-80 hover:opacity-100"
                 }`}

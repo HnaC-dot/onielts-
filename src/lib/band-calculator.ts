@@ -85,12 +85,12 @@ export function convertRawToBand(
   table: BandConversionRow[] = DEFAULT_BAND_CONVERSIONS,
   maxRaw: number = 40
 ): number {
-  if (!Number.isFinite(rawScore) || rawScore <= 0) {
+  if (!Number.isFinite(rawScore) || rawScore <= 0 || !Number.isFinite(maxRaw) || maxRaw <= 0) {
     return 0.0;
   }
 
   const normalizedRaw =
-    maxRaw === 40 || maxRaw <= 0
+    maxRaw === 40
       ? Math.max(0, Math.min(40, Math.round(rawScore)))
       : Math.max(0, Math.min(40, Math.round((rawScore / maxRaw) * 40)));
 

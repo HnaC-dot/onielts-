@@ -48,6 +48,7 @@ export default async function YouTubeDictationVideoPage({
       videoId={videoId}
       initialMeta={initialMeta}
       isAuthenticated={Boolean(authState.user)}
+      ownerId={authState.user?.id ?? "guest"}
     />
   );
 }

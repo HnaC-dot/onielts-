@@ -2,8 +2,11 @@
 
 import { useEffect, useEffectEvent, useRef } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { hasAnalyticsConsent } from "@/lib/cookie-consent";
 
 const pendingKey = "onie:pending-payment";
+const SENT_PURCHASES_KEY = "onie:sent-purchases-v2";
+const SENT_PURCHASE_TTL_MS = 24 * 60 * 60_000;
 
 export function rememberPayment(code: number) {
   try {
@@ -20,26 +23,72 @@ function pendingCode() {
   return null;
 }
 
-interface Purchase {
+export interface Purchase {
   transaction_id: string;
   currency: string;
   value: number;
   plan_months: number;
 }
 
-export function recordPurchase(purchase: Purchase) {
-  if (typeof window.gtag !== "function") return;
-  const { transaction_id, plan_months, value } = purchase;
+/**
+ * Reads & prunes the 24h TTL set of already-dispatched transaction_ids so
+ * `tx_A -> tx_B -> return tx_A` never double-fires `purchase` (MASTER-060).
+ */
+function readSentPurchaseMap(nowMs = Date.now()): Record<string, number> {
   try {
-    if (localStorage.getItem("onie:last-purchase") === transaction_id) return;
-    localStorage.setItem("onie:last-purchase", transaction_id);
-  } catch { /* The same transaction_id also accompanies repeated returns. */ }
-  trackEvent("purchase", { ...purchase,
-    items: [{ item_id: "premium-" + plan_months + "m", item_name: "Premium", price: value, quantity: 1 }] });
+    const raw = localStorage.getItem(SENT_PURCHASES_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    const out: Record<string, number> = {};
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      for (const [txId, exp] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof exp === "number" && exp > nowMs) {
+          out[txId] = exp;
+        }
+      }
+    }
+    const legacy = localStorage.getItem("onie:last-purchase");
+    if (legacy && !(legacy in out)) {
+      out[legacy] = nowMs + SENT_PURCHASE_TTL_MS;
+    }
+    return out;
+  } catch {
+    return {};
+  }
 }
 
-export function usePurchaseConfirmation(signedIn: boolean, activeCode: number | undefined,
-  onPaid: (code: number) => void) {
+export function recordPurchase(purchase: Purchase): boolean {
+  if (typeof window === "undefined" || !hasAnalyticsConsent() || typeof window.gtag !== "function") {
+    return false;
+  }
+  const { transaction_id, plan_months, value } = purchase;
+  const nowMs = Date.now();
+  try {
+    const sentMap = readSentPurchaseMap(nowMs);
+    if (sentMap[transaction_id] && sentMap[transaction_id] > nowMs) {
+      return false;
+    }
+    sentMap[transaction_id] = nowMs + SENT_PURCHASE_TTL_MS;
+    // Keep at most 50 most recent entries to stay lean in localStorage
+    const entries = Object.entries(sentMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 50);
+    localStorage.setItem(SENT_PURCHASES_KEY, JSON.stringify(Object.fromEntries(entries)));
+    localStorage.setItem("onie:last-purchase", transaction_id);
+  } catch {
+    /* Storage optional */
+  }
+  trackEvent("purchase", {
+    ...purchase,
+    items: [{ item_id: "premium-" + plan_months + "m", item_name: "Premium", price: value, quantity: 1 }],
+  });
+  return true;
+}
+
+export function usePurchaseConfirmation(
+  signedIn: boolean,
+  activeCode: number | undefined,
+  onPaid: (code: number) => void
+) {
   const confirmed = useEffectEvent(onPaid);
   const latest = useRef<{ code: string; purchase: Purchase } | null>(null);
   useEffect(() => {
@@ -83,7 +132,6 @@ export function usePurchaseConfirmation(signedIn: boolean, activeCode: number | 
       } catch { /* A network error is not a payment failure. */ }
       finally { checking = false; }
     }
-    // Bounded checks for QR payments and delayed webhooks. No polling for ordinary visitors.
     const timers = (activeCode ? [6000, 16000, 35000, 70000, 150000] : [0, 5000, 16000, 35000])
       .map(delay => window.setTimeout(check, delay));
     window.addEventListener("focus", check);

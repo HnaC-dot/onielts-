@@ -36,6 +36,7 @@ import { getTestSource, TEST_SOURCE_LABELS } from "@/lib/test-sources";
 import type { IeltsTest, QuestionType, SeoFaqItem } from "@/lib/types";
 import type { WritingTest } from "@/lib/writing.types";
 import type { SpeakingTest } from "@/lib/speaking.types";
+import { ViewTestBeacon } from "./view-test-beacon";
 
 interface RelatedLink {
   slug: string;
@@ -342,6 +343,7 @@ export function ExamSeoLandingGate({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-12 space-y-5 sm:space-y-8">
+      <ViewTestBeacon testSlug={slug} skill={skill} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}

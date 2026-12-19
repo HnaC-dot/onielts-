@@ -66,15 +66,19 @@ async function checkHealth() {
     const dbOk =
       data?.checks?.database === "ok" ||
       (allowLocalFallback && data?.checks?.database === "local_fallback");
-    const passed = res.status === 200 && data?.ok === true && dbOk;
+    const cronStatus = data?.checks?.cron?.status;
+    const cronOk =
+      cronStatus === "ok" ||
+      (allowLocalFallback && cronStatus === "local_fallback");
+    const passed = res.status === 200 && data?.ok === true && dbOk && cronOk;
     return {
       name: "GET /api/health",
       passed,
       status: res.status,
       ms,
       detail: passed
-        ? `db=${data.checks.database} sentry=${Boolean(data.checks.sentryConfigured)} upstash=${Boolean(data.checks.upstashRateLimit)}`
-        : `unexpected health payload: status=${res.status} ok=${data?.ok} db=${data?.checks?.database}`,
+        ? `db=${data.checks.database} cron=${cronStatus} sentry=${Boolean(data.checks.sentryConfigured)} upstash=${Boolean(data.checks.upstashRateLimit)}`
+        : `unexpected health payload: status=${res.status} ok=${data?.ok} db=${data?.checks?.database} cron=${cronStatus}`,
     };
   } catch (err) {
     return {

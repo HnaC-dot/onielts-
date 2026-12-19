@@ -13,6 +13,7 @@ const NOINDEX_PATH_PREFIXES = [
   "/auth",
   "/profile",
   "/progress",
+  "/mistakes",
   "/referral",
   "/flashcards",
   "/wrapped",

@@ -29,6 +29,7 @@ import { PublicMenuIcon as DynamicMenuIcon } from "./public-menu-icon";
 import { buttonVariants } from "./ui/button";
 import { useDialogA11y } from "./ui/accessible-dialog";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
+import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
 import {
   DEFAULT_BRANDING_CONFIG,
   DEFAULT_PUBLIC_HEADER_MENU,
@@ -381,6 +382,7 @@ export function SiteHeader({
   };
 
   const handleLogout = async () => {
+    invalidateCompletedTestsCache();
     try {
       const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
       await createSupabaseBrowserClient()?.auth.signOut();
@@ -397,7 +399,10 @@ export function SiteHeader({
       // session cookie clear is best-effort if network drops
     }
     setAvatarOpen(false);
-    router.refresh();
+    // Full document navigation guarantees Next.js Client Router Cache (staleTimes.dynamic)
+    // and in-memory SPA caches are completely cleared on account switch (MASTER-020 / MASTER-129).
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
   };
 
   const getNavLinkCls = (active: boolean) =>

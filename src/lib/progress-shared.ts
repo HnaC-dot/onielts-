@@ -194,8 +194,8 @@ export interface ProgressSummaryPayload {
     overall: number | null;
   };
   latestScores: {
-    reading: { band: number; rawScore: number; maxScore: number; completedAt: string; title: string } | null;
-    listening: { band: number; rawScore: number; maxScore: number; completedAt: string; title: string } | null;
+    reading: { band: number | null; rawScore: number; maxScore: number; completedAt: string; title: string } | null;
+    listening: { band: number | null; rawScore: number; maxScore: number; completedAt: string; title: string } | null;
     writing: { band: number; taskType: string; completedAt: string } | null;
     speaking: { band: number; part: string; completedAt: string } | null;
   };

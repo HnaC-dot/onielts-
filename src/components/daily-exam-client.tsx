@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { ArrowRight, CheckCircle2, Clock, Flame, Lock, Trophy } from "lucide-react";
@@ -71,6 +71,89 @@ export function DailyExamClient({
   );
   const [starting, setStarting] = useState(false);
   const submittingRef = React.useRef(false);
+  const reviewStorageKey = attempt?.user_id
+    ? `onielts_daily_review_v1:${examDate}:${attempt.user_id}`
+    : null;
+  const tabSyncStorageKey = `onielts_daily_completed_v1:${examDate}`;
+
+  // MASTER-082: Restore today's review snapshot after F5 so "Review Today's Answers" stays available
+  useEffect(() => {
+    if (!reviewStorageKey || submittedReview) return;
+    try {
+      const raw = window.sessionStorage.getItem(reviewStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        id?: string;
+        answers?: Record<string, string>;
+        graded?: GradedTestResult;
+        durationSeconds?: number;
+      };
+      if (parsed?.id && parsed.graded && parsed.answers) {
+        const restored = {
+          id: parsed.id,
+          answers: parsed.answers,
+          graded: parsed.graded,
+          durationSeconds: Number(parsed.durationSeconds ?? 0),
+        };
+        queueMicrotask(() => setSubmittedReview(restored));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [reviewStorageKey, submittedReview]);
+
+  const syncCompletedFromServer = useCallback(async () => {
+    try {
+      const res = await fetch("/api/daily-exam", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!res.ok) return false;
+      const data = await res.json().catch(() => null);
+      if (data?.attempt?.is_completed) {
+        setAttempt(data.attempt as DailyExamAttempt);
+        setStayInReview(false);
+        setStarted(false);
+        setError("");
+        return true;
+      }
+    } catch {
+      // ignore network error during sync
+    }
+    return false;
+  }, []);
+
+  // MASTER-082: Multi-tab sync via BroadcastChannel + storage event when another tab finishes today's exam
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let channel: BroadcastChannel | null = null;
+    try {
+      if ("BroadcastChannel" in window) {
+        channel = new BroadcastChannel("onielts-daily-exam-sync");
+        channel.onmessage = (ev) => {
+          if (ev?.data?.examDate === examDate && ev?.data?.completed) {
+            void syncCompletedFromServer();
+          }
+        };
+      }
+    } catch {
+      channel = null;
+    }
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === tabSyncStorageKey && ev.newValue) {
+        void syncCompletedFromServer();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      try {
+        channel?.close();
+      } catch {
+        // ignore
+      }
+    };
+  }, [examDate, tabSyncStorageKey, syncCompletedFromServer]);
 
   const handleStart = async () => {
     if (starting) return;
@@ -83,6 +166,13 @@ export function DailyExamClient({
         body: JSON.stringify({ action: "start" }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        const synced = await syncCompletedFromServer();
+        if (!synced) {
+          setError(data?.error || "Bạn đã hoàn thành Đề thi hôm nay rồi.");
+        }
+        return;
+      }
       if (!res.ok) {
         setError(data?.error || "Không thể bắt đầu đề thi hôm nay.");
         return;
@@ -112,9 +202,21 @@ export function DailyExamClient({
       const res = await fetch("/api/daily-exam", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "submit", answers }),
+        body: JSON.stringify({
+          action: "submit",
+          attemptId: attempt?.id,
+          answers,
+        }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        // MASTER-082: Another tab or retried submission already completed today's attempt
+        const synced = await syncCompletedFromServer();
+        if (!synced) {
+          setError(data?.error || "Đề thi hôm nay đã được nộp trước đó.");
+        }
+        return null;
+      }
       if (!res.ok) {
         setError(data?.error || "Không thể nộp bài.");
         return null;
@@ -124,12 +226,26 @@ export function DailyExamClient({
       // Save review snapshot for later "Review Today's Answers" WITHOUT changing activeReviewSeed mid-submit
       // so ExamSession stays mounted and keeps its graded state + draft cleanup intact.
       if (data.attempt?.id && data.graded) {
-        setSubmittedReview({
+        const snapshot = {
           id: String(data.attempt.id),
           answers,
           graded: data.graded as GradedTestResult,
           durationSeconds: Number(data.attempt.duration_seconds ?? 0),
-        });
+        };
+        setSubmittedReview(snapshot);
+        try {
+          if (reviewStorageKey) {
+            window.sessionStorage.setItem(reviewStorageKey, JSON.stringify(snapshot));
+          }
+          window.localStorage.setItem(tabSyncStorageKey, String(Date.now()));
+          if ("BroadcastChannel" in window) {
+            const ch = new BroadcastChannel("onielts-daily-exam-sync");
+            ch.postMessage({ examDate, completed: true });
+            ch.close();
+          }
+        } catch {
+          // ignore storage/channel errors
+        }
       }
       return data.graded as GradedTestResult;
     } catch {

@@ -19,7 +19,7 @@ export const FORECAST_PILLAR_LINKS: readonly SeoClusterLink[] = [
     skill: "writing",
     slug: "de-thi-ielts-writing-forecast-2026-va-bai-mau",
     href: "/blog/de-thi-ielts-writing-forecast-2026-va-bai-mau",
-    hubHref: "/writing",
+    hubHref: "/writing?source=forecast",
     shortVi: "Forecast Writing Quý 3 2026",
     shortEn: "Writing Forecast Q3 2026",
     titleVi: "IELTS Writing Forecast Quý 3 2026: Đề thi, Dàn ý & Bài mẫu Band 7.5+",
@@ -31,7 +31,7 @@ export const FORECAST_PILLAR_LINKS: readonly SeoClusterLink[] = [
     skill: "reading",
     slug: "de-thi-ielts-reading-forecast-2026-co-dap-an",
     href: "/blog/de-thi-ielts-reading-forecast-2026-co-dap-an",
-    hubHref: "/tests/reading",
+    hubHref: "/tests/reading?source=forecast",
     shortVi: "Forecast Reading Quý 3 2026",
     shortEn: "Reading Forecast Q3 2026",
     titleVi: "IELTS Reading Forecast Quý 3 & Q2 2026: 16 đề & 48 bài đọc có đáp án",
@@ -43,7 +43,7 @@ export const FORECAST_PILLAR_LINKS: readonly SeoClusterLink[] = [
     skill: "listening",
     slug: "de-thi-ielts-listening-forecast-2026-co-dap-an",
     href: "/blog/de-thi-ielts-listening-forecast-2026-co-dap-an",
-    hubHref: "/tests/listening",
+    hubHref: "/tests/listening?source=forecast",
     shortVi: "Forecast Listening Quý 3 2026",
     shortEn: "Listening Forecast Q3 2026",
     titleVi: "IELTS Listening Forecast Quý 3 & Q2 2026: 16 đề có Audio & Đáp án",
@@ -55,7 +55,7 @@ export const FORECAST_PILLAR_LINKS: readonly SeoClusterLink[] = [
     skill: "speaking",
     slug: "de-thi-ielts-speaking-forecast-2026-part-1-2-3",
     href: "/blog/de-thi-ielts-speaking-forecast-2026-part-1-2-3",
-    hubHref: "/speaking",
+    hubHref: "/speaking?source=forecast",
     shortVi: "Forecast Speaking Quý 3 2026",
     shortEn: "Speaking Forecast Q3 2026",
     titleVi: "IELTS Speaking Forecast Quý 3 2026: Part 1, 2 Cue Card & Part 3",
@@ -131,7 +131,8 @@ export function getTestCollectionBlogHub(test: {
   }
 
   if (source === "cambridge") {
-    if (slugLower.includes("cambridge-ielts-21")) {
+    // MASTER-075: Match both "cambridge-ielts-21-*" and "cam21-*" slugs
+    if (/\bcam(?:bridge-ielts-)?21\b/.test(slugLower)) {
       return {
         href: "/blog/giai-chi-tiet-cambridge-ielts-21-full-4-ky-nang",
         labelVi: "Giải chi tiết Cambridge IELTS 21 full 4 kỹ năng mới nhất",

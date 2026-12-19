@@ -9,7 +9,7 @@ import { getAppBaseUrl } from "@/lib/seo";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { ReferralClient } from "@/components/referral-client";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export async function generateMetadata() {
   const refCfg = await getReferralConfig();
@@ -37,8 +37,8 @@ export default async function ReferralPage() {
               ? "Sign in to get your personal referral link"
               : "Đăng nhập để lấy liên kết giới thiệu cá nhân"}
           </h1>
-          <Link href="/auth">
-            <Button>{isEn ? "Sign in" : "Đăng nhập ngay"}</Button>
+          <Link href="/auth?next=/referral" className={buttonVariants()}>
+            {isEn ? "Sign in" : "Đăng nhập ngay"}
           </Link>
         </Card>
       </div>

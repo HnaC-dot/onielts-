@@ -61,9 +61,14 @@ if (!dbUrl) {
 const require = createRequire(path.join(repoDir, "package.json"));
 const { Client } = require("pg");
 
+// MASTER-047: Enforce TLS certificate verification on remote Postgres connections by default.
+// Only disable TLS for loopback local Postgres (localhost / 127.0.0.1) or explicit --insecure-ssl.
+const isLoopbackDb = /^postgres(?:ql)?:\/\/[^/]*@(?:localhost|127\.0\.0\.1|\[::1\])(?::|\/)/i.test(dbUrl);
+const allowInsecureSsl = args.includes("--insecure-ssl") || process.env.PG_ALLOW_INSECURE_SSL === "1";
+
 const client = new Client({
   connectionString: dbUrl,
-  ssl: { rejectUnauthorized: false },
+  ssl: isLoopbackDb ? false : { rejectUnauthorized: !allowInsecureSsl },
 });
 
 await client.connect();

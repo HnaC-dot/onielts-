@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { EXAM_DRAFT_OWNER_HEADER, scopeExamStorageKey } from "@/lib/exam-session";
 
 const mocks = vi.hoisted(() => ({

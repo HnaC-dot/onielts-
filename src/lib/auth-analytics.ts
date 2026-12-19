@@ -11,7 +11,9 @@ export async function markVerifiedAuth(
   try {
     const admin = createSupabaseAdminClient();
     const result = await admin?.rpc("claim_signup_analytics", { p_user_id: userId }).abortSignal(AbortSignal.timeout(1200));
-    const event = result?.data === true ? "sign_up" : "login";
+    // MASTER-096: Never emit false `login` when claim_signup_analytics fails or times out
+    if (!result || result.error || typeof result.data !== "boolean") return;
+    const event = result.data ? "sign_up" : "login";
     response.cookies.set("onielts_auth_event", `${event}.${method}`, {
       httpOnly: false,
       sameSite: "lax",

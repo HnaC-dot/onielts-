@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -81,8 +82,9 @@ export function BlogEditorClient({
 }: BlogEditorClientProps) {
   const router = useRouter();
   const toast = useAdminToast();
+  const ownerId = useAuthOwnerId();
   const isEdit = Boolean(initialPost);
-  const draftStorageKey = `onielts_cms_blog_draft_${initialPost?.id ?? "new"}`;
+  const draftStorageKey = `onielts_cms_blog_draft_${ownerId}_${initialPost?.id ?? "new"}`;
 
   const [titleVi, setTitleVi] = useState(initialPost?.title_vi ?? "");
   const [titleEn, setTitleEn] = useState(initialPost?.title_en ?? "");
@@ -167,10 +169,10 @@ export function BlogEditorClient({
     [contentVi]
   );
 
-  // Check for previously auto-saved local draft on mount
+  // Check for previously auto-saved session draft on mount (owner-scoped — MASTER-062)
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(draftStorageKey);
+      const raw = window.sessionStorage.getItem(draftStorageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object" && parsed.savedAt) {
@@ -223,7 +225,7 @@ export function BlogEditorClient({
           seoMeta,
           savedAt: new Date().toISOString(),
         };
-        window.localStorage.setItem(draftStorageKey, JSON.stringify(snapshot));
+        window.sessionStorage.setItem(draftStorageKey, JSON.stringify(snapshot));
         setAutoSavedAt(
           new Date().toLocaleTimeString("vi-VN", {
             hour: "2-digit",
@@ -430,7 +432,7 @@ export function BlogEditorClient({
       }
 
       try {
-        window.localStorage.removeItem(draftStorageKey);
+        window.sessionStorage.removeItem(draftStorageKey);
       } catch {
         // ignore
       }
@@ -474,7 +476,7 @@ export function BlogEditorClient({
         return;
       }
       try {
-        window.localStorage.removeItem(draftStorageKey);
+        window.sessionStorage.removeItem(draftStorageKey);
       } catch {
         // ignore
       }
@@ -590,7 +592,7 @@ export function BlogEditorClient({
               variant="ghost"
               onClick={() => {
                 try {
-                  window.localStorage.removeItem(draftStorageKey);
+                  window.sessionStorage.removeItem(draftStorageKey);
                 } catch {
                   // ignore
                 }

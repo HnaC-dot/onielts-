@@ -1,11 +1,41 @@
+import "server-only";
+import { logError } from "./logger";
 import type { WordPronunciationToken } from "./speaking.types";
 
 const DEFAULT_FEMALE_VOICE = "en-GB-SoniaNeural";
 const DEFAULT_ASSESSMENT_LOCALE = "en-US";
 const MAX_TTS_CHARS = 2500;
-const CHUNK_TARGET_SECONDS = 45;
-const MAX_SINGLE_REQUEST_SECONDS = 52;
+// Azure Speech REST API short-audio limit is 30s — keep chunks strictly <= 28s (MASTER-028).
+const CHUNK_TARGET_SECONDS = 24;
+const MAX_SINGLE_REQUEST_SECONDS = 28;
+const CHUNK_SEARCH_MIN_SECONDS = 18;
+const CHUNK_SEARCH_MAX_SECONDS = 27;
 const AZURE_TIMEOUT_MS = 25_000;
+
+export class AzureSpeechProviderError extends Error {
+  readonly kind: "provider_error" | "timeout";
+  readonly httpStatus?: number;
+  readonly status = 503;
+
+  constructor(
+    kind: "provider_error" | "timeout",
+    message: string,
+    httpStatus?: number
+  ) {
+    super(message);
+    this.name = "AzureSpeechProviderError";
+    this.kind = kind;
+    this.httpStatus = httpStatus;
+  }
+}
+
+export type AzurePronunciationResult =
+  | { status: "ok"; assessment: AzurePronunciationAssessment }
+  | { status: "no_speech" }
+  | { status: "unconfigured" }
+  | { status: "invalid_audio" }
+  | { status: "provider_error"; httpStatus?: number; reason: string }
+  | { status: "timeout"; reason: string };
 
 export interface AzurePhonemeScore {
   phoneme: string;
@@ -202,8 +232,8 @@ export function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
 }
 
 /**
- * Splits mono 16-bit PCM WAV into <= 52s chunks at low-energy silence valleys
- * so long IELTS Part 2 answers (up to 150-180s) are assessed cleanly via Azure REST.
+ * Splits mono 16-bit PCM WAV into <= 28s chunks at low-energy silence valleys
+ * so long IELTS Part 2 answers (up to 150-180s) strictly respect Azure Speech REST's 30s cap.
  */
 export function splitWavIntoSilenceChunks(wav: ParsedWav): Buffer[] {
   const bytesPerSecond = wav.sampleRate * 2;
@@ -225,11 +255,11 @@ export function splitWavIntoSilenceChunks(wav: ParsedWav): Buffer[] {
       break;
     }
 
-    // Search for the quietest pause between [35s, 50s] from cursor
-    const searchStart = cursor + Math.round(35 * bytesPerSecond);
+    // Search for the quietest pause between [18s, 27s] from cursor (always <= 28s)
+    const searchStart = cursor + Math.round(CHUNK_SEARCH_MIN_SECONDS * bytesPerSecond);
     const searchEnd = Math.min(
       totalBytes - windowBytes,
-      cursor + Math.round(50 * bytesPerSecond)
+      cursor + Math.round(CHUNK_SEARCH_MAX_SECONDS * bytesPerSecond)
     );
     let bestSplit = cursor + Math.round(CHUNK_TARGET_SECONDS * bytesPerSecond);
     let minEnergy = Number.POSITIVE_INFINITY;
@@ -338,29 +368,42 @@ function buildVietnameseWordFeedback(
 
 /**
  * Maps Azure Speech Pronunciation Score (0..100) to an IELTS Speaking Pronunciation Band (0.0..9.0, 0.5 step).
+ * Opens the full 0.0..9.0 range (removes legacy 3.5 floor and 8.5 cap — MASTER-032).
  */
 export function azureScoreToIeltsBand(pronScore: number): number {
   const clamped = Math.max(0, Math.min(100, pronScore));
-  if (clamped >= 93) return 8.5;
-  if (clamped >= 87) return 8.0;
-  if (clamped >= 81) return 7.5;
-  if (clamped >= 75) return 7.0;
-  if (clamped >= 68) return 6.5;
-  if (clamped >= 60) return 6.0;
-  if (clamped >= 52) return 5.5;
-  if (clamped >= 44) return 5.0;
+  if (clamped >= 96) return 9.0;
+  if (clamped >= 91) return 8.5;
+  if (clamped >= 86) return 8.0;
+  if (clamped >= 80) return 7.5;
+  if (clamped >= 74) return 7.0;
+  if (clamped >= 67) return 6.5;
+  if (clamped >= 59) return 6.0;
+  if (clamped >= 51) return 5.5;
+  if (clamped >= 43) return 5.0;
   if (clamped >= 34) return 4.5;
-  if (clamped >= 22) return 4.0;
-  return 3.5;
+  if (clamped >= 25) return 4.0;
+  if (clamped >= 18) return 3.5;
+  if (clamped >= 12) return 3.0;
+  if (clamped >= 7) return 2.5;
+  if (clamped >= 3) return 2.0;
+  if (clamped > 0) return 1.0;
+  return 0.0;
 }
 
-async function callAzurePronunciationChunk(
+type ChunkOutcome =
+  | { status: "ok"; nbest: AzureNBestRaw }
+  | { status: "no_speech" }
+  | { status: "provider_error"; httpStatus?: number; reason: string }
+  | { status: "timeout"; reason: string };
+
+async function callAzurePronunciationChunkOnce(
   wavChunk: Buffer,
   sampleRate: number,
   cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>,
   referenceText = "",
   signal?: AbortSignal
-): Promise<AzureNBestRaw | null> {
+): Promise<ChunkOutcome> {
   const cleanReference = referenceText.trim();
   const paConfig = {
     ReferenceText: cleanReference,
@@ -392,35 +435,80 @@ async function callAzurePronunciationChunk(
     );
 
     if (!res.ok) {
-      return null;
+      return {
+        status: "provider_error",
+        httpStatus: res.status,
+        reason: `Azure STT HTTP ${res.status}`,
+      };
     }
 
     const data = (await res.json()) as AzureSttResponseRaw;
-    if (data.RecognitionStatus !== "Success" || !data.NBest?.[0]) {
-      return null;
+    if (
+      data.RecognitionStatus === "NoMatch" ||
+      data.RecognitionStatus === "InitialSilenceTimeout" ||
+      data.RecognitionStatus === "BabbleTimeout"
+    ) {
+      return { status: "no_speech" };
     }
-    return data.NBest[0];
-  } catch {
-    return null;
+    if (data.RecognitionStatus !== "Success" || !data.NBest?.[0]) {
+      return {
+        status: "provider_error",
+        reason: `Unexpected RecognitionStatus: ${String(data.RecognitionStatus ?? "empty")}`,
+      };
+    }
+    return { status: "ok", nbest: data.NBest[0] };
+  } catch (err) {
+    const isAbort =
+      controller.signal.aborted ||
+      signal?.aborted ||
+      (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError"));
+    if (isAbort) {
+      return { status: "timeout", reason: "Azure STT request timed out" };
+    }
+    return {
+      status: "provider_error",
+      reason: err instanceof Error ? err.message : "Azure STT network error",
+    };
   } finally {
     clearTimeout(timer);
   }
 }
 
+async function callAzurePronunciationChunk(
+  wavChunk: Buffer,
+  sampleRate: number,
+  cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>,
+  referenceText = "",
+  signal?: AbortSignal
+): Promise<ChunkOutcome> {
+  const first = await callAzurePronunciationChunkOnce(wavChunk, sampleRate, cfg, referenceText, signal);
+  const retryable =
+    first.status === "timeout" ||
+    (first.status === "provider_error" &&
+      (first.httpStatus === undefined || first.httpStatus === 429 || first.httpStatus >= 500));
+  if (!retryable || signal?.aborted) {
+    return first;
+  }
+  await new Promise((r) => setTimeout(r, 400));
+  if (signal?.aborted) return first;
+  return callAzurePronunciationChunkOnce(wavChunk, sampleRate, cfg, referenceText, signal);
+}
+
 /**
- * Evaluates an IELTS Speaking WAV recording via Azure AI Speech Pronunciation Assessment.
- * Returns `null` if Azure is unconfigured, the buffer is not valid PCM WAV, or no speech is detected.
+ * Evaluates an IELTS Speaking WAV recording via Azure AI Speech Pronunciation Assessment
+ * returning a structured discriminated union distinguishing `no_speech` from `provider_error`/`timeout`.
+ * Fails closed if ANY chunk fails with a provider/timeout error so partial transcripts are never graded (MASTER-028/029).
  */
-export async function assessPronunciationWithAzure(
+export async function assessPronunciationWithAzureDetailed(
   audioBuffer: Buffer,
   referenceText?: string,
   signal?: AbortSignal
-): Promise<AzurePronunciationAssessment | null> {
+): Promise<AzurePronunciationResult> {
   const cfg = getAzureSpeechConfig();
-  if (!cfg) return null;
+  if (!cfg) return { status: "unconfigured" };
 
   const parsed = parsePcmWav(audioBuffer);
-  if (!parsed) return null;
+  if (!parsed) return { status: "invalid_audio" };
 
   const cleanReference = referenceText?.trim() || "";
   const wavChunks = splitWavIntoSilenceChunks(parsed);
@@ -430,8 +518,32 @@ export async function assessPronunciationWithAzure(
     )
   );
 
-  const validResults = chunkResults.filter((r): r is AzureNBestRaw => Boolean(r));
-  if (validResults.length === 0) return null;
+  // Fail closed on ANY chunk provider error or timeout (never silently drop chunks!)
+  const failedChunk = chunkResults.find(
+    (r): r is Extract<ChunkOutcome, { status: "provider_error" | "timeout" }> =>
+      r.status === "provider_error" || r.status === "timeout"
+  );
+  if (failedChunk) {
+    logError(
+      "azure_speech.chunk_failed",
+      new AzureSpeechProviderError(
+        failedChunk.status,
+        failedChunk.reason,
+        failedChunk.status === "provider_error" ? failedChunk.httpStatus : undefined
+      ),
+      {
+        chunkCount: wavChunks.length,
+        kind: failedChunk.status,
+        httpStatus: failedChunk.status === "provider_error" ? failedChunk.httpStatus ?? null : null,
+      }
+    );
+    return failedChunk;
+  }
+
+  const validResults = chunkResults
+    .filter((r): r is Extract<ChunkOutcome, { status: "ok" }> => r.status === "ok")
+    .map((r) => r.nbest);
+  if (validResults.length === 0) return { status: "no_speech" };
 
   const transcripts: string[] = [];
   const words: WordPronunciationToken[] = [];
@@ -485,7 +597,7 @@ export async function assessPronunciationWithAzure(
 
   const transcript = transcripts.join(" ").replace(/\s+/g, " ").trim();
   const minWords = cleanReference ? 1 : 2;
-  if (!transcript || words.length < minWords) return null;
+  if (!transcript || words.length < minWords) return { status: "no_speech" };
 
   const accuracyScore = Math.round(accSum / totalWeight);
   const fluencyScore = Math.round(fluSum / totalWeight);
@@ -493,11 +605,12 @@ export async function assessPronunciationWithAzure(
   const completenessScore = Math.round(compSum / totalWeight);
   const pronScore = Math.round(pronSum / totalWeight);
 
-  // Calibrate overall IELTS Pronunciation Band from Azure's acoustic metrics
+  // Calibrate IELTS Pronunciation Band purely from acoustic pronunciation metrics
+  // (accuracy + prosody) without double-counting Fluency & Coherence (MASTER-032).
   const composite =
     prosodyScore !== null
-      ? accuracyScore * 0.45 + fluencyScore * 0.25 + prosodyScore * 0.3
-      : accuracyScore * 0.65 + fluencyScore * 0.35;
+      ? accuracyScore * 0.65 + prosodyScore * 0.35
+      : accuracyScore;
   const pronunciationBand = azureScoreToIeltsBand(composite);
 
   const weakSummary = words
@@ -507,15 +620,46 @@ export async function assessPronunciationWithAzure(
     .map((w) => `${w.word} (${w.accuracyScore}/100${w.ipa ? ` ${w.ipa}` : ""})`);
 
   return {
-    transcript,
-    accuracyScore,
-    fluencyScore,
-    prosodyScore,
-    completenessScore,
-    pronScore,
-    pronunciationBand,
-    words,
-    weakSummary,
-    locale: cfg.assessmentLocale,
+    status: "ok",
+    assessment: {
+      transcript,
+      accuracyScore,
+      fluencyScore,
+      prosodyScore,
+      completenessScore,
+      pronScore,
+      pronunciationBand,
+      words,
+      weakSummary,
+      locale: cfg.assessmentLocale,
+    },
   };
+}
+
+/**
+ * Evaluates an IELTS Speaking WAV recording via Azure AI Speech Pronunciation Assessment.
+ * - Returns `AzurePronunciationAssessment` on success.
+ * - Returns `null` ONLY on genuine `no_speech`, `invalid_audio`, or `unconfigured`.
+ * - Throws `AzureSpeechProviderError` (HTTP 503) on Azure outage/5xx/429/401/timeout so callers
+ *   never misclassify provider outages as learner microphone errors (MASTER-029).
+ */
+export async function assessPronunciationWithAzure(
+  audioBuffer: Buffer,
+  referenceText?: string,
+  signal?: AbortSignal
+): Promise<AzurePronunciationAssessment | null> {
+  const outcome = await assessPronunciationWithAzureDetailed(
+    audioBuffer,
+    referenceText,
+    signal
+  );
+  if (outcome.status === "ok") return outcome.assessment;
+  if (outcome.status === "provider_error" || outcome.status === "timeout") {
+    throw new AzureSpeechProviderError(
+      outcome.status,
+      outcome.reason,
+      outcome.status === "provider_error" ? outcome.httpStatus : undefined
+    );
+  }
+  return null;
 }

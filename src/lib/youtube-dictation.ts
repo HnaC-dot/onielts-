@@ -72,6 +72,8 @@ export interface DictationProgressData {
   /** Map from stringified sentence index ("0", "1", ...) -> user note. */
   notes: Record<string, string>;
   updatedAt: string;
+  /** Optimistic revision counter incremented on each merged server save (MASTER-022). */
+  revision?: number;
 }
 
 export const YOUTUBE_VIDEO_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
@@ -901,16 +903,25 @@ export function formatCueTimestamp(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-export function buildLocalDictationStorageKey(videoId: string): string {
-  return `on-ielts:yt-dictation:${videoId}`;
+export function buildLocalDictationStorageKey(
+  videoId: string,
+  ownerId?: string | null
+): string {
+  const cleanOwner = ownerId?.trim();
+  const baseKey = `on-ielts:yt-dictation:${videoId}`;
+  if (!cleanOwner) return baseKey;
+  return `${baseKey}::owner:${cleanOwner}`;
 }
 
 export function readLocalDictationProgress(
-  videoId: string
+  videoId: string,
+  ownerId?: string | null
 ): DictationProgressData | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(buildLocalDictationStorageKey(videoId));
+    const raw = window.localStorage.getItem(
+      buildLocalDictationStorageKey(videoId, ownerId)
+    );
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<DictationProgressData>;
     if (!parsed || typeof parsed !== "object") return null;
@@ -941,11 +952,14 @@ export function readLocalDictationProgress(
   }
 }
 
-export function writeLocalDictationProgress(progress: DictationProgressData): void {
+export function writeLocalDictationProgress(
+  progress: DictationProgressData,
+  ownerId?: string | null
+): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(
-      buildLocalDictationStorageKey(progress.videoId),
+      buildLocalDictationStorageKey(progress.videoId, ownerId),
       JSON.stringify(progress)
     );
   } catch {

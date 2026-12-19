@@ -8,7 +8,7 @@ import { logError } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 const clientErrorSchema = z.object({
-  source: z.enum(["route-error-boundary", "root-global-error"]),
+  source: z.enum(["route-error-boundary", "root-global-error", "unhandled-rejection"]),
   name: z.string().trim().min(1).max(80),
   message: z.string().trim().min(1).max(400),
   digest: z.string().trim().max(80).nullable().optional(),

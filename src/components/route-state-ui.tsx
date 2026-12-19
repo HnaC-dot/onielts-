@@ -5,27 +5,39 @@ import Link from "next/link";
 import { AlertTriangle, BookOpen, Home, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { reportClientBoundaryError } from "@/lib/client-error-reporter";
+import {
+  normalizeUnknownError,
+  reportClientBoundaryError,
+} from "@/lib/client-error-reporter";
 
 export function RouteErrorCard({
   error,
   reset,
+  retry,
   title = "Đã xảy ra lỗi khi tải trang",
   description = "Có sự cố tạm thời trong quá trình xử lý yêu cầu. Bạn hãy thử tải lại hoặc quay về trang chủ.",
 }: {
-  error: Error & { digest?: string };
+  error: unknown;
   reset: () => void;
+  retry?: () => void;
   title?: string;
   description?: string;
 }) {
+  const normalized = normalizeUnknownError(error);
+  const digest =
+    error && typeof error === "object" && "digest" in error && typeof (error as { digest?: unknown }).digest === "string"
+      ? (error as { digest: string }).digest
+      : undefined;
+  const handleRetry = retry ?? reset;
+
   useEffect(() => {
     console.error("[route-error-boundary]", {
-      name: error.name,
-      digest: error.digest ?? null,
-      message: error.message,
+      name: normalized.name,
+      digest: digest ?? null,
+      message: normalized.message,
     });
-    reportClientBoundaryError("route-error-boundary", error);
-  }, [error]);
+    reportClientBoundaryError("route-error-boundary", normalized);
+  }, [normalized, digest]);
 
   return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center">
@@ -38,17 +50,17 @@ export function RouteErrorCard({
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {description}
           </p>
-          {error.digest && (
+          {digest && (
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Mã tham chiếu:{" "}
               <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">
-                {error.digest}
+                {digest}
               </code>
             </p>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <Button type="button" onClick={() => reset()}>
+          <Button type="button" onClick={() => handleRetry()}>
             <RefreshCw className="h-4 w-4" />
             Thử lại
           </Button>

@@ -157,7 +157,18 @@ describe("History deletion", () => {
   );
   it("keeps today's Daily attempt on a confirmed full reset", async () => {
     expect((await del('{"scope":"all","confirm":true}')).status).toBe(200);
-    expect(deletions).toEqual(["test_attempts", "writing_submissions", "speaking_submissions", "daily_exam_attempts"]);
+    // MASTER-063: Full reset clears secondary learning & draft tables alongside core attempts
+    expect(deletions).toEqual([
+      "test_attempts",
+      "writing_submissions",
+      "speaking_submissions",
+      "user_mistake_mastery",
+      "test_session_drafts",
+      "youtube_dictation_progress",
+      "ai_conversations",
+      "course_progress",
+      "daily_exam_attempts",
+    ]);
     expect(dailyFilters).toHaveBeenCalledWith("daily_exam_id", "today");
     expect(dailyFilters).toHaveBeenCalledWith("started_at", expect.stringMatching(/T00:00:00\+07:00$/));
   });

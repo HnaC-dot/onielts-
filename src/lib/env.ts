@@ -77,6 +77,21 @@ export function validateProductionEnv(
     if (!get("AI_DAILY_BUDGET_USD")) {
       warnings.push("AI_DAILY_BUDGET_USD is unset — daily AI spend circuit breaker is disabled.");
     }
+    if (!get("NEWSLETTER_UNSUBSCRIBE_SECRET")) {
+      warnings.push("NEWSLETTER_UNSUBSCRIBE_SECRET is unset — unsubscribe links fall back to shared secret (MASTER-065/090).");
+    }
+    if (!get("MEDIA_SIGNING_SECRET")) {
+      warnings.push("MEDIA_SIGNING_SECRET is unset — CMS media upload tickets fall back to SUPABASE_SERVICE_ROLE_KEY (MASTER-065).");
+    }
+  }
+
+  // Azure Speech symmetry check applies in all environments (MASTER-090)
+  const hasAzureKey = Boolean(get("AZURE_SPEECH_KEY"));
+  const hasAzureRegion = Boolean(get("AZURE_SPEECH_REGION"));
+  if (hasAzureKey !== hasAzureRegion) {
+    errors.push(
+      "Azure Speech misconfiguration: both AZURE_SPEECH_KEY and AZURE_SPEECH_REGION must be set together."
+    );
   }
 
   // Turnstile symmetry check applies in all environments

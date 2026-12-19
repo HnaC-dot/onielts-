@@ -332,9 +332,13 @@ export function ProgressDashboardClient({
       label: "Reading",
       band: summary.estimatedBands.reading,
       latestText: summary.latestScores.reading
-        ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.reading.band.toFixed(1)} (${summary.latestScores.reading.rawScore}/${summary.latestScores.reading.maxScore} ${
-            isEn ? "correct" : "câu"
-          })`
+        ? summary.latestScores.reading.band !== null
+          ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.reading.band.toFixed(1)} (${summary.latestScores.reading.rawScore}/${summary.latestScores.reading.maxScore} ${
+              isEn ? "correct" : "câu"
+            })`
+          : `${isEn ? "Latest practice" : "Luyện phần gần nhất"}: ${summary.latestScores.reading.rawScore}/${summary.latestScores.reading.maxScore} ${
+              isEn ? "correct" : "câu"
+            }`
         : isEn
         ? "No attempts yet"
         : "Chưa có bài",
@@ -346,9 +350,13 @@ export function ProgressDashboardClient({
       label: "Listening",
       band: summary.estimatedBands.listening,
       latestText: summary.latestScores.listening
-        ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.listening.band.toFixed(1)} (${summary.latestScores.listening.rawScore}/${summary.latestScores.listening.maxScore} ${
-            isEn ? "correct" : "câu"
-          })`
+        ? summary.latestScores.listening.band !== null
+          ? `${isEn ? "Latest" : "Gần nhất"}: Band ${summary.latestScores.listening.band.toFixed(1)} (${summary.latestScores.listening.rawScore}/${summary.latestScores.listening.maxScore} ${
+              isEn ? "correct" : "câu"
+            })`
+          : `${isEn ? "Latest practice" : "Luyện phần gần nhất"}: ${summary.latestScores.listening.rawScore}/${summary.latestScores.listening.maxScore} ${
+              isEn ? "correct" : "câu"
+            }`
         : isEn
         ? "No attempts yet"
         : "Chưa có bài",

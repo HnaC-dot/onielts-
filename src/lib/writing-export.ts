@@ -167,7 +167,7 @@ export function exportGradingResultDocx(
       paragraphXml('Bài làm của bạn:', { bold: true, sizeHalfPt: 22, spacingAfter: 60 }),
       ...essay.split(/\n+/).map((p) => paragraphXml(p, { sizeHalfPt: 20 })),
       paragraphXml(
-        `Chỉ số nhanh: Vocabulary Complexity: ${result.summaryMetrics.vocabularyComplexity} | Grammar Mistakes: ${result.summaryMetrics.grammarMistakes} | Vocabulary Repetition: ${result.summaryMetrics.vocabularyRepetition}`,
+        `Chỉ số nhanh: Vocabulary Complexity: ${result.summaryMetrics.vocabularyComplexity} | Language Issues (Grammar/Lexical/Spelling): ${Array.isArray(result.inlineIssues) ? result.inlineIssues.length : result.summaryMetrics.grammarMistakes} | Vocabulary Repetition: ${result.summaryMetrics.vocabularyRepetition}`,
         { bold: true, sizeHalfPt: 20, colorHex: '334155', spacingAfter: 140 }
       ),
       paragraphXml('Chấm điểm 4 tiêu chí IELTS:', { bold: true, sizeHalfPt: 22, spacingAfter: 80 }),

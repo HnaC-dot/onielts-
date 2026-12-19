@@ -25,7 +25,6 @@ export function WritingExamPrompts({ exam, slug, title, isEn }: {
               {/* The uploaded diagram can be hosted on any authorized HTTPS source. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={task.imageUrl} alt={task.imageAlt?.trim() || `${title} — Task ${task.partNumber} visual`} className="mx-auto h-auto max-w-full rounded-lg bg-white" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-              {task.imageDescription && <figcaption className="text-sm text-slate-600 dark:text-slate-400">{task.imageDescription}</figcaption>}
             </figure>
           )}
           {task.samples.map((sample) => (

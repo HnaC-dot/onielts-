@@ -228,13 +228,23 @@ async function ListeningCatalogSection({
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
+          {items.map((item, idx) => (
             <li key={item.id}>
               <Link href={item.href} className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white hover:border-emerald-600 dark:border-slate-700 dark:bg-slate-900">
                 {item.image && (
                   // YouTube assets are external and already used by the video detail pages.
+                  // MASTER-085: Eager + high fetchPriority on above-the-fold LCP thumbnails
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.image} alt={item.title} loading="lazy" decoding="async" width={480} height={270} className="aspect-video w-full object-cover" />
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    loading={idx < 2 ? "eager" : "lazy"}
+                    fetchPriority={idx === 0 ? "high" : undefined}
+                    decoding="async"
+                    width={480}
+                    height={270}
+                    className="aspect-video w-full object-cover"
+                  />
                 )}
                 <div className="flex grow flex-col gap-3 p-4">
                   <div className="flex flex-wrap gap-2">
@@ -272,6 +282,7 @@ export default async function ListeningHubPage({ searchParams }: { searchParams:
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6 px-4 py-5 sm:py-9 sm:px-6">
+      <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="anonymous" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
       <nav aria-label={isEn ? "Breadcrumb" : "Đường dẫn"} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
         <Link href="/" className="hover:underline">{home}</Link>

@@ -99,6 +99,7 @@ export async function submitSpeakingAnswer(
     questionNumber: number;
     audioBlob: Blob | File;
     speakingTimeSeconds: number;
+    submissionId?: string;
   },
   test: SpeakingTest
 ): Promise<{ result: SpeakingQuestionGradingResult; usage?: UsageCheckResult; mocked?: boolean } & SubmissionReceipt> {
@@ -137,6 +138,9 @@ export async function submitSpeakingAnswer(
   form.set('testSlug', payload.testSlug);
   form.set('questionNumber', String(payload.questionNumber));
   form.set('speakingTimeSeconds', String(Math.max(1, Math.round(payload.speakingTimeSeconds || 1))));
+  if (payload.submissionId?.trim()) {
+    form.set('submissionId', payload.submissionId.trim());
+  }
 
   const res = await fetch('/api/speaking/submit', {
     method: 'POST',
@@ -313,6 +317,12 @@ export function formatSpeakingPromptForTts(paragraphs: string[]): string {
     .map((p) =>
       p
         .replace(/\s*\[[^\]]*\?\]\s*/g, ' ')
+        // MASTER-073: Also strip parenthetical examiner follow-up cues like "(Why?)" / "(Why/Why not?)"
+        // while preserving example clauses like "(e.g. by car, plane, boat)".
+        .replace(
+          /\s*\(\s*(?:why(?:\s*\/\s*why\s*not|\s+or\s+why\s*not)?|how|what|when|where)[^)]{0,24}\?\s*\)\s*/gi,
+          ' '
+        )
         .replace(/\s+/g, ' ')
         .trim()
     )

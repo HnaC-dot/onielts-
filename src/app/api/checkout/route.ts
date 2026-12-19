@@ -14,6 +14,7 @@ import { applyReconciledPayment, getPayosPaymentState } from "@/lib/payments/rec
 import type { CreateCheckoutOutput } from "@/lib/payments/types";
 import type { OrderRecord } from "@/lib/types";
 import { isPayosSandboxAllowed } from "@/lib/payments/payos";
+import { recordCheckoutAnalyticsConsent } from "@/lib/ga4-measurement-protocol";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 
 const checkoutSchema = z.object({
@@ -21,6 +22,8 @@ const checkoutSchema = z.object({
   intentId: z.uuid().optional(),
   promoCode: z.string().trim().max(40).optional(),
   provider: z.enum(["payos", "vnpay", "momo", "stripe"]).optional().default("payos"),
+  forceRefresh: z.boolean().optional(),
+  analyticsConsent: z.boolean().optional(),
 });
 
 function pending(order: OrderRecord) {
@@ -99,7 +102,7 @@ export async function POST(req: Request) {
 
     // Step 1: Atomically lock promo code (if any), reserve slot, allocate collision-free order_code,
     // and insert pending order BEFORE calling external payment provider.
-    const created = await createCheckoutOrderAtomic({
+    let created = await createCheckoutOrderAtomic({
       userId: user.id,
       planSlug: plan.slug,
       provider: provider.isConfigured() ? provider.id : "mock",
@@ -115,40 +118,75 @@ export async function POST(req: Request) {
       );
     }
 
-    const order = created.order;
+    let order = created.order;
     if (order.status !== "pending") return terminal(order, order.status === "paid");
+    if (parsed.data.analyticsConsent !== undefined) {
+      recordCheckoutAnalyticsConsent(order.order_code, parsed.data.analyticsConsent);
+    }
 
     if (created.status !== 201) {
       const age = Date.now() - Date.parse(order.created_at);
       let checkoutUrl = order.checkout_url;
-      if ((!checkoutUrl || age >= 30 * 60_000) && order.provider === "payos") {
-        if (age < 12_000) return pending(order);
+      let recreatedOrder = false;
+      // MASTER-035: Always verify PayOS live state before reusing an existing pending order
+      // (when >= 12s old, missing checkout_url, or returned from ?cancelled=1) so users
+      // who cancelled on PayOS are NEVER handed back a dead CANCELLED checkout_url for 30 minutes.
+      if (
+        order.provider === "payos" &&
+        (!checkoutUrl || age >= 12_000 || parsed.data.forceRefresh === true)
+      ) {
+        if (!checkoutUrl && age < 12_000) return pending(order);
         const state = await getPayosPaymentState(order.order_code);
-        if (!state || state.amountVnd !== order.amount_vnd) return pending(order);
-        if (state.status === "PAID") {
+        if (!state || state.amountVnd !== order.amount_vnd) {
+          if (!checkoutUrl) return pending(order);
+        } else if (state.status === "PAID") {
           return (await applyReconciledPayment(order.order_code, order.amount_vnd, state))?.ok
             ? terminal(order, true)
             : pending(order);
-        }
-        if ((state.status === "EXPIRED" || state.status === "CANCELLED") && state.amountPaidVnd === 0) {
-          const closed = await cancelPendingOrder(order.id, state.status === "EXPIRED" ? "expired" : "cancelled");
-          return closed ? terminal(order, false) : pending(order);
-        }
-        if (state.status !== "PENDING" || state.amountPaidVnd !== 0) return pending(order);
-        checkoutUrl = `https://pay.payos.vn/web/${state.linkId}`;
-        if (!order.checkout_url) {
-          await attachOrderCheckoutDetails({ orderId: order.id, provider: "payos", checkoutUrl, qrCode: "" });
+        } else if (
+          (state.status === "EXPIRED" || state.status === "CANCELLED") &&
+          state.amountPaidVnd === 0
+        ) {
+          const closed = await cancelPendingOrder(
+            order.id,
+            state.status === "EXPIRED" ? "expired" : "cancelled"
+          );
+          if (!closed) return pending(order);
+          // Immediately allocate a fresh order so the user completes checkout in one click
+          const fresh = await createCheckoutOrderAtomic({
+            userId: user.id,
+            planSlug: plan.slug,
+            provider: provider.isConfigured() ? provider.id : "mock",
+            promoCode: parsed.data.promoCode ?? null,
+            reusePending: false,
+          });
+          if (!fresh.ok || !fresh.order) {
+            return terminal(order, false);
+          }
+          created = fresh;
+          order = fresh.order;
+          recreatedOrder = true;
+        } else if (state.status !== "PENDING" || state.amountPaidVnd !== 0) {
+          return pending(order);
+        } else {
+          checkoutUrl = `https://pay.payos.vn/web/${state.linkId}`;
+          if (!order.checkout_url) {
+            await attachOrderCheckoutDetails({ orderId: order.id, provider: "payos", checkoutUrl, qrCode: "" });
+          }
         }
       }
-      if (!checkoutUrl) return pending(order);
-      const checkout: CreateCheckoutOutput = {
-        provider: order.provider,
-        orderCode: order.order_code,
-        checkoutUrl,
-        qrCode: order.qr_code ?? "",
-        sandboxMocked: order.provider === "mock",
-      };
-      return NextResponse.json({ ok: true, order, checkout, planName: plan.name_vi });
+
+      if (!recreatedOrder) {
+        if (!checkoutUrl) return pending(order);
+        const checkout: CreateCheckoutOutput = {
+          provider: order.provider,
+          orderCode: order.order_code,
+          checkoutUrl,
+          qrCode: order.qr_code ?? "",
+          sandboxMocked: order.provider === "mock",
+        };
+        return NextResponse.json({ ok: true, order, checkout, planName: plan.name_vi });
+      }
     }
 
     const baseUrl = (

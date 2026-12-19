@@ -2,27 +2,49 @@
 
 import React, { createContext, useContext } from "react";
 
+interface AuthHintValue {
+  authenticated: boolean;
+  ownerId: string;
+}
+
 /**
  * Lightweight client hint propagated from RootLayout so catalog widgets like
- * CompletedTestBadge skip authenticated-only API fetches for anonymous visitors.
- * Defaults to `true` when rendered outside RootLayout (e.g. isolated component tests).
+ * CompletedTestBadge and client-side storage helpers isolate caches by ownerId
+ * and skip authenticated-only API fetches for anonymous visitors.
+ * Defaults to `{ authenticated: true, ownerId: "guest" }` when rendered outside RootLayout.
  */
-const AuthHintContext = createContext<boolean>(true);
+const AuthHintContext = createContext<AuthHintValue>({
+  authenticated: true,
+  ownerId: "guest",
+});
 
 export function AuthHintProvider({
   authenticated,
+  userId,
   children,
 }: {
   authenticated: boolean;
+  userId?: string | null;
   children: React.ReactNode;
 }) {
+  const ownerId =
+    authenticated && typeof userId === "string" && userId.trim()
+      ? userId.trim()
+      : authenticated
+      ? "authenticated"
+      : "guest";
+
   return (
-    <AuthHintContext.Provider value={authenticated}>
+    <AuthHintContext.Provider value={{ authenticated, ownerId }}>
       {children}
     </AuthHintContext.Provider>
   );
 }
 
 export function useAuthHint(): boolean {
-  return useContext(AuthHintContext);
+  return useContext(AuthHintContext).authenticated;
+}
+
+export function useAuthOwnerId(): string {
+  return useContext(AuthHintContext).ownerId;
 }

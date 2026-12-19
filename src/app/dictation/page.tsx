@@ -1,4 +1,5 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getDictationLessons } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
@@ -51,12 +52,23 @@ export default async function DictationPage({
     })),
   ]);
   const isEn = locale === "en";
+  const matchedLesson = params.lesson
+    ? lessons.find((l) => l.slug === params.lesson)
+    : undefined;
+  // MASTER-095: Redirect unknown ?lesson= slugs to hub instead of rendering duplicate Soft-404 studio page
+  if (params.lesson && !matchedLesson) {
+    redirect("/luyen-nghe?tab=dictation");
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn
+          {matchedLesson
+            ? isEn
+              ? matchedLesson.title_en || matchedLesson.title_vi
+              : matchedLesson.title_vi
+            : isEn
             ? "YouTube & IELTS Dictation Studio"
             : "Chép chính tả YouTube & Luyện nghe IELTS"}
         </h1>

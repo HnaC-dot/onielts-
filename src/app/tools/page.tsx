@@ -10,10 +10,10 @@ import { Badge } from "@/components/ui/badge";
 const TOTAL_TOOLS_HUB_COUNT = GENERAL_AI_TOOLS.length + 2; // AI tools + Text-to-Speech + Band Calculator
 
 export async function generateMetadata() {
-  const names = GENERAL_AI_TOOLS.map((t) => t.titleVi).join(", ");
+  // MASTER-113: Keep meta description <= 155 chars for clean SERP snippets
   return buildPublicPageMetadata({
     title: `Bộ ${TOTAL_TOOLS_HUB_COUNT} công cụ Onie & tiện ích học IELTS`,
-    description: `Tập hợp ${TOTAL_TOOLS_HUB_COUNT} công cụ học IELTS gồm ${names}, Chuyển văn bản thành giọng nói và Tính điểm Band IELTS.`,
+    description: `Khám phá ${TOTAL_TOOLS_HUB_COUNT} công cụ học IELTS với Onie: kiểm tra ngữ pháp, viết lại câu, tra từ vựng, đọc văn bản thành giọng nói và tính điểm Band IELTS.`,
     pathname: "/tools",
     type: "website",
   });

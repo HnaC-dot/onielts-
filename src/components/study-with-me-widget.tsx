@@ -14,10 +14,7 @@ import {
   Waves,
   X,
 } from "lucide-react";
-import {
-  createSupabaseBrowserClient,
-  isSupabaseClientConfigured,
-} from "@/lib/supabase/client";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 import { playVocabSound } from "@/lib/vocabloop-sound";
 
 const POMODORO_STORAGE_KEY = "onielts_study_pomodoro_v1";
@@ -198,6 +195,7 @@ export default function StudyWithMeWidget({
   en: boolean;
   liftBottom?: boolean;
 }) {
+  const ownerId = useAuthOwnerId();
   const [expanded, setExpanded] = useState(false);
   const [onlineCount, setOnlineCount] = useState(1);
   const [pomodoro, setPomodoro] = useState<StoredPomodoroState>(() => loadPomodoroState());
@@ -205,48 +203,71 @@ export default function StudyWithMeWidget({
   const [volume, setVolume] = useState(0.22);
   const ambientNodesRef = useRef<AmbientNodes | null>(null);
 
-  // Supabase Realtime Presence ("study-room:global") with silent offline/unconfigured fallback
+  // MASTER-042: Lazy-load @supabase/supabase-js and open Realtime Presence socket
+  // ONLY while the user explicitly opens the Study With Me panel. Disconnect cleanly
+  // on close, unmount, or account switch (ownerId change) to stay well within
+  // Supabase Free's 200 concurrent connections & 2M messages/month limits.
   useEffect(() => {
-    if (!isSupabaseClientConfigured()) return;
-    const sb = createSupabaseBrowserClient();
-    if (!sb) return;
+    if (!expanded) return;
 
     let active = true;
-    const presenceId = getPresenceClientId();
-    const channel = sb.channel("study-room:global", {
-      config: { presence: { key: presenceId } },
-    });
+    let cleanupChannel: (() => void) | null = null;
 
-    try {
-      channel
-        .on("presence", { event: "sync" }, () => {
-          if (!active) return;
-          const state = channel.presenceState();
-          const count = Object.keys(state).length;
-          setOnlineCount(Math.max(1, count));
-        })
-        .subscribe(async (status) => {
-          if (status === "SUBSCRIBED" && active) {
-            try {
-              await channel.track({ joinedAt: new Date().toISOString() });
-            } catch {
-              // silent fallback
-            }
-          }
+    void import("@/lib/supabase/client")
+      .then(({ createSupabaseBrowserClient, isSupabaseClientConfigured }) => {
+        if (!active || !isSupabaseClientConfigured()) return;
+        const sb = createSupabaseBrowserClient();
+        if (!sb) return;
+
+        const presenceId = `${ownerId}:${getPresenceClientId()}`;
+        const channel = sb.channel("study-room:global", {
+          config: { presence: { key: presenceId } },
         });
-    } catch {
-      // silent fallback when Realtime is unavailable
-    }
+
+        cleanupChannel = () => {
+          try {
+            void channel.untrack().catch(() => {});
+          } catch {
+            // ignore untrack errors
+          }
+          try {
+            void sb.removeChannel(channel);
+          } catch {
+            // ignore cleanup errors
+          }
+        };
+
+        try {
+          channel
+            .on("presence", { event: "sync" }, () => {
+              if (!active) return;
+              const state = channel.presenceState();
+              const count = Object.keys(state).length;
+              setOnlineCount(Math.max(1, count));
+            })
+            .subscribe(async (status) => {
+              if (status === "SUBSCRIBED" && active) {
+                try {
+                  await channel.track({ joinedAt: new Date().toISOString() });
+                } catch {
+                  // silent fallback
+                }
+              }
+            });
+        } catch {
+          // silent fallback when Realtime is unavailable
+        }
+      })
+      .catch(() => {
+        // silent fallback if client chunk fails to load
+      });
 
     return () => {
       active = false;
-      try {
-        void sb.removeChannel(channel);
-      } catch {
-        // ignore cleanup errors
-      }
+      cleanupChannel?.();
+      cleanupChannel = null;
     };
-  }, []);
+  }, [expanded, ownerId]);
 
   // Pomodoro tick interval
   useEffect(() => {
@@ -326,9 +347,11 @@ export default function StudyWithMeWidget({
     });
   };
 
+  // MASTER-114: Position bottom-right on desktop/mobile so it never overlaps left-side
+  // homepage Warmup badges or content cards while staying clear of cookie banner when lifted.
   const positionClass = liftBottom
-    ? "right-3 sm:right-auto sm:left-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
-    : "right-3 sm:right-auto sm:left-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
+    ? "right-3 sm:right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
+    : "right-3 sm:right-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
 
   const collapsedTimerLabel = formatClock(pomodoro.remainingSec);
   const ambientShortLabel =

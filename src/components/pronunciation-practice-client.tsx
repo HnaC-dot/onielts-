@@ -40,6 +40,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
   const [loginRequired, setLoginRequired] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const startingMicRef = useRef(false);
   const autoStopTimerRef = useRef<number | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const unmountedRef = useRef(false);
@@ -79,7 +80,25 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
       setIsRecording(false);
       return;
     }
+    if (startingMicRef.current) return;
+    startingMicRef.current = true;
+    setErrorMsg("");
+    if (
+      typeof window === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      startingMicRef.current = false;
+      setErrorMsg(
+        isEn
+          ? "Your browser does not support direct microphone recording."
+          : "Trình duyệt của bạn không hỗ trợ thu âm trực tiếp bằng micro."
+      );
+      return;
+    }
     try {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (unmountedRef.current) {
         stream.getTracks().forEach((t) => t.stop());
@@ -118,32 +137,69 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
         }
         setIsRecording(false);
       }, MAX_PRONUNCIATION_RECORD_MS);
-    } catch {
+    } catch (err) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
       setIsRecording(false);
+      const name = err instanceof Error ? err.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        setErrorMsg(
+          isEn
+            ? "Microphone permission was denied. Please allow microphone access in your browser address bar and try again."
+            : "Trình duyệt đang chặn quyền truy cập Micro. Hãy bật quyền Micro trên thanh địa chỉ rồi bấm thử lại."
+        );
+      } else if (name === "NotFoundError") {
+        setErrorMsg(
+          isEn
+            ? "No microphone device was found on your computer."
+            : "Không tìm thấy thiết bị Micro trên máy của bạn. Hãy kiểm tra kết nối tai nghe/micro."
+        );
+      } else {
+        setErrorMsg(
+          isEn
+            ? "Unable to start microphone recording. Please check your browser permissions."
+            : "Không thể khởi động Micro lúc này. Vui lòng kiểm tra quyền truy cập micro của trình duyệt."
+        );
+      }
+    } finally {
+      startingMicRef.current = false;
     }
   };
 
   const evaluatePronunciation = async () => {
+    if (!audioBlob) {
+      setErrorMsg(
+        isEn
+          ? "Please record your voice before requesting pronunciation feedback."
+          : "Vui lòng ghi âm giọng đọc của bạn trước khi gửi chấm phát âm."
+      );
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
     setLoginRequired(false);
     try {
-      let audioBase64: string | undefined;
-      let audioMimeType: string | undefined;
-      if (audioBlob) {
-        const wavBlob = await convertAudioBlobToWav(audioBlob, MAX_PRONUNCIATION_AUDIO_BYTES);
-        const preparedBlob = wavBlob ?? audioBlob;
-        if (preparedBlob.size > MAX_PRONUNCIATION_AUDIO_BYTES) {
-          setErrorMsg(
-            isEn
-              ? "Recording is too large (max ~2.8 MB). Please record a shorter sentence."
-              : "Bản ghi âm quá dài (tối đa ~2,8 MB). Vui lòng thu âm ngắn hơn."
-          );
-          return;
-        }
-        audioBase64 = await blobToBase64(preparedBlob);
-        audioMimeType = wavBlob ? "audio/wav" : normalizeAudioMimeForGemini(preparedBlob.type);
+      const wavBlob = await convertAudioBlobToWav(audioBlob, MAX_PRONUNCIATION_AUDIO_BYTES);
+      const isRawWav = normalizeAudioMimeForGemini(audioBlob.type) === "audio/wav";
+      const preparedBlob = wavBlob ?? (isRawWav ? audioBlob : null);
+      if (!preparedBlob) {
+        setErrorMsg(
+          isEn
+            ? "Could not convert your recording to PCM WAV. Please record again."
+            : "Không thể chuyển bản ghi âm sang chuẩn PCM WAV. Vui lòng thử thu âm lại."
+        );
+        return;
       }
+      if (preparedBlob.size > MAX_PRONUNCIATION_AUDIO_BYTES) {
+        setErrorMsg(
+          isEn
+            ? "Recording is too large (max ~2.8 MB). Please record a shorter sentence."
+            : "Bản ghi âm quá dài (tối đa ~2,8 MB). Vui lòng thu âm ngắn hơn."
+        );
+        return;
+      }
+      const audioBase64 = await blobToBase64(preparedBlob);
+      const audioMimeType = "audio/wav";
       const res = await fetch("/api/pronunciation/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -248,7 +304,7 @@ export function PronunciationPracticeClient({ sound }: { sound: PronunciationSou
           <Button
             type="button"
             variant="secondary"
-            disabled={loading}
+            disabled={loading || isRecording || !audioBlob}
             onClick={evaluatePronunciation}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

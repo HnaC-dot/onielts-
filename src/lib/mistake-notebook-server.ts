@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "./supabase/server";
 import { isValidUuid } from "./db";
+import { logError } from "./logger";
 import { readStore, updateStore } from "./store";
 import { isAnswerCorrect } from "./test-grader";
 import { normalizeSectionToGroups } from "./test-groups";
@@ -73,6 +74,13 @@ function findQuestionInTest(
   return null;
 }
 
+export class MistakeNotebookUnavailableError extends Error {
+  constructor(message = "Không thể tải Sổ tay lỗi sai lúc này. Vui lòng thử lại sau.") {
+    super(message);
+    this.name = "MistakeNotebookUnavailableError";
+  }
+}
+
 export async function getUserMistakeNotebook(
   userId: string
 ): Promise<MistakeNotebookPayload> {
@@ -121,13 +129,8 @@ export async function getUserMistakeNotebook(
   } else if (isValidUuid(userId)) {
     const sb = createSupabaseAdminClient();
     if (!sb) {
-      return {
-        items: [],
-        activeCount: 0,
-        masteredCount: 0,
-        totalCount: 0,
-        typeBreakdown: [],
-      };
+      logError("mistakes.notebook_missing_admin_client", new Error("Supabase admin client unavailable"));
+      throw new MistakeNotebookUnavailableError();
     }
 
     const [answersRes, masteryRes] = await Promise.all([
@@ -150,22 +153,33 @@ export async function getUserMistakeNotebook(
         .limit(500),
     ]);
 
-    if (!answersRes.error) {
-      for (const row of answersRes.data ?? []) {
-        const skill = row.skill === "listening" ? "listening" : "reading";
-        wrongRows.push({
-          test_id: String(row.test_id),
-          skill,
-          question_id: String(row.question_id),
-          question_number: Number(row.question_number ?? 0),
-          question_type: String(row.question_type ?? "mcq"),
-          user_answer: String(row.user_answer ?? ""),
-          created_at: String(row.created_at ?? ""),
-        });
-      }
+    if (answersRes.error) {
+      logError("mistakes.notebook_answers_query_failed", new Error(answersRes.error.message), {
+        code: answersRes.error.code ?? null,
+      });
+      throw new MistakeNotebookUnavailableError();
     }
 
-    if (!masteryRes.error) {
+    for (const row of answersRes.data ?? []) {
+      const skill = row.skill === "listening" ? "listening" : "reading";
+      wrongRows.push({
+        test_id: String(row.test_id),
+        skill,
+        question_id: String(row.question_id),
+        question_number: Number(row.question_number ?? 0),
+        question_type: String(row.question_type ?? "mcq"),
+        user_answer: String(row.user_answer ?? ""),
+        created_at: String(row.created_at ?? ""),
+      });
+    }
+
+    if (masteryRes.error) {
+      if (masteryRes.error.code !== "42P01") {
+        logError("mistakes.notebook_mastery_query_failed", new Error(masteryRes.error.message), {
+          code: masteryRes.error.code ?? null,
+        });
+      }
+    } else {
       for (const m of masteryRes.data ?? []) {
         const key = `${m.test_id}:${m.question_id}`;
         masteryMap.set(key, {
@@ -182,10 +196,16 @@ export async function getUserMistakeNotebook(
 
     const uniqueTestIds = [...new Set(wrongRows.map((r) => r.test_id))].slice(0, 40);
     if (uniqueTestIds.length > 0) {
-      const { data: testsData } = await sb
+      const { data: testsData, error: testsError } = await sb
         .from("ielts_tests")
-        .select("id, slug, title_vi, title_en, skill, sections")
+        .select("id, slug, title_vi, title_en, skill, sections:test_data->sections")
         .in("id", uniqueTestIds);
+      if (testsError) {
+        logError("mistakes.notebook_tests_query_failed", new Error(testsError.message), {
+          code: testsError.code ?? null,
+        });
+        throw new MistakeNotebookUnavailableError();
+      }
       for (const row of testsData ?? []) {
         testMap.set(String(row.id), {
           id: String(row.id),
@@ -193,7 +213,7 @@ export async function getUserMistakeNotebook(
           title_vi: String(row.title_vi ?? ""),
           title_en: String(row.title_en ?? row.title_vi ?? ""),
           skill: row.skill as IeltsTest["skill"],
-          sections: Array.isArray(row.sections) ? (row.sections as TestSection[]) : [],
+          sections: Array.isArray(row.sections) ? (row.sections as unknown as TestSection[]) : [],
         });
       }
     }
@@ -371,7 +391,7 @@ export async function recordMistakeDrillAttempt(
     const [testRes, prevRes] = await Promise.all([
       sb
         .from("ielts_tests")
-        .select("id, skill, sections")
+        .select("id, skill, sections:test_data->sections")
         .eq("id", input.testId)
         .maybeSingle(),
       sb
@@ -383,12 +403,23 @@ export async function recordMistakeDrillAttempt(
         .maybeSingle(),
     ]);
 
+    if (testRes.error) {
+      logError("mistakes.drill_test_query_failed", new Error(testRes.error.message), {
+        code: testRes.error.code ?? null,
+      });
+      return {
+        ok: false,
+        status: 503,
+        error: "Dịch vụ cơ sở dữ liệu tạm thời gián đoạn. Vui lòng thử lại sau.",
+      };
+    }
+
     if (testRes.data) {
       test = {
         id: String(testRes.data.id),
         skill: testRes.data.skill as IeltsTest["skill"],
         sections: Array.isArray(testRes.data.sections)
-          ? (testRes.data.sections as TestSection[])
+          ? (testRes.data.sections as unknown as TestSection[])
           : [],
       };
     }
@@ -471,6 +502,10 @@ export async function recordMistakeDrillAttempt(
       if (error) {
         if (error.code === "42P01" || error.code === "42501") {
           tablePending = true;
+        } else {
+          logError("mistakes.drill_mastery_upsert_failed", new Error(error.message), {
+            code: error.code ?? null,
+          });
         }
       }
     }

@@ -94,6 +94,8 @@ export interface YouTubeDictationPlayerProps {
   videoId: string;
   initialMeta: YouTubeVideoMeta;
   isAuthenticated: boolean;
+  /** Authenticated user ID or "guest" to scope localStorage and prevent cross-account leaks. */
+  ownerId?: string | null;
   /** Pre-loaded transcript cues from Admin CMS (`learn_videos.transcript`). */
   initialCues?: DictationCue[];
   /** Optional pre-translated Vietnamese text per cue index. */
@@ -108,11 +110,15 @@ export function YouTubeDictationPlayer({
   videoId,
   initialMeta,
   isAuthenticated,
+  ownerId,
   initialCues,
   initialTranslations,
   embedded = false,
   authNextPath,
 }: YouTubeDictationPlayerProps) {
+  const resolvedOwnerId = isAuthenticated
+    ? ownerId?.trim() || null
+    : ownerId?.trim() || "guest";
   const locale = useLocale();
   const isEn = locale === "en";
   const hasInitialCues = Array.isArray(initialCues) && initialCues.length > 0;
@@ -133,7 +139,9 @@ export function YouTubeDictationPlayer({
   const [completedIndices, setCompletedIndices] = useState<number[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [noteOpen, setNoteOpen] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [syncStatus, setSyncStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const revisionRef = useRef<number | undefined>(undefined);
+  const pendingPayloadRef = useRef<DictationProgressData | null>(null);
 
   // Dictation input & evaluation state
   const [typed, setTyped] = useState("");
@@ -313,21 +321,29 @@ export function YouTubeDictationPlayer({
     };
   }, [videoId, hasInitialCues, initialCues]);
 
-  // 2. Load saved progress (localStorage first, then Supabase if authenticated)
+  // 2. Load saved progress (owner-scoped localStorage first, then Supabase if authenticated)
   useEffect(() => {
     let cancelled = false;
+    progressLoadedRef.current = false;
 
     const loadProgress = async () => {
-      const local = readLocalDictationProgress(videoId);
+      await Promise.resolve();
+      if (cancelled) return;
+      // Never read unscoped/unowned localStorage for an authenticated user (prevents A -> B DB pollution)
+      const local = resolvedOwnerId
+        ? readLocalDictationProgress(videoId, resolvedOwnerId)
+        : null;
       if (!isAuthenticated) {
-        if (local && !cancelled) {
-          setCurrentIndex(local.currentIndex);
-          setCompletedIndices(local.completedIndices);
-          setNotes(local.notes);
-        }
+        setCurrentIndex(local?.currentIndex ?? 0);
+        setCompletedIndices(local?.completedIndices ?? []);
+        setNotes(local?.notes ?? {});
         progressLoadedRef.current = true;
         return;
       }
+
+      setCurrentIndex(local?.currentIndex ?? 0);
+      setCompletedIndices(local?.completedIndices ?? []);
+      setNotes(local?.notes ?? {});
 
       try {
         const res = await fetch(
@@ -344,6 +360,7 @@ export function YouTubeDictationPlayer({
 
         if (data?.progress) {
           const remote = data.progress;
+          revisionRef.current = remote.revision;
           const mergedCompleted = Array.from(
             new Set([...(local?.completedIndices ?? []), ...remote.completedIndices])
           ).sort((a, b) => a - b);
@@ -355,6 +372,7 @@ export function YouTubeDictationPlayer({
           setCompletedIndices(mergedCompleted);
           setNotes(mergedNotes);
         } else if (local) {
+          revisionRef.current = local.revision;
           setCurrentIndex(local.currentIndex);
           setCompletedIndices(local.completedIndices);
           setNotes(local.notes);
@@ -375,9 +393,9 @@ export function YouTubeDictationPlayer({
     return () => {
       cancelled = true;
     };
-  }, [videoId, isAuthenticated]);
+  }, [videoId, isAuthenticated, resolvedOwnerId]);
 
-  // 3. Persist progress (localStorage immediately + Supabase debounced for authenticated users)
+  // 3. Persist progress (owner-scoped localStorage immediately + Supabase debounced for authenticated users)
   useEffect(() => {
     if (!progressLoadedRef.current || cues.length === 0) return;
 
@@ -390,31 +408,54 @@ export function YouTubeDictationPlayer({
       notes,
       updatedAt: new Date().toISOString(),
     };
-    writeLocalDictationProgress(payload);
+    if (resolvedOwnerId) {
+      writeLocalDictationProgress(payload, resolvedOwnerId);
+    }
 
     if (!isAuthenticated) return;
 
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => {
+    const sendSync = (syncPayload: DictationProgressData) => {
+      pendingPayloadRef.current = syncPayload;
       setSyncStatus("saving");
       fetch("/api/dictation/progress", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          ...syncPayload,
+          baseRevision: revisionRef.current,
+        }),
       })
         .then(async (res) => {
           if (!res.ok) {
-            setSyncStatus("idle");
+            setSyncStatus("error");
             return;
           }
-          const body = (await res.json().catch(() => null)) as { tablePending?: boolean } | null;
+          const body = (await res.json().catch(() => null)) as {
+            tablePending?: boolean;
+            progress?: DictationProgressData;
+          } | null;
+          if (body?.progress?.revision !== undefined) {
+            revisionRef.current = body.progress.revision;
+          }
+          pendingPayloadRef.current = null;
           setSyncStatus(body?.tablePending ? "idle" : "saved");
         })
-        .catch(() => setSyncStatus("idle"));
-    }, 600);
+        .catch(() => setSyncStatus("error"));
+    };
+
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => sendSync(payload), 600);
+
+    const onOnline = () => {
+      if (pendingPayloadRef.current) {
+        sendSync(pendingPayloadRef.current);
+      }
+    };
+    window.addEventListener("online", onOnline);
 
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      window.removeEventListener("online", onOnline);
     };
   }, [
     videoId,
@@ -424,6 +465,7 @@ export function YouTubeDictationPlayer({
     completedIndices,
     notes,
     isAuthenticated,
+    resolvedOwnerId,
     cues.length,
   ]);
 
@@ -981,6 +1023,12 @@ export function YouTubeDictationPlayer({
                 <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                   <Cloud className="h-3.5 w-3.5" />
                   {isEn ? "Synced" : "Đã đồng bộ"}
+                </span>
+              )}
+              {isAuthenticated && syncStatus === "error" && (
+                <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                  <Cloud className="h-3.5 w-3.5" />
+                  {isEn ? "Offline — will retry sync" : "Chưa đồng bộ — sẽ tự thử lại"}
                 </span>
               )}
             </div>

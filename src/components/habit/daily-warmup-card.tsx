@@ -21,6 +21,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 
 export type PublicWarmupQuestion = Omit<
   DailyWarmupQuestion,
@@ -41,8 +42,9 @@ interface SavedWarmupSnapshot {
   streakCount: number | null;
 }
 
-export function getWarmupStorageKey(vnDate: string): string {
-  return `onielts_daily_warmup_v1:${vnDate.slice(0, 10)}`;
+export function getWarmupStorageKey(vnDate: string, ownerId = "guest"): string {
+  const safeOwner = ownerId.trim() || "guest";
+  return `onielts_daily_warmup_v2:${safeOwner}:${vnDate.slice(0, 10)}`;
 }
 
 export function DailyWarmupCard({
@@ -52,6 +54,9 @@ export function DailyWarmupCard({
   isEn,
   isAuthenticated,
 }: DailyWarmupCardProps) {
+  const ownerId = useAuthOwnerId();
+  const resolvedOwner = isAuthenticated ? ownerId : "guest";
+  const storageKey = getWarmupStorageKey(vnDate, resolvedOwner);
   const [stepIdx, setStepIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -63,18 +68,23 @@ export function DailyWarmupCard({
     if (typeof window === "undefined") return;
     const rafId = window.requestAnimationFrame(() => {
       try {
-        const raw = window.localStorage.getItem(getWarmupStorageKey(vnDate));
-        if (!raw) return;
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) {
+          setSaved(null);
+          return;
+        }
         const parsed = JSON.parse(raw) as SavedWarmupSnapshot | null;
         if (parsed?.result?.vnDate === vnDate && Array.isArray(parsed.result.items)) {
           setSaved(parsed);
+        } else {
+          setSaved(null);
         }
       } catch {
-        // Ignore malformed local storage
+        setSaved(null);
       }
     });
     return () => window.cancelAnimationFrame(rafId);
-  }, [vnDate]);
+  }, [vnDate, storageKey]);
 
   const currentQuestion = questions[stepIdx] ?? questions[0];
   const answeredCount = questions.filter((q) => Boolean(answers[q.id])).length;
@@ -121,10 +131,7 @@ export function DailyWarmupCard({
       setSaved(snapshot);
 
       try {
-        window.localStorage.setItem(
-          getWarmupStorageKey(vnDate),
-          JSON.stringify(snapshot)
-        );
+        window.localStorage.setItem(storageKey, JSON.stringify(snapshot));
       } catch {
         // Storage quota ignored
       }

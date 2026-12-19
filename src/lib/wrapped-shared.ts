@@ -37,7 +37,7 @@ export interface MonthlyWrappedData {
 
 export interface WrappedRawInputs {
   monthKey: string;
-  testAttempts: Array<{ skill: string; band_score: number; completed_at: string }>;
+  testAttempts: Array<{ skill: string; band_score: number | null; completed_at: string }>;
   writingSubmissions: Array<{ overall_band: number; created_at: string }>;
   speakingSubmissions: Array<{ overall_band: number; created_at: string }>;
   vocabReviews: Array<{ card_id: string; rating: number; reviewed_at: string }>;

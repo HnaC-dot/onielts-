@@ -151,9 +151,11 @@ export function resolveStrokeColorClass(
 
 export function buildPenStorageKey(
   testId: string,
-  passageIndex: number | string
+  passageIndex: number | string,
+  ownerId?: string
 ): string {
-  return `onielts_pen_strokes_v1:${testId}:p${passageIndex}`;
+  const safeOwner = ownerId?.trim() || "guest";
+  return `onielts_pen_strokes_v2:${safeOwner}:${testId}:p${passageIndex}`;
 }
 
 function isValidStroke(raw: unknown): raw is PenStroke {

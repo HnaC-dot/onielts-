@@ -48,6 +48,8 @@ import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
 import { normalizeInstructionSpacing, readingPassageTitle } from "@/lib/reading-display";
 import { findListeningAnswerEvidence } from "@/lib/listening/playback";
 import { locateEvidenceParagraph, resolvePassageEvidenceSpans } from "@/lib/exam-evidence";
+import { sanitizeSingleUseDraftAnswers } from "@/lib/exam-navigation";
+import { resolveFocusedQuestionId, useQuestionJumpFocus } from "./exam/use-question-jump-focus";
 import {
   normalizeSectionToGroups,
   resolveSectionDiagramPlacement,
@@ -87,7 +89,7 @@ import {
   updateAnnotationById,
 } from "@/lib/exam-annotations";
 import { formatDuration } from "@/lib/utils";
-import { trackStartTest, trackSubmitTest } from "@/lib/analytics";
+import { trackStartTest, trackSubmitTest, trackViewResult } from "@/lib/analytics";
 import { DiagramViewer } from "./exam/diagram-viewer";
 import { QuestionGroupRenderer } from "./exam/question-group-renderer";
 import { AnnotationSurface, readAnnotationSnapshot, writeAnnotationSnapshot } from "./exam/annotation-surface";
@@ -400,6 +402,8 @@ function ExamSession({
     updatedAt: string;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [onlineSyncTick, setOnlineSyncTick] = useState(0);
   const [submitError, setSubmitError] = useState("");
   const [graded, setGraded] = useState<GradedTestResult | null>(
     () => initialReviewAttempt?.graded ?? null
@@ -701,14 +705,14 @@ function ExamSession({
   const autoSubmittedRef = useRef(false);
   const startTrackedRef = useRef(false);
   useEffect(() => {
-    if (isPreview || startTrackedRef.current) return;
+    if (isPreview || initialReviewAttempt || graded || startTrackedRef.current) return;
     startTrackedRef.current = true;
-    trackStartTest({
-      testSlug: test.slug,
-      skill: test.skill,
-      mode: isDaily ? "daily" : practiceMode,
-    });
-  }, [isPreview, test.slug, test.skill, isDaily, practiceMode]);
+    return trackStartTest({ testSlug: test.slug, skill: test.skill, mode: isDaily ? "daily" : practiceMode, attemptKey: attemptModeKey ?? attemptScope });
+  }, [isPreview, initialReviewAttempt, graded, test.slug, test.skill, isDaily, practiceMode, attemptModeKey, attemptScope]);
+  useEffect(() => {
+    if (!graded || isPreview) return;
+    return trackViewResult({ testSlug: test.slug, skill: test.skill, bandScore: graded.bandScore, resultKey: initialReviewAttempt?.id ?? attemptModeKey ?? "latest" });
+  }, [graded, isPreview, test.slug, test.skill, initialReviewAttempt?.id, attemptModeKey]);
   useEffect(() => {
     if (currentSection?.id) {
       activeSectionIdRef.current = currentSection.id;
@@ -776,6 +780,9 @@ function ExamSession({
   const readScopedDraft = useEffectEvent((draft: ExamDraftPayload | null, key: string) =>
     scopeExamDraft(draft, test.slug, key, scopedQuestions)
   );
+  const sanitizeRestoredAnswers = useEffectEvent((raw: Record<string, string>) =>
+    sanitizeSingleUseDraftAnswers(test.sections, raw)
+  );
 
   useEffect(() => {
     if (!isDaily || !dailyDraftKey || !dailyAnnotationKey || initialReviewAttempt) return;
@@ -796,7 +803,7 @@ function ExamSession({
           updatedAt: saved.updatedAt,
         });
       }
-      setAnswers(saved?.answers ?? {});
+      setAnswers(sanitizeRestoredAnswers(saved?.answers ?? {}));
       setFlagged(saved?.flagged ?? {});
       setNotesText(saved?.notesText ?? "");
       setAnnotations(saved?.annotations ?? readAnnotationSnapshot(dailyAnnotationKey));
@@ -826,14 +833,14 @@ function ExamSession({
 
     async function hydrateDraft() {
       const remembered = readActiveExamAttempt(ownedAttemptStorage, test.slug, modeKey);
-      const attemptId = remembered ?? createExamAttemptId();
-      const nextKey = buildAttemptModeKey(modeKey, attemptId);
+      let attemptId = remembered ?? createExamAttemptId();
+      let nextKey = buildAttemptModeKey(modeKey, attemptId);
       const sourceKey = remembered ? nextKey : modeKey;
       // A legacy browser pointer is only a lookup hint for the API, which checks ownership.
       const legacyHint = !remembered && draftOwnerId
         ? readActiveExamAttempt(browserAttemptStorage, test.slug, modeKey)
         : null;
-      const remoteKey = legacyHint ? buildAttemptModeKey(modeKey, legacyHint) : sourceKey;
+      let remoteKey = legacyHint ? buildAttemptModeKey(modeKey, legacyHint) : sourceKey;
       let rawLocalDraft = readLocalDraft(draftKey(test.slug, sourceKey));
       if (!rawLocalDraft && !remembered && isAuthenticated && draftOwnerId && typeof window !== "undefined") {
         // Seamlessly migrate any Part 1 guest trial draft after the learner signs in to submit.
@@ -896,6 +903,12 @@ function ExamSession({
 
       if (cancelled) return;
 
+      // Cross-device recovery (MASTER-013): adopt server attemptId when base scope matched latest attempt draft
+      if (!remembered && typeof rawRemoteDraft?.modeKey === "string" && rawRemoteDraft.modeKey.startsWith(`${modeKey}:`)) {
+        const recoveredAttemptId = rawRemoteDraft.modeKey.slice(modeKey.length + 1);
+        if (recoveredAttemptId) { attemptId = recoveredAttemptId; nextKey = rawRemoteDraft.modeKey; remoteKey = rawRemoteDraft.modeKey; }
+      }
+
       const localDraft = readScopedDraft(rawLocalDraft, sourceKey);
       const remoteDraft = readScopedDraft(rawRemoteDraft, remoteKey);
       const remoteIsNewer = remoteDraft?.revision !== undefined && localDraft &&
@@ -930,7 +943,7 @@ function ExamSession({
         } else if (restoredMobilePane === "passage") {
           setMobilePane("passage");
         }
-        setAnswers(merged.answers);
+        setAnswers(sanitizeRestoredAnswers(merged.answers));
         setFlagged(merged.flagged);
         setAnnotations(merged.annotations ?? []);
         setAnnotationHistory([]);
@@ -1033,7 +1046,11 @@ function ExamSession({
     effectiveSectionIdx,
   ]);
 
-  const draftSignature = JSON.stringify({ attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, mobilePane, isTimerPaused });
+  // MASTER-112: Memoize draftSignature so idle timer ticks never re-serialize JSON every second
+  const draftSignature = useMemo(
+    () => JSON.stringify({ attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, mobilePane, isTimerPaused }),
+    [attemptScope, scopedAnswers, flagged, annotations, notesText, effectiveSectionIdx, questionId, mobilePane, isTimerPaused]
+  );
   const savedAttemptKeyRef = useRef<string | null>(null);
   const persistCurrentLocalDraft = useCallback(() => {
     if (discarded.current || dialog || isPreview || graded || !draftReady) return false;
@@ -1043,7 +1060,16 @@ function ExamSession({
     // Preserve explicit clears after a draft has previously been saved.
     if (!hasMeaningfulDraftContent(payload) && payload.timerSeconds === (isCountdown ? totalSeconds : 0) && !payload.activeQuestionId && !readLocalDraft(key)) return false;
     const revision = revisionRef.current;
-    if (!writeLocalDraft(key, { ...payload, revision: revision?.key === payload.modeKey ? revision.value : undefined })) return false;
+    const isDirty = `${payload.modeKey}:${draftSignature}` !== lastServerPayloadHashRef.current;
+    if (
+      !writeLocalDraft(key, {
+        ...payload,
+        revision: revision?.key === payload.modeKey ? revision.value : undefined,
+        dirtySinceLastSync: isDirty,
+      })
+    ) {
+      return false;
+    }
     if (!isDaily && isAuthenticated && hasMeaningfulDraftContent(payload)) {
       rememberStudy(draftOwnerId, {
         skill: isListening ? "listening" : "reading", slug: test.slug, title: (isEn ? test.title_en : test.title_vi) || test.slug,
@@ -1052,7 +1078,7 @@ function ExamSession({
     }
     if (isDaily && dailyAnnotationKey) writeAnnotationSnapshot(dailyAnnotationKey, payload.annotations);
     return true;
-  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, draftKey, isDaily, isPreview, graded, buildCurrentDraftPayload,
+  }, [dialog, isCountdown, totalSeconds, attemptModeKey, dailyDraftKey, dailyAnnotationKey, draftReady, draftKey, isDaily, isPreview, graded, buildCurrentDraftPayload, draftSignature,
     test.slug, test.title_en, test.title_vi, isAuthenticated, draftOwnerId, isListening, isEn, practiceMode,
     effectiveSectionIdx, activeGroupEntry?.group.id]);
 
@@ -1078,10 +1104,12 @@ function ExamSession({
     if (draftReady && !dialog && !graded) flushOnPageHide();
   }, [questionId, effectiveSectionIdx, draftReady, dialog, graded, isTimerPaused]);
 
+  // MASTER-106 & 112: Sync draft on reconnect instead of 5s idle localStorage polling
   useEffect(() => {
     if (!draftReady || dialog || graded || isPreview) return;
-    const timer = window.setInterval(() => saveLocal(), 5000);
-    return () => window.clearInterval(timer);
+    const onOnline = () => { flushOnPageHide(); setOnlineSyncTick((n) => n + 1); };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
   }, [draftReady, dialog, graded, isPreview]);
 
   const latestDraft = useEffectEvent(buildCurrentDraftPayload);
@@ -1116,6 +1144,11 @@ function ExamSession({
           }
           if (res.ok && data?.saved && Number.isInteger(data.revision)) {
             revision.value = data.revision;
+            writeLocalDraft(draftKey(payload.testSlug, attemptModeKey), {
+              ...payload,
+              revision: data.revision,
+              dirtySinceLastSync: false,
+            });
           }
           if (cancelled) return;
           if (data?.tableReady === false) serverDraftTableReadyRef.current = false;
@@ -1133,7 +1166,7 @@ function ExamSession({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [dialog, isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature, draftKey, draftOwnerId]);
+  }, [dialog, isDaily, isPreview, graded, isAuthenticated, attemptModeKey, draftSignature, draftKey, draftOwnerId, onlineSyncTick]);
 
   // Persist review-time annotations whenever the learner adds/edits/deletes highlights after submit
   useEffect(() => {
@@ -1299,9 +1332,13 @@ function ExamSession({
     };
   };
 
-  const switchSection = (nextIdx: number, continuePlayback = false) => {
-    if (submitting && practiceMode === "part") return;
-    if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return;
+  const switchSection = (
+    nextIdx: number,
+    continuePlayback = false,
+    preserveQuestionId?: string,
+  ): boolean => {
+    if (submitting && practiceMode === "part") return false;
+    if (nextIdx === activeSectionIdx || nextIdx < 0 || nextIdx >= test.sections.length) return false;
     if (!isAuthenticated && !isPreview && !isDaily && nextIdx > 0) {
       persistCurrentLocalDraft();
       setGuestLoginModal({
@@ -1309,7 +1346,7 @@ function ExamSession({
         loginHref: `/auth?next=${encodeURIComponent(`/tests/${test.slug}?mode=part&part=${nextIdx + 1}`)}`,
         ...buildGuestSectionUnlockCopy(nextIdx + 1),
       });
-      return;
+      return false;
     }
     setActiveEvidenceQuestion(null);
     setActiveExplanationQuestionId(null);
@@ -1333,8 +1370,9 @@ function ExamSession({
     setMp3Time(0);
     setMp3Duration(0);
     setActiveAudioParagraph(0);
-    setQuestionId("");
+    setQuestionId(preserveQuestionId ?? "");
     setActiveSectionIdx(nextIdx);
+    return true;
   };
 
   const onSectionShortcut = useEffectEvent((delta: -1 | 1) => {
@@ -1741,21 +1779,14 @@ function ExamSession({
     if (!el) return;
     if (el.paused) {
       el.playbackRate = audioRate;
-      await el.play();
-      setMp3Playing(true);
-    } else {
-      el.pause();
-      setMp3Playing(false);
-    }
+      try { await el.play(); setMp3Playing(true); } catch { setMp3Playing(false); }
+    } else { el.pause(); setMp3Playing(false); }
   };
-
   const restartMp3 = async () => {
     const el = audioRef.current;
     if (!el) return;
-    el.currentTime = 0;
-    el.playbackRate = audioRate;
-    await el.play();
-    setMp3Playing(true);
+    el.currentTime = 0; el.playbackRate = audioRate;
+    try { await el.play(); setMp3Playing(true); } catch { setMp3Playing(false); }
   };
 
   const playTtsFrom = (startIdx: number) => {
@@ -1827,12 +1858,13 @@ function ExamSession({
   };
 
   const handleSubmit = async () => {
-    if (submitting || graded || !draftReady) return;
+    if (submittingRef.current || submitting || graded || !draftReady) return;
     if (!isAuthenticated && !isPreview && !isDaily) {
       submitDialogRef.current?.close();
       openGuestSubmitModal();
       return;
     }
+    submittingRef.current = true;
     submitDialogRef.current?.close();
     persistCurrentLocalDraft();
     stopAllAudio();
@@ -1958,6 +1990,7 @@ function ExamSession({
           : "Lỗi kết nối khi nộp bài. Đáp án của bạn vẫn còn nguyên — hãy kiểm tra mạng và bấm Nộp bài lại."
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -1979,12 +2012,21 @@ function ExamSession({
     triggerTimeUpAutoSubmit();
   }, [isCountdown, secondsLeft, graded, submitting, dialog, draftReady, isDaily]);
 
+  const { scheduleJump } = useQuestionJumpFocus({
+    practiceMode,
+    effectiveSectionIdx,
+    mobilePane,
+    isReview: Boolean(graded),
+  });
+
   const jumpToQuestion = (qId: string, sectionIndex: number) => {
-    setQuestionId(qId);
-    setMobilePane("questions");
     if (practiceMode === "full" && sectionIndex !== effectiveSectionIdx) {
-      switchSection(sectionIndex);
+      const switched = switchSection(sectionIndex, false, qId);
+      if (!switched) return;
+    } else {
+      setQuestionId(qId);
     }
+    setMobilePane("questions");
     if (graded) {
       const detail = graded.details.find((d) => d.questionId === qId);
       if (detail) {
@@ -2001,12 +2043,7 @@ function ExamSession({
         }
       }
     }
-    setTimeout(() => {
-      document.getElementById(`question-card-${qId}`)?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }, sectionIndex !== effectiveSectionIdx ? 60 : 20);
+    scheduleJump(qId, sectionIndex);
   };
 
   const textSizeCls =
@@ -2066,8 +2103,8 @@ function ExamSession({
       data-exam-room={!isPreview ? "true" : undefined}
       data-disable-translate={!allowSelectionTranslate ? "true" : undefined}
       onFocusCapture={event => {
-      const id = event.target.closest('[id^="question-card-"]')?.id;
-      if (id && !graded) setQuestionId(id.slice("question-card-".length));
+      if (graded) return;
+      setQuestionId((prev) => resolveFocusedQuestionId(event.target, prev) ?? prev);
     }}
       className={
         focusMode
@@ -3277,10 +3314,10 @@ function ExamSession({
                     focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
                   } [&_[id^=question-card-]]:scroll-mt-8`
                 : isListening
-                ? "mx-auto w-full max-w-5xl min-w-0 space-y-3.5 [&_[id^=question-card-]]:scroll-mt-44"
+                ? "mx-auto w-full max-w-5xl min-w-0 space-y-3.5 [&_[id^=question-card-]]:scroll-mt-44 [&_[id^=question-card-]]:scroll-mb-24"
                 : `${
                     mobilePane === "questions" ? "block" : "hidden lg:block"
-                  } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-3.5 lg:pr-1 ${
+                  } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-3.5 lg:pr-1 [&_[id^=question-card-]]:scroll-mt-8 [&_[id^=question-card-]]:scroll-mb-20 ${
                     focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
                   }`
             } ${
@@ -3349,6 +3386,7 @@ function ExamSession({
                 canLocateEvidence={Boolean(
                   currentSection.passage || currentSection.audioScript
                 )}
+                activeQuestionId={questionId || null}
                 activeEvidenceQuestion={activeEvidenceQuestion}
                 matchedEvidenceQuestionIds={matchedEvidenceQuestionIds}
               />
@@ -3384,6 +3422,7 @@ function ExamSession({
         reviewFilter={reviewFilter}
         onReviewFilterChange={setReviewFilter}
         effectiveSectionIdx={effectiveSectionIdx}
+        activeQuestionId={questionId || null}
         focusMode={focusMode}
         isEn={isEn}
         onJumpToQuestion={jumpToQuestion}

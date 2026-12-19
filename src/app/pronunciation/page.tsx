@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 export async function generateMetadata() {
   const sounds = await getPronunciationSounds(false);
-  return buildPublicPageMetadata({
+  const meta = await buildPublicPageMetadata({
     title:
       sounds.length > 0
         ? `Luyện phát âm tiếng Anh chuẩn bảng IPA (${sounds.length} âm)`
@@ -21,6 +21,7 @@ export async function generateMetadata() {
     pathname: "/pronunciation",
     type: "website",
   });
+  return sounds.length === 0 ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function PronunciationIndexPage() {

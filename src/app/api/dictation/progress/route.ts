@@ -26,6 +26,7 @@ interface StoredDictationProgressRow {
   completed_indices: number[];
   notes: Record<string, string>;
   updated_at: string;
+  revision?: number;
 }
 
 const NO_STORE_HEADERS = {
@@ -45,7 +46,64 @@ const putProgressSchema = z.object({
     .record(z.string().max(12), z.string().max(2_000))
     .refine((obj) => Object.keys(obj).length <= 500, "Too many notes")
     .default({}),
+  baseRevision: z.number().int().min(0).max(1_000_000).optional(),
 });
+
+function mergeDictationProgress(
+  existing: {
+    video_title: string;
+    channel_name: string;
+    current_index: number;
+    completed_indices: number[];
+    notes: Record<string, string>;
+    revision: number;
+  } | null,
+  incoming: z.infer<typeof putProgressSchema>,
+  dedupIncomingCompleted: number[]
+) {
+  if (!existing) {
+    return {
+      video_title: incoming.videoTitle,
+      channel_name: incoming.channelName,
+      current_index: incoming.currentIndex,
+      completed_indices: dedupIncomingCompleted,
+      notes: incoming.notes,
+      revision: 1,
+    };
+  }
+
+  // Non-destructive union across concurrent tabs (MASTER-022):
+  // - Never drop completed sentences recorded by another tab
+  // - Merge notes by key so Tab A's note on cue 1 and Tab B's note on cue 2 both survive
+  const mergedCompleted = Array.from(
+    new Set([...(existing.completed_indices ?? []), ...dedupIncomingCompleted])
+  ).sort((a, b) => a - b);
+
+  const mergedNotes: Record<string, string> = { ...(existing.notes ?? {}) };
+  for (const [k, v] of Object.entries(incoming.notes)) {
+    if (v.trim().length > 0 || (incoming.baseRevision !== undefined && incoming.baseRevision >= existing.revision)) {
+      if (v.trim().length === 0) {
+        delete mergedNotes[k];
+      } else {
+        mergedNotes[k] = v;
+      }
+    }
+  }
+
+  const nextIndex =
+    incoming.baseRevision !== undefined && incoming.baseRevision < existing.revision
+      ? Math.max(existing.current_index, incoming.currentIndex)
+      : incoming.currentIndex;
+
+  return {
+    video_title: incoming.videoTitle || existing.video_title,
+    channel_name: incoming.channelName || existing.channel_name,
+    current_index: nextIndex,
+    completed_indices: mergedCompleted,
+    notes: mergedNotes,
+    revision: existing.revision + 1,
+  };
+}
 
 function isMissingProgressTableError(
   error: { code?: string; message?: string } | null
@@ -116,6 +174,7 @@ export async function GET(req: Request) {
           completedIndices: found.completed_indices,
           notes: found.notes,
           updatedAt: found.updated_at,
+          revision: found.revision ?? 1,
         }
       : null;
     return NextResponse.json(
@@ -142,7 +201,7 @@ export async function GET(req: Request) {
   const { data, error } = await sb
     .from("youtube_dictation_progress")
     .select(
-      "video_id, video_title, channel_name, current_index, completed_indices, notes, updated_at"
+      "video_id, video_title, channel_name, current_index, completed_indices, notes, updated_at, revision"
     )
     .eq("user_id", user.id)
     .eq("video_id", videoId)
@@ -191,6 +250,7 @@ export async function GET(req: Request) {
             ? (data.notes as Record<string, string>)
             : {},
         updatedAt: String(data.updated_at ?? new Date().toISOString()),
+        revision: Number((data as { revision?: unknown }).revision ?? 1),
       }
     : null;
 
@@ -243,43 +303,61 @@ export async function PUT(req: Request) {
   const nowIso = new Date().toISOString();
 
   if (!isSupabaseConfigured()) {
-    updateStore((store) => {
+    const mergedItem = updateStore((store) => {
       const localStore = store as unknown as {
         youtube_dictation_progress?: StoredDictationProgressRow[];
       };
       const list = [...(localStore.youtube_dictation_progress ?? [])];
-      const nextItem: StoredDictationProgressRow = {
-        user_id: user.id,
-        video_id: payload.videoId,
-        video_title: payload.videoTitle,
-        channel_name: payload.channelName,
-        current_index: payload.currentIndex,
-        completed_indices: dedupCompleted,
-        notes: payload.notes,
-        updated_at: nowIso,
-      };
       const idx = list.findIndex(
         (item) => item.user_id === user.id && item.video_id === payload.videoId
       );
+      const prev = idx >= 0 ? list[idx] : null;
+      const merged = mergeDictationProgress(
+        prev
+          ? {
+              video_title: prev.video_title,
+              channel_name: prev.channel_name,
+              current_index: prev.current_index,
+              completed_indices: prev.completed_indices,
+              notes: prev.notes,
+              revision: prev.revision ?? 1,
+            }
+          : null,
+        payload,
+        dedupCompleted
+      );
+      const nextItem: StoredDictationProgressRow = {
+        user_id: user.id,
+        video_id: payload.videoId,
+        video_title: merged.video_title,
+        channel_name: merged.channel_name,
+        current_index: merged.current_index,
+        completed_indices: merged.completed_indices,
+        notes: merged.notes,
+        updated_at: nowIso,
+        revision: merged.revision,
+      };
       if (idx >= 0) {
         list[idx] = nextItem;
       } else {
         list.push(nextItem);
       }
       localStore.youtube_dictation_progress = list;
+      return nextItem;
     });
 
     return NextResponse.json(
       {
         ok: true,
         progress: {
-          videoId: payload.videoId,
-          videoTitle: payload.videoTitle,
-          channelName: payload.channelName,
-          currentIndex: payload.currentIndex,
-          completedIndices: dedupCompleted,
-          notes: payload.notes,
-          updatedAt: nowIso,
+          videoId: mergedItem.video_id,
+          videoTitle: mergedItem.video_title,
+          channelName: mergedItem.channel_name,
+          currentIndex: mergedItem.current_index,
+          completedIndices: mergedItem.completed_indices,
+          notes: mergedItem.notes,
+          updatedAt: mergedItem.updated_at,
+          revision: mergedItem.revision ?? 1,
         },
       },
       { headers: NO_STORE_HEADERS }
@@ -301,19 +379,113 @@ export async function PUT(req: Request) {
     );
   }
 
-  const { error } = await sb.from("youtube_dictation_progress").upsert(
-    {
+  // Read existing server row first so concurrent tabs merge completedIndices & notes non-destructively.
+  let merged = mergeDictationProgress(null, payload, dedupCompleted);
+  let writeError: { code?: string; message?: string } | null = null;
+  let hasRevisionColumn = true;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const existingRes = await sb
+      .from("youtube_dictation_progress")
+      .select(
+        hasRevisionColumn
+          ? "video_title, channel_name, current_index, completed_indices, notes, revision"
+          : "video_title, channel_name, current_index, completed_indices, notes"
+      )
+      .eq("user_id", user.id)
+      .eq("video_id", payload.videoId)
+      .maybeSingle();
+
+    if (existingRes.error) {
+      if (existingRes.error.code === "42703" && hasRevisionColumn) {
+        hasRevisionColumn = false;
+        continue;
+      }
+      writeError = existingRes.error;
+      break;
+    }
+
+    const existingRow = existingRes.data as
+      | {
+          video_title?: string | null;
+          channel_name?: string | null;
+          current_index?: number | null;
+          completed_indices?: number[] | null;
+          notes?: Record<string, string> | null;
+          revision?: number | null;
+        }
+      | null;
+
+    merged = mergeDictationProgress(
+      existingRow
+        ? {
+            video_title: String(existingRow.video_title ?? ""),
+            channel_name: String(existingRow.channel_name ?? ""),
+            current_index: Number(existingRow.current_index ?? 0),
+            completed_indices: Array.isArray(existingRow.completed_indices)
+              ? existingRow.completed_indices
+              : [],
+            notes:
+              existingRow.notes && typeof existingRow.notes === "object"
+                ? existingRow.notes
+                : {},
+            revision: Number(existingRow.revision ?? 1),
+          }
+        : null,
+      payload,
+      dedupCompleted
+    );
+
+    if (existingRow && hasRevisionColumn) {
+      const expectedRev = Number(existingRow.revision ?? 1);
+      const { data: updatedRows, error: updErr } = await sb
+        .from("youtube_dictation_progress")
+        .update({
+          video_title: merged.video_title,
+          channel_name: merged.channel_name,
+          current_index: merged.current_index,
+          completed_indices: merged.completed_indices,
+          notes: merged.notes,
+          updated_at: nowIso,
+          revision: merged.revision,
+        })
+        .eq("user_id", user.id)
+        .eq("video_id", payload.videoId)
+        .eq("revision", expectedRev)
+        .select("revision");
+
+      if (updErr) {
+        writeError = updErr;
+        break;
+      }
+      if (Array.isArray(updatedRows) && updatedRows.length > 0) {
+        writeError = null;
+        break;
+      }
+      // Another tab updated concurrently — retry loop to merge with latest row
+      continue;
+    }
+
+    const upsertRow: Record<string, unknown> = {
       user_id: user.id,
       video_id: payload.videoId,
-      video_title: payload.videoTitle,
-      channel_name: payload.channelName,
-      current_index: payload.currentIndex,
-      completed_indices: dedupCompleted,
-      notes: payload.notes,
+      video_title: merged.video_title,
+      channel_name: merged.channel_name,
+      current_index: merged.current_index,
+      completed_indices: merged.completed_indices,
+      notes: merged.notes,
       updated_at: nowIso,
-    },
-    { onConflict: "user_id,video_id" }
-  );
+    };
+    if (hasRevisionColumn) upsertRow.revision = merged.revision;
+
+    const { error } = await sb
+      .from("youtube_dictation_progress")
+      .upsert(upsertRow, { onConflict: "user_id,video_id" });
+    writeError = error;
+    break;
+  }
+
+  const error = writeError;
 
   if (error) {
     if (isMissingProgressTableError(error)) {
@@ -349,12 +521,13 @@ export async function PUT(req: Request) {
       ok: true,
       progress: {
         videoId: payload.videoId,
-        videoTitle: payload.videoTitle,
-        channelName: payload.channelName,
-        currentIndex: payload.currentIndex,
-        completedIndices: dedupCompleted,
-        notes: payload.notes,
+        videoTitle: merged.video_title,
+        channelName: merged.channel_name,
+        currentIndex: merged.current_index,
+        completedIndices: merged.completed_indices,
+        notes: merged.notes,
         updatedAt: nowIso,
+        revision: merged.revision,
       },
     },
     { headers: NO_STORE_HEADERS }

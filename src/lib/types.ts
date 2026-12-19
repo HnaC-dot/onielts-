@@ -96,6 +96,7 @@ export interface UserProfile {
   email_verified: boolean;
   streak_count: number;
   last_active_date?: string | null;
+  hide_from_leaderboard?: boolean;
   created_at: string;
 }
 
@@ -431,7 +432,7 @@ export interface TestAttempt {
   answers: Record<string, string>;
   raw_score: number;
   max_score: number;
-  band_score: number;
+  band_score: number | null;
   breakdown_by_type: Record<string, { correct: number; total: number }>;
   duration_seconds: number;
   section_durations?: Record<string, number>;
@@ -524,6 +525,7 @@ export interface WritingSubmission {
   overall_band: number;
   evaluation: WritingEvaluation;
   is_public: boolean;
+  submission_id?: string | null;
   created_at: string;
 }
 
@@ -586,6 +588,7 @@ export interface SpeakingSubmission {
   overall_band: number;
   evaluation: SpeakingEvaluation;
   is_public: boolean;
+  submission_id?: string | null;
   created_at: string;
 }
 
@@ -842,6 +845,15 @@ export interface ReferralRecord {
   referrer_id: string;
   referred_user_id: string;
   referred_email: string;
+  referral_code: string;
+  status: "signed_up" | "converted_premium";
+  created_at: string;
+  converted_at?: string | null;
+}
+
+/** Privacy-safe learner-facing referral summary (never exposes referred user email or UUID). */
+export interface UserReferralItem {
+  id: string;
   referral_code: string;
   status: "signed_up" | "converted_premium";
   created_at: string;

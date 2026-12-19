@@ -9,7 +9,7 @@ import { AlertTriangle, Clock, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDialogA11y } from '@/components/ui/accessible-dialog';
 import { countWords } from '@/lib/writing-diff';
-import { trackStartTest, trackSubmitTest } from '@/lib/analytics';
+import { trackStartTest, trackSubmitTest, trackViewResult } from '@/lib/analytics';
 import { exportGradingResultDocx } from '@/lib/writing-export';
 import {
   requestEnhancedEssay,
@@ -56,6 +56,7 @@ interface PersistedWritingState {
   answers: Record<1 | 2, string>;
   elapsedSeconds: number;
   activePart: 1 | 2;
+  taskDurations?: { task1Seconds: number; task2Seconds: number };
   updatedAt: string;
 }
 
@@ -96,6 +97,7 @@ export function WritingTestWorkspace({
     2: '',
   });
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const elapsedSecondsRef = useRef(0);
   const taskDurationsRef = useRef<{ task1Seconds: number; task2Seconds: number }>({
     task1Seconds: 0,
     task2Seconds: 0,
@@ -181,16 +183,29 @@ export function WritingTestWorkspace({
   // Hydration guard so initial empty state doesn't overwrite localStorage
   const hydratedRef = useRef(false);
   const startTrackedRef = useRef(false);
+  const submittingRef = useRef(false);
+  const submissionIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (startTrackedRef.current) return;
+    if (grading || startTrackedRef.current) return;
     startTrackedRef.current = true;
-    trackStartTest({
+    return trackStartTest({
       testSlug: test.slug,
       skill: 'writing',
-      mode: initialPart === 2 ? 'part_2' : 'full',
+      mode: isSinglePart ? (practicePart === 1 ? 'part_1' : 'part_2') : 'full',
+      attemptKey: isSinglePart ? `part_${practicePart}` : 'full',
     });
-  }, [test.slug, initialPart]);
+  }, [test.slug, grading, isSinglePart, practicePart]);
+
+  useEffect(() => {
+    if (!grading) return;
+    return trackViewResult({
+      testSlug: test.slug,
+      skill: 'writing',
+      bandScore: grading.overallBand,
+      resultKey: grading.gradedAt,
+    });
+  }, [grading, test.slug]);
 
   const gradedSnapshotKey = `${storageKey}:last-graded`;
 
@@ -224,39 +239,58 @@ export function WritingTestWorkspace({
               parsed.elapsedSeconds >= 0
             ) {
               const restoredSec = Math.floor(parsed.elapsedSeconds);
+              elapsedSecondsRef.current = restoredSec;
               setElapsedSeconds(restoredSec);
               if (restoredSec >= limitSeconds) {
                 timeUpShownRef.current = true;
               }
             }
+            if (
+              parsed.taskDurations &&
+              typeof parsed.taskDurations.task1Seconds === 'number' &&
+              typeof parsed.taskDurations.task2Seconds === 'number'
+            ) {
+              taskDurationsRef.current = {
+                task1Seconds: Math.max(0, Math.floor(parsed.taskDurations.task1Seconds)),
+                task2Seconds: Math.max(0, Math.floor(parsed.taskDurations.task2Seconds)),
+              };
+            }
             if (!practicePart && initialPart === 1 && (parsed.activePart === 1 || parsed.activePart === 2)) {
               setActivePart(parsed.activePart);
             }
           }
-        } else {
-          // Restore last graded result from sessionStorage so F5 / locale reload never wipes results
-          const gradedRaw = window.sessionStorage.getItem(gradedSnapshotKey);
-          if (gradedRaw) {
-            const snap = JSON.parse(gradedRaw) as {
-              grading?: GradingResult;
-              answers?: Record<1 | 2, string>;
-              elapsedSeconds?: number;
-              isMockedGrade?: boolean;
-              activePart?: 1 | 2;
-            };
-            if (snap?.grading && snap.answers) {
-              setAnswers({
-                1: typeof snap.answers[1] === 'string' ? snap.answers[1] : '',
-                2: typeof snap.answers[2] === 'string' ? snap.answers[2] : '',
-              });
-              setGrading(snap.grading);
-              setIsMockedGrade(Boolean(snap.isMockedGrade));
-              if (typeof snap.elapsedSeconds === 'number' && snap.elapsedSeconds >= 0) {
-                setElapsedSeconds(Math.floor(snap.elapsedSeconds));
-              }
-              setIsPaused(true);
-              setMobilePaneTab('right');
+        }
+
+        // MASTER-034: Restore last graded result from sessionStorage INDEPENDENTLY of localStorage
+        // so that when `persisted: false` keeps localStorage draft intact, F5 still restores
+        // the graded result, warning banner, and .docx export button instead of wiping them.
+        const gradedRaw = window.sessionStorage.getItem(gradedSnapshotKey);
+        if (gradedRaw) {
+          const snap = JSON.parse(gradedRaw) as {
+            grading?: GradingResult;
+            answers?: Record<1 | 2, string>;
+            elapsedSeconds?: number;
+            isMockedGrade?: boolean;
+            activePart?: 1 | 2;
+            unpersisted?: boolean;
+            warning?: string | null;
+          };
+          if (snap?.grading && snap.answers && (!raw || snap.unpersisted)) {
+            setAnswers({
+              1: typeof snap.answers[1] === 'string' ? snap.answers[1] : '',
+              2: typeof snap.answers[2] === 'string' ? snap.answers[2] : '',
+            });
+            setGrading(snap.grading);
+            setIsMockedGrade(Boolean(snap.isMockedGrade));
+            setRestoreDialogOpen(false);
+            if (snap.unpersisted && snap.warning) {
+              setSubmitError(snap.warning);
             }
+            if (typeof snap.elapsedSeconds === 'number' && snap.elapsedSeconds >= 0) {
+              setElapsedSeconds(Math.floor(snap.elapsedSeconds));
+            }
+            setIsPaused(true);
+            setMobilePaneTab('right');
           }
         }
       } catch {
@@ -268,13 +302,18 @@ export function WritingTestWorkspace({
     return () => window.cancelAnimationFrame(rafId);
   }, [storageKey, gradedSnapshotKey, draftOwnerId, isAuthenticated, test.slug, limitSeconds, initialPart, practicePart]);
 
+  useEffect(() => {
+    elapsedSecondsRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
+
   const persistDraftNow = useCallback(() => {
     if (!hydratedRef.current || grading || typeof window === 'undefined') return;
     if (!answers[1].trim() && !answers[2].trim()) return;
     const payload: PersistedWritingState = {
       answers,
-      elapsedSeconds,
+      elapsedSeconds: elapsedSecondsRef.current,
       activePart,
+      taskDurations: { ...taskDurationsRef.current },
       updatedAt: new Date().toISOString(),
     };
     try {
@@ -283,29 +322,30 @@ export function WritingTestWorkspace({
     } catch {
       // Ignore quota errors
     }
-  }, [answers, elapsedSeconds, activePart, grading, storageKey, draftOwnerId, test.title, test.slug]);
+  }, [answers, activePart, grading, storageKey, draftOwnerId, test.title, test.slug]);
 
-  // Persist answers, timer, and activePart to localStorage
+  // Persist answers & activePart ONLY when user content/tab changes (MASTER-044:
+  // 0 localStorage.setItem writes while idle for 15s; latest elapsedSeconds flushed on pagehide).
   useEffect(() => {
     if (!hydratedRef.current || grading || restoreDialogOpen || typeof window === 'undefined') return;
+    if (!answers[1].trim() && !answers[2].trim()) return;
     const payload: PersistedWritingState = {
       answers,
-      elapsedSeconds,
+      elapsedSeconds: elapsedSecondsRef.current,
       activePart,
+      taskDurations: { ...taskDurationsRef.current },
       updatedAt: new Date().toISOString(),
     };
     const timer = window.setTimeout(() => {
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(payload));
-        if (answers[1].trim() || answers[2].trim()) {
-          rememberStudy(draftOwnerId, { skill: "writing", title: test.title, slug: test.slug });
-        }
+        rememberStudy(draftOwnerId, { skill: "writing", title: test.title, slug: test.slug });
       } catch {
         // Ignore quota errors
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [answers, elapsedSeconds, activePart, grading, restoreDialogOpen, storageKey, draftOwnerId, test.title, test.slug]);
+  }, [answers, activePart, grading, restoreDialogOpen, storageKey, draftOwnerId, test.title, test.slug]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -471,6 +511,7 @@ export function WritingTestWorkspace({
 
   // Execute grading submission
   const executeSubmit = useCallback(async () => {
+    if (submittingRef.current) return;
     if (!hasMinWordsToSubmit) {
       setTimeUpModalOpen(false);
       setShortWarningOpen(true);
@@ -479,6 +520,13 @@ export function WritingTestWorkspace({
     if (!isAuthenticated) {
       openGuestWritingSubmitModal();
       return;
+    }
+    submittingRef.current = true;
+    if (!submissionIdRef.current) {
+      submissionIdRef.current =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `wsub-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     }
     setTimeUpModalOpen(false);
     setShortWarningOpen(false);
@@ -498,6 +546,7 @@ export function WritingTestWorkspace({
       const { grading: result, ...receipt } = await submitWritingTest(
         {
           testSlug: test.slug,
+          submissionId: submissionIdRef.current,
           elapsedSeconds,
           taskDurations: { ...taskDurationsRef.current },
           ...(isSinglePart ? { practicePart } : {}),
@@ -524,6 +573,8 @@ export function WritingTestWorkspace({
             elapsedSeconds,
             isMockedGrade: Boolean(receipt.mocked),
             activePart,
+            unpersisted: !receipt.persisted,
+            warning: receipt.warning ?? null,
           })
         );
       } catch {
@@ -550,6 +601,7 @@ export function WritingTestWorkspace({
           : 'Có lỗi xảy ra khi chấm bài. Bài viết của bạn vẫn được giữ nguyên, vui lòng thử bấm Nộp bài lại.'
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }, [test, elapsedSeconds, answers, activePart, storageKey, gradedSnapshotKey, persistDraftNow, hasMinWordsToSubmit, isSinglePart, practicePart, isAuthenticated, openGuestWritingSubmitModal]);
@@ -628,6 +680,7 @@ export function WritingTestWorkspace({
     setAttemptNumber(1);
     setIsMockedGrade(false);
     setAnswers({ 1: '', 2: '' });
+    submissionIdRef.current = null;
     setElapsedSeconds(0);
     taskDurationsRef.current = { task1Seconds: 0, task2Seconds: 0 };
     setIsPaused(false);
@@ -887,9 +940,10 @@ export function WritingTestWorkspace({
                     partNumber={activePart}
                     minWords={currentTask.minWords}
                     value={answers[activePart]}
-                    onChange={(nextValue) =>
-                      setAnswers((prev) => ({ ...prev, [activePart]: nextValue }))
-                    }
+                    onChange={(nextValue) => {
+                      submissionIdRef.current = null;
+                      setAnswers((prev) => ({ ...prev, [activePart]: nextValue }));
+                    }}
                     onPeekPrompt={() => setMobilePaneTab('left')}
                   />
                 </div>
@@ -1046,7 +1100,7 @@ export function WritingTestWorkspace({
                 Chưa, viết tiếp
               </Button>
               {hasMinWordsToSubmit && (
-                <Button type="button" onClick={() => void executeSubmit()}>
+                <Button type="button" disabled={isSubmitting} onClick={() => void executeSubmit()}>
                   Nộp bài ngay
                 </Button>
               )}
@@ -1124,7 +1178,20 @@ export function WritingTestWorkspace({
               )}
             </div>
 
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              Bài viết được gửi tới hệ thống AI của Onie để chấm điểm và gợi ý sửa lỗi. Xem{' '}
+              <a
+                href="/legal/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-emerald-700 dark:hover:text-emerald-400"
+              >
+                Chính sách bảo mật
+              </a>
+              .
+            </p>
+
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
@@ -1233,7 +1300,7 @@ export function WritingTestWorkspace({
                 {hasMinWordsToSubmit ? 'Quay lại viết tiếp' : 'Quay lại viết bài'}
               </Button>
               {hasMinWordsToSubmit && (
-                <Button type="button" onClick={() => void executeSubmit()}>
+                <Button type="button" disabled={isSubmitting} onClick={() => void executeSubmit()}>
                   Vẫn nộp bài
                 </Button>
               )}

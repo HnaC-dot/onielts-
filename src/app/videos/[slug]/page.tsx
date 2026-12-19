@@ -143,6 +143,7 @@ export default async function VideoDetailPage({
           thumbnail: buildYouTubeThumbnailUrl(video.youtube_id),
         }}
         isAuthenticated={Boolean(user)}
+        ownerId={user?.id ?? "guest"}
         initialCues={initialCues}
         initialTranslations={initialTranslations}
         embedded

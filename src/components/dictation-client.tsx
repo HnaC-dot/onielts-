@@ -50,6 +50,7 @@ export function DictationClient({
   const [micError, setMicError] = useState<string | null>(null);
   const [shadowAudioUrl, setShadowAudioUrl] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const maxDurationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const shadowAudioUrlRef = useRef<string | null>(null);
   const unmountedRef = useRef(false);
@@ -63,6 +64,10 @@ export function DictationClient({
     recordingSessionRef.current += 1;
     discardOnStopRef.current = discard;
     startingMicRef.current = false;
+    if (maxDurationTimerRef.current) {
+      clearTimeout(maxDurationTimerRef.current);
+      maxDurationTimerRef.current = null;
+    }
     if (recorderRef.current && recorderRef.current.state !== "inactive") {
       try {
         recorderRef.current.stop();
@@ -216,6 +221,10 @@ export function DictationClient({
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       rec.onstop = () => {
+        if (maxDurationTimerRef.current) {
+          clearTimeout(maxDurationTimerRef.current);
+          maxDurationTimerRef.current = null;
+        }
         stream.getTracks().forEach((t) => t.stop());
         if (streamRef.current === stream) {
           streamRef.current = null;
@@ -237,6 +246,24 @@ export function DictationClient({
       recorderRef.current = rec;
       rec.start();
       setIsRecording(true);
+      // MASTER-115: Cap Shadowing recording at 90s to bound client RAM & Blob size
+      if (maxDurationTimerRef.current) clearTimeout(maxDurationTimerRef.current);
+      maxDurationTimerRef.current = setTimeout(() => {
+        maxDurationTimerRef.current = null;
+        if (recorderRef.current === rec && rec.state !== "inactive") {
+          try {
+            rec.stop();
+          } catch {
+            // ignore stop race
+          }
+          setIsRecording(false);
+          setMicError(
+            isEn
+              ? "Recording stopped automatically at the 90-second limit."
+              : "Đã tự động dừng thu âm sau giới hạn tối đa 90 giây."
+          );
+        }
+      }, 90_000);
     } catch (err) {
       setIsRecording(false);
       const name = err instanceof Error ? err.name : "";

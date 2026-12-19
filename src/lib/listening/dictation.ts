@@ -273,8 +273,9 @@ export function normalizeDictationPhrase(value: string): string {
     .replace(/[’‘`]/g, "'");
 
   const withUnitsAndFormats = expandContractions(lowered)
-    // Remove thousands commas: "2,020" -> "2020"
+    // Remove thousands commas and space-grouped thousands: "2,020" / "1 100" -> "2020" / "1100"
     .replace(/(?<=\d),(?=\d{3}(?!\d))/g, "")
+    .replace(/(?<!\d)(\d{1,3}(?: \d{3})+)(?!\d)/g, (match) => match.replace(/ /g, ""))
     // Percentages: "20%", "20 %", "20 per cent" -> "20 percent"
     .replace(/(\d)\s*%/g, "$1 percent")
     .replace(/\bper\s+cent\b/g, "percent")
@@ -408,7 +409,14 @@ export function phraseMatch(text: string, phrase: string): { index: number; leng
   const wanted = normalizeDictationPhrase(phrase);
   if (!wanted) return undefined;
   // Keep the original offsets so the transcript keeps its spelling and punctuation.
-  const tokens = [...text.matchAll(/(?:[£$€]\s*)?[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*%?/gu)];
+  // Tokenize currency symbols separately from formatted numbers so bare numeric answers
+  // (e.g. "1100") match "$1,100" -> "1,100" without swallowing the leading "$", while
+  // currency phrases (e.g. "$1,100" or "50 dollars") span both tokens cleanly.
+  const tokens = [
+    ...text.matchAll(
+      /[£$€]|(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![\p{L}])|[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*%?/gu,
+    ),
+  ];
   const maxTokens = wanted.split(" ").length + 4;
   for (let i = 0; i < tokens.length; i++) {
     const start = tokens[i].index;

@@ -1185,7 +1185,7 @@ Notice 2: District Civic Centre — Weekend Practical Short Courses
           {
             id: "r3-q5",
             number: 5,
-            type: "map_labelling",
+            type: "mcq",
             prompt: "Floor Plan Direction: Which wing contains the Collaboration Lounge?",
             options: ["North Wing", "East Wing", "West Wing", "South Balcony"],
             correctAnswers: ["East Wing"],
@@ -1195,7 +1195,7 @@ Notice 2: District Civic Centre — Weekend Practical Short Courses
           {
             id: "r3-q6",
             number: 6,
-            type: "map_labelling",
+            type: "mcq",
             prompt: "Floor Plan Direction: Which area contains the Soundproof Call Pods?",
             options: ["North Wing", "East Wing", "West Wing", "South Balcony"],
             correctAnswers: ["West Wing"],
@@ -1273,7 +1273,7 @@ Notice 2: District Civic Centre — Weekend Practical Short Courses
             number: 14,
             type: "short_answer",
             prompt: "Short Answer (NO MORE THAN TWO WORDS): Which course has the lowest registration fee?",
-            correctAnswers: ["Course C", "Bicycle Maintenance", "Basic Bicycle Maintenance"],
+            correctAnswers: ["Course C", "Bicycle Maintenance"],
             explanation_vi: "Khóa C (Basic Bicycle Maintenance) có học phí thấp nhất là 300.000 VND.",
             explanation_en: "Course C (Basic Bicycle Maintenance) costs 300,000 VND, the lowest fee.",
           },

@@ -264,6 +264,16 @@ function toFsrsGrade(rating: VocabFsrsRating): Grade {
   }
 }
 
+export function isVocabCardDueForXp(
+  card: Pick<FlashcardItem, "last_review_at" | "next_review_at">,
+  now: Date = new Date()
+): boolean {
+  if (!card.last_review_at || !card.next_review_at) return true;
+  const dueMs = Date.parse(card.next_review_at);
+  if (!Number.isFinite(dueMs)) return true;
+  return dueMs <= now.getTime();
+}
+
 export function computeReviewXpDelta(
   rating: VocabFsrsRating,
   exerciseLevel: VocabExerciseLevel,
@@ -295,6 +305,7 @@ export function scheduleVocabLoopCard(
     responseMs?: number;
     speedRecallBonus?: boolean;
     now?: Date;
+    enforceDueXp?: boolean;
   }
 ): VocabScheduleResult {
   const now = params.now ?? new Date();
@@ -352,12 +363,15 @@ export function scheduleVocabLoopCard(
     ease_factor: nextEase,
     interval_days: scheduledDays,
     repetitions: nextReps,
-    xp_delta: computeReviewXpDelta(
-      params.rating,
-      exerciseLevel,
-      responseMs,
-      Boolean(params.speedRecallBonus)
-    ),
+    xp_delta:
+      !params.enforceDueXp || isVocabCardDueForXp(card, now)
+        ? computeReviewXpDelta(
+            params.rating,
+            exerciseLevel,
+            responseMs,
+            Boolean(params.speedRecallBonus)
+          )
+        : 0,
   };
 }
 

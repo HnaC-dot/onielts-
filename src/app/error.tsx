@@ -6,9 +6,11 @@ import { RouteErrorCard } from "@/components/route-state-ui";
 export default function GlobalError({
   error,
   reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
+  error: unknown;
   reset: () => void;
+  retry?: () => void;
 }) {
-  return <RouteErrorCard error={error} reset={reset} />;
+  return <RouteErrorCard error={error} reset={reset} retry={retry} />;
 }

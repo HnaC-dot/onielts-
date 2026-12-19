@@ -17,9 +17,9 @@
         "Summarise the information by selecting and reporting the main features, and make comparisons where relevant."
       ],
       "visualType": "bar_chart",
-      "imageUrl": "https://cdn.example.com/writing/academic-writing-practice-test-01-task1.png",
+      "imageUrl": null,
       "imageAlt": "Bar chart comparing household renewable energy usage across four countries in 2020 and 2025",
-      "imageDescription": "Bar chart comparing solar, wind, and hydro adoption percentages among households in Country A, B, C, and D across 2020 and 2025. Solar showed the sharpest growth across all four nations, while hydro remained stable.",
+      "imageDescription": "Bar chart comparing solar, wind, and hydro adoption percentages among households in Country A, B, C, and D across 2020 and 2025. Solar rose sharply in all four countries (reaching 42% in Country A and 36% in Country B by 2025), wind grew moderately to 18-24%, while hydro stayed stable around 12-16%.",
       "samples": [
         {
           "id": "sample-t1-b8",
@@ -27,13 +27,16 @@
           "title": "Band 8.0 Sample",
           "paragraphs": [
             "The bar chart compares the proportion of households relying on solar, wind, and hydroelectric power across four countries in 2020 and 2025.",
-            "Overall, solar energy experienced the most substantial rise in adoption over the five-year period, whereas hydroelectric usage remained relatively unchanged in all four nations."
+            "Overall, solar energy experienced the most substantial rise in residential adoption over the five-year period, overtaking both wind and hydro in every nation by 2025. By contrast, hydroelectric usage remained relatively unchanged across all four countries.",
+            "In 2020, household solar adoption stood between 15% and 22%, with Country A leading slightly ahead of Country B. Five years later, solar figures climbed markedly to 42% in Country A and 36% in Country B, while Country C and Country D reached 30% and 28% respectively. Wind power followed a steadier upward path, increasing by roughly five to seven percentage points in each country to finish between 18% and 24% in 2025.",
+            "Hydroelectric power showed minimal variation throughout the period, hovering near 16% in Country C and remaining close to 12% in the other three nations."
           ],
-          "wordCount": 49,
+          "wordCount": 162,
           "keyVocabulary": [
             "substantial rise",
-            "proportion of households",
-            "remained relatively unchanged"
+            "residential adoption",
+            "minimal variation",
+            "proportion of households"
           ]
         }
       ]
@@ -59,14 +62,18 @@
           "band": 8.0,
           "title": "Band 8.0 Sample",
           "paragraphs": [
-            "There is ongoing debate over whether universities should prioritize job-ready practical skills or emphasize broader theoretical knowledge. While vocational preparation offers immediate career advantages, I believe higher education is most effective when it balances both.",
-            "On the one hand, focusing on practical competencies directly addresses labor market demands..."
+            "There is ongoing debate over whether universities should prioritize job-ready practical skills or emphasize broader theoretical knowledge. While vocational preparation offers immediate career advantages in a competitive economy, I believe higher education serves students best when it deliberately integrates rigorous academic foundations with applied training.",
+            "On the one hand, focusing on practical competencies directly addresses labor market demands and eases the transition from campus to workplace. Graduates who complete supervised internships, laboratory projects, or industry case studies enter their first roles requiring less onboarding and demonstrating higher early productivity. In fields such as software engineering, nursing, and accounting, hands-on proficiency is indispensable because employers expect new hires to apply current tools and safety standards from day one. Moreover, rising tuition fees mean many families understandably view university as a financial investment that should yield measurable employability.",
+            "On the other hand, treating higher education merely as job training risks making graduates vulnerable to rapid technological change. Specific software tools and workplace procedures can become obsolete within a decade, whereas analytical reasoning, research literacy, and ethical judgment retain their value across entire careers. Universities have historically driven scientific breakthroughs and civic progress precisely because scholars are encouraged to question assumptions and pursue foundational inquiry beyond immediate commercial utility.",
+            "In conclusion, practical training and broad intellectual development are complementary rather than mutually exclusive. Universities should preserve strong theoretical curricula that cultivate adaptable thinkers while embedding structured projects and placements so graduates can translate abstract knowledge into meaningful professional contributions."
           ],
-          "wordCount": 48,
+          "wordCount": 258,
           "keyVocabulary": [
             "vocational preparation",
             "practical competencies",
-            "labor market demands"
+            "analytical reasoning",
+            "foundational inquiry",
+            "mutually exclusive"
           ]
         }
       ]

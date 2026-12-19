@@ -51,9 +51,45 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://onielts.vn
         run: npm run build
 
+  rls-integration:
+    name: Postgres Live RLS Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: rls_ci_password
+          POSTGRES_DB: onielts_rls_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d onielts_rls_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run live Postgres RLS integration suite
+        env:
+          SUPABASE_DB_URL: postgres://postgres:rls_ci_password@127.0.0.1:5432/onielts_rls_ci
+        run: npm run test:rls
+
   live-smoke:
     name: Post-Deploy Live Smoke Check
-    needs: verify
+    needs: [verify, rls-integration]
     if: github.event_name == 'workflow_dispatch' && inputs.smoke_url != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5

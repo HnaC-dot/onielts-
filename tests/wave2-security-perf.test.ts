@@ -46,6 +46,7 @@ const db = {
       select(fields: string) { q.select = fields; return chain; },
       eq(key: string, value: unknown) { q.filters[key] = value; return chain; },
       gt(key: string, value: unknown) { q.filters[key + ">"] = value; return chain; },
+      gte(key: string, value: unknown) { q.filters[key + ">="] = value; return chain; },
       order(key: string) { q.order.push(key); return chain; },
       limit(n: number) { q.limit = n; return chain; },
       update(value: Row) { q.update = value; return chain; },
@@ -73,7 +74,7 @@ describe("Public leaderboard projection", () => {
   it("discards internal fields and masks emails, UUIDs and default handles on both boards", async () => {
     handle = () => ({ data: ["student@example.invalid", "student_923", "student", userId, "Mai Lan"].map(name => ({
       id: attemptId, user_id: userId, email: "private@example.invalid", full_name: name, display_name: name,
-      streak_count: 2, current_band: 7, raw_score: 5, max_score: 10, duration_seconds: 90,
+      streak_count: 2, current_band: 7, last_active_date: "2026-12-12", raw_score: 5, max_score: 10, duration_seconds: 90,
     })) });
     const result = await getPublicLeaderboard("2026-12-12");
     const payload = JSON.stringify(result);
@@ -82,8 +83,8 @@ describe("Public leaderboard projection", () => {
     }
     expect(result.leaders[4].name).toBe("Mai Lan");
     expect(result.dailyRows[4].display_name).toBe("Mai Lan");
-    expect(queries[0]).toMatchObject({ select: "full_name, streak_count, current_band",
-      filters: { "streak_count>": 0, is_locked: false }, limit: 50 });
+    expect(queries[0]).toMatchObject({ select: "id, full_name, streak_count, current_band, last_active_date",
+      filters: { "streak_count>": 0, is_locked: false, hide_from_leaderboard: false }, limit: 50 });
     expect(queries[0].order[0]).toBe("streak_count");
     expect(queries[1].limit).toBe(50);
   });

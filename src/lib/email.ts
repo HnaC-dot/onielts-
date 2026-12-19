@@ -15,25 +15,30 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function getUnsubscribeSecret(): string {
-  const secret =
-    process.env.NEWSLETTER_UNSUBSCRIBE_SECRET?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    "";
-  if (secret) return secret;
+function getUnsubscribeVerificationSecrets(): string[] {
+  const candidates = [
+    process.env.NEWSLETTER_UNSUBSCRIBE_SECRET?.trim(),
+    process.env.CRON_SECRET?.trim(),
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+  ].filter((v): v is string => Boolean(v));
+  const unique = Array.from(new Set(candidates));
+  if (unique.length > 0) return unique;
   if (process.env.NODE_ENV === "production") {
     throw new Error("Missing signing secret for newsletter unsubscribe links.");
   }
-  return "dev-only-unsubscribe-secret";
+  return ["dev-only-unsubscribe-secret"];
+}
+
+function signUnsubscribeWithSecret(email: string, secret: string): string {
+  const normalized = email.trim().toLowerCase();
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`unsubscribe:${normalized}`)
+    .digest("hex");
 }
 
 export function signUnsubscribeToken(email: string): string {
-  const normalized = email.trim().toLowerCase();
-  return crypto
-    .createHmac("sha256", getUnsubscribeSecret())
-    .update(`unsubscribe:${normalized}`)
-    .digest("hex");
+  return signUnsubscribeWithSecret(email, getUnsubscribeVerificationSecrets()[0]);
 }
 
 export function verifyUnsubscribeToken(email: string, sig: string): boolean {
@@ -41,11 +46,11 @@ export function verifyUnsubscribeToken(email: string, sig: string): boolean {
   const cleanedSig = sig.trim().toLowerCase();
   if (!normalized || !/^[a-f0-9]{64}$/.test(cleanedSig)) return false;
   try {
-    const expected = signUnsubscribeToken(normalized);
-    return crypto.timingSafeEqual(
-      Buffer.from(expected, "hex"),
-      Buffer.from(cleanedSig, "hex")
-    );
+    const provided = Buffer.from(cleanedSig, "hex");
+    return getUnsubscribeVerificationSecrets().some((secret) => {
+      const expected = Buffer.from(signUnsubscribeWithSecret(normalized, secret), "hex");
+      return expected.length === provided.length && crypto.timingSafeEqual(expected, provided);
+    });
   } catch {
     return false;
   }

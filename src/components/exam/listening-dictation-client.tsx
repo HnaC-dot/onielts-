@@ -6,6 +6,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Headphones, ListChecks, Loader2, 
 import { resolveDictationCuePlayback, type ClozeCue, type ClozePart, type DictationPlayback } from "@/lib/listening/dictation";
 import { activeListeningCue } from "@/lib/listening/playback";
 import { scopeExamStorageKey } from "@/lib/exam-session";
+import { trackStartTest } from "@/lib/analytics";
 import type { ListeningEvidence } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -115,15 +116,29 @@ export function ListeningDictationClient({
   isEn: boolean;
 }) {
   const playerRef = useRef<ListeningPlayerHandle | null>(null);
-  const jumpTimerRef = useRef<number | null>(null);
   const fetchAbortRef = useRef<AbortController | null>(null);
   const answersRef = useRef<Record<string, string>>({});
+  const jumpNonceRef = useRef(0);
+
+  useEffect(() => {
+    return trackStartTest({
+      testSlug: slug,
+      skill: "listening",
+      mode: "dictation",
+      attemptKey: `dictation:${slug}`,
+    });
+  }, [slug]);
 
   const [playbackRate, setPlaybackRate] = useState(1);
   const [volume, setVolume] = useState(1);
   const [index, setIndex] = useState(() =>
     Math.max(0, parts.findIndex((entry) => entry.partNumber === initialPart + 1))
   );
+  const [pendingFocusBlank, setPendingFocusBlank] = useState<{
+    partIdx: number;
+    questionNumber: number;
+    nonce: number;
+  } | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<number, DictationResultItem>>();
   const [evidence, setEvidence] = useState<ListeningEvidence>();
@@ -206,12 +221,9 @@ export function ListeningDictationClient({
     return () => window.clearTimeout(timer);
   }, [answers, draftLoaded, storageKey]);
 
-  // Cleanup timers and in-flight requests on unmount.
+  // Cleanup in-flight requests on unmount.
   useEffect(() => {
     return () => {
-      if (jumpTimerRef.current !== null) {
-        window.clearTimeout(jumpTimerRef.current);
-      }
       fetchAbortRef.current?.abort();
     };
   }, []);
@@ -277,18 +289,32 @@ export function ListeningDictationClient({
       if (autoPlay && targetCue) {
         replay(targetCue, targetPart.blankPlayback?.[questionNumber] ?? targetCue, samePart);
       }
-      if (jumpTimerRef.current !== null) {
-        window.clearTimeout(jumpTimerRef.current);
-      }
-      jumpTimerRef.current = window.setTimeout(() => {
-        jumpTimerRef.current = null;
-        const input = document.getElementById(`dictation-${questionNumber}`);
-        input?.scrollIntoView({ behavior: "smooth", block: "center" });
-        input?.focus();
-      }, samePart ? 20 : 80);
+      jumpNonceRef.current += 1;
+      setPendingFocusBlank({ partIdx, questionNumber, nonce: jumpNonceRef.current });
     },
     [index, parts, replay],
   );
+
+  useEffect(() => {
+    if (!pendingFocusBlank || pendingFocusBlank.partIdx !== index) return;
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      const input = document.getElementById(`dictation-${pendingFocusBlank.questionNumber}`);
+      if (input instanceof HTMLElement) {
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth";
+        input.scrollIntoView({ behavior, block: "center" });
+        input.focus({ preventScroll: true });
+      }
+      setPendingFocusBlank(null);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [pendingFocusBlank, index]);
 
   // Safe global keyboard shortcuts (never hijack regular typing or Vietnamese IME composition).
   useEffect(() => {
@@ -789,7 +815,7 @@ export function ListeningDictationClient({
                           {cue.speaker}
                         </strong>
                         {cue.segments.map((segment, i) => {
-                          if ("text" in segment) return <span key={i}>{segment.text}</span>;
+                          if ("text" in segment) return <span key={`${cue.id}-text-${i}`}>{segment.text}</span>;
                           const n = segment.blank;
                           const result = results?.[n];
                           const val = answers[n] ?? "";
@@ -801,7 +827,7 @@ export function ListeningDictationClient({
                             : "border-slate-300 bg-white focus:border-emerald-600 dark:border-slate-600 dark:bg-slate-950 dark:focus:border-emerald-400";
                           return (
                             <span
-                              key={n}
+                              key={`${cue.id}-blank-${n}`}
                               className="mx-1 inline-flex max-w-full flex-wrap items-center gap-1 align-middle"
                             >
                               <label

@@ -24,11 +24,17 @@ import {
   isSafeNavHref,
   isWithinScheduleWindow,
 } from "@/lib/appearance-runtime";
+import {
+  OPEN_COOKIE_SETTINGS_EVENT,
+  readAnalyticsConsent,
+  writeAnalyticsConsent,
+} from "@/lib/cookie-consent";
 import type { SiteAppearanceConfig } from "@/lib/appearance-shared";
 
 interface SiteWidgetsProps {
   widgets: SiteAppearanceConfig["widgets"];
   authenticated?: boolean;
+  userId?: string | null;
   isAdmin: boolean;
   isPreviewingDraft: boolean;
   locale: string;
@@ -39,7 +45,6 @@ interface SiteWidgetsProps {
 const HomeMascot = dynamic(() => import("./home-mascot"), { ssr: false });
 const StudyWithMeWidget = dynamic(() => import("./study-with-me-widget"), { ssr: false });
 
-const COOKIE_STORAGE_KEY = "onielts_cookie_accepted_v1";
 const POPUP_SESSION_KEY = "onielts_popup_seen_session_v1";
 const POPUP_DAY_KEY = "onielts_popup_seen_day_v1";
 
@@ -50,6 +55,7 @@ function isExternalHref(href: string): boolean {
 export function SiteWidgets({
   widgets,
   authenticated = true,
+  userId = null,
   isAdmin,
   isPreviewingDraft,
   locale,
@@ -132,18 +138,21 @@ export function SiteWidgets({
   }, [popupScheduled, widgets.popup.frequency, popupSignature, todayKey]);
 
   useEffect(() => {
-    if (suppressOverlays || !widgets.cookieBanner.enabled) return;
+    const onOpenSettings = () => setCookieOpen(true);
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, onOpenSettings);
+    if (suppressOverlays) {
+      return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, onOpenSettings);
+    }
     const id = requestAnimationFrame(() => {
-      try {
-        if (localStorage.getItem(COOKIE_STORAGE_KEY) !== "1") {
-          setCookieOpen(true);
-        }
-      } catch {
+      if (readAnalyticsConsent() === null) {
         setCookieOpen(true);
       }
     });
-    return () => cancelAnimationFrame(id);
-  }, [suppressOverlays, widgets.cookieBanner.enabled]);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, onOpenSettings);
+    };
+  }, [suppressOverlays]);
 
   const dismissPopup = () => {
     setPopupOpen(false);
@@ -173,11 +182,12 @@ export function SiteWidgets({
 
   const acceptCookies = () => {
     setCookieOpen(false);
-    try {
-      localStorage.setItem(COOKIE_STORAGE_KEY, "1");
-    } catch {
-      // ignore storage failure
-    }
+    writeAnalyticsConsent("granted");
+  };
+
+  const denyCookies = () => {
+    setCookieOpen(false);
+    writeAnalyticsConsent("denied");
   };
 
   const exitDraftPreview = async () => {
@@ -283,19 +293,23 @@ export function SiteWidgets({
       ? widgets.popup.ctaHref.trim()
       : "";
 
+  const defaultCookieTextVi =
+    "Ôn IELTS chỉ sử dụng cookie thiết yếu để duy trì phiên đăng nhập. Bạn có thể chọn bật thêm cookie phân tích (GA4) để giúp chúng tôi cải thiện chất lượng luyện thi.";
+  const defaultCookieTextEn =
+    "Ôn IELTS uses essential cookies to keep your study session signed in. You can optionally enable analytics cookies (GA4) to help us improve practice tools.";
   const cookieText = isEn
-    ? widgets.cookieBanner.textEn || widgets.cookieBanner.textVi
-    : widgets.cookieBanner.textVi;
+    ? widgets.cookieBanner.textEn || widgets.cookieBanner.textVi || defaultCookieTextEn
+    : widgets.cookieBanner.textVi || defaultCookieTextVi;
   const cookieAcceptLabel = isEn
-    ? widgets.cookieBanner.acceptLabelEn || widgets.cookieBanner.acceptLabelVi
-    : widgets.cookieBanner.acceptLabelVi;
+    ? widgets.cookieBanner.acceptLabelEn || "Accept analytics"
+    : widgets.cookieBanner.acceptLabelVi || "Đồng ý phân tích";
   const cookiePolicyHref =
     widgets.cookieBanner.policyHref && isSafeNavHref(widgets.cookieBanner.policyHref)
       ? widgets.cookieBanner.policyHref.trim()
       : "/legal/privacy";
 
   return (
-    <AuthHintProvider authenticated={authenticated}>
+    <AuthHintProvider authenticated={authenticated} userId={userId}>
       {/* Admin Draft Preview Bar */}
       {isPreviewingDraft && isAdmin && (
         <div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm">
@@ -526,9 +540,13 @@ export function SiteWidgets({
         </div>
       )}
 
-      {/* Cookie Consent Banner */}
+      {/* Cookie Consent Banner (MASTER-052: Equal Reject/Essential vs Accept Analytics) */}
       {effectiveCookieOpen && cookieText && (
-        <div className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
+        <div
+          role="dialog"
+          aria-label={isEn ? "Cookie preferences" : "Tùy chọn cookie"}
+          className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
+        >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -542,13 +560,22 @@ export function SiteWidgets({
                 </Link>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={acceptCookies}
-              className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
-            >
-              {cookieAcceptLabel || (isEn ? "Accept" : "Đồng ý")}
-            </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={denyCookies}
+                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              >
+                {isEn ? "Essential only" : "Chỉ dùng thiết yếu"}
+              </button>
+              <button
+                type="button"
+                onClick={acceptCookies}
+                className="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+              >
+                {cookieAcceptLabel || (isEn ? "Accept analytics" : "Đồng ý phân tích")}
+              </button>
+            </div>
           </div>
         </div>
       )}

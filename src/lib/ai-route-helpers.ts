@@ -36,6 +36,21 @@ export function buildAiErrorResponse(
   err: unknown,
   fallbackMessage: string
 ): NextResponse {
+  if (err instanceof Error && err.name === "AzureSpeechProviderError") {
+    const kind =
+      "kind" in err && typeof (err as { kind?: unknown }).kind === "string"
+        ? (err as { kind: string }).kind
+        : "provider_error";
+    return NextResponse.json(
+      {
+        error:
+          "Dịch vụ phân tích giọng nói Onie đang tạm thời gián đoạn. Bản ghi âm của bạn vẫn được giữ nguyên và lượt sử dụng không bị trừ — vui lòng thử lại sau giây lát.",
+        code: kind,
+        quotaDeducted: false,
+      },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } }
+    );
+  }
   if (err instanceof AiServiceUnavailableError) {
     return NextResponse.json(
       {
@@ -43,10 +58,14 @@ export function buildAiErrorResponse(
         code: err.code,
         quotaDeducted: false,
       },
-      { status: err.status }
+      { status: err.status, headers: { "Cache-Control": "private, no-store" } }
     );
   }
-  return NextResponse.json({ error: fallbackMessage }, { status: 500 });
+  logError("ai.route_unhandled_error", err instanceof Error ? err : new Error(String(err ?? "Unknown AI error")));
+  return NextResponse.json(
+    { error: fallbackMessage, quotaDeducted: false },
+    { status: 500, headers: { "Cache-Control": "private, no-store" } }
+  );
 }
 
 /** A grade is still useful when history storage or the usage badge is unavailable. */

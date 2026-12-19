@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getUserMistakeNotebook } from "@/lib/mistake-notebook-server";
+import {
+  getUserMistakeNotebook,
+  MistakeNotebookUnavailableError,
+} from "@/lib/mistake-notebook-server";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +29,18 @@ export async function GET(req: Request) {
     );
   }
 
-  const payload = await getUserMistakeNotebook(user.id);
-  return NextResponse.json(payload, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+  try {
+    const payload = await getUserMistakeNotebook(user.id);
+    return NextResponse.json(payload, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch (err) {
+    if (err instanceof MistakeNotebookUnavailableError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+    throw err;
+  }
 }

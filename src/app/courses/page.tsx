@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 export async function generateMetadata() {
   const courses = await getCourses(false);
   const totalLessons = courses.reduce((sum, c) => sum + c.lessons.length, 0);
-  return buildPublicPageMetadata({
+  const meta = await buildPublicPageMetadata({
     title: "Khóa học tự học IELTS theo lộ trình (5.0 → 7.5+)",
     description:
       courses.length > 0
@@ -22,6 +22,7 @@ export async function generateMetadata() {
     pathname: "/courses",
     type: "website",
   });
+  return courses.length === 0 ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function CoursesIndexPage() {

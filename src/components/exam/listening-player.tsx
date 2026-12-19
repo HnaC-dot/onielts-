@@ -268,7 +268,9 @@ export function ListeningPlayer({
 
     seekTarget.current = target;
     setTime(target);
-    if (el.paused && el.networkState !== el.NETWORK_LOADING) {
+    if (!el.paused) {
+      playAfterLoad.current = true;
+    } else if (el.networkState !== el.NETWORK_LOADING) {
       el.preload = "metadata";
       el.load();
     }

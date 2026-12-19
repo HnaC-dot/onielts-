@@ -65,6 +65,7 @@ export interface WritingTest {
 
 export interface WritingSubmitPayload {
   testSlug: string;
+  submissionId?: string;
   elapsedSeconds: number;
   taskDurations?: {
     task1Seconds: number;

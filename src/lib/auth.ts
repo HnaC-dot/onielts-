@@ -9,6 +9,7 @@ import {
 } from "./supabase/server";
 import { readStore, updateStore } from "./store";
 import { getVietnamDateString } from "./utils";
+import { logError, logWarn } from "./logger";
 import type { AuthResolutionStatus, SessionUser, UserProfile } from "./types";
 
 export const DEMO_USER_COOKIE = "onielts_demo_user";
@@ -89,12 +90,11 @@ function logProfileError(
   userId: string,
   error: PostgrestLikeError
 ): void {
-  console.error(`[auth] ${stage}`, {
+  logError(`auth.${stage.replace(/\s+/g, "_")}`, new Error(error.message), {
     userId,
     code: error.code ?? null,
     details: error.details ?? null,
     hint: error.hint ?? null,
-    message: error.message,
   });
 }
 
@@ -170,10 +170,7 @@ async function recordReferralAttribution(
       );
     }
   } catch (err) {
-    console.error("[auth] referral attribution failed", {
-      userId,
-      message: err instanceof Error ? err.message : "unknown_error",
-    });
+    logError("auth.referral_attribution_failed", err, { userId });
   }
 }
 
@@ -358,10 +355,10 @@ export async function ensureProfileForAuthUser(
     }
 
     if (adminExisting) {
-      console.error(
-        "[auth] user-scoped profile access failed; loaded existing row via service-role fallback",
-        { userId: authUser.id, originalCode: lastErrorCode }
-      );
+      logWarn("auth.profile_service_role_fallback", {
+        userId: authUser.id,
+        originalCode: lastErrorCode,
+      });
       return {
         status: "authenticated",
         user: toSessionUser(adminExisting as UserProfile, "supabase"),
@@ -482,7 +479,7 @@ async function resolveAuthState(): Promise<AuthState> {
 
     const supabase = await createSupabaseServerClient();
     if (!supabase) {
-      console.error("[auth.getCurrentUser] createSupabaseServerClient returned null");
+      logError("auth.supabase_client_unavailable");
       return {
         status: "unauthenticated",
         user: null,
@@ -499,7 +496,7 @@ async function resolveAuthState(): Promise<AuthState> {
 
     if (getUserError) {
       if (getUserError.name !== "AuthSessionMissingError") {
-        console.error("[auth.getCurrentUser] supabase.auth.getUser failed", {
+        logWarn("auth.get_user_failed", {
           errorName: getUserError.name,
           status: getUserError.status ?? null,
           code: getUserError.code ?? null,

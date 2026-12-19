@@ -217,9 +217,10 @@ export default async function TestDetailPage({
       dictation && Object.keys(dictation.key).length > 0
     );
 
-    if (query.mode === "dictation" && isPublishedListening) {
+    if (query.mode === "dictation" && hasListeningDictation) {
       return (
         <ListeningDictationRoom
+          key={authState.user?.id ?? "guest"}
           title={isEn ? test.title_en : test.title_vi}
           slug={test.slug}
           parts={dictation?.parts ?? []}
@@ -257,6 +258,7 @@ export default async function TestDetailPage({
           </div>
         )}
         <ObjectiveTestRoom
+          key={authState.user?.id ?? "guest"}
           test={safeTest}
           initialPracticeMode={resolvedMode.practiceMode}
           initialSectionIdx={resolvedMode.sectionIdx}

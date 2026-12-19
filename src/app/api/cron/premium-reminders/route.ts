@@ -3,6 +3,7 @@ import { verifyCronRequest } from "@/lib/cron-auth";
 import { createSupabaseAdminClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { isEmailServiceConfigured, sendPremiumExpiryReminderEmail } from "@/lib/email";
 import { logError, logInfo, logWarn } from "@/lib/logger";
+import { recordOpsTaskSuccess } from "@/lib/ops-task-status";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -44,9 +45,10 @@ async function runPremiumReminders(req: Request) {
       .gte("premium_reminder_sent_at", midnight.toISOString())
       .abortSignal(AbortSignal.timeout(3000));
     if (today.error || today.count == null) throw new Error("Reminder quota unavailable");
-    // Leave headroom for other transactional mail on the shared free account.
+    // MASTER-089: Default cap 50/day leaves 50 emails/day headroom on Resend Free (100/day)
+    // for critical OTP login and PayOS receipt emails.
     const rawCap = Number.parseInt(process.env.RESEND_REMINDER_DAILY_CAP ?? "", 10);
-    const dailyCap = Number.isFinite(rawCap) ? Math.min(90, Math.max(1, rawCap)) : 90;
+    const dailyCap = Number.isFinite(rawCap) ? Math.min(90, Math.max(1, rawCap)) : 50;
     let remaining = Math.max(0, dailyCap - today.count);
 
     // Prioritize final-day reminders, then T-7 through T-5.
@@ -121,6 +123,18 @@ async function runPremiumReminders(req: Request) {
     logError("cron.premium_reminders.failed", err, { sentCount, skippedCount });
     return NextResponse.json({ error: "Không thể hoàn tất gửi nhắc hạn.", sentCount, skippedCount }, { status: 503 });
   }
+  // MASTER-111: Opportunistically prune abandoned exam drafts older than 30 days once/day
+  try {
+    const staleDraftCutoff = new Date(start - 30 * day).toISOString();
+    await admin
+      .from("test_session_drafts")
+      .delete()
+      .lt("updated_at", staleDraftCutoff)
+      .abortSignal(AbortSignal.timeout(3000));
+  } catch {
+    // Non-fatal cleanup; never fail reminder cron if drafts table is absent
+  }
+  await recordOpsTaskSuccess("premium-reminders");
   logInfo("cron.premium_reminders.done", { sentCount, skippedCount, deferred });
   return NextResponse.json({ ok: true, sentCount, skippedCount, deferred });
 }

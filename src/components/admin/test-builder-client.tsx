@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 import {
   AlertTriangle,
   ArrowDown,
@@ -222,8 +223,9 @@ function buildStandard40Skeleton(skill: "reading" | "listening"): TestSection[] 
 export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   const router = useRouter();
   const toast = useAdminToast();
+  const ownerId = useAuthOwnerId();
   const isEdit = Boolean(initialTest);
-  const draftKey = `onielts_cms_test_draft_${initialTest?.id ?? "new"}`;
+  const draftKey = `onielts_cms_test_draft_${ownerId}_${initialTest?.id ?? "new"}`;
 
   const [skill, setSkill] = useState<IeltsSkill>(initialTest?.skill ?? "reading");
   const [mod, setMod] = useState<"academic" | "general">(
@@ -457,10 +459,10 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     ]
   );
 
-  // Restore localStorage draft check on mount
+  // Restore sessionStorage draft check on mount (owner-scoped — MASTER-062)
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(draftKey);
+      const raw = window.sessionStorage.getItem(draftKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object" && parsed.savedAt) {
@@ -492,7 +494,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     }
     const timer = setTimeout(() => {
       try {
-        window.localStorage.setItem(
+        window.sessionStorage.setItem(
           draftKey,
           JSON.stringify({
             skill,
@@ -868,7 +870,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       }
 
       try {
-        window.localStorage.removeItem(draftKey);
+        window.sessionStorage.removeItem(draftKey);
       } catch {
         // ignore
       }
@@ -914,7 +916,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         return;
       }
       try {
-        window.localStorage.removeItem(draftKey);
+        window.sessionStorage.removeItem(draftKey);
       } catch {
         // ignore
       }
@@ -1054,7 +1056,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
               size="sm"
               variant="ghost"
               onClick={() => {
-                window.localStorage.removeItem(draftKey);
+                window.sessionStorage.removeItem(draftKey);
                 setRestorableDraft(null);
               }}
             >

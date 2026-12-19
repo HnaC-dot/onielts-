@@ -1,5 +1,12 @@
 "use client";
 
+function createReviewEventId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `rev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
@@ -607,18 +614,22 @@ export function FlashcardsClient({
         responseMs,
         speedRecallBonus: speedBonus,
       });
+      const prevCard = cardSnapshot;
+      const prevStats = stats;
+      const xpDelta = scheduled.xp_delta;
+
       setCards((prev) =>
         prev.map((c) => (c.id === cardId ? { ...c, ...scheduled } : c))
       );
-      setSessionXp((prev) => prev + scheduled.xp_delta);
-      setStats((prev) => ({ ...prev, total_xp: prev.total_xp + scheduled.xp_delta }));
+      setSessionXp((prev) => prev + xpDelta);
+      setStats((prev) => ({ ...prev, total_xp: prev.total_xp + xpDelta }));
       setActionError("");
       setFeedback({
         isCorrect: params.isCorrect,
         rating,
         exerciseLevel: submittedLevel,
         nextMasteryLevel: scheduled.mastery_level,
-        xpAwarded: scheduled.xp_delta,
+        xpAwarded: xpDelta,
         speedBonus,
         responseMs,
         selectedOptionId: params.selectedOptionId,
@@ -634,6 +645,17 @@ export function FlashcardsClient({
       const cardSeq = (cardSyncSeqRef.current[cardId] ?? 0) + 1;
       cardSyncSeqRef.current[cardId] = cardSeq;
       const statsSeq = ++statsSyncSeqRef.current;
+      const reviewEventId = createReviewEventId();
+
+      const rollbackOptimistic = () => {
+        if (cardSyncSeqRef.current[cardId] === cardSeq) {
+          setCards((prev) => prev.map((c) => (c.id === cardId ? prevCard : c)));
+        }
+        if (statsSyncSeqRef.current === statsSeq) {
+          setStats(prevStats);
+          setSessionXp((prev) => Math.max(0, prev - xpDelta));
+        }
+      };
 
       void (async () => {
         try {
@@ -648,10 +670,12 @@ export function FlashcardsClient({
               responseMs,
               usedHint: Boolean(params.usedHint),
               speedRecallBonus: speedBonus,
+              reviewEventId,
             }),
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {
+            rollbackOptimistic();
             setActionError(
               data.error ||
                 (isEn ? "Could not save review progress." : "Không thể lưu tiến độ ôn tập.")
@@ -668,6 +692,7 @@ export function FlashcardsClient({
             setShieldNotice(true);
           }
         } catch {
+          rollbackOptimistic();
           setActionError(
             isEn
               ? "Network error while saving review."

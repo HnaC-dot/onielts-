@@ -56,8 +56,12 @@ export interface FullMockBundle {
   nextSkillLabelEn: string;
 }
 
+function isScoredBand(band: number | null | undefined): band is number {
+  return typeof band === "number" && Number.isFinite(band) && band >= 0 && band <= 9;
+}
+
 export function mapBandToCefr(band: number | null): CefrDescriptor {
-  if (band === null || !Number.isFinite(band) || band <= 0) {
+  if (!isScoredBand(band)) {
     return {
       level: "N/A",
       labelVi: "Chưa đủ dữ liệu",
@@ -123,9 +127,7 @@ export function buildPredictedTrf(input: {
   };
 }): PredictedIeltsTrf {
   const { listening, reading, writing, speaking } = input.bands;
-  const validBands = [listening, reading, writing, speaking].filter(
-    (b): b is number => typeof b === "number" && Number.isFinite(b) && b > 0
-  );
+  const validBands = [listening, reading, writing, speaking].filter(isScoredBand);
   const completedSkillsCount = validBands.length;
   const isOfficialFourSkill = completedSkillsCount === 4;
 
@@ -281,20 +283,20 @@ export function buildFullMockBundles(
     const completedSlots = presentSlots.filter((s) => s.completed);
     const validBands = completedSlots
       .map((s) => s.bandScore)
-      .filter((b): b is number => typeof b === "number" && b > 0);
+      .filter(isScoredBand);
 
     let predictedOverall: number | null = null;
     if (
-      entry.slots.listening?.bandScore &&
-      entry.slots.reading?.bandScore &&
-      entry.slots.writing?.bandScore &&
-      entry.slots.speaking?.bandScore
+      isScoredBand(entry.slots.listening?.bandScore) &&
+      isScoredBand(entry.slots.reading?.bandScore) &&
+      isScoredBand(entry.slots.writing?.bandScore) &&
+      isScoredBand(entry.slots.speaking?.bandScore)
     ) {
       predictedOverall = calculateOverallBand({
-        listening: entry.slots.listening.bandScore,
-        reading: entry.slots.reading.bandScore,
-        writing: entry.slots.writing.bandScore,
-        speaking: entry.slots.speaking.bandScore,
+        listening: entry.slots.listening!.bandScore!,
+        reading: entry.slots.reading!.bandScore!,
+        writing: entry.slots.writing!.bandScore!,
+        speaking: entry.slots.speaking!.bandScore!,
       }).overall;
     } else if (validBands.length > 0) {
       predictedOverall = roundIeltsBand(

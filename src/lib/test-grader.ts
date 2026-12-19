@@ -64,6 +64,19 @@ const COMPLETION_WORD_LIMIT_TYPES = new Set<QuestionType>([
   "map_labelling",
 ]);
 
+const PREFIX_MATCH_TYPES = new Set<QuestionType>([
+  "mcq",
+  "mcq_multi",
+  "matching_headings",
+  "matching_info",
+  "matching_features",
+  "matching_sentence_endings",
+]);
+
+function looksLikeLabelledOption(raw: string): boolean {
+  return /^(?:[A-Za-z]|[ivxlcdm]{1,5})[.):-]\s+\S/i.test(raw.trim());
+}
+
 const NUMERIC_TOKEN_REGEX =
   /^(?:[$£€¥+-]?\d[\d,./:%-]*(?:st|nd|rd|th)?|(?:1\d|20)?\d0s)$/i;
 
@@ -504,12 +517,20 @@ export function evaluateAnswer(
     !options?.hasAnswerBank &&
     (!questionType || COMPLETION_WORD_LIMIT_TYPES.has(questionType));
 
+  const allowListeningNumbers = options?.wordLimit?.allowNumber !== false;
+
   if (
     shouldEnforceWordLimit &&
-    doesAnswerExceedWordLimit(options?.exactText && options.wordLimit?.allowNumber
-      ? normalizeListeningNumberFormat(userAnswer) : userAnswer, options?.wordLimit, {
-      allowNumberWordEquivalence: options?.allowNumberWordEquivalence,
-    })
+    doesAnswerExceedWordLimit(
+      options?.exactText && allowListeningNumbers
+        ? normalizeListeningNumberFormat(userAnswer)
+        : userAnswer,
+      options?.wordLimit,
+      {
+        allowNumberWordEquivalence:
+          options?.allowNumberWordEquivalence ?? allowListeningNumbers,
+      }
+    )
   ) {
     return { isCorrect: false, wordLimitExceeded: true };
   }
@@ -518,13 +539,49 @@ export function evaluateAnswer(
     const normalize = (value: string) => {
       const cleaned = value
         .trim()
+        .replace(/\.+$/, "")
+        .trim()
         .toLowerCase()
         .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
         .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+        // MASTER-069: Accept hyphenated/space variants after raw word-limit check
+        .replace(/[-–—]/g, " ")
         .replace(/\s+/g, " ");
-      return options.wordLimit?.allowNumber ? normalizeListeningNumberFormat(cleaned) : cleaned;
+      return allowListeningNumbers ? normalizeListeningNumberFormat(cleaned) : cleaned;
     };
-    return { isCorrect: acceptedAnswers.some(answer => normalize(answer) === normalize(userAnswer)), wordLimitExceeded: false };
+    const compactAlnumCode = (value: string): string | null => {
+      const compact = value.replace(/\s+/g, "");
+      if (
+        compact.length >= 3 &&
+        compact.length <= 16 &&
+        /^(?:[a-z]+\d+|\d+[a-z]+)[a-z0-9]*$/i.test(compact) &&
+        /^[a-z0-9]+(?:\s+[a-z0-9]+)*$/i.test(value)
+      ) {
+        return compact;
+      }
+      return null;
+    };
+    const exactUser = normalize(userAnswer);
+    const exactUserCode = compactAlnumCode(exactUser);
+    const useNumEquiv =
+      allowListeningNumbers && options.allowNumberWordEquivalence !== false;
+    const exactUserNum = useNumEquiv ? canonicalizeNumberWords(exactUser) : null;
+    const matched = acceptedAnswers.some((answer) => {
+      const exactAcc = normalize(answer);
+      if (exactAcc === exactUser) return true;
+      if (exactUserCode !== null) {
+        const exactAccCode = compactAlnumCode(exactAcc);
+        if (exactAccCode !== null && exactAccCode === exactUserCode) return true;
+      }
+      if (
+        exactUserNum !== null &&
+        exactUserNum === canonicalizeNumberWords(exactAcc)
+      ) {
+        return true;
+      }
+      return false;
+    });
+    return { isCorrect: matched, wordLimitExceeded: false };
   }
 
   if (questionType === "mcq_multi") {
@@ -533,6 +590,14 @@ export function evaluateAnswer(
       return { isCorrect: false, wordLimitExceeded: false };
     }
     const userSig = userTokens.join(",");
+    // MASTER-080: Handle single-question mcq_multi stored as split letters ["A", "C"]
+    const isSplitSingleLetters =
+      acceptedAnswers.length > 1 &&
+      acceptedAnswers.every((acc) => /^[a-z]$/i.test(acc.trim()));
+    if (isSplitSingleLetters) {
+      const combinedSig = normalizeMultiTokens(acceptedAnswers.join(",")).join(",");
+      return { isCorrect: combinedSig.length > 0 && combinedSig === userSig, wordLimitExceeded: false };
+    }
     const matched = acceptedAnswers.some((acc) => {
       const accTokens = normalizeMultiTokens(acc);
       return accTokens.length > 0 && accTokens.join(",") === userSig;
@@ -544,6 +609,11 @@ export function evaluateAnswer(
   const userNumCanonical = options?.allowNumberWordEquivalence
     ? canonicalizeNumberWords(normUser)
     : null;
+
+  const allowPrefixMatch =
+    Boolean(options?.hasAnswerBank) ||
+    !questionType ||
+    PREFIX_MATCH_TYPES.has(questionType);
 
   const matched = variants.some((acc) => {
     const normAcc = normalizeAnswer(acc);
@@ -558,15 +628,22 @@ export function evaluateAnswer(
       return true;
     }
 
-    // Bidirectional letter / roman-numeral prefix matching for MCQ, Matching & Word Bank
-    // e.g. user selects "B. Fish sensory lines" and key is "B", OR user submits "B" and key is "B. Fish sensory lines"
-    if (normAcc.length === 1 && normUser.startsWith(`${normAcc} `)) return true;
-    if (normUser.length === 1 && normAcc.startsWith(`${normUser} `)) return true;
-    if (/^[ivxlcdm]{1,5}$/.test(normAcc) && normUser.startsWith(`${normAcc} `)) {
-      return true;
-    }
-    if (/^[ivxlcdm]{1,5}$/.test(normUser) && normAcc.startsWith(`${normUser} `)) {
-      return true;
+    // Bidirectional letter / roman-numeral prefix matching ONLY for MCQ, Matching & Word Bank
+    // (never for free-text completion/short_answer, preventing 'a'/'j'/'did'/'mid'/'3' false positives)
+    if (allowPrefixMatch) {
+      if (normAcc.length === 1 && normUser.startsWith(`${normAcc} `)) return true;
+      if (/^[ivxlcdm]{1,5}$/.test(normAcc) && normUser.startsWith(`${normAcc} `)) {
+        return true;
+      }
+      const allowReversePrefix =
+        Boolean(options?.hasAnswerBank) ||
+        (questionType ? PREFIX_MATCH_TYPES.has(questionType) : looksLikeLabelledOption(acc));
+      if (allowReversePrefix) {
+        if (normUser.length === 1 && normAcc.startsWith(`${normUser} `)) return true;
+        if (/^[ivxlcdm]{1,5}$/.test(normUser) && normAcc.startsWith(`${normUser} `)) {
+          return true;
+        }
+      }
     }
 
     return false;
@@ -672,24 +749,50 @@ function gradeMultiNumberMcqGroup(
     return result;
   }
 
-  // Credit each matching choice at most once in unordered fashion
-  const remainingExpected = new Set(expectedPool);
+  // MASTER-080: Symmetric order-independent scoring across multi-question mcq_multi groups.
+  // Each unique expected choice present in the union of submitted tokens earns exactly 1 point
+  // regardless of slot ordering or packing (while total distinct tokens <= maxSelections).
+  const matchedTokens = Array.from(allSubmittedUnique).filter((t) =>
+    expectedPool.has(t)
+  );
+  const targetCredits = Math.min(groupQuestions.length, matchedTokens.length);
+  const remainingCredits = new Set(matchedTokens);
+  let awarded = 0;
+
+  // Pass 1: Credit slots whose single submitted token matches a remaining expected choice
   groupQuestions.forEach((q, idx) => {
     const tokens = slotTokens[idx];
-    if (tokens.length === 1 && remainingExpected.has(tokens[0])) {
-      remainingExpected.delete(tokens[0]);
+    if (tokens.length === 1 && remainingCredits.has(tokens[0])) {
+      remainingCredits.delete(tokens[0]);
       result.set(q.id, true);
-    } else if (
-      tokens.length > 1 &&
-      tokens.every((t) => remainingExpected.has(t))
-    ) {
-      // Edge case where learner packed multiple valid choices into one slot
-      remainingExpected.delete(tokens[0]);
-      result.set(q.id, true);
+      awarded += 1;
     } else {
       result.set(q.id, false);
     }
   });
+
+  // Pass 2: Distribute any remaining matched tokens (e.g. packed into a multi-token slot) symmetrically
+  if (awarded < targetCredits) {
+    for (let idx = 0; idx < groupQuestions.length && awarded < targetCredits; idx++) {
+      const q = groupQuestions[idx];
+      if (result.get(q.id)) continue;
+      if (slotTokens[idx].some((t) => remainingCredits.has(t))) {
+        const hit = slotTokens[idx].find((t) => remainingCredits.has(t))!;
+        remainingCredits.delete(hit);
+        result.set(q.id, true);
+        awarded += 1;
+      }
+    }
+  }
+  if (awarded < targetCredits) {
+    for (let idx = 0; idx < groupQuestions.length && awarded < targetCredits; idx++) {
+      const q = groupQuestions[idx];
+      if (!result.get(q.id)) {
+        result.set(q.id, true);
+        awarded += 1;
+      }
+    }
+  }
 
   return result;
 }

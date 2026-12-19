@@ -2,7 +2,10 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 
 import React, { useEffect } from "react";
-import { reportClientBoundaryError } from "@/lib/client-error-reporter";
+import {
+  normalizeUnknownError,
+  reportClientBoundaryError,
+} from "@/lib/client-error-reporter";
 import "./globals.css";
 
 /**
@@ -14,18 +17,26 @@ import "./globals.css";
 export default function RootGlobalError({
   error,
   reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
+  error: unknown;
   reset: () => void;
+  retry?: () => void;
 }) {
+  const normalized = normalizeUnknownError(error);
+  const digest =
+    error && typeof error === "object" && "digest" in error && typeof (error as { digest?: unknown }).digest === "string"
+      ? (error as { digest: string }).digest
+      : undefined;
+
   useEffect(() => {
     console.error("[root-global-error]", {
-      name: error.name,
-      digest: error.digest ?? null,
-      message: error.message,
+      name: normalized.name,
+      digest: digest ?? null,
+      message: normalized.message,
     });
-    reportClientBoundaryError("root-global-error", error);
-  }, [error]);
+    reportClientBoundaryError("root-global-error", normalized);
+  }, [normalized, digest]);
 
   return (
     <html lang="vi">
@@ -100,11 +111,11 @@ export default function RootGlobalError({
             >
               Không thể khởi tạo giao diện lúc này. Vui lòng thử tải lại trang, vào kho đề thi IELTS hoặc quay về trang chủ sau ít giây.
             </p>
-            {error.digest && (
+            {digest && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Mã tham chiếu:{" "}
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">
-                  {error.digest}
+                  {digest}
                 </code>
               </p>
             )}
@@ -112,10 +123,10 @@ export default function RootGlobalError({
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
-              onClick={() => reset()}
-              className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+              onClick={() => (retry ? retry() : reset())}
+              className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 cursor-pointer"
               style={{
-                backgroundColor: "#059669",
+                backgroundColor: "#047857",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "12px",

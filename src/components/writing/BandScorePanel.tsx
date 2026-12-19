@@ -321,6 +321,7 @@ export function BandScorePanel({
                       <Badge variant={isMocked ? 'secondary' : 'default'}>
                         {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí'}
                       </Badge>
+                      <Badge variant="outline">Điểm AI tham khảo</Badge>
                     </div>
                     <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                       Task {partNumber}:{' '}
@@ -546,20 +547,28 @@ export function BandScorePanel({
         />
       )}
 
-      {/* 4. Optional Task 1 Reference Chart Description (collapsible so it never buries the score) */}
+      {/* 4. Optional Task 1 Reference Chart Description (honest when missing — MASTER-031 / MASTER-102) */}
       {partNumber === 1 && (taskResult.imageDescription || hasTask1Image) && (
-        <details className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs dark:border-slate-800 dark:bg-slate-900/70">
-          <summary className="cursor-pointer font-bold text-slate-700 hover:text-emerald-700 dark:text-slate-200 dark:hover:text-emerald-300">
-            Mô tả biểu đồ tham chiếu (Onie đọc từ ảnh)
-          </summary>
-          <p className="mt-2 text-sm leading-7 text-slate-800 dark:text-slate-200">
-            {taskResult.imageDescription ||
-              'Hệ thống dùng dữ liệu trực quan từ biểu đồ/bảng Task 1 làm căn cứ chấm tiêu chí Task Achievement.'}
-          </p>
-          <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-            Lưu ý: Với biểu đồ phức tạp, mô tả tự động trên có thể chênh lệch nhẹ so với chi tiết nhỏ trên hình.
-          </p>
-        </details>
+        taskResult.imageDescription ? (
+          <details className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs dark:border-slate-800 dark:bg-slate-900/70">
+            <summary className="cursor-pointer font-bold text-slate-700 hover:text-emerald-700 dark:text-slate-200 dark:hover:text-emerald-300">
+              Mô tả dữ liệu biểu đồ tham chiếu
+            </summary>
+            <p className="mt-2 text-sm leading-7 text-slate-800 dark:text-slate-200">
+              {taskResult.imageDescription}
+            </p>
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+              Lưu ý: Onie đối chiếu bài viết dựa trên bản mô tả dữ liệu biểu đồ tham chiếu do hệ thống biên soạn.
+            </p>
+          </details>
+        ) : (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+            <p className="font-bold">Lưu ý đối chiếu biểu đồ Task 1</p>
+            <p className="mt-1 leading-relaxed">
+              Đề bài này hiện chưa có mô tả dữ liệu biểu đồ tham chiếu. Điểm Task Achievement mang tính tham khảo dựa trên nội dung bài viết và chưa đối chiếu trực tiếp số liệu trên hình.
+            </p>
+          </div>
+        )
       )}
 
       <StudyUpgrade skill="writing" usage={usage} />

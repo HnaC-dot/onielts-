@@ -25,6 +25,7 @@ import {
   condenseReviewExplanation,
   parseStructuredExplanation,
 } from "@/lib/exam-evidence";
+import { resolveGroupAllowReuse } from "@/lib/exam-navigation";
 import {
   cleanMatchingPrompt,
   cleanReadingBankText,
@@ -67,6 +68,7 @@ export interface QuestionGroupRendererProps {
   onLocateEvidence?: (detail: QuestionGradeDetail) => void;
   onOpenExplanation?: (detail: QuestionGradeDetail) => void;
   canLocateEvidence?: boolean;
+  activeQuestionId?: string | null;
   activeEvidenceQuestion?: number | null;
   matchedEvidenceQuestionIds?: ReadonlySet<string>;
 }
@@ -172,6 +174,7 @@ export function QuestionGroupRenderer({
   onListenEvidence,
   onOpenExplanation,
   canLocateEvidence = false,
+  activeQuestionId = null,
   activeEvidenceQuestion = null,
   matchedEvidenceQuestionIds,
   fontSize = "base",
@@ -263,17 +266,24 @@ export function QuestionGroupRenderer({
 
   // Track which bank IDs are already assigned across this group's questions
   const usedBankMap = useMemo(() => {
-    const map = new Map<string, string>(); // optionId -> questionId
+    const map = new Map<string, string>(); // optionId -> first questionId
     for (const q of questions) {
       const val = (answers[q.id] ?? "").trim();
       if (val) {
-        map.set(normalizeTokenId(val), q.id);
+        const token = normalizeTokenId(val);
+        if (!map.has(token)) {
+          map.set(token, q.id);
+        }
       }
     }
     return map;
   }, [answers, questions]);
 
-  const isSingleUseBank = group.type === "matching_headings" || group.allowReuse !== true;
+  const effectiveAllowReuse = useMemo(
+    () => resolveGroupAllowReuse(group, questions.length, bankItems.length),
+    [group, questions.length, bankItems.length],
+  );
+  const isSingleUseBank = !effectiveAllowReuse;
 
   const assignBankOptionToQuestion = (qId: string, optionId: string) => {
     if (isLocked) return;
@@ -359,6 +369,7 @@ export function QuestionGroupRenderer({
       return (
         <button
           type="button"
+          data-question-badge={q.number}
           onClick={(e) => {
             e.stopPropagation();
             if (canJumpListening && onJumpToTranscript) {
@@ -637,11 +648,17 @@ export function QuestionGroupRenderer({
       ? "border-amber-500 bg-amber-50/60 text-slate-900 ring-2 ring-amber-400/30 dark:border-amber-500 dark:bg-amber-950/40 dark:text-white"
       : "border-slate-300 bg-white text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 
+    const isActive = activeQuestionId === q.id;
     return (
       <span
         id={`question-card-${q.id}`}
+        data-active-question={isActive ? "true" : undefined}
         data-pen-ignore-text="true"
-        className="ml-1 mr-0.5 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
+        className={`ml-1 mr-0.5 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal rounded-lg transition ${
+          isActive
+            ? "bg-emerald-50/80 ring-2 ring-offset-2 ring-emerald-500/75 dark:bg-emerald-950/50 dark:ring-emerald-400/75 dark:ring-offset-slate-900"
+            : ""
+        }`}
       >
         <span className="inline-flex flex-nowrap items-center gap-1.5">
           {renderQuestionNumberBadge(q)}
@@ -733,9 +750,11 @@ export function QuestionGroupRenderer({
       ? "border-emerald-500/80 bg-emerald-50/60 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100"
       : "border-dashed border-slate-300 bg-slate-50/80 text-slate-500 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-400";
 
+    const isActive = activeQuestionId === q.id;
     return (
       <span
         id={`question-card-${q.id}`}
+        data-active-question={isActive ? "true" : undefined}
         data-pen-ignore-text="true"
         onDragOver={(e) => {
           if (isLocked) return;
@@ -755,7 +774,11 @@ export function QuestionGroupRenderer({
           }
           setDragOverQuestionId(null);
         }}
-        className="mx-1 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal"
+        className={`mx-1 my-0.5 inline-flex flex-wrap items-center gap-1.5 align-middle normal-case tracking-normal rounded-lg transition ${
+          isActive
+            ? "bg-emerald-50/80 ring-2 ring-offset-2 ring-emerald-500/75 dark:bg-emerald-950/50 dark:ring-emerald-400/75 dark:ring-offset-slate-900"
+            : ""
+        }`}
       >
         {hasExternalBadge && renderQuestionNumberBadge(q)}
         {detail && (
@@ -773,6 +796,7 @@ export function QuestionGroupRenderer({
         )}
         <button
           type="button"
+          data-bank-slot={q.id}
           disabled={isLocked}
           onClick={() => {
             if (isLocked) return;
@@ -931,11 +955,20 @@ export function QuestionGroupRenderer({
         className="mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950/70"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs italic text-slate-600 dark:text-slate-400">
-            {isEn
-              ? "Drag an option into a blank, or select an option and then click a blank."
-              : "Kéo đáp án vào ô trống, hoặc bấm chọn đáp án bên dưới rồi bấm vào ô trống."}
-          </p>
+          <div className="space-y-0.5">
+            <p className="text-xs italic text-slate-600 dark:text-slate-400">
+              {isEn
+                ? "Drag an option into a blank, or select an option and then click a blank."
+                : "Kéo đáp án vào ô trống, hoặc bấm chọn đáp án bên dưới rồi bấm vào ô trống."}
+            </p>
+            {effectiveAllowReuse && (
+              <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                {isEn
+                  ? "NB You may use any option more than once."
+                  : "Lưu ý (NB): Bạn có thể dùng một lựa chọn nhiều hơn một lần."}
+              </p>
+            )}
+          </div>
           {armedOptionId && !isLocked && (
             <div
               role="status"
@@ -1063,16 +1096,22 @@ export function QuestionGroupRenderer({
                 ? storedOptions
                 : bankItems.map((b) => b.text !== b.id ? `${b.id}. ${b.text}` : b.id);
 
+            const isActive = activeQuestionId === q.id;
             return (
               <fieldset
                 key={q.id}
                 id={`question-card-${q.id}`}
+                data-active-question={isActive ? "true" : undefined}
                 className={`rounded-xl border p-4 transition ${
                   detail
                     ? detail.isCorrect
                       ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-800 dark:bg-emerald-950/20"
                       : "border-red-300 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20"
                     : "border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900/60"
+                } ${
+                  isActive
+                    ? "ring-2 ring-emerald-500/75 border-emerald-500/80 dark:ring-emerald-400/75 dark:border-emerald-500/80"
+                    : ""
                 }`}
               >
                 <div data-pen-anchor={`q:${q.id}:body`}>
@@ -1225,14 +1264,29 @@ export function QuestionGroupRenderer({
         }
       };
 
+      const isMultiGroupActive = Boolean(
+        activeQuestionId && questions.some((q) => q.id === activeQuestionId),
+      );
       return (
         <div
           id={questions[0] ? `question-card-${questions[0].id}` : undefined}
-          className="space-y-4"
+          data-question-group-card="true"
+          data-question-ids={questions.map((q) => q.id).join(",")}
+          data-active-question={isMultiGroupActive ? "true" : undefined}
+          className={`space-y-4 rounded-xl transition ${
+            isMultiGroupActive
+              ? "p-2 -m-2 bg-emerald-50/40 ring-2 ring-emerald-500/75 dark:bg-emerald-950/25 dark:ring-emerald-400/75"
+              : ""
+          }`}
         >
           {/* Hidden scroll anchors for extra numbers in the multi-choice group */}
           {questions.slice(1).map((q) => (
-            <span key={q.id} id={`question-card-${q.id}`} className="sr-only" />
+            <span
+              key={q.id}
+              id={`question-card-${q.id}`}
+              data-focus-target={questions[0] ? `question-card-${questions[0].id}` : undefined}
+              className="sr-only"
+            />
           ))}
 
           <div data-pen-anchor={`grp:${group.id}:body`} className="space-y-4">
@@ -1393,16 +1447,23 @@ export function QuestionGroupRenderer({
           ? bankItems
           : ["A", "B", "C", "D"].map((id) => ({ id, text: id }));
       const hasDescriptiveFeatures = columns.some((c) => c.text !== c.id);
-      const allowReuse = group.allowReuse !== false;
+      const allowReuse = effectiveAllowReuse;
 
       return (
         <div className="space-y-4">
-          {allowReuse && (
+          {allowReuse ? (
             <p data-annotatable className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs italic font-medium text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
               <Info className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               {isEn
                 ? "NB You may use any letter more than once."
                 : "Lưu ý (NB): Bạn có thể dùng một chữ cái nhiều hơn một lần."}
+            </p>
+          ) : (
+            <p data-annotatable className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs italic font-medium text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+              <Info className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              {isEn
+                ? "Each letter may be used once only. Click a selected option again to clear it."
+                : "Mỗi chữ cái chỉ dùng một lần. Bấm lại ô đã chọn để bỏ chọn."}
             </p>
           )}
 
@@ -1457,18 +1518,26 @@ export function QuestionGroupRenderer({
                 {questions.map((q) => {
                   const val = normalizeTokenId(answers[q.id] ?? "");
                   const detail = detailById.get(q.id);
+                  const isActiveRow = activeQuestionId === q.id;
                   return (
                     <tr
                       key={q.id}
                       id={`question-card-${q.id}`}
+                      data-active-question={isActiveRow ? "true" : undefined}
                       data-pen-anchor={`q:${q.id}:row`}
-                      className={
+                      className={`${
                         detail
                           ? detail.isCorrect
                             ? "bg-emerald-50/40 dark:bg-emerald-950/20"
                             : "bg-red-50/40 dark:bg-red-950/20"
+                          : isActiveRow
+                          ? "bg-emerald-50/75 dark:bg-emerald-950/40"
                           : "hover:bg-slate-50/70 dark:hover:bg-slate-900/50"
-                      }
+                      } ${
+                        isActiveRow
+                          ? "ring-2 ring-inset ring-emerald-500/75 dark:ring-emerald-400/75"
+                          : ""
+                      }`}
                     >
                       <td className="px-2.5 py-2 align-middle sm:px-3 sm:py-2.5">
                         <div className="flex items-start justify-between gap-2">
@@ -1486,6 +1555,15 @@ export function QuestionGroupRenderer({
                       </td>
                       {columns.map((col) => {
                         const isSelected = val === col.id;
+                        const usedByOtherQuestion = !allowReuse
+                          ? questions.find(
+                              (other) =>
+                                other.id !== q.id &&
+                                normalizeTokenId(answers[other.id] ?? "") === col.id,
+                            )
+                          : undefined;
+                        const isUsedElsewhere = Boolean(usedByOtherQuestion);
+                        const isCellDisabled = isLocked || isUsedElsewhere;
                         const isCorrectCol = Boolean(
                           detail &&
                             detail.acceptedAnswers.some(
@@ -1503,20 +1581,49 @@ export function QuestionGroupRenderer({
                               type="button"
                               role="radio"
                               aria-checked={isSelected}
+                              aria-disabled={isCellDisabled || undefined}
                               aria-label={
-                                isEn
+                                isUsedElsewhere && usedByOtherQuestion
+                                  ? isEn
+                                    ? `Question ${q.number}, option ${col.id} (used in question ${usedByOtherQuestion.number})`
+                                    : `Câu ${q.number}, chọn ${col.id} (đã dùng ở câu ${usedByOtherQuestion.number})`
+                                  : isEn
                                   ? `Question ${q.number}, option ${col.id}`
                                   : `Câu ${q.number}, chọn ${col.id}`
                               }
-                              disabled={isLocked}
-                              onClick={() => onAnswerChange(q.id, col.id)}
+                              title={
+                                !isLocked && isUsedElsewhere && usedByOtherQuestion
+                                  ? isEn
+                                    ? `Already used in Q${usedByOtherQuestion.number}`
+                                    : `Đã dùng ở câu ${usedByOtherQuestion.number}`
+                                  : !isLocked && !allowReuse && isSelected
+                                  ? isEn
+                                    ? "Click again to clear"
+                                    : "Bấm lại để bỏ chọn"
+                                  : undefined
+                              }
+                              disabled={isCellDisabled}
+                              onClick={() => {
+                                if (isCellDisabled) return;
+                                if (!allowReuse && isSelected) {
+                                  onAnswerChange(q.id, "");
+                                  return;
+                                }
+                                onAnswerChange(q.id, col.id);
+                              }}
                               className={`flex h-11 w-full min-w-[44px] items-center justify-center transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
-                                isLocked ? "cursor-default" : "cursor-pointer"
+                                isLocked
+                                  ? "cursor-default"
+                                  : isUsedElsewhere
+                                  ? "cursor-not-allowed bg-slate-50/75 opacity-45 dark:bg-slate-900/60"
+                                  : "cursor-pointer"
                               } ${
                                 isWrongSelected
                                   ? "bg-red-50/90 dark:bg-red-950/50"
                                   : isMissedCorrect || (isSelected && (!detail || detail.isCorrect))
                                   ? "bg-emerald-50/80 dark:bg-emerald-950/50"
+                                  : isUsedElsewhere
+                                  ? ""
                                   : "hover:bg-slate-100/70 disabled:hover:bg-transparent dark:hover:bg-slate-800/50"
                               }`}
                             >
@@ -1528,6 +1635,8 @@ export function QuestionGroupRenderer({
                                     ? "border-emerald-600 bg-emerald-600 dark:border-emerald-400 dark:bg-emerald-500"
                                     : isMissedCorrect
                                     ? "border-dashed border-emerald-600 bg-emerald-100 dark:border-emerald-400 dark:bg-emerald-950"
+                                    : isUsedElsewhere
+                                    ? "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
                                     : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900"
                                 }`}
                               >
@@ -1631,11 +1740,13 @@ export function QuestionGroupRenderer({
             {questions.map((q) => {
               const selectedId = normalizeTokenId(answers[q.id] ?? "");
               const detail = detailById.get(q.id);
+              const isActive = activeQuestionId === q.id;
 
               return (
                 <div
                   key={q.id}
                   id={`question-card-${q.id}`}
+                  data-active-question={isActive ? "true" : undefined}
                   onDragOver={(e) => {
                     if (isLocked) return;
                     e.preventDefault();
@@ -1663,6 +1774,10 @@ export function QuestionGroupRenderer({
                       : dragOverQuestionId === q.id || armedOptionId
                       ? "border-emerald-400 border-dashed bg-emerald-50/30 dark:border-emerald-600 dark:bg-emerald-950/20"
                       : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60"
+                  } ${
+                    isActive
+                      ? "ring-2 ring-emerald-500/75 border-emerald-500/80 dark:ring-emerald-400/75 dark:border-emerald-500/80"
+                      : ""
                   }`}
                 >
                   <div data-pen-anchor={`q:${q.id}:body`}>
@@ -2049,7 +2164,7 @@ export function QuestionGroupRenderer({
                 <ul className={`list-disc space-y-2.5 pl-5 text-slate-800 dark:text-slate-100 ${listSizeCls}`}>
                   {sec.bullets.map((bullet, bIdx) => (
                     <li key={bIdx} data-pen-anchor={`grp:${group.id}:notes-${sIdx}-${bIdx}`}>
-                      {renderTemplateText(bullet, completionMode)}
+                      {renderTemplateText(bullet.replace(/^\s*(?:[-–—•●▪◦*]\s+)+/, ""), completionMode)}
                     </li>
                   ))}
                 </ul>
@@ -2132,16 +2247,22 @@ export function QuestionGroupRenderer({
           const effectiveLimit = parseWordLimitFromText(q.prompt) ?? group.wordLimit;
           const warning = checkWordLimitSoftWarning(val, effectiveLimit, isEn);
 
+          const isActive = activeQuestionId === q.id;
           return (
             <div
               key={q.id}
               id={`question-card-${q.id}`}
+              data-active-question={isActive ? "true" : undefined}
               className={`rounded-xl border p-4 transition ${
                 detail
                   ? detail.isCorrect
                     ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-800 dark:bg-emerald-950/20"
                     : "border-red-300 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20"
                   : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60"
+              } ${
+                isActive
+                  ? "ring-2 ring-emerald-500/75 border-emerald-500/80 dark:ring-emerald-400/75 dark:border-emerald-500/80"
+                  : ""
               }`}
             >
               <div data-pen-anchor={`q:${q.id}:body`}>
@@ -2260,14 +2381,19 @@ export function QuestionGroupRenderer({
           : "border-red-500 bg-red-50 font-semibold text-red-950"
         : "border-slate-500 bg-white text-slate-950"
     }`;
+    const isHotspotActive =
+      activeDiagramQuestion === question.id || activeQuestionId === question.id;
     return (
-      <div onFocus={() => setActiveDiagramQuestion(question.id)}
+      <div
+        data-hotspot-question={question.id}
+        data-active-hotspot={isHotspotActive ? "true" : undefined}
+        onFocus={() => setActiveDiagramQuestion(question.id)}
         className={`flex items-center gap-1 rounded bg-white p-1 text-xs text-slate-950 shadow ${
           detail
             ? detail.isCorrect
               ? "ring-2 ring-emerald-600"
               : "ring-2 ring-red-500"
-            : activeDiagramQuestion === question.id
+            : isHotspotActive
             ? "ring-2 ring-emerald-600"
             : "ring-1 ring-slate-400"
         }`}>
@@ -2308,7 +2434,7 @@ export function QuestionGroupRenderer({
     }
     if (!spot) return content;
     return (
-      <span className={activeDiagramQuestion === question.id ? "rounded text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-200" : undefined}>
+      <span className={activeDiagramQuestion === question.id || activeQuestionId === question.id ? "rounded text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-200" : undefined}>
         {content}
       </span>
     );
@@ -2351,7 +2477,7 @@ export function QuestionGroupRenderer({
           <p className="whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300" data-annotatable>
             {renderFormattedText(
               normalizeInstructionSpacing(
-                (group.type === "matching_info" || group.type === "matching_features") && group.allowReuse !== false
+                (group.type === "matching_info" || group.type === "matching_features") && effectiveAllowReuse
                   ? instructionWithoutReuseNote(group.instruction)
                   : group.instruction
               )

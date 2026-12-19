@@ -9,11 +9,13 @@ import {
   ArrowRight,
   CheckCircle2,
   Crown,
+  Download,
   Eye,
   EyeOff,
   Flame,
   Loader2,
   ShieldCheck,
+  Trash2,
   TrendingUp,
 } from "lucide-react";
 import { formatWritingTaskLabel } from "@/lib/progress-shared";
@@ -50,12 +52,19 @@ export function ProfileClient({
   const [fullName, setFullName] = useState(user.full_name);
   const [targetBand, setTargetBand] = useState(user.target_band);
   const [currentBand, setCurrentBand] = useState(user.current_band ?? 5.5);
+  const [hideFromLeaderboard, setHideFromLeaderboard] = useState(
+    Boolean((user as { hide_from_leaderboard?: boolean }).hide_from_leaderboard)
+  );
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
   const [saveError, setSaveError] = useState("");
   const [privacyError, setPrivacyError] = useState("");
   const [togglingSubId, setTogglingSubId] = useState<string | null>(null);
   const [submissions, setSubmissions] = useState(initialSubs);
+  const [exportingData, setExportingData] = useState(false);
+  const [dsarError, setDsarError] = useState("");
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +79,7 @@ export function ProfileClient({
           full_name: fullName.trim(),
           target_band: Number(targetBand),
           current_band: Number(currentBand),
+          hide_from_leaderboard: hideFromLeaderboard,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
@@ -274,6 +284,25 @@ export function ProfileClient({
             </div>
           </div>
 
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hideFromLeaderboard}
+              onChange={(e) => setHideFromLeaderboard(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-emerald-600"
+            />
+            <span>
+              <strong className="block font-semibold text-slate-900 dark:text-white">
+                {isEn
+                  ? "Hide my name from the public Leaderboard"
+                  : "Ẩn tên tôi khỏi Bảng xếp hạng công khai"}
+              </strong>
+              {isEn
+                ? "Opt out of displaying your display name on /leaderboard."
+                : "Khi bật, tài khoản của bạn sẽ không hiển thị tên thật trên trang /leaderboard."}
+            </span>
+          </label>
+
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -430,6 +459,141 @@ export function ProfileClient({
             ))}
           </div>
         )}
+      </Card>
+
+      {/* Personal Data Rights (DSAR: Export JSON & Delete Account — MASTER-053) */}
+      <Card className="p-6 lg:col-span-12 space-y-5 border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            {isEn
+              ? "Personal Data Rights (Export & Account Deletion)"
+              : "Quyền dữ liệu cá nhân (Xuất dữ liệu & Xóa tài khoản)"}
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {isEn
+              ? "Download a complete JSON copy of your profile and study history, or permanently delete your account."
+              : "Tải xuống bản sao JSON toàn bộ hồ sơ, lịch sử làm bài và thẻ từ vựng, hoặc xóa vĩnh viễn tài khoản theo quyền bảo vệ dữ liệu cá nhân."}
+          </p>
+        </div>
+
+        {dsarError && (
+          <p role="alert" className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            {dsarError}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exportingData}
+            onClick={async () => {
+              setExportingData(true);
+              setDsarError("");
+              try {
+                const res = await fetch("/api/profile/export", { cache: "no-store" });
+                if (!res.ok) {
+                  const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+                  setDsarError(
+                    errBody.error ||
+                      (isEn ? "Could not export data." : "Không thể xuất dữ liệu cá nhân lúc này.")
+                  );
+                  return;
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `onielts-personal-data-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+              } catch {
+                setDsarError(
+                  isEn ? "Network error while exporting data." : "Lỗi kết nối khi xuất dữ liệu."
+                );
+              } finally {
+                setExportingData(false);
+              }
+            }}
+          >
+            {exportingData ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {isEn ? "Download My Data (JSON)" : "Tải dữ liệu cá nhân (JSON)"}
+          </Button>
+        </div>
+
+        <div className="rounded-xl border border-red-200/80 bg-red-50/50 p-4 dark:border-red-900/60 dark:bg-red-950/20 space-y-3">
+          <div>
+            <p className="text-xs font-bold text-red-800 dark:text-red-300">
+              {isEn ? "Delete Account Permanently" : "Xóa vĩnh viễn tài khoản"}
+            </p>
+            <p className="mt-0.5 text-xs text-red-700/90 dark:text-red-300/80">
+              {isEn
+                ? 'This deletes your profile, test history, essays, speaking records, drafts, and flashcards. Type DELETE below to confirm.'
+                : 'Hành động này xóa vĩnh viễn hồ sơ, lịch sử thi, bài Writing/Speaking, bản nháp và thẻ từ vựng (chứng từ kế toán đơn hàng sẽ được ẩn danh hóa theo luật định). Gõ DELETE bên dưới để xác nhận.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              aria-label={isEn ? "Type DELETE to confirm" : "Gõ DELETE để xác nhận"}
+              className="w-40 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-mono uppercase dark:border-red-800 dark:bg-slate-950"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={deletingAccount || deleteConfirmText.trim() !== "DELETE"}
+              className="border-red-300 text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/60"
+              onClick={async () => {
+                if (deleteConfirmText.trim() !== "DELETE") return;
+                setDeletingAccount(true);
+                setDsarError("");
+                try {
+                  const res = await fetch("/api/profile", {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ confirm: "DELETE" }),
+                  });
+                  const body = (await res.json().catch(() => ({}))) as { error?: string };
+                  if (!res.ok) {
+                    setDsarError(
+                      body.error ||
+                        (isEn ? "Could not delete account." : "Không thể xóa tài khoản lúc này.")
+                    );
+                    return;
+                  }
+                  // Full reload clears all client caches after permanent account deletion
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                  window.location.assign("/");
+                } catch {
+                  setDsarError(
+                    isEn ? "Network error while deleting account." : "Lỗi kết nối khi xóa tài khoản."
+                  );
+                } finally {
+                  setDeletingAccount(false);
+                }
+              }}
+            >
+              {deletingAccount ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              {isEn ? "Delete Account" : "Xóa tài khoản"}
+            </Button>
+          </div>
+        </div>
       </Card>
     </div>
   );

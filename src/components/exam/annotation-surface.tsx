@@ -2,6 +2,7 @@
 
 import { useLocale } from "next-intl";
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { useAuthOwnerId } from "@/components/auth-hint-context";
 import { applyAnnotationsBatch, removeAnnotationById, updateAnnotationById } from "@/lib/exam-annotations";
 import type { ExamAnnotationColor, ExamTextAnnotation } from "@/lib/exam-session";
 import { AnnotatablePassage } from "./annotatable-passage";
@@ -63,7 +64,8 @@ export function AnnotationSurface({ contextId, source, controls, children, richT
   allowTranslate?: boolean;
 }) {
   const isEn = useLocale() === "en";
-  const key = `onielts_annotations_v1:${contextId}`;
+  const ownerId = useAuthOwnerId();
+  const key = `onielts_annotations_v2:${ownerId}:${contextId}`;
   const local = useAnnotationStorage(key);
   const edit = useCallback((update: (items: ExamTextAnnotation[]) => ExamTextAnnotation[]) => {
     writeAnnotationSnapshot(key, update(readAnnotationSnapshot(key)));

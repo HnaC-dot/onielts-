@@ -148,7 +148,7 @@ export async function GET(req: Request) {
         );
       }
 
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("test_session_drafts")
         .select(
           "test_slug, mode_key, answers, flagged, annotations, notes_text, timer_seconds, active_section_idx, updated_at, revision"
@@ -157,6 +157,25 @@ export async function GET(req: Request) {
         .eq("test_slug", params.testSlug)
         .eq("mode_key", params.modeKey)
         .maybeSingle();
+
+      // Cross-device fallback (MASTER-013): when a fresh device has no local attemptId
+      // and queries the base scope (e.g. "full"), recover the latest attempt draft under "<scope>:%".
+      if (!error && !data && !params.modeKey.includes(":")) {
+        const escapedPrefix = params.modeKey.replace(/[%_\\]/g, "\\$&");
+        const fallbackRes = await supabase
+          .from("test_session_drafts")
+          .select(
+            "test_slug, mode_key, answers, flagged, annotations, notes_text, timer_seconds, active_section_idx, updated_at, revision"
+          )
+          .eq("user_id", user.id)
+          .eq("test_slug", params.testSlug)
+          .like("mode_key", `${escapedPrefix}:%`)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        data = fallbackRes.data;
+        error = fallbackRes.error;
+      }
 
       if (error) {
         if (isMissingDraftTableError(error)) {
@@ -184,12 +203,16 @@ export async function GET(req: Request) {
 
     // Local store mode (dev / unit tests)
     const store = readStore();
-    const found = (store.test_session_drafts ?? []).find(
-      (d) =>
-        d.userId === user.id &&
-        d.testSlug === params.testSlug &&
-        d.modeKey === params.modeKey
+    const userTestDrafts = (store.test_session_drafts ?? []).filter(
+      (d) => d.userId === user.id && d.testSlug === params.testSlug
     );
+    let found = userTestDrafts.find((d) => d.modeKey === params.modeKey);
+    if (!found && !params.modeKey.includes(":")) {
+      const prefix = `${params.modeKey}:`;
+      found = userTestDrafts
+        .filter((d) => d.modeKey.startsWith(prefix))
+        .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))[0];
+    }
 
     const draft: ExamDraftPayload | null = found
       ? {

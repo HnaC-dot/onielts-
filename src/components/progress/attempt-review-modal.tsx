@@ -414,7 +414,7 @@ export function AttemptReviewModal({
                         {reviewData.speakingReview.pronunciationDetails.words.map((w, idx) => (
                           <span
                             key={`${w.word}-${idx}`}
-                            title={`${w.word}: ${Math.round(w.accuracyScore)}%${w.ipa ? ` /${w.ipa}/` : ""}`}
+                            title={`${w.word}: ${Math.round(w.accuracyScore)}%${w.ipa ? ` /${w.ipa.replace(/^\/+|\/+$/g, "")}/` : ""}`}
                             className={
                               w.accuracyScore < 60
                                 ? "mr-1 inline-block rounded bg-red-100 px-1 text-red-800 underline decoration-red-400 dark:bg-red-950/70 dark:text-red-200"

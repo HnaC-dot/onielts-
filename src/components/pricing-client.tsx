@@ -18,7 +18,8 @@ import {
 } from "lucide-react";
 import type { PricingPlan, PromoBanner, SessionUser } from "@/lib/types";
 import { planGoal, initialPlan, pricingSignInHref, quotePlan, type AppliedPromo } from "@/lib/premium-offer";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackViewPricing } from "@/lib/analytics";
+import { hasAnalyticsConsent } from "@/lib/cookie-consent";
 import { formatVnd } from "@/lib/utils";
 import { BestValuePlanBadge } from "./best-value-plan-badge";
 import { Card } from "./ui/card";
@@ -141,6 +142,10 @@ export function PricingClient({
     return () => window.clearTimeout(id);
   }, [resuming, requestedPlan, applyPromo]);
 
+  useEffect(() => {
+    return trackViewPricing(plans.length);
+  }, [plans.length]);
+
   const unapplied = Boolean(promoInput.trim()) && !appliedPromo;
   const handleStartCheckout = async (plan: PricingPlan) => {
     if (creationInFlight.current || checking || checkingRef.current || unapplied) return;
@@ -168,8 +173,13 @@ export function PricingClient({
       } catch { /* Keep the intent in memory when browser storage is unavailable. */ }
     };
     try {
-      let intentId = checkoutIntents.current.get(storageKey);
-      try { intentId ??= sessionStorage.getItem(storageKey) ?? undefined; } catch { /* Storage unavailable. */ }
+      const returnedFromCancel =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("cancelled") === "1";
+      let intentId = returnedFromCancel ? undefined : checkoutIntents.current.get(storageKey);
+      if (!returnedFromCancel) {
+        try { intentId ??= sessionStorage.getItem(storageKey) ?? undefined; } catch { /* Storage unavailable. */ }
+      }
       intentId ??= crypto.randomUUID();
       rememberIntent(intentId);
       const res = await fetch("/api/checkout", {
@@ -180,6 +190,8 @@ export function PricingClient({
           intentId,
           promoCode: appliedPromo?.code,
           provider: "payos",
+          analyticsConsent: hasAnalyticsConsent(),
+          ...(returnedFromCancel ? { forceRefresh: true } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -230,6 +242,15 @@ export function PricingClient({
   const selectPlan = (plan: PricingPlan, source: "advisor" | "catalog") => {
     setSlug(plan.slug);
     setCheckoutErr("");
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("plan", plan.slug);
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      } catch {
+        // ignore history error
+      }
+    }
     trackEvent("premium_plan_select", { plan_months: plan.duration_months, source });
   };
   const options = plans.map(plan => ({ plan, ...quotePlan(plan, appliedPromo) }));
@@ -298,11 +319,15 @@ export function PricingClient({
                     <span className="text-xs text-slate-600 dark:text-slate-300">
                       ≈ {formatVnd(perMonth)}/{isEn ? "mo" : "tháng"}
                     </span>
-                    <span className="mt-1 flex min-h-5 flex-wrap items-center gap-1">
+                    <span className="mt-1 flex min-h-5 flex-wrap items-center gap-1.5">
                       {best ? <BestValuePlanBadge isEn={isEn} /> : plan.is_popular ?
                         <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200">{isEn ? "Popular" : "Phổ biến"}</span>
-                        : plan.original_price_vnd > total ?
-                        <span className="text-xs text-slate-500 line-through dark:text-slate-400">{formatVnd(plan.original_price_vnd)}</span> : null}
+                        : null}
+                      {plan.original_price_vnd > total && (
+                        <span className="text-xs text-slate-500 line-through dark:text-slate-400">
+                          {formatVnd(plan.original_price_vnd)}
+                        </span>
+                      )}
                     </span>
                   </label>
                 );
@@ -375,7 +400,7 @@ export function PricingClient({
             <Link href="/legal/refund-policy" className="hover:underline">{isEn ? "24h refund policy" : "Chính sách hoàn tiền 24h"}</Link>
           </div>
           {selected && (
-            <details className="rounded-xl border border-slate-200 px-4 dark:border-slate-800">
+            <details open className="rounded-xl border border-slate-200 px-4 dark:border-slate-800">
               <summary className="cursor-pointer py-3 text-sm font-semibold">{isEn ? "Plan details" : "Quyền lợi của gói đã chọn"}</summary>
               <ul className="space-y-2 pb-4 text-sm">
                 <li className="flex items-start gap-2">

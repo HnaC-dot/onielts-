@@ -29,14 +29,15 @@ export async function GET() {
 
   if (ready) {
     const started = Date.now();
+    let probeTimer: ReturnType<typeof setTimeout> | null = null;
     try {
       const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
       if (sb) {
         const probe = Promise.race([
           sb.from("pricing_plans").select("id").limit(1),
-          new Promise<{ error: { message: string } }>((resolve) =>
-            setTimeout(() => resolve({ error: { message: "timeout" } }), 2500)
-          ),
+          new Promise<{ error: { message: string } }>((resolve) => {
+            probeTimer = setTimeout(() => resolve({ error: { message: "timeout" } }), 2500);
+          }),
         ]);
         const { error } = await probe;
         if (!error) {
@@ -47,20 +48,31 @@ export async function GET() {
     } catch {
       databaseStatus = "error";
       latencyMs = Date.now() - started;
+    } finally {
+      if (probeTimer) clearTimeout(probeTimer);
     }
   }
 
-  const healthy = databaseStatus === "ok" || (!production && databaseStatus === "local_fallback");
+  const resolvedCron = cronHealth ? await cronHealth : { status: "local_fallback" as const };
+  const cronOk =
+    !supabaseConfigured ||
+    (resolvedCron.status === "ok" &&
+      !("pendingPayosReconciliation" in resolvedCron && resolvedCron.pendingPayosReconciliation === true));
+  const dbHealthy = databaseStatus === "ok" || (!production && databaseStatus === "local_fallback");
+  const healthy = dbHealthy && cronOk;
+  const rawSha = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GIT_COMMIT_SHA || "").trim();
+  const commit = rawSha ? rawSha.slice(0, 7) : undefined;
 
   return NextResponse.json(
     {
       ok: healthy,
       status: healthy ? "ok" : "degraded",
+      ...(commit ? { commit } : {}),
       timestamp: new Date().toISOString(),
       latencyMs,
       checks: {
         database: databaseStatus,
-        cron: cronHealth ? await cronHealth : { status: "local_fallback" },
+        cron: resolvedCron,
         upstashRateLimit: isUpstashRateLimitConfigured(),
         aiConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),
         deepseekConfigured: Boolean(process.env.DEEPSEEK_API_KEY?.trim()),

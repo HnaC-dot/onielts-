@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { formatFlashcardExample, sameFlashcardContext } from "@/lib/flashcard-selection";
 
 const { currentUser, getCards, createCard, deleteCard } = vi.hoisted(() => ({

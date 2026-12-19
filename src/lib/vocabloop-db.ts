@@ -1,5 +1,9 @@
 import "server-only";
-import { createSupabaseServerClient, isSupabaseConfigured } from "./supabase/server";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from "./supabase/server";
 import { readStore, updateStore } from "./store";
 import { bumpUserStreak } from "./db";
 import { getVietnamDateString } from "./utils";
@@ -122,15 +126,18 @@ export async function submitVocabLoopReview(
     responseMs: number;
     usedHint: boolean;
     speedRecallBonus?: boolean;
+    reviewEventId?: string;
   }
 ): Promise<{
   card: FlashcardItem;
   stats: UserVocabStats;
   shieldUsed: boolean;
   xpAwarded: number;
+  idempotent?: boolean;
 } | null> {
   const now = new Date();
   const vnToday = getVietnamDateString(now);
+  const cleanEventId = input.reviewEventId?.trim() || undefined;
 
   if (!isSupabaseConfigured()) {
     const uid = userId ?? "demo-free-001";
@@ -140,12 +147,39 @@ export async function submitVocabLoopReview(
       );
       if (!card) return null;
 
+      if (!Array.isArray(store.flashcard_review_logs)) {
+        store.flashcard_review_logs = [];
+      }
+      if (!Array.isArray(store.user_vocab_stats)) {
+        store.user_vocab_stats = [];
+      }
+      const existingStatsIdx = store.user_vocab_stats.findIndex((s) => s.user_id === uid);
+      const existingStats =
+        existingStatsIdx >= 0 ? store.user_vocab_stats[existingStatsIdx] : defaultUserVocabStats(uid);
+
+      // MASTER-041: Idempotent replay check in local store
+      if (
+        cleanEventId &&
+        store.flashcard_review_logs.some(
+          (l) => l.user_id === uid && (l as { review_event_id?: string }).review_event_id === cleanEventId
+        )
+      ) {
+        return {
+          card: { ...card },
+          stats: { ...existingStats },
+          shieldUsed: false,
+          xpAwarded: 0,
+          idempotent: true,
+        };
+      }
+
       const scheduled = scheduleVocabLoopCard(card, {
         rating: input.rating,
         exerciseLevel: input.exerciseLevel,
         responseMs: input.responseMs,
         speedRecallBonus: input.speedRecallBonus,
         now,
+        enforceDueXp: true,
       });
 
       Object.assign(card, {
@@ -164,9 +198,6 @@ export async function submitVocabLoopReview(
         repetitions: scheduled.repetitions,
       });
 
-      if (!Array.isArray(store.flashcard_review_logs)) {
-        store.flashcard_review_logs = [];
-      }
       store.flashcard_review_logs.unshift({
         id: `frl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         user_id: uid,
@@ -176,31 +207,25 @@ export async function submitVocabLoopReview(
         response_ms: Math.max(0, Math.round(input.responseMs)),
         used_hint: input.usedHint,
         reviewed_at: now.toISOString(),
-      });
-
-      if (!Array.isArray(store.user_vocab_stats)) {
-        store.user_vocab_stats = [];
-      }
-      const existingIdx = store.user_vocab_stats.findIndex((s) => s.user_id === uid);
-      const currentStats =
-        existingIdx >= 0 ? store.user_vocab_stats[existingIdx] : defaultUserVocabStats(uid);
+        ...(cleanEventId ? { review_event_id: cleanEventId } : {}),
+      } as (typeof store.flashcard_review_logs)[number]);
 
       const { nextStats, shieldUsed } = applyVocabStreakUpdate(
-        currentStats,
+        existingStats,
         vnToday,
         scheduled.xp_delta
       );
 
-      if (existingIdx >= 0) {
-        store.user_vocab_stats[existingIdx] = nextStats;
+      if (existingStatsIdx >= 0) {
+        store.user_vocab_stats[existingStatsIdx] = nextStats;
       } else {
         store.user_vocab_stats.push(nextStats);
       }
 
-      // Sync global local profile streak gently
+      // MASTER-040: Sync global local profile streak accurately (reset expired streak instead of Math.max)
       const profile = store.profiles.find((p) => p.id === uid);
       if (profile) {
-        profile.streak_count = Math.max(profile.streak_count ?? 0, nextStats.current_streak);
+        profile.streak_count = nextStats.current_streak;
         profile.last_active_date = vnToday;
       }
 
@@ -209,6 +234,7 @@ export async function submitVocabLoopReview(
         stats: nextStats,
         shieldUsed,
         xpAwarded: scheduled.xp_delta,
+        idempotent: false,
       };
     });
   }
@@ -233,9 +259,11 @@ export async function submitVocabLoopReview(
     responseMs: input.responseMs,
     speedRecallBonus: input.speedRecallBonus,
     now,
+    enforceDueXp: true,
   });
 
-  const { data: rpcRows, error: rpcError } = await sb.rpc("submit_vocabloop_review", {
+  const rpcClient = createSupabaseAdminClient() ?? sb;
+  const rpcPayload: Record<string, unknown> = {
     p_user_id: userId,
     p_card_id: input.cardId,
     p_rating: input.rating,
@@ -252,26 +280,36 @@ export async function submitVocabLoopReview(
     p_mastery_level: scheduled.mastery_level,
     p_xp_delta: scheduled.xp_delta,
     p_ease_factor: scheduled.ease_factor,
-  });
+  };
+  if (cleanEventId) {
+    rpcPayload.p_review_event_id = cleanEventId;
+  }
+  const { data: rpcRows, error: rpcError } = await rpcClient.rpc(
+    "submit_vocabloop_review",
+    rpcPayload
+  );
 
   if (!rpcError && rpcRows) {
     const row = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
-    const mergedCard: FlashcardItem = {
-      ...currentCard,
-      fsrs_state: scheduled.fsrs_state,
-      fsrs_stability: scheduled.fsrs_stability,
-      fsrs_difficulty: scheduled.fsrs_difficulty,
-      fsrs_elapsed_days: scheduled.fsrs_elapsed_days,
-      fsrs_scheduled_days: scheduled.fsrs_scheduled_days,
-      fsrs_lapses: scheduled.fsrs_lapses,
-      last_review_at: scheduled.last_review_at,
-      next_review_at: scheduled.next_review_at,
-      mastery_level: scheduled.mastery_level,
-      is_leech: scheduled.is_leech,
-      ease_factor: scheduled.ease_factor,
-      interval_days: scheduled.interval_days,
-      repetitions: scheduled.repetitions,
-    };
+    const isIdempotent = Boolean(row?.idempotent);
+    const mergedCard: FlashcardItem = isIdempotent
+      ? currentCard
+      : {
+          ...currentCard,
+          fsrs_state: scheduled.fsrs_state,
+          fsrs_stability: scheduled.fsrs_stability,
+          fsrs_difficulty: scheduled.fsrs_difficulty,
+          fsrs_elapsed_days: scheduled.fsrs_elapsed_days,
+          fsrs_scheduled_days: scheduled.fsrs_scheduled_days,
+          fsrs_lapses: scheduled.fsrs_lapses,
+          last_review_at: scheduled.last_review_at,
+          next_review_at: scheduled.next_review_at,
+          mastery_level: scheduled.mastery_level,
+          is_leech: scheduled.is_leech,
+          ease_factor: scheduled.ease_factor,
+          interval_days: scheduled.interval_days,
+          repetitions: scheduled.repetitions,
+        };
 
     const stats: UserVocabStats = {
       user_id: userId,
@@ -284,16 +322,30 @@ export async function submitVocabLoopReview(
       updated_at: now.toISOString(),
     };
 
+    const xpAwarded =
+      typeof row?.xp_awarded === "number" ? Number(row.xp_awarded) : isIdempotent ? 0 : scheduled.xp_delta;
+
     return {
       card: mergedCard,
       stats,
       shieldUsed: Boolean(row?.shield_used),
-      xpAwarded: scheduled.xp_delta,
+      xpAwarded,
+      idempotent: isIdempotent,
     };
   }
 
-  // Graceful fallback if migration 0029 RPC hasn't been applied yet
-  const { data: updatedRow } = await sb
+  // MASTER-041: Restrict legacy fallback strictly to missing RPC function (42883).
+  // Real RPC errors (timeout, permission denied, constraint) MUST fail honestly instead of faking 200 OK.
+  if (rpcError && rpcError.code !== "42883") {
+    const { logError } = await import("./logger");
+    logError("vocabloop.review_rpc_failed", new Error(rpcError.message), {
+      code: rpcError.code ?? null,
+    });
+    throw new Error(`VocabLoop review RPC failed (${rpcError.code ?? "unknown"})`);
+  }
+
+  // Graceful fallback ONLY when migration 0029/0035 RPC has not been applied yet (code 42883)
+  const { data: updatedRow, error: updError } = await sb
     .from("flashcards")
     .update({
       ease_factor: scheduled.ease_factor,
@@ -306,11 +358,32 @@ export async function submitVocabLoopReview(
     .select("*")
     .maybeSingle();
 
+  if (updError) {
+    throw new Error(`Flashcard update failed: ${updError.message}`);
+  }
   if (!updatedRow) return null;
   await bumpUserStreak(userId, vnToday).catch(() => {});
 
+  const { data: existingStatsRow } = await sb
+    .from("user_vocab_stats")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+  const baseStats: UserVocabStats = existingStatsRow
+    ? {
+        user_id: userId,
+        current_streak: Number(existingStatsRow.current_streak ?? 0),
+        longest_streak: Number(existingStatsRow.longest_streak ?? 0),
+        streak_shields: Number(existingStatsRow.streak_shields ?? 2),
+        total_xp: Number(existingStatsRow.total_xp ?? 0),
+        daily_goal: Number(existingStatsRow.daily_goal ?? 12),
+        last_study_date: existingStatsRow.last_study_date ? String(existingStatsRow.last_study_date) : null,
+        updated_at: String(existingStatsRow.updated_at ?? now.toISOString()),
+      }
+    : defaultUserVocabStats(userId);
+
   const fallbackStats = applyVocabStreakUpdate(
-    defaultUserVocabStats(userId),
+    baseStats,
     vnToday,
     scheduled.xp_delta
   );

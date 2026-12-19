@@ -45,6 +45,8 @@ export interface ExamDraftPayload {
   activeSectionIdx: number;
   updatedAt: string;
   revision?: number;
+  /** True when the client has local edits not yet acknowledged by the server at this revision. */
+  dirtySinceLastSync?: boolean;
 }
 
 export interface StoredTestSessionDraft extends ExamDraftPayload {
@@ -248,6 +250,40 @@ export function mergeDraftSnapshots(
   if (!localValid && !remoteValid) return null;
   if (localValid && !remoteValid) return localValid;
   if (!localValid && remoteValid) return remoteValid;
+
+  // Clock-skew-immune merge (MASTER-013):
+  // 1) If local has explicit unsynced edits built on the same or newer server revision, prefer local.
+  // 2) If both snapshots carry the exact same server revision (>= 1), no other device has written
+  //    to the server since this client last synced, so local edits must never be overwritten by an
+  //    earlier server snapshot just because the learner's device clock lags behind server time.
+  const localRev = typeof localValid!.revision === "number" ? localValid!.revision : null;
+  const remoteRev = typeof remoteValid!.revision === "number" ? remoteValid!.revision : null;
+
+  const localHasUnsyncedSameRev =
+    (localValid!.dirtySinceLastSync === true &&
+      (remoteRev === null || (localRev ?? 0) >= remoteRev)) ||
+    (localRev !== null && remoteRev !== null && localRev >= 1 && localRev === remoteRev);
+
+  if (localHasUnsyncedSameRev) {
+    return {
+      ...localValid!,
+      annotations:
+        localValid!.annotations.length > 0
+          ? localValid!.annotations
+          : remoteValid!.annotations,
+    };
+  }
+
+  if (localRev !== null && remoteRev !== null && remoteRev > localRev) {
+    return {
+      ...remoteValid!,
+      highlightedLines:
+        remoteValid!.highlightedLines &&
+        Object.keys(remoteValid!.highlightedLines).length > 0
+          ? remoteValid!.highlightedLines
+          : localValid!.highlightedLines,
+    };
+  }
 
   const localTs = Date.parse(localValid!.updatedAt);
   const remoteTs = Date.parse(remoteValid!.updatedAt);

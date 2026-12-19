@@ -17,7 +17,28 @@ const REDACTED_KEYS = new Set([
   "service_role_key",
   "checksum",
   "signature",
+  // MASTER-066: PII and learner content fields must never be logged
+  "email",
+  "buyer_email",
+  "user_email",
+  "ip",
+  "client_ip",
+  "phone",
+  "full_name",
+  "essay",
+  "task1_essay",
+  "task2_essay",
+  "transcript",
+  "answers",
 ]);
+
+function scrubSensitiveString(raw: string): string {
+  const scrubbed = raw
+    .replace(/\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED_JWT]")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]");
+  return scrubbed.length > 500 ? `${scrubbed.slice(0, 500)}…` : scrubbed;
+}
 
 function isSensitiveKey(key: string): boolean {
   const lower = key.toLowerCase();
@@ -27,26 +48,31 @@ function isSensitiveKey(key: string): boolean {
     lower.includes("token") ||
     lower.includes("password") ||
     lower.includes("api_key") ||
-    lower.includes("apikey")
+    lower.includes("apikey") ||
+    lower.endsWith("_email") ||
+    lower.endsWith("_phone")
   );
 }
 
 function truncateStack(stack?: string, maxLines = 6, maxChars = 1200): string | undefined {
   if (!stack) return undefined;
   const trimmed = stack.split("\n").slice(0, maxLines).join("\n");
-  return trimmed.length > maxChars ? `${trimmed.slice(0, maxChars)}…` : trimmed;
+  const scrubbed = trimmed
+    .replace(/\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]");
+  return scrubbed.length > maxChars ? `${scrubbed.slice(0, maxChars)}…` : scrubbed;
 }
 
 function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (value === null || value === undefined) return value;
   if (typeof value === "string") {
-    return value.length > 500 ? `${value.slice(0, 500)}…` : value;
+    return scrubSensitiveString(value);
   }
   if (typeof value !== "object") return value;
   if (value instanceof Error) {
     return {
       name: value.name,
-      message: value.message,
+      message: scrubSensitiveString(value.message),
       ...(value.stack ? { stack: truncateStack(value.stack) } : {}),
     };
   }
@@ -131,12 +157,23 @@ function scheduleSentryCapture(err: Error, context: Record<string, unknown>) {
   void captureSentryException(err, context);
 }
 
+function toSentryError(event: string, err?: unknown): Error {
+  if (err instanceof Error) return err;
+  const detail =
+    err === undefined || err === null
+      ? event
+      : typeof err === "string"
+      ? `${event}: ${err}`
+      : `${event}: ${String(err)}`;
+  const synthetic = new Error(detail.slice(0, 500));
+  synthetic.name = "OperationalError";
+  return synthetic;
+}
+
 export function logError(event: string, err?: unknown, meta?: Record<string, unknown>) {
   emit("error", event, { ...buildErrorInfo(err), ...(meta ?? {}) });
-
-  if (err instanceof Error) {
-    scheduleSentryCapture(err, { event, ...(meta ?? {}) });
-  }
+  // MASTER-046: Synthesize Error when called without an Error instance so Sentry receives event-only alerts
+  scheduleSentryCapture(toSentryError(event, err), { event, ...(meta ?? {}) });
 }
 
 export async function logErrorAsync(
@@ -145,10 +182,7 @@ export async function logErrorAsync(
   meta?: Record<string, unknown>
 ): Promise<void> {
   emit("error", event, { ...buildErrorInfo(err), ...(meta ?? {}) });
-
-  if (err instanceof Error) {
-    await captureSentryException(err, { event, ...(meta ?? {}) });
-  }
+  await captureSentryException(toSentryError(event, err), { event, ...(meta ?? {}) });
 }
 
 /**

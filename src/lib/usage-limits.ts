@@ -89,10 +89,13 @@ export function getQuotaWindowStartIso(
   period: "monthly" | "daily",
   now: Date = new Date()
 ): string {
-  if (period === "monthly") {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  }
   const vnDate = getVietnamDateString(now);
+  if (period === "monthly") {
+    // MASTER-037: Align monthly quota window start with Asia/Ho_Chi_Minh (UTC+7),
+    // matching daily quota reset at 00:00 +07:00 on the 1st of the month.
+    const [year, month] = vnDate.split("-");
+    return new Date(`${year}-${month}-01T00:00:00+07:00`).toISOString();
+  }
   return new Date(`${vnDate}T00:00:00+07:00`).toISOString();
 }
 

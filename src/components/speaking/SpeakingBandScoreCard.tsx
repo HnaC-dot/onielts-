@@ -22,6 +22,7 @@ import type {
 export interface SpeakingBandScoreCardProps {
   result: SpeakingQuestionGradingResult;
   promptText?: string;
+  isMocked?: boolean;
   onExportDocx: () => void;
 }
 
@@ -42,6 +43,7 @@ function localizeRepetition(value: string): string {
 export function SpeakingBandScoreCard({
   result,
   promptText,
+  isMocked = false,
   onExportDocx,
 }: SpeakingBandScoreCardProps) {
   const [activeCriterionKey, setActiveCriterionKey] = useState<
@@ -159,9 +161,14 @@ export function SpeakingBandScoreCard({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                    Điểm Câu {result.questionNumber}: Band {result.overallBand.toFixed(1)}
+                    {isMocked
+                      ? `Điểm mô phỏng Câu ${result.questionNumber}: Band ${result.overallBand.toFixed(1)}`
+                      : `Điểm Câu ${result.questionNumber}: Band ${result.overallBand.toFixed(1)}`}
                   </h3>
-                  <Badge variant="default">Onie AI · 4 tiêu chí IELTS</Badge>
+                  <Badge variant={isMocked ? 'secondary' : 'default'}>
+                    {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí IELTS'}
+                  </Badge>
+                  <Badge variant="outline">Điểm AI tham khảo</Badge>
                 </div>
                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                   {result.wordCount} từ · {result.speakingTimeSeconds}s nói · Trung bình 4 tiêu chí (FC, LR, GRA, PR).

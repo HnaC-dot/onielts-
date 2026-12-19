@@ -743,6 +743,15 @@ export function validateTestForPublish(
   if (test.skill === "writing") {
     if (test.writingExam) {
       const parsed = writingExamSchema.safeParse(test.writingExam);
+      if (parsed.success) {
+        const task1 = parsed.data.tasks[0];
+        const descLen = task1.imageDescription?.trim().length ?? 0;
+        if (task1.imageUrl && descLen < 100) {
+          warnings.push(
+            `Writing Task 1 thiếu mô tả dữ liệu biểu đồ tham chiếu (imageDescription hiện có ${descLen}/100 ký tự) — Onie không thể đối chiếu số liệu biểu đồ.`
+          );
+        }
+      }
       return {
         canPublish: parsed.success,
         errors: parsed.success ? [] : parsed.error.issues.map((issue) => issue.message),
@@ -870,6 +879,30 @@ export function validateTestForPublish(
       const validBankItems = (grp.answerBank ?? []).filter(
         (b) => b.id.trim().length > 0 && b.text.trim().length > 0
       );
+      // MASTER-024: reject self-contradictory word-limit instructions
+      if (
+        typeof grp.instruction === "string" &&
+        /\bONE\s+WORD\s+ONLY\s+AND\s*\/?\s*OR\s+A\s+NUMBER\b/i.test(grp.instruction)
+      ) {
+        errors.push(
+          `Nhóm câu "${grp.title || grp.id}" có hướng dẫn mâu thuẫn ("ONE WORD ONLY AND/OR A NUMBER").`
+        );
+      }
+      // MASTER-072: detect duplicate answerBank option text within a group
+      if (validBankItems.length >= 2) {
+        const seenTexts = new Map<string, string>();
+        for (const item of validBankItems) {
+          const normText = item.text.trim().toLowerCase().replace(/\s+/g, " ");
+          const prevId = seenTexts.get(normText);
+          if (prevId && prevId !== item.id.trim()) {
+            errors.push(
+              `Nhóm câu "${grp.title || grp.id}" trùng nội dung đáp án trong answerBank (${prevId} & ${item.id.trim()}: "${item.text.trim()}").`
+            );
+          } else {
+            seenTexts.set(normText, item.id.trim());
+          }
+        }
+      }
       const expectsInlineBlanks = Boolean(
         grp.sharedContent &&
           (grp.sharedContent.kind === "summary" ||

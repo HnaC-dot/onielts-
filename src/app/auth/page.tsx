@@ -97,6 +97,28 @@ function getNextPath(): string {
   return sanitizeNextPath(params.get("next"));
 }
 
+function parsePricingPlanFromNext(rawNext: string | null): string | null {
+  const safe = sanitizeCallbackNextPath(rawNext);
+  if (!safe.startsWith("/pricing")) return null;
+  const queryIdx = safe.indexOf("?");
+  if (queryIdx < 0) return "premium";
+  const sp = new URLSearchParams(safe.slice(queryIdx + 1));
+  const plan = sp.get("plan")?.trim() || "";
+  return plan || "premium";
+}
+
+function formatPlanLabel(slug: string, isEn: boolean): string {
+  const map: Record<string, { vi: string; en: string }> = {
+    "premium-1m": { vi: "Premium 1 tháng", en: "1-Month Premium" },
+    "premium-3m": { vi: "Premium 3 tháng", en: "3-Month Premium" },
+    "premium-6m": { vi: "Premium 6 tháng", en: "6-Month Premium" },
+    "premium-12m": { vi: "Premium 12 tháng", en: "12-Month Premium" },
+  };
+  const found = map[slug.toLowerCase()];
+  if (found) return isEn ? found.en : found.vi;
+  return isEn ? "OnIELTS Premium Plan" : "Gói Ôn IELTS Premium";
+}
+
 export default function AuthPage() {
   const t = useTranslations("auth");
   const locale = useLocale();
@@ -120,15 +142,20 @@ export default function AuthPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [fromExamRoom, setFromExamRoom] = useState(false);
+  const [selectedPricingPlan, setSelectedPricingPlan] = useState<string | null>(null);
+  const [referralCodeBanner, setReferralCodeBanner] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams(window.location.search);
     const examRedirect = isExamRoomPath(params.get("next"));
+    const pricingPlanSlug = parsePricingPlanFromNext(params.get("next"));
     const ref = params.get("ref");
-    if (ref && /^[a-z0-9_-]{3,32}$/i.test(ref)) {
-      document.cookie = `onielts_ref=${encodeURIComponent(ref.toUpperCase())}; path=/; max-age=2592000; samesite=lax`;
+    const normalizedRef =
+      ref && /^[a-z0-9_-]{3,32}$/i.test(ref) ? ref.toUpperCase() : null;
+    if (normalizedRef) {
+      document.cookie = `onielts_ref=${encodeURIComponent(normalizedRef)}; path=/; max-age=2592000; samesite=lax`;
     }
     const authError = params.get("error");
 
@@ -143,6 +170,8 @@ export default function AuthPage() {
           return;
         }
         setFromExamRoom(examRedirect);
+        setSelectedPricingPlan(pricingPlanSlug);
+        setReferralCodeBanner(normalizedRef);
         if (authError) {
           setErrorMsg(getReadableAuthError(authError, isEn));
         }
@@ -153,6 +182,8 @@ export default function AuthPage() {
       .catch(() => {
         if (!active) return;
         setFromExamRoom(examRedirect);
+        setSelectedPricingPlan(pricingPlanSlug);
+        setReferralCodeBanner(normalizedRef);
         if (authError) {
           setErrorMsg(getReadableAuthError(authError, isEn));
         }
@@ -304,7 +335,6 @@ export default function AuthPage() {
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (honeypot.trim().length > 0) return;
-    if (supabaseReady && process.env.NEXT_PUBLIC_AUTH_ANALYTICS_ENABLED !== "off") trackEvent("login_start", { method: "email_otp" });
     setLoading(true);
     setErrorMsg("");
     setStatusMsg("");
@@ -329,6 +359,10 @@ export default function AuthPage() {
             );
             setTurnstileReset((n) => n + 1);
             return;
+          }
+          // MASTER-096: Fire login_start only AFTER OTP dispatch succeeds
+          if (process.env.NEXT_PUBLIC_AUTH_ANALYTICS_ENABLED !== "off") {
+            trackEvent("login_start", { method: "email_otp" });
           }
           setOtpSent(true);
           setTurnstileReset((n) => n + 1);
@@ -454,11 +488,47 @@ export default function AuthPage() {
           {t("subtitle")}
         </p>
 
+        {selectedPricingPlan && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-3 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                <Crown className="h-3.5 w-3.5 text-amber-600" />
+                {isEn
+                  ? `Selected plan: ${formatPlanLabel(selectedPricingPlan, true)}`
+                  : `Gói bạn đang chọn: ${formatPlanLabel(selectedPricingPlan, false)}`}
+              </span>
+              <Link
+                href={
+                  selectedPricingPlan === "premium"
+                    ? "/pricing"
+                    : `/pricing?plan=${encodeURIComponent(selectedPricingPlan)}`
+                }
+                className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                {isEn ? "← Back to pricing" : "← Quay lại bảng giá"}
+              </Link>
+            </div>
+            <p className="mt-1 text-[11px] opacity-90">
+              {isEn
+                ? "Sign in to continue directly to VietQR checkout for your selected plan."
+                : "Đăng nhập để quay lại thẳng bước thanh toán VietQR cho gói bạn đã chọn."}
+            </p>
+          </div>
+        )}
+
         {fromExamRoom && (
           <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-center text-xs font-medium text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
             {isEn
               ? "Please sign in to enter the exam room and automatically save your progress & scores."
               : "Vui lòng đăng nhập để vào phòng thi và tự động lưu tiến độ, điểm số của bạn."}
+          </p>
+        )}
+
+        {referralCodeBanner && (
+          <p className="mt-3 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-center text-xs font-medium text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+            {isEn
+              ? `Signing up with referral code ${referralCodeBanner}. Your email and personal details are never shared with the referrer.`
+              : `Bạn đang đăng ký qua mã giới thiệu ${referralCodeBanner}. Email và thông tin cá nhân của bạn tuyệt đối không bị chia sẻ cho người giới thiệu.`}
           </p>
         )}
 

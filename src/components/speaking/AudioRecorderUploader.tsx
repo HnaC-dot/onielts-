@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   CheckCircle2,
@@ -128,6 +129,7 @@ export const AudioRecorderUploader = forwardRef<
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const startingMicRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const levelRafRef = useRef<number | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -361,6 +363,8 @@ export const AudioRecorderUploader = forwardRef<
   );
 
   const startRecording = async () => {
+    if (startingMicRef.current || isRecording) return;
+    startingMicRef.current = true;
     stopBrowserSpeech();
     setMicError(null);
     setConfirmShortSubmit(false);
@@ -369,6 +373,7 @@ export const AudioRecorderUploader = forwardRef<
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
+      startingMicRef.current = false;
       setMicError(
         'Trình duyệt của bạn không hỗ trợ thu âm trực tiếp (MediaRecorder API). Bạn có thể tải file âm thanh lên ở nút bên dưới.'
       );
@@ -376,10 +381,14 @@ export const AudioRecorderUploader = forwardRef<
     }
 
     try {
+      stopTracks();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (unmountedRef.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
+      }
+      if (streamRef.current && streamRef.current !== stream) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
       }
       streamRef.current = stream;
       startMeter(stream);
@@ -467,6 +476,8 @@ export const AudioRecorderUploader = forwardRef<
           'Không thể khởi động Micro. Vui lòng kiểm tra quyền truy cập hoặc sử dụng tùy chọn tải file âm thanh.'
         );
       }
+    } finally {
+      startingMicRef.current = false;
     }
   };
 
@@ -837,7 +848,7 @@ export const AudioRecorderUploader = forwardRef<
                   </div>
                 </div>
               ) : (
-                <div className="flex justify-center">
+                <div className="flex flex-col items-center gap-2">
                   <Button
                     type="button"
                     size="lg"
@@ -854,6 +865,16 @@ export const AudioRecorderUploader = forwardRef<
                     <Send className="h-4 w-4" />
                     {hasGradedResult ? 'Chấm lại câu trả lời' : 'Gửi chấm điểm'}
                   </Button>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Bản ghi được gửi tới AI để chấm phát âm &amp; ngữ nghĩa. Xem{' '}
+                    <Link
+                      href="/legal/privacy"
+                      className="underline hover:text-emerald-700 dark:hover:text-emerald-400"
+                    >
+                      Chính sách bảo mật
+                    </Link>
+                    .
+                  </p>
                 </div>
               )}
             </div>

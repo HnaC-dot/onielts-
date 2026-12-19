@@ -2,9 +2,15 @@ import "server-only";
 import { createSupabaseAdminClient } from "./supabase/server";
 import { logError } from "./logger";
 
-const tasks = ["publish-scheduled", "expire-pending-orders"] as const;
-const staleAfterMs = 2 * 60 * 60_000;
-type OpsTask = typeof tasks[number];
+const TASK_STALE_THRESHOLDS_MS = {
+  "publish-scheduled": 2 * 60 * 60_000,
+  "expire-pending-orders": 2 * 60 * 60_000,
+  // MASTER-089: Daily Vercel Hobby cron has a 26h staleness budget (allows Hobby minute drift)
+  "premium-reminders": 26 * 60 * 60_000,
+} as const;
+const tasks = Object.keys(TASK_STALE_THRESHOLDS_MS) as Array<keyof typeof TASK_STALE_THRESHOLDS_MS>;
+const pendingOrderStaleAfterMs = 2 * 60 * 60_000;
+type OpsTask = keyof typeof TASK_STALE_THRESHOLDS_MS;
 
 export async function recordOpsTaskSuccess(task: OpsTask): Promise<void> {
   try {
@@ -23,7 +29,7 @@ export async function getOpsTaskHealth() {
   const db = createSupabaseAdminClient();
   if (!db) return { status: "unavailable" as const };
   try {
-    const cutoff = new Date(Date.now() - staleAfterMs).toISOString();
+    const cutoff = new Date(Date.now() - pendingOrderStaleAfterMs).toISOString();
     const [{ data, error }, pending] = await Promise.all([
       db.from("ops_task_success").select("task,last_success_at")
         .in("task", tasks).abortSignal(AbortSignal.timeout(1800)),
@@ -34,7 +40,7 @@ export async function getOpsTaskHealth() {
     const now = Date.now();
     const stale = tasks.filter((task) => {
       const timestamp = data?.find((row) => row.task === task)?.last_success_at;
-      return !timestamp || now - Date.parse(timestamp) > staleAfterMs;
+      return !timestamp || now - Date.parse(timestamp) > TASK_STALE_THRESHOLDS_MS[task];
     });
     return {
       status: stale.length > 0 ? "stale" as const : "ok" as const,

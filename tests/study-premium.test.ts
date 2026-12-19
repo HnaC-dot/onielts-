@@ -22,9 +22,9 @@ const usage = { allowed: false, used: 4, remaining: 0, limit: 4, period: "monthl
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 describe("Onie results and quota", () => {
-  it("distinguishes the UTC month boundary from Vietnam midnight", () => {
-    const instant = new Date("2026-12-31T18:00:00Z");
-    expect(nextReset("monthly", instant)).toBe("2027-01-01T00:00:00.000Z");
+  it("aligns both monthly and daily resets to Vietnam midnight UTC+7 (MASTER-037)", () => {
+    const instant = new Date("2026-12-31T18:00:00Z"); // 2027-01-01 01:00 +07:00
+    expect(nextReset("monthly", instant)).toBe("2027-01-31T17:00:00.000Z");
     expect(nextReset("daily", instant)).toBe("2027-01-01T17:00:00.000Z");
   });
   it("shows the server limits and reset time, with no prompt for Premium or missing data", () => {
@@ -74,7 +74,9 @@ describe("Onie results and quota", () => {
   it("counts exhaustion once per skill per period and skips mocked results", () => {
     const gtag = vi.fn();
     const store = new Map();
+    const localStore = new Map([["onielts_analytics_consent_v1", "granted"]]);
     vi.stubGlobal("window", { gtag });
+    vi.stubGlobal("localStorage", { getItem: localStore.get.bind(localStore), setItem: localStore.set.bind(localStore) });
     vi.stubGlobal("sessionStorage", { getItem: store.get.bind(store), setItem: store.set.bind(store) });
     recordEvaluation("writing", { ...usage, firstEvaluation: true }, true);
     expect(gtag).not.toHaveBeenCalled();

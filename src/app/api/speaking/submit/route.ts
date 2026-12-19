@@ -25,10 +25,16 @@ import {
   assessPronunciationWithAzure,
   isAzureSpeechConfigured,
 } from "@/lib/azure-speech";
-import { releaseAiQuotaRecord, saveSpeakingSubmission } from "@/lib/db";
+import {
+  findSpeakingSubmissionBySubmissionId,
+  releaseAiQuotaRecord,
+  saveSpeakingSubmission,
+} from "@/lib/db";
+import { runIdempotentAiSubmit } from "@/lib/ai-submit-idempotency";
 import { getSpeakingTestBySlug } from "@/lib/speaking-catalog";
 import { countWords } from "@/lib/writing-diff";
-import type { SpeakingQuestionGradingResult } from "@/lib/speaking.types";
+import type { SpeakingQuestionGradingResult, SpeakingQuestion } from "@/lib/speaking.types";
+import type { SpeakingSubmission } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -71,6 +77,8 @@ const speakingSubmitAiSchema = z.object({
   polishedTranscript: z.string().max(5000),
   vocabularyComplexity: z.string().min(2).max(60),
   vocabularyRepetition: z.enum(["Low", "Moderate", "High"]),
+  strengthsVi: z.array(z.string().trim().min(4).max(260)).min(1).max(3).optional(),
+  improvementsVi: z.array(z.string().trim().min(4).max(260)).min(1).max(3).optional(),
   criteria: z.object({
     pronunciation: speakingCriterionSchema,
     taskResponse: speakingCriterionSchema,
@@ -94,6 +102,68 @@ function resolveAudioMime(file: File): string | null {
     return EXT_TO_AUDIO[ext];
   }
   return null;
+}
+
+function reconstructSpeakingResultFromSaved(
+  saved: SpeakingSubmission,
+  question: SpeakingQuestion
+): SpeakingQuestionGradingResult {
+  const ev = saved.evaluation;
+  const wordCount = countWords(saved.transcript);
+  return {
+    questionNumber: question.questionNumber,
+    overallBand: roundHalfBand(saved.overall_band),
+    speakingTimeSeconds: saved.audio_duration_sec,
+    wordCount,
+    pronunciation: {
+      accuracyPercent: ev.pronunciationDetails?.accuracyScore ?? 0,
+      fluencyScore: ev.pronunciationDetails?.fluencyScore ?? 0,
+      prosodyScore: ev.pronunciationDetails?.prosodyScore ?? null,
+      engine: ev.pronunciationDetails?.engine ?? "azure",
+      polishedTranscript: ev.improvedAnswer || saved.transcript,
+      actualTranscriptWords: (ev.pronunciationDetails?.words ?? []).map((w) => ({
+        word: w.word,
+        status:
+          w.accuracyScore >= 80 && (!w.errorType || w.errorType === "none")
+            ? "correct"
+            : w.accuracyScore >= 60
+            ? "partial"
+            : "mispronounced",
+        accuracyScore: w.accuracyScore,
+        ipa: w.ipa,
+        feedback: w.feedback,
+      })),
+      maleAudioUrl: null,
+      femaleAudioUrl: null,
+    },
+    summaryMetrics: {
+      vocabularyComplexity: saved.overall_band >= 6.5 ? "B2 - Upper Intermediate" : "B1 - Intermediate",
+      vocabularyRepetition: "Moderate",
+    },
+    criteria: {
+      pronunciation: {
+        score: ev.criteria.pronunciation.band,
+        comment: ev.criteria.pronunciation.feedbackVi,
+      },
+      taskResponse: {
+        score: ev.criteria.fluencyCoherence.band,
+        comment: ev.strengthsVi?.[0] || ev.criteria.fluencyCoherence.feedbackVi,
+      },
+      fluencyCoherence: {
+        score: ev.criteria.fluencyCoherence.band,
+        comment: ev.criteria.fluencyCoherence.feedbackVi,
+      },
+      lexicalResource: {
+        score: ev.criteria.lexicalResource.band,
+        comment: ev.criteria.lexicalResource.feedbackVi,
+      },
+      grammaticalRangeAccuracy: {
+        score: ev.criteria.grammaticalRange.band,
+        comment: ev.criteria.grammaticalRange.feedbackVi,
+      },
+    },
+    samples: question.samples,
+  };
 }
 
 export async function POST(req: Request) {
@@ -131,6 +201,9 @@ export async function POST(req: Request) {
   const testSlug = String(form?.get("testSlug") ?? "").trim();
   const questionNumber = Number.parseInt(String(form?.get("questionNumber") ?? ""), 10);
   const speakingTimeRaw = Number(form?.get("speakingTimeSeconds") ?? 0);
+  const rawSubmissionId = String(form?.get("submissionId") ?? "").trim();
+  const submissionId =
+    rawSubmissionId.length >= 8 && rawSubmissionId.length <= 120 ? rawSubmissionId : null;
 
   if (
     !testSlug ||
@@ -177,65 +250,95 @@ export async function POST(req: Request) {
     Math.min(300, Math.round(Number.isFinite(speakingTimeRaw) && speakingTimeRaw > 0 ? speakingTimeRaw : 10))
   );
 
-  const reservation = await reserveUsageLimit({
-    user,
-    feature: "speaking_eval",
-    rawFeatureName: "speaking:cbt_submit",
-    skill: "speaking",
-    model: getActiveAiModel(),
-    fallbackActorId: clientKey,
-  });
-  if (!reservation.allowed) {
-    return buildQuotaDeniedResponse(reservation);
-  }
+  const { outcome } = await runIdempotentAiSubmit(
+    "speaking",
+    user.id,
+    submissionId,
+    async () => {
+      if (submissionId) {
+        const existing = await findSpeakingSubmissionBySubmissionId(user.id, submissionId);
+        if (existing) {
+          const result = reconstructSpeakingResultFromSaved(existing, question);
+          const usage = await checkUsageLimit(user, "speaking_eval", clientKey).catch(() => null);
+          return {
+            status: 200,
+            body: {
+              ok: true,
+              result,
+              persisted: true,
+              submissionId: existing.id,
+              idempotent: true,
+              quotaDeducted: false,
+              usage: await studyUsage(usage, { userId: user.id, reservationId: null, mocked: false }),
+              mocked: false,
+            },
+          };
+        }
+      }
 
-  try {
-    if (!isAzureSpeechConfigured()) {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
-      return NextResponse.json(
-        {
-          error:
-            "Dịch vụ chấm phát âm Onie tạm thời chưa sẵn sàng. Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ.",
-          quotaDeducted: false,
-        },
-        { status: 503, headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
+      const reservation = await reserveUsageLimit({
+        user,
+        feature: "speaking_eval",
+        rawFeatureName: "speaking:cbt_submit",
+        skill: "speaking",
+        model: getActiveAiModel(),
+        fallbackActorId: clientKey,
+      });
+      if (!reservation.allowed) {
+        const deniedRes = await buildQuotaDeniedResponse(reservation);
+        return {
+          status: deniedRes.status,
+          body: (await deniedRes.json()) as Record<string, unknown>,
+        };
+      }
 
-    if (audioMime !== "audio/wav") {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
-      return NextResponse.json(
-        {
-          error:
-            "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp hoặc tải tệp WAV/MP3/M4A hợp lệ (không bị trừ lượt dùng Onie).",
-          quotaDeducted: false,
-        },
-        { status: 415, headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
+      try {
+        if (!isAzureSpeechConfigured()) {
+          await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
+          return {
+            status: 503,
+            body: {
+              error:
+                "Dịch vụ chấm phát âm Onie tạm thời chưa sẵn sàng. Vui lòng thử lại sau — lượt sử dụng của bạn không bị trừ.",
+              quotaDeducted: false,
+            },
+          };
+        }
 
-    const audioBuffer = Buffer.from(await audioFile.arrayBuffer());
-    const partCode: "part_1" | "part_2" | "part_3" =
-      question.partNumber === 1 ? "part_1" : question.partNumber === 2 ? "part_2" : "part_3";
-    const promptText = question.promptParagraphs.join("\n");
+        if (audioMime !== "audio/wav") {
+          await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
+          return {
+            status: 415,
+            body: {
+              error:
+                "Không thể giải mã tệp âm thanh sang chuẩn PCM WAV để chấm phát âm. Vui lòng thu âm trực tiếp hoặc tải tệp WAV/MP3/M4A hợp lệ (không bị trừ lượt dùng Onie).",
+              quotaDeducted: false,
+            },
+          };
+        }
 
-    // Transcribe and run real acoustic Pronunciation Assessment via Azure AI Speech
-    const remainingMs = deadlineMs - Date.now();
-    if (remainingMs <= 0) throw aiDeadlineError();
-    const signal = AbortSignal.timeout(remainingMs);
-    const azureAssessment = await assessPronunciationWithAzure(audioBuffer, undefined, signal);
-    if (signal.aborted || Date.now() >= deadlineMs) throw aiDeadlineError();
-    if (!azureAssessment || countWords(azureAssessment.transcript) < 3) {
-      await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
-      return NextResponse.json(
-        {
-          error:
-            "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn rồi thu lại nhé (không bị trừ lượt dùng Onie).",
-          quotaDeducted: false,
-        },
-        { status: 422, headers: { "Cache-Control": "private, no-store" } }
-      );
-    }
+        const audioBuffer = Buffer.from(await audioFile.arrayBuffer());
+        const partCode: "part_1" | "part_2" | "part_3" =
+          question.partNumber === 1 ? "part_1" : question.partNumber === 2 ? "part_2" : "part_3";
+        const promptText = question.promptParagraphs.join("\n");
+
+        // Transcribe and run real acoustic Pronunciation Assessment via Azure AI Speech
+        const remainingMs = deadlineMs - Date.now();
+        if (remainingMs <= 0) throw aiDeadlineError();
+        const signal = AbortSignal.timeout(remainingMs);
+        const azureAssessment = await assessPronunciationWithAzure(audioBuffer, undefined, signal);
+        if (signal.aborted || Date.now() >= deadlineMs) throw aiDeadlineError();
+        if (!azureAssessment || countWords(azureAssessment.transcript) < 3) {
+          await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
+          return {
+            status: 422,
+            body: {
+              error:
+                "Chưa nghe rõ lời nói tiếng Anh trong bản ghi. Hãy kiểm tra micro, nói to rõ hơn rồi thu lại nhé (không bị trừ lượt dùng Onie).",
+              quotaDeducted: false,
+            },
+          };
+        }
 
     const speechTelemetry = `\n\nReal Onie Speech Pronunciation Assessment (GROUND TRUTH acoustic data):\n- Verified Transcript: ${sanitizeUserDataForPrompt(azureAssessment.transcript, 5000)}\n- Accuracy: ${azureAssessment.accuracyScore}/100 | Fluency: ${azureAssessment.fluencyScore}/100${azureAssessment.prosodyScore !== null ? ` | Prosody: ${azureAssessment.prosodyScore}/100` : ""} | Calibrated Pronunciation Band: ${azureAssessment.pronunciationBand.toFixed(1)}\n- Weakest words & IPA: ${azureAssessment.weakSummary.length > 0 ? azureAssessment.weakSummary.join("; ") : "None flagged (all >= 75/100)"}`;
 
@@ -250,16 +353,19 @@ export async function POST(req: Request) {
       systemPrompt: `You are Onie, a certified IELTS Speaking Examiner evaluating a Vietnamese learner's recorded answer (${partCode}) using the verified Onie speech transcript and acoustic pronunciation metrics provided.
 Rules (BE CONCISE AND SHARP to respond fast):
 1. Write \`polishedTranscript\`: a cleaner, grammatically accurate, natural spoken version keeping the learner's exact ideas (same length, natural spoken English).
-2. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0): pronunciation (align with Onie Calibrated Band and reference the Onie Accuracy/Fluency/Prosody & weakest words), taskResponse, fluencyCoherence, lexicalResource, grammaticalRangeAccuracy.
-3. Keep EVERY Vietnamese \`comment\` strictly to 1–2 concise sentences (max ~30 words) grounded in concrete words/errors from the learner's speech. Do NOT pad or repeat ideas. NEVER mention third-party vendor names — refer to the scoring system only as "Onie".`,
+2. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0). IMPORTANT: The learner's acoustic Pronunciation band is ALREADY LOCKED at ${azureAssessment.pronunciationBand.toFixed(1)} by Onie acoustic grading — you MUST set \`criteria.pronunciation.score\` to ${azureAssessment.pronunciationBand.toFixed(1)} and write \`criteria.pronunciation.comment\` consistent with Band ${azureAssessment.pronunciationBand.toFixed(1)} and the Onie Accuracy/Prosody/weakest words telemetry.
+3. Provide 1–2 concrete Vietnamese items in \`strengthsVi\` (what the learner did well) and 1–2 actionable Vietnamese items in \`improvementsVi\` (what to improve next).
+4. Keep EVERY Vietnamese \`comment\` strictly to 1–2 concise sentences (max ~30 words) grounded in concrete words/errors from the learner's speech. Do NOT pad or repeat ideas. NEVER mention third-party vendor names — refer to the scoring system only as "Onie".`,
       userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1200)}${speechTelemetry}`,
       schema: speakingSubmitAiSchema,
       jsonSchemaHint: `{
   "polishedTranscript": "string (natural polished spoken version keeping learner's ideas)",
   "vocabularyComplexity": "B1 - Intermediate" | "B2 - Upper Intermediate" | "C1 - Advanced" | "C2 - Proficient",
   "vocabularyRepetition": "Low" | "Moderate" | "High",
+  "strengthsVi": ["1-2 concise Vietnamese strengths grounded in this answer"],
+  "improvementsVi": ["1-2 concise Vietnamese actionable improvements"],
   "criteria": {
-    "pronunciation": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words, ghi nhận xét theo chỉ số Onie, tuyệt đối không nêu tên hãng thứ ba)" },
+    "pronunciation": { "score": ${azureAssessment.pronunciationBand.toFixed(1)}, "comment": "1-2 concise Vietnamese sentences consistent with Band ${azureAssessment.pronunciationBand.toFixed(1)} (<=30 words, tuyệt đối không nêu tên hãng thứ ba)" },
     "taskResponse": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" },
     "fluencyCoherence": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" },
     "lexicalResource": { "score": number, "comment": "1-2 concise Vietnamese sentences (<=30 words)" },
@@ -271,6 +377,8 @@ Rules (BE CONCISE AND SHARP to respond fast):
           "I find this topic genuinely interesting because it connects closely to my daily routine and helps me unwind after a busy day.",
         vocabularyComplexity: "B2 - Upper Intermediate",
         vocabularyRepetition: "Moderate" as const,
+        strengthsVi: ["Trả lời đúng trọng tâm câu hỏi và giữ mạch nói ổn định."],
+        improvementsVi: ["Mở rộng thêm ví dụ cụ thể và chú ý âm cuối của các từ được đánh dấu."],
         criteria: {
           pronunciation: {
             score: azureAssessment.pronunciationBand,
@@ -365,6 +473,7 @@ Rules (BE CONCISE AND SHARP to respond fast):
       persistGradedSubmission("speaking", aiRes.mocked, async () => [
         await saveSpeakingSubmission({
           userId: user.id,
+          submissionId,
           part: partCode,
           promptText: `${test.title} — Q${question.questionNumber}: ${promptText}`.slice(0, 1500),
           durationSec: speakingTimeSeconds,
@@ -391,8 +500,14 @@ Rules (BE CONCISE AND SHARP to respond fast):
                 referenceNoteVi: onieMetricsNote,
               },
             },
-            strengthsVi: [result.criteria.taskResponse.comment],
-            improvementsVi: [result.criteria.lexicalResource.comment],
+            strengthsVi:
+              aiRes.data.strengthsVi && aiRes.data.strengthsVi.length > 0
+                ? aiRes.data.strengthsVi
+                : [result.criteria.fluencyCoherence.comment],
+            improvementsVi:
+              aiRes.data.improvementsVi && aiRes.data.improvementsVi.length > 0
+                ? aiRes.data.improvementsVi
+                : [result.criteria.pronunciation.comment],
             improvedAnswer: polishedTranscript,
             testSlug: test.slug,
             pronunciationDetails: {
@@ -408,21 +523,32 @@ Rules (BE CONCISE AND SHARP to respond fast):
       ]),
     ]);
 
-    return NextResponse.json(
-      {
-        ok: true,
-        result,
-        ...receipt,
-        usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked: aiRes.mocked }),
-        mocked: aiRes.mocked,
-      },
-      { headers: { "Cache-Control": "private, no-store" } }
-    );
-  } catch (err) {
-    await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
-    return buildAiErrorResponse(
-      err,
-      "Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên."
-    );
-  }
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            result,
+            ...receipt,
+            usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked: aiRes.mocked }),
+            mocked: aiRes.mocked,
+          },
+        };
+      } catch (err) {
+        await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
+        const errRes = buildAiErrorResponse(
+          err,
+          "Không thể phân tích giọng nói lúc này. Bản ghi âm của bạn vẫn được giữ nguyên."
+        );
+        return {
+          status: errRes.status,
+          body: (await errRes.json()) as Record<string, unknown>,
+        };
+      }
+    }
+  );
+
+  return NextResponse.json(outcome.body, {
+    status: outcome.status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

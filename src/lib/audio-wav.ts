@@ -1,12 +1,12 @@
 /**
  * Browser-side audio decoder & resampler that produces mono 16-bit PCM WAV
  * compatible with Azure AI Speech Pronunciation Assessment REST API.
- * - Uses 16 kHz for answers <= 100s (highest phoneme precision, <= 3.2 MB)
- * - Automatically downsamples to 8 kHz for answers > 100s (<= 2.88 MB for 180s)
- *   so recordings always fit inside Vercel's Serverless body limit.
+ * - Keeps 16 kHz across full IELTS Part 2 duration (<= 125s, <= 4.0 MB) for maximum
+ *   phoneme precision while remaining safely below Vercel Hobby's 4.5 MB request limit.
+ * - Falls back to 8 kHz only if an uploaded/recorded clip exceeds 4.1 MB (~128s at 16 kHz).
  */
 
-const HIGH_QUALITY_MAX_SEC = 100;
+const HIGH_QUALITY_MAX_SEC = 125;
 const HIGH_SAMPLE_RATE = 16000;
 const LONG_SAMPLE_RATE = 8000;
 const SILENCE_AMPLITUDE_THRESHOLD = 0.008;
@@ -99,7 +99,7 @@ function getOfflineAudioContextCtor(): typeof OfflineAudioContext | null {
 
 export async function convertAudioBlobToWav(
   blob: Blob,
-  maxBytes = 3_400_000
+  maxBytes = 4_100_000
 ): Promise<Blob | null> {
   const AudioCtx = getAudioContextCtor();
   const OfflineCtx = getOfflineAudioContextCtor();

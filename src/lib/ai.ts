@@ -1,6 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { logError } from "./logger";
+import { logError, logWarn } from "./logger";
 import { z } from "zod";
 import {
   finalizeAiQuotaRecord,
@@ -186,7 +186,7 @@ async function checkDailyCostAlertNonBlocking(): Promise<void> {
     const spent = await getDailyAiCostUsdSince(getVietnamMidnightIso());
     if (spent >= alertUsd) {
       lastCostAlertLoggedAt = nowMs;
-      console.warn("[ai.cost_alert] Daily AI spend threshold reached", {
+      logWarn("ai.cost_alert", {
         vnDate: getVietnamDateString(),
         dailyCostUsd: Number(spent.toFixed(4)),
         thresholdUsd: alertUsd,
@@ -431,7 +431,7 @@ export async function generateStructuredAi<T>(
     const spentToday = await getDailyAiCostUsdSince(getVietnamMidnightIso());
     if (spentToday >= dailyBudgetUsd) {
       await releaseAiQuotaRecord(req.reservationId, Date.now() - startedAt);
-      console.warn("[ai.budget] Daily AI budget cap reached; rejecting new call", {
+      logWarn("ai.budget_cap_reached", {
         vnDate: getVietnamDateString(),
         dailyCostUsd: Number(spentToday.toFixed(4)),
         budgetUsd: dailyBudgetUsd,
@@ -545,11 +545,14 @@ export async function generateStructuredAi<T>(
   // 5. DeepSeek failed after retry — release reserved quota slot & report real 503 error (NEVER mock!)
   await releaseAiQuotaRecord(req.reservationId, Date.now() - startedAt);
   if (Date.now() >= (req.deadlineMs ?? Infinity)) throw aiDeadlineError();
-  console.error("[ai.gateway] DeepSeek request failed", {
-    feature: req.feature,
-    model: activeModel,
-    message: lastError instanceof Error ? lastError.message : "unknown_error",
-  });
+  logError(
+    "ai.gateway_failed",
+    lastError instanceof Error ? lastError : new Error(String(lastError ?? "unknown_error")),
+    {
+      feature: req.feature,
+      model: activeModel,
+    }
+  );
   throw new AiServiceUnavailableError(
     "AI_PROVIDER_ERROR",
     "Onie đang quá tải hoặc tạm gián đoạn. Vui lòng thử lại sau ít phút — lượt sử dụng của bạn không bị trừ."

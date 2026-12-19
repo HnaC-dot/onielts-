@@ -42,7 +42,7 @@ it("reports the confirmed amount once without forwarding account, promo or order
   const { purchase } = await res.json();
   expect(purchase).toEqual({ transaction_id: expect.stringMatching(/^[a-f0-9]{32}$/),
     currency: "VND", value: 125000, plan_months: 3 });
-  const store = new Map();
+  const store = new Map([["onielts_analytics_consent_v1", "granted"]]);
   const gtag = vi.fn();
   vi.stubGlobal("window", { gtag });
   vi.stubGlobal("localStorage", { getItem: store.get.bind(store), setItem: store.set.bind(store) });

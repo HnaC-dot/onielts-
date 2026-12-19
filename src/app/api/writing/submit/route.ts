@@ -19,7 +19,15 @@ import {
   buildQuotaDeniedResponse,
 } from "@/lib/ai-route-helpers";
 import { calculateCriterionBand } from "@/lib/band-calculator";
-import { finalizeAiQuotaRecord, releaseAiQuotaRecord, saveWritingSubmissions, type WritingSubmissionInput } from "@/lib/db";
+import {
+  finalizeAiQuotaRecord,
+  findWritingSubmissionsBySubmissionId,
+  releaseAiQuotaRecord,
+  saveWritingSubmissions,
+  type WritingSubmissionInput,
+} from "@/lib/db";
+import { runIdempotentAiSubmit } from "@/lib/ai-submit-idempotency";
+import type { WritingSubmission } from "@/lib/types";
 import { getWritingTestBySlug } from "@/lib/writing-catalog";
 import { countWords } from "@/lib/writing-diff";
 import {
@@ -37,6 +45,7 @@ export const maxDuration = 60;
 
 const submitRequestSchema = z.object({
   testSlug: z.string().trim().min(1).max(200),
+  submissionId: z.string().trim().min(8).max(120).optional(),
   elapsedSeconds: z.number().min(0).max(86_400).optional().default(0),
   practicePart: z.union([z.literal(1), z.literal(2)]).optional(),
   answers: z
@@ -123,11 +132,12 @@ function buildMockTaskAi(
   const ratio = Math.min(1, wc / minWords);
   const base = ratio >= 1 ? 6.5 : ratio >= 0.65 ? 6.0 : 5.5;
   const localIssues = detectWritingInlineIssues(essay);
+  const cappedIssues = localIssues.slice(0, 10);
   return {
     vocabularyComplexity: base >= 6.5 ? "B2 - Upper Intermediate" : "B1 - Intermediate",
     grammarMistakes: localIssues.length,
     vocabularyRepetition: base >= 6.5 ? "Moderate" : "High",
-    inlineIssues: localIssues.map((item) => ({
+    inlineIssues: cappedIssues.map((item) => ({
       quote: item.text,
       suggestion: item.suggestion,
       reason: item.reason,
@@ -225,6 +235,90 @@ function normalizeTaskGrading(
   };
 }
 
+function reconstructWritingGradingFromSaved(
+  savedRows: WritingSubmission[],
+  testSlug: string,
+  task1Meta: WritingTask,
+  task2Meta: WritingTask,
+  resolvedTask1ImageDesc: string | null,
+  onlyPart: 1 | 2 | null
+): GradingResult {
+  const row1 = savedRows.find((r) => r.task_type === "academic_t1" || r.task_type === "general_t1");
+  const row2 = savedRows.find((r) => r.task_type === "task_2");
+
+  const toTaskResult = (
+    partNumber: 1 | 2,
+    row: WritingSubmission | undefined,
+    meta: WritingTask,
+    imageDesc: string | null
+  ): TaskGradingResult => {
+    if (!row) return buildEmptyTaskResult(partNumber, meta, imageDesc);
+    const ev = row.evaluation;
+    const inlineIssues: WritingAiInlineIssue[] = (ev.inlineErrors ?? []).map((e) => ({
+      quote: e.original,
+      suggestion: e.correction,
+      reason: e.explanationVi,
+      category:
+        e.category === "vocabulary"
+          ? "lexical"
+          : e.category === "spelling"
+          ? "spelling"
+          : "grammar",
+    }));
+    return {
+      partNumber,
+      overallBand: roundHalfBand(row.overall_band),
+      summaryMetrics: {
+        vocabularyComplexity: row.overall_band >= 6.5 ? "B2 - Upper Intermediate" : "B1 - Intermediate",
+        grammarMistakes: inlineIssues.length,
+        vocabularyRepetition: "Moderate",
+      },
+      inlineIssues,
+      criteria: {
+        taskResponse: {
+          score: ev.criteria.taskResponse.band,
+          comment: ev.criteria.taskResponse.feedbackVi,
+          strengths: ev.strengthsVi ?? [],
+          improvements: ev.improvementsVi ?? [],
+        },
+        coherenceCohesion: {
+          score: ev.criteria.coherenceCohesion.band,
+          comment: ev.criteria.coherenceCohesion.feedbackVi,
+        },
+        lexicalResource: {
+          score: ev.criteria.lexicalResource.band,
+          comment: ev.criteria.lexicalResource.feedbackVi,
+        },
+        grammaticalRangeAccuracy: {
+          score: ev.criteria.grammaticalRange.band,
+          comment: ev.criteria.grammaticalRange.feedbackVi,
+        },
+      },
+      imageDescription: imageDesc,
+      samples: meta.samples,
+    };
+  };
+
+  const part1Result = toTaskResult(1, row1, task1Meta, resolvedTask1ImageDesc);
+  const part2Result = toTaskResult(2, row2, task2Meta, null);
+  const overallBand =
+    onlyPart === 1
+      ? part1Result.overallBand
+      : onlyPart === 2
+      ? part2Result.overallBand
+      : roundHalfBand((part1Result.overallBand + part2Result.overallBand * 2) / 3);
+
+  return {
+    testSlug,
+    overallBand,
+    gradedAt: (row2 ?? row1)?.created_at ?? new Date().toISOString(),
+    tasks: {
+      1: part1Result,
+      2: part2Result,
+    },
+  };
+}
+
 export async function POST(req: Request) {
   const startedAt = Date.now();
   const deadlineMs = aiDeadline(maxDuration);
@@ -286,23 +380,63 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: emptyMsg }, { status: 400 });
   }
 
-  const reservation = await reserveUsageLimit({
-    user,
-    feature: "writing_eval",
-    rawFeatureName: "writing:cbt_submit",
-    skill: "writing",
-    model: getActiveAiModel(),
-    fallbackActorId: clientKey,
-  });
-  if (!reservation.allowed) {
-    return buildQuotaDeniedResponse(reservation);
-  }
+  const submissionId = parsedData.submissionId ?? null;
+  const task1Meta = test.tasks[0];
+  const task2Meta = test.tasks[1];
+  // MASTER-031: NEVER trust client-supplied task1ImageDescription (prevents prompt spoofing).
+  // Always read the reference chart description strictly from server DB test metadata.
+  const resolvedTask1ImageDesc = task1Meta.imageDescription?.trim() || null;
 
-  try {
-    const task1Meta = test.tasks[0];
-    const task2Meta = test.tasks[1];
-    const resolvedTask1ImageDesc =
-      task1Meta.imageDescription?.trim() || parsedData.task1ImageDescription?.trim() || null;
+  const { outcome } = await runIdempotentAiSubmit(
+    "writing",
+    user.id,
+    submissionId,
+    async () => {
+      if (submissionId) {
+        const existingRows = await findWritingSubmissionsBySubmissionId(user.id, submissionId);
+        if (existingRows.length > 0) {
+          const grading = reconstructWritingGradingFromSaved(
+            existingRows,
+            test.slug,
+            task1Meta,
+            task2Meta,
+            resolvedTask1ImageDesc,
+            onlyPart
+          );
+          const usage = await checkUsageLimit(user, "writing_eval", clientKey).catch(() => null);
+          return {
+            status: 200,
+            body: {
+              ok: true,
+              grading,
+              persisted: true,
+              submissionId: existingRows[0].id,
+              idempotent: true,
+              quotaDeducted: false,
+              usage: await studyUsage(usage, { userId: user.id, reservationId: null, mocked: false }),
+              mocked: false,
+            },
+          };
+        }
+      }
+
+      const reservation = await reserveUsageLimit({
+        user,
+        feature: "writing_eval",
+        rawFeatureName: "writing:cbt_submit",
+        skill: "writing",
+        model: getActiveAiModel(),
+        fallbackActorId: clientKey,
+      });
+      if (!reservation.allowed) {
+        const deniedRes = await buildQuotaDeniedResponse(reservation);
+        return {
+          status: deniedRes.status,
+          body: (await deniedRes.json()) as Record<string, unknown>,
+        };
+      }
+
+      try {
 
     const moduleLabel = test.module === "general" ? "General Training" : "Academic";
     const taskJsonSchemaHint = `{
@@ -380,13 +514,16 @@ Rules:
         ? normalizeTaskGrading(2, part2Essay, part2AiRes.data, task2Meta, null)
         : buildEmptyTaskResult(2, task2Meta, null);
 
-    // Official IELTS Writing weighting (Task 2 counts 2x Task 1 when both are attempted)
+    // Official IELTS Writing weighting (MASTER-030):
+    // - Single-part practice (?part=1 or ?part=2): return that task's band directly.
+    // - Full Test (onlyPart === null): ALWAYS weight (Task 1 + 2 * Task 2) / 3 with an
+    //   unattempted task counted as 0.0 so leaving one task blank never inflates overallBand.
     const overallBand =
-      hasPart1 && hasPart2
-        ? roundHalfBand((part1Result.overallBand + part2Result.overallBand * 2) / 3)
-        : hasPart2
+      onlyPart === 1
+        ? part1Result.overallBand
+        : onlyPart === 2
         ? part2Result.overallBand
-        : part1Result.overallBand;
+        : roundHalfBand((part1Result.overallBand + part2Result.overallBand * 2) / 3);
 
     const taskDurationsSafe = parsedData.taskDurations
       ? {
@@ -458,6 +595,7 @@ Rules:
     if (hasPart1) {
       submissions.push({
         userId: user.id,
+        submissionId,
         taskType: test.module === "general" ? "general_t1" : "academic_t1",
         promptText: `${test.title} — Task 1: ${task1Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
         chartImageName: task1Meta.imageUrl ?? task1Meta.imageAlt ?? null,
@@ -506,6 +644,7 @@ Rules:
     if (hasPart2) {
       submissions.push({
         userId: user.id,
+        submissionId,
         taskType: "task_2",
         promptText: `${test.title} — Task 2: ${task2Meta.promptParagraphs.join(" ")}`.slice(0, 1800),
         essayText: part2Essay,
@@ -559,21 +698,32 @@ Rules:
       persistGradedSubmission("writing", mocked, () => saveWritingSubmissions(submissions)),
     ]);
 
-    return NextResponse.json(
-      {
-        ok: true,
-        grading,
-        ...receipt,
-        usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked }),
-        mocked,
-      },
-      { headers: { "Cache-Control": "private, no-store" } }
-    );
-  } catch (err) {
-    await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
-    return buildAiErrorResponse(
-      err,
-      "Không thể chấm bài Writing với Onie lúc này. Bài viết của bạn vẫn được giữ nguyên."
-    );
-  }
+        return {
+          status: 200,
+          body: {
+            ok: true,
+            grading,
+            ...receipt,
+            usage: await studyUsage(usage, { userId: user.id, reservationId: reservation.reservationId, mocked }),
+            mocked,
+          },
+        };
+      } catch (err) {
+        await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
+        const errRes = buildAiErrorResponse(
+          err,
+          "Không thể chấm bài Writing với Onie lúc này. Bài viết của bạn vẫn được giữ nguyên."
+        );
+        return {
+          status: errRes.status,
+          body: (await errRes.json()) as Record<string, unknown>,
+        };
+      }
+    }
+  );
+
+  return NextResponse.json(outcome.body, {
+    status: outcome.status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

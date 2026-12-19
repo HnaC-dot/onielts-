@@ -94,6 +94,18 @@ export async function DELETE(
     );
   }
 
+  const rate = await checkRateLimit(
+    `fc-delete:${getRequestClientKey(req, user?.id)}`,
+    60,
+    60_000
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${rate.retryAfterSec} giây.` },
+      { status: 429 }
+    );
+  }
+
   const { id } = await context.params;
   if (!id || id.length > 100) {
     return NextResponse.json({ error: "Mã thẻ không hợp lệ." }, { status: 400 });

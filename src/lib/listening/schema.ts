@@ -116,6 +116,13 @@ export const listeningSchema = listeningShape.superRefine((test, ctx) => {
       const gp = [...sp, "groups", gi];
       unique(g.id, [...gp, "id"]);
       if (g.wordLimit === 0 && !g.numberAllowed) issue([...gp, "numberAllowed"], "A zero word limit requires numbers");
+      const isFreeTextCompletion =
+        (g.type.endsWith("_completion") || g.type === "short_answer" || g.type.endsWith("_labelling")) &&
+        !g.answerBank &&
+        !g.questions.some((q) => Boolean(q.options?.length));
+      if (isFreeTextCompletion && g.wordLimit === undefined) {
+        issue([...gp, "wordLimit"], "Free-text completion and labelling groups must declare wordLimit");
+      }
       if (g.type !== "multiple_choice_multiple" && g.selectionLimit !== undefined) issue([...gp, "selectionLimit"], "Only multiple-answer groups have a selection limit");
       if (g.type === "matching" && !g.answerBank) issue([...gp, "answerBank"], "Matching requires a shared answer bank");
       if (g.questionRange.start !== next) issue([...gp, "questionRange", "start"], `Expected position ${next}`);
@@ -277,6 +284,7 @@ export function toListeningTest(source: ListeningImport): IeltsTest {
           questionIds: expanded.map(q => q.id), maxSelections: g.selectionLimit, allowReuse: g.allowReuse,
           sharedPrompt: type === "mcq_multi" ? g.questions[0].prompt : undefined,
           wordLimit: g.wordLimit === undefined ? undefined : { maxWords: g.wordLimit, allowNumber: g.numberAllowed },
+          allowNumberWordEquivalence: g.numberAllowed !== false,
           sharedContent: g.sharedContent, answerBank: g.answerBank,
           diagram,
         });

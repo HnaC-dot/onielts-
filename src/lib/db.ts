@@ -67,7 +67,7 @@ import type {
   PromoBanner,
   PromoCode,
   PronunciationSound,
-  ReferralRecord,
+  UserReferralItem,
   SeoMeta,
   SpeakingEvaluation,
   SpeakingSubmission,
@@ -1354,9 +1354,15 @@ export async function saveTestAttempt(input: {
         answers: input.answers,
         raw_score: input.result.rawScore,
         max_score: input.result.maxScore,
-        band_score: input.result.bandScore ?? 0,
+        band_score:
+          input.result.maxScore >= 40 &&
+          typeof input.result.bandScore === "number" &&
+          Number.isFinite(input.result.bandScore)
+            ? input.result.bandScore
+            : null,
         breakdown_by_type: input.result.breakdownByType,
         duration_seconds: input.durationSeconds,
+        section_durations: input.result.sectionDurations,
         completed_at: nowIso,
       };
       draft.test_attempts.unshift(record);
@@ -1436,10 +1442,16 @@ export async function saveTestAttempt(input: {
     answers: (data.answers as Record<string, string>) ?? {},
     raw_score: Number(data.raw_score),
     max_score: Number(data.max_score),
-    band_score: Number(data.band_score),
+    band_score:
+      data.band_score === null || data.band_score === undefined || Number(data.max_score) < 40
+        ? null
+        : Number(data.band_score),
     breakdown_by_type:
       (data.breakdown_by_type as Record<string, { correct: number; total: number }>) ?? {},
     duration_seconds: Number(data.duration_seconds),
+    section_durations:
+      (data.section_durations as Record<string, number> | undefined) ??
+      input.result.sectionDurations,
     completed_at: String(data.completed_at),
   };
 }
@@ -1522,63 +1534,136 @@ function leaderboardName(value: unknown) {
     ? name : "Học viên Ôn IELTS";
 }
 
-export async function getPublicLeaderboard(vnDate: string) {
-  type Streak = Pick<UserProfile, "full_name" | "streak_count" | "current_band">;
-  type Score = Pick<DailyExamAttempt, "display_name" | "raw_score" | "max_score" | "duration_seconds">;
+function getVietnamYesterdayString(vnDate: string): string {
+  const baseMs = Date.parse(`${vnDate}T00:00:00+07:00`);
+  if (!Number.isFinite(baseMs)) return vnDate;
+  return getVietnamDateString(new Date(baseMs - 24 * 60 * 60 * 1000));
+}
+
+export async function getPublicLeaderboard(
+  vnDate: string,
+  viewerUserId: string | null = null
+) {
+  type Streak = Pick<UserProfile, "id" | "full_name" | "streak_count" | "current_band" | "last_active_date"> & {
+    hide_from_leaderboard?: boolean;
+  };
+  type Score = Pick<DailyExamAttempt, "user_id" | "display_name" | "raw_score" | "max_score" | "duration_seconds">;
+  const yesterdayVn = getVietnamYesterdayString(vnDate);
   let profiles: Streak[] = [];
   let scores: Score[] = [];
   let streakIsDemo = false;
   let dailyIsDemo = false;
   if (!isSupabaseConfigured()) {
     const store = readStore();
-    const active = store.profiles.filter(p => p.streak_count > 0 && !p.is_locked);
-    const real = active.filter(p => !p.id.startsWith("demo-"));
+    // MASTER-039: Only count active streaks (last_active_date >= yesterday_vn) & exclude opted-out users
+    const active = store.profiles.filter(
+      (p) =>
+        p.streak_count > 0 &&
+        !p.is_locked &&
+        !(p as { hide_from_leaderboard?: boolean }).hide_from_leaderboard &&
+        typeof p.last_active_date === "string" &&
+        p.last_active_date.slice(0, 10) >= yesterdayVn
+    );
+    const real = active.filter((p) => !p.id.startsWith("demo-"));
     streakIsDemo = !real.length && active.length > 0;
     profiles = (streakIsDemo ? active : real)
       .sort((a, b) => b.streak_count - a.streak_count || (b.current_band ?? 0) - (a.current_band ?? 0))
       .slice(0, 50);
-    const finished = store.daily_exam_attempts.filter(a => a.exam_date === vnDate && a.is_completed);
-    const learners = finished.filter(a => !a.user_id.startsWith("demo-"));
+    const finished = store.daily_exam_attempts.filter(
+      (a) => a.exam_date === vnDate && a.is_completed && a.duration_seconds >= 45
+    );
+    const learners = finished.filter((a) => !a.user_id.startsWith("demo-"));
     dailyIsDemo = !learners.length && finished.length > 0;
     scores = (dailyIsDemo ? finished : learners)
       .sort((a, b) => b.raw_score - a.raw_score || a.duration_seconds - b.duration_seconds)
       .slice(0, 50);
   } else {
-    const db = createSupabaseAdminClient();
-    if (!db) throw new Error("Leaderboard unavailable");
-    const [streak, daily] = await Promise.all([
-      db.from("profiles").select("full_name, streak_count, current_band")
-        .eq("is_locked", false).gt("streak_count", 0)
-        .order("streak_count", { ascending: false })
-        .order("current_band", { ascending: false, nullsFirst: false })
-        .order("id").limit(50),
-      db.from("daily_exam_attempts")
-        .select("display_name, raw_score, max_score, duration_seconds, daily_exams!inner(exam_date)")
-        .eq("daily_exams.exam_date", vnDate).eq("is_completed", true)
-        .order("raw_score", { ascending: false }).order("duration_seconds").limit(50),
-    ]);
-    if (streak.error || daily.error) throw new Error("Leaderboard unavailable");
-    profiles = streak.data ?? [];
-    scores = daily.data ?? [];
+    // MASTER-083: Cache raw public leaderboard rows for 120s across requests;
+    // viewer-specific `isCurrentUser` is computed strictly OUTSIDE this shared cache.
+    const rawBoard = await withServerTtlCache(
+      `leaderboard:public:${vnDate}`,
+      async () => {
+        const db = createSupabaseAdminClient();
+        if (!db) throw new Error("Leaderboard unavailable");
+        const [streakPrimary, daily] = await Promise.all([
+          db
+            .from("profiles")
+            .select("id, full_name, streak_count, current_band, last_active_date")
+            .eq("is_locked", false)
+            .eq("hide_from_leaderboard", false)
+            .gt("streak_count", 0)
+            .gte("last_active_date", yesterdayVn)
+            .order("streak_count", { ascending: false })
+            .order("current_band", { ascending: false, nullsFirst: false })
+            .order("id")
+            .limit(50),
+          db
+            .from("daily_exam_attempts")
+            .select("user_id, display_name, raw_score, max_score, duration_seconds, daily_exams!inner(exam_date)")
+            .eq("daily_exams.exam_date", vnDate)
+            .eq("is_completed", true)
+            .gte("duration_seconds", 45)
+            .order("raw_score", { ascending: false })
+            .order("duration_seconds")
+            .limit(50),
+        ]);
+        let streak = streakPrimary;
+        // Graceful fallback if migration 0036 (hide_from_leaderboard) is not yet applied
+        if (streak.error && (streak.error.code === "42703" || streak.error.code === "PGRST204")) {
+          streak = await db
+            .from("profiles")
+            .select("id, full_name, streak_count, current_band, last_active_date")
+            .eq("is_locked", false)
+            .gt("streak_count", 0)
+            .gte("last_active_date", yesterdayVn)
+            .order("streak_count", { ascending: false })
+            .order("current_band", { ascending: false, nullsFirst: false })
+            .order("id")
+            .limit(50);
+        }
+        if (streak.error || daily.error) throw new Error("Leaderboard unavailable");
+        return {
+          profiles: ((streak.data ?? []) as Streak[]).filter((p) => !p.hide_from_leaderboard),
+          scores: ((daily.data ?? []) as Score[]).filter((s) => Number(s.duration_seconds) >= 45),
+        };
+      },
+      120_000
+    );
+    profiles = rawBoard.profiles;
+    scores = rawBoard.scores;
   }
 
-  return {
-    leaders: profiles.map((p, i) => ({
-      id: 'streak-' + (i + 1),
-      name: leaderboardName(p.full_name),
-      streakDays: Number(p.streak_count),
-      avgBand: Number(p.current_band ?? 0),
-      examsDone: Number(p.streak_count),
-      isDemo: streakIsDemo,
-    })),
-    dailyRows: scores.map((row, i) => ({
-      id: 'daily-' + (i + 1),
+  // Standard competition ranking (1, 1, 1, 4) for tied Daily Exam rows (MASTER-039)
+  let prevDailyKey = "";
+  let prevDailyRank = 1;
+  const dailyRows = scores.map((row, i) => {
+    const tieKey = `${Number(row.raw_score)}:${Number(row.duration_seconds)}`;
+    const rank = i === 0 ? 1 : tieKey === prevDailyKey ? prevDailyRank : i + 1;
+    prevDailyKey = tieKey;
+    prevDailyRank = rank;
+    return {
+      id: "daily-" + (i + 1),
+      rank,
       display_name: leaderboardName(row.display_name),
       raw_score: Number(row.raw_score),
       max_score: Number(row.max_score),
       duration_seconds: Number(row.duration_seconds),
       isDemo: dailyIsDemo,
+      isCurrentUser: Boolean(!dailyIsDemo && viewerUserId && row.user_id === viewerUserId),
+    };
+  });
+
+  return {
+    leaders: profiles.map((p, i) => ({
+      id: "streak-" + (i + 1),
+      name: leaderboardName(p.full_name),
+      streakDays: Number(p.streak_count),
+      avgBand: Number(p.current_band ?? 0),
+      examsDone: Number(p.streak_count),
+      isDemo: streakIsDemo,
+      isCurrentUser: Boolean(!streakIsDemo && viewerUserId && p.id === viewerUserId),
     })),
+    dailyRows,
     showingDemoData: dailyIsDemo || streakIsDemo,
   };
 }
@@ -1995,29 +2080,121 @@ export async function startDailyExamAttempt(params: {
 }
 
 // Read the server-created session before grading. Submission never creates a schedule or attempt.
-export async function getDailySubmissionSession(vnDate: string, userId: string, receivedAt: Date) {
+// Supports midnight crossover (e.g. started 23:55 VN, submitted 00:02 VN) via attemptId or open
+// in-progress attempt fallback from yesterday VN within duration + grace (MASTER-038).
+export async function getDailySubmissionSession(
+  vnDate: string,
+  userId: string,
+  receivedAt: Date,
+  requestedAttemptId?: string
+) {
   let session: Pick<DailyExamAttempt, "id" | "started_at" | "is_completed"> | undefined;
   let testId: string | undefined;
   let localSlug: string | undefined;
+  let resolvedExamDate = vnDate;
   let duration = 900;
+  const vnYesterday = getVietnamDateString(
+    new Date(receivedAt.getTime() - 24 * 60 * 60 * 1000)
+  );
+
   if (!isSupabaseConfigured()) {
-    const local = readStore().daily_exam_attempts.find(a => a.exam_date === vnDate && a.user_id === userId);
+    const attempts = readStore().daily_exam_attempts;
+    const byId = requestedAttemptId
+      ? attempts.find((a) => a.id === requestedAttemptId && a.user_id === userId)
+      : undefined;
+    const todayAttempt = attempts.find(
+      (a) => a.exam_date === vnDate && a.user_id === userId
+    );
+    const yesterdayOpen = attempts.find(
+      (a) =>
+        a.exam_date === vnYesterday &&
+        a.user_id === userId &&
+        !a.is_completed &&
+        receivedAt.getTime() - Date.parse(a.started_at) <= duration * 1000 + 30_000
+    );
+    const local = byId ?? todayAttempt ?? yesterdayOpen;
     localSlug = local?.test_slug;
+    if (local?.exam_date) resolvedExamDate = local.exam_date;
     session = local;
   } else {
     const admin = createSupabaseAdminClient();
     if (!admin) throw new Error("Daily exam storage unavailable");
-    const { data: exam, error } = await admin.from("daily_exams")
-      .select("id, test_id, duration_seconds").eq("exam_date", vnDate).maybeSingle();
-    if (error) throw error;
-    if (exam) {
-      testId = exam.test_id;
-      duration = Number(exam.duration_seconds ?? 900);
-      const { data, error: readError } = await admin.from("daily_exam_attempts")
-        .select("id, started_at, is_completed").eq("daily_exam_id", exam.id)
-        .eq("user_id", userId).maybeSingle();
-      if (readError) throw readError;
-      session = data ?? undefined;
+
+    if (requestedAttemptId && isValidUuid(requestedAttemptId)) {
+      const { data: attemptRow, error: aErr } = await admin
+        .from("daily_exam_attempts")
+        .select("id, daily_exam_id, started_at, is_completed")
+        .eq("id", requestedAttemptId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (aErr) throw aErr;
+      if (attemptRow?.daily_exam_id) {
+        const { data: examRow, error: eErr } = await admin
+          .from("daily_exams")
+          .select("id, exam_date, test_id, duration_seconds")
+          .eq("id", attemptRow.daily_exam_id)
+          .maybeSingle();
+        if (eErr) throw eErr;
+        if (examRow) {
+          testId = String(examRow.test_id);
+          resolvedExamDate = String(examRow.exam_date);
+          duration = Number(examRow.duration_seconds ?? 900);
+          session = attemptRow;
+        }
+      }
+    }
+
+    if (!session) {
+      const { data: exam, error } = await admin
+        .from("daily_exams")
+        .select("id, exam_date, test_id, duration_seconds")
+        .eq("exam_date", vnDate)
+        .maybeSingle();
+      if (error) throw error;
+      if (exam) {
+        testId = exam.test_id;
+        resolvedExamDate = String(exam.exam_date);
+        duration = Number(exam.duration_seconds ?? 900);
+        const { data, error: readError } = await admin
+          .from("daily_exam_attempts")
+          .select("id, started_at, is_completed")
+          .eq("daily_exam_id", exam.id)
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (readError) throw readError;
+        session = data ?? undefined;
+      }
+    }
+
+    // Midnight crossover fallback: check yesterday's VN exam for an open in-progress attempt
+    if (!session) {
+      const { data: yExam, error: yErr } = await admin
+        .from("daily_exams")
+        .select("id, exam_date, test_id, duration_seconds")
+        .eq("exam_date", vnYesterday)
+        .maybeSingle();
+      if (yErr) throw yErr;
+      if (yExam) {
+        const yDuration = Number(yExam.duration_seconds ?? 900);
+        const { data: yAttempt, error: yaErr } = await admin
+          .from("daily_exam_attempts")
+          .select("id, started_at, is_completed")
+          .eq("daily_exam_id", yExam.id)
+          .eq("user_id", userId)
+          .eq("is_completed", false)
+          .maybeSingle();
+        if (yaErr) throw yaErr;
+        if (
+          yAttempt &&
+          receivedAt.getTime() - Date.parse(String(yAttempt.started_at)) <=
+            yDuration * 1000 + 30_000
+        ) {
+          testId = yExam.test_id;
+          resolvedExamDate = String(yExam.exam_date);
+          duration = yDuration;
+          session = yAttempt;
+        }
+      }
     }
   }
   if (!session) return { status: 400, error: "Bạn cần bắt đầu đề thi trước khi nộp." } as const;
@@ -2036,7 +2213,8 @@ export async function getDailySubmissionSession(vnDate: string, userId: string, 
   return {
     status: 200,
     attemptId: session.id,
-    dailyTest: pickDailySprintTest([test], vnDate),
+    examDate: resolvedExamDate,
+    dailyTest: pickDailySprintTest([test], resolvedExamDate),
     elapsedSec: Math.max(1, Math.min(duration, Math.round(elapsedMs / 1000))),
   } as const;
 }
@@ -2307,6 +2485,7 @@ export async function updateOwnProfile(
     target_exam_date?: string | null;
     daily_study_minutes?: number | null;
     study_plan_onboarded_at?: string | null;
+    hide_from_leaderboard?: boolean;
   }
 ): Promise<UserProfile | null> {
   if (!isSupabaseConfigured()) {
@@ -2326,6 +2505,9 @@ export async function updateOwnProfile(
       }
       if (patch.study_plan_onboarded_at !== undefined) {
         profile.study_plan_onboarded_at = patch.study_plan_onboarded_at;
+      }
+      if (patch.hide_from_leaderboard !== undefined) {
+        profile.hide_from_leaderboard = patch.hide_from_leaderboard;
       }
       return profile;
     });
@@ -2349,6 +2531,9 @@ export async function updateOwnProfile(
   }
   if (patch.study_plan_onboarded_at !== undefined) {
     extendedPayload.study_plan_onboarded_at = patch.study_plan_onboarded_at;
+  }
+  if (patch.hide_from_leaderboard !== undefined) {
+    extendedPayload.hide_from_leaderboard = patch.hide_from_leaderboard;
   }
   const { data, error } = await sb
     .from("profiles")
@@ -2604,9 +2789,8 @@ export async function createCheckoutOrderAtomic(input: {
   });
 
   if (error) {
-    console.error("[payments.checkout] create_checkout_order_atomic RPC failed", {
+    logError("payments.checkout_rpc_failed", new Error(error.message), {
       code: error.code ?? null,
-      message: error.message,
     });
     return {
       ok: false,
@@ -2760,6 +2944,18 @@ export async function fulfillPaidOrderIdempotent(params: {
         (o) => o.webhook_event_id && o.webhook_event_id === params.eventId
       );
       if (alreadyEvent) {
+        if (alreadyEvent.order_code !== params.orderCode) {
+          logError(
+            "payments.webhook_event_order_mismatch",
+            new Error("Duplicate webhook_event_id received for a different order_code"),
+            { incomingOrderCode: params.orderCode }
+          );
+          return {
+            ok: false,
+            status: 409,
+            message: "Mã sự kiện webhook đã gắn cho đơn hàng khác, cần đối soát thủ công.",
+          };
+        }
         const existingProfile = store.profiles.find((p) => p.id === alreadyEvent.user_id);
         return {
           ok: true,
@@ -2888,9 +3084,8 @@ export async function fulfillPaidOrderIdempotent(params: {
   });
 
   if (error) {
-    console.error("[payments.webhook] fulfill_paid_order_atomic RPC failed", {
+    logError("payments.webhook_rpc_failed", new Error(error.message), {
       code: error.code ?? null,
-      message: error.message,
     });
     return {
       ok: false,
@@ -2903,6 +3098,7 @@ export async function fulfillPaidOrderIdempotent(params: {
   const payload = data as {
     ok?: boolean;
     status?: number;
+    code?: string;
     idempotent?: boolean;
     premium_expires_at?: string | null;
     message?: string;
@@ -2916,13 +3112,22 @@ export async function fulfillPaidOrderIdempotent(params: {
     };
   }
 
+  if (payload.code === "WEBHOOK_EVENT_ORDER_MISMATCH") {
+    logError(
+      "payments.webhook_event_order_mismatch",
+      new Error("Duplicate webhook_event_id received for a different order_code"),
+      { incomingOrderCode: params.orderCode }
+    );
+  }
+
   return {
     ok: Boolean(payload.ok),
     status: Number(payload.status ?? (payload.ok ? 200 : 500)),
     idempotent: Boolean(payload.idempotent),
-    premiumExpiresAt: payload.premium_expires_at
-      ? String(payload.premium_expires_at)
-      : undefined,
+    premiumExpiresAt:
+      payload.ok && payload.premium_expires_at
+        ? String(payload.premium_expires_at)
+        : undefined,
     message: String(
       payload.message ||
         (payload.ok
@@ -3089,9 +3294,8 @@ export async function reserveAiQuotaRecord(params: {
   });
 
   if (error) {
-    console.error("[ai.quota] reserve_ai_quota_atomic RPC failed", {
+    logError("ai.quota_reserve_rpc_failed", new Error(error.message), {
       code: error.code ?? null,
-      message: error.message,
     });
     return {
       allowed: false,
@@ -3455,6 +3659,48 @@ export interface WritingSubmissionInput {
   essayText: string;
   wordCount: number;
   evaluation: WritingEvaluation;
+  submissionId?: string | null;
+}
+
+function mapWritingRow(data: Record<string, unknown>): WritingSubmission {
+  return {
+    id: String(data.id),
+    user_id: String(data.user_id),
+    task_type: data.task_type as WritingSubmission["task_type"],
+    prompt_text: String(data.prompt_text),
+    chart_image_name: data.chart_image_url ? String(data.chart_image_url) : null,
+    essay_text: String(data.essay_text),
+    word_count: Number(data.word_count),
+    overall_band: Number(data.overall_band),
+    evaluation: data.evaluation_json as WritingEvaluation,
+    is_public: Boolean(data.is_public),
+    submission_id: data.submission_id ? String(data.submission_id) : null,
+    created_at: String(data.created_at),
+  };
+}
+
+export async function findWritingSubmissionsBySubmissionId(
+  userId: string | null,
+  submissionId: string
+): Promise<WritingSubmission[]> {
+  const cleanId = submissionId.trim();
+  if (!cleanId) return [];
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return readStore().writing_submissions.filter(
+      (s) => s.user_id === uid && s.submission_id === cleanId
+    );
+  }
+  if (!isValidUuid(userId)) return [];
+  const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
+  if (!sb) return [];
+  const { data, error } = await sb
+    .from("writing_submissions")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("submission_id", cleanId);
+  if (error || !data) return [];
+  return data.map((row) => mapWritingRow(row as Record<string, unknown>));
 }
 
 export async function saveWritingSubmission(input: WritingSubmissionInput): Promise<WritingSubmission> {
@@ -3470,24 +3716,32 @@ export async function saveWritingSubmissions(inputs: WritingSubmissionInput[]): 
   }
   if (!isSupabaseConfigured()) {
     const uid = userId ?? "demo-free-001";
-    const records = inputs.map(input => ({
-      id: crypto.randomUUID(),
-      user_id: uid,
-      task_type: input.taskType,
-      prompt_text: input.promptText,
-      chart_image_name: input.chartImageName ?? null,
-      chart_image_url:
-        input.chartImageName && /^(https?:\/\/|\/)/.test(input.chartImageName)
-          ? input.chartImageName
-          : null,
-      essay_text: input.essayText,
-      word_count: input.wordCount,
-      overall_band: input.evaluation.overallBand,
-      evaluation: input.evaluation,
-      is_public: false,
-      created_at: new Date().toISOString(),
-    }));
+    const batchSubmissionId = inputs[0]?.submissionId?.trim() || null;
     const saved = updateStore((store) => {
+      if (batchSubmissionId) {
+        const existing = store.writing_submissions.filter(
+          (s) => s.user_id === uid && s.submission_id === batchSubmissionId
+        );
+        if (existing.length > 0) return existing;
+      }
+      const records = inputs.map(input => ({
+        id: crypto.randomUUID(),
+        user_id: uid,
+        task_type: input.taskType,
+        prompt_text: input.promptText,
+        chart_image_name: input.chartImageName ?? null,
+        chart_image_url:
+          input.chartImageName && /^(https?:\/\/|\/)/.test(input.chartImageName)
+            ? input.chartImageName
+            : null,
+        essay_text: input.essayText,
+        word_count: input.wordCount,
+        overall_band: input.evaluation.overallBand,
+        evaluation: input.evaluation,
+        is_public: false,
+        submission_id: input.submissionId?.trim() || null,
+        created_at: new Date().toISOString(),
+      }));
       store.writing_submissions.unshift(...records);
       return records;
     });
@@ -3498,43 +3752,41 @@ export async function saveWritingSubmissions(inputs: WritingSubmissionInput[]): 
   }
 
   if (!isValidUuid(userId)) throw new Error("Invalid writing user");
-  const sb = (await createSupabaseServerClient()) ?? createSupabaseAdminClient();
+  const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
   if (!sb) throw new Error("Writing storage unavailable");
+
+  const batchSubmissionId = inputs[0]?.submissionId?.trim() || null;
+  const insertPayloads = inputs.map((input) => ({
+    user_id: userId,
+    task_type: input.taskType,
+    prompt_text: input.promptText,
+    chart_image_url: input.chartImageName ?? null,
+    essay_text: input.essayText,
+    word_count: input.wordCount,
+    overall_band: input.evaluation.overallBand,
+    criteria_scores: input.evaluation.criteria,
+    evaluation_json: input.evaluation,
+    is_public: false,
+    ...(input.submissionId?.trim() ? { submission_id: input.submissionId.trim() } : {}),
+  }));
 
   const { data: rows, error } = await sb
     .from("writing_submissions")
-    .insert(inputs.map(input => ({
-      user_id: userId,
-      task_type: input.taskType,
-      prompt_text: input.promptText,
-      chart_image_url: input.chartImageName ?? null,
-      essay_text: input.essayText,
-      word_count: input.wordCount,
-      overall_band: input.evaluation.overallBand,
-      criteria_scores: input.evaluation.criteria,
-      evaluation_json: input.evaluation,
-      is_public: false,
-    })))
+    .insert(insertPayloads)
     .select("*");
 
-  if (error) throw error;
+  if (error) {
+    if (error.code === "23505" && batchSubmissionId) {
+      const existing = await findWritingSubmissionsBySubmissionId(userId, batchSubmissionId);
+      if (existing.length > 0) return existing;
+    }
+    throw error;
+  }
   if (rows?.length !== inputs.length || rows.some(row => !isValidUuid(row.id))) {
     throw new Error("Unconfirmed writing submission");
   }
   await bumpUserStreak(userId, getVietnamDateString()).catch(err => logError("writing.streak_failed", err));
-  return rows.map(data => ({
-    id: String(data.id),
-    user_id: String(data.user_id),
-    task_type: data.task_type as WritingSubmission["task_type"],
-    prompt_text: String(data.prompt_text),
-    chart_image_name: data.chart_image_url ? String(data.chart_image_url) : null,
-    essay_text: String(data.essay_text),
-    word_count: Number(data.word_count),
-    overall_band: Number(data.overall_band),
-    evaluation: data.evaluation_json as WritingEvaluation,
-    is_public: Boolean(data.is_public),
-    created_at: String(data.created_at),
-  }));
+  return rows.map((data) => mapWritingRow(data as Record<string, unknown>));
 }
 
 export async function getUserWritingSubmissions(
@@ -3595,7 +3847,7 @@ export async function toggleWritingSubmissionPrivacy(
     });
   }
   if (!isValidUuid(userId) || !isValidUuid(id)) return null;
-  const sb = await createSupabaseServerClient();
+  const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
   if (!sb) return null;
 
   let query = sb
@@ -3622,16 +3874,67 @@ export async function toggleWritingSubmissionPrivacy(
   };
 }
 
+function mapSpeakingRow(data: Record<string, unknown>): SpeakingSubmission {
+  return {
+    id: String(data.id),
+    user_id: String(data.user_id),
+    part: data.part as SpeakingSubmission["part"],
+    prompt_text: String(data.prompt_text),
+    audio_duration_sec: Number(data.audio_duration_sec),
+    transcript: String(data.transcript),
+    overall_band: Number(data.overall_band),
+    evaluation: data.evaluation_json as SpeakingEvaluation,
+    is_public: Boolean(data.is_public),
+    submission_id: data.submission_id ? String(data.submission_id) : null,
+    created_at: String(data.created_at),
+  };
+}
+
+export async function findSpeakingSubmissionBySubmissionId(
+  userId: string | null,
+  submissionId: string
+): Promise<SpeakingSubmission | null> {
+  const cleanId = submissionId.trim();
+  if (!cleanId) return null;
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return (
+      readStore().speaking_submissions.find(
+        (s) => s.user_id === uid && s.submission_id === cleanId
+      ) ?? null
+    );
+  }
+  if (!isValidUuid(userId)) return null;
+  const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
+  if (!sb) return null;
+  const { data, error } = await sb
+    .from("speaking_submissions")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("submission_id", cleanId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapSpeakingRow(data as Record<string, unknown>);
+}
+
 export async function saveSpeakingSubmission(input: {
   userId: string | null;
   part: "part_1" | "part_2" | "part_3";
   promptText: string;
   durationSec: number;
   evaluation: SpeakingEvaluation;
+  submissionId?: string | null;
 }): Promise<SpeakingSubmission> {
+  const cleanSubId = input.submissionId?.trim() || null;
   if (!isSupabaseConfigured()) {
     const uid = input.userId ?? "demo-free-001";
     const saved = updateStore((store) => {
+      if (cleanSubId) {
+        const existing = store.speaking_submissions.find(
+          (s) => s.user_id === uid && s.submission_id === cleanSubId
+        );
+        if (existing) return existing;
+      }
       const rec: SpeakingSubmission = {
         id: crypto.randomUUID(),
         user_id: uid,
@@ -3642,6 +3945,7 @@ export async function saveSpeakingSubmission(input: {
         overall_band: input.evaluation.overallBand,
         evaluation: input.evaluation,
         is_public: false,
+        submission_id: cleanSubId,
         created_at: new Date().toISOString(),
       };
       store.speaking_submissions.unshift(rec);
@@ -3654,7 +3958,7 @@ export async function saveSpeakingSubmission(input: {
   }
 
   if (!isValidUuid(input.userId)) throw new Error("Invalid speaking user");
-  const sb = (await createSupabaseServerClient()) ?? createSupabaseAdminClient();
+  const sb = createSupabaseAdminClient() ?? (await createSupabaseServerClient());
   if (!sb) throw new Error("Speaking storage unavailable");
 
   const { data, error } = await sb
@@ -3669,25 +3973,21 @@ export async function saveSpeakingSubmission(input: {
       criteria_scores: input.evaluation.criteria,
       evaluation_json: input.evaluation,
       is_public: false,
+      ...(cleanSubId ? { submission_id: cleanSubId } : {}),
     })
     .select("*")
     .single();
 
-  if (error) throw error;
+  if (error) {
+    if (error.code === "23505" && cleanSubId) {
+      const existing = await findSpeakingSubmissionBySubmissionId(input.userId, cleanSubId);
+      if (existing) return existing;
+    }
+    throw error;
+  }
   if (!isValidUuid(data?.id)) throw new Error("Unconfirmed speaking submission");
   await bumpUserStreak(input.userId, getVietnamDateString()).catch(err => logError("speaking.streak_failed", err));
-  return {
-    id: String(data.id),
-    user_id: String(data.user_id),
-    part: data.part as SpeakingSubmission["part"],
-    prompt_text: String(data.prompt_text),
-    audio_duration_sec: Number(data.audio_duration_sec),
-    transcript: String(data.transcript),
-    overall_band: Number(data.overall_band),
-    evaluation: data.evaluation_json as SpeakingEvaluation,
-    is_public: Boolean(data.is_public),
-    created_at: String(data.created_at),
-  };
+  return mapSpeakingRow(data as Record<string, unknown>);
 }
 
 function mapFlashcardDbRow(
@@ -5465,36 +5765,37 @@ export async function getSampleTestimonials(): Promise<TestimonialItem[]> {
 // =============================================================================
 // 12. REFERRALS, FEATURE REQUESTS & CONTACT MESSAGES
 // =============================================================================
-export async function getUserReferrals(referrerId: string | null): Promise<ReferralRecord[]> {
+export async function getUserReferrals(referrerId: string | null): Promise<UserReferralItem[]> {
   if (!isSupabaseConfigured()) {
     const uid = referrerId ?? "demo-free-001";
-    return readStore().referrals.filter((r) => r.referrer_id === uid);
+    return readStore()
+      .referrals.filter((r) => r.referrer_id === uid)
+      .map((r) => ({
+        id: r.id,
+        referral_code: r.referral_code,
+        status: r.status,
+        created_at: r.created_at,
+        converted_at: r.converted_at ?? null,
+      }));
   }
   if (!isValidUuid(referrerId)) return [];
-  const admin = createSupabaseAdminClient();
-  const sb = admin ?? (await createSupabaseServerClient());
+  const sb = await createSupabaseServerClient();
   if (!sb) return [];
 
   const { data } = await sb
     .from("referrals")
-    .select("*, referred:profiles!referrals_referred_user_id_fkey(email)")
+    .select("id, referral_code, status, created_at, converted_at")
     .eq("referrer_id", referrerId)
     .order("created_at", { ascending: false });
 
   if (!data) return [];
-  return data.map((r) => {
-    const refProfile = r.referred as { email?: string } | null;
-    return {
-      id: String(r.id),
-      referrer_id: String(r.referrer_id),
-      referred_user_id: String(r.referred_user_id),
-      referred_email: String(refProfile?.email ?? "learner@onielts.vn"),
-      referral_code: String(r.referral_code),
-      status: r.status as ReferralRecord["status"],
-      created_at: String(r.created_at),
-      converted_at: r.converted_at ? String(r.converted_at) : null,
-    };
-  });
+  return data.map((r) => ({
+    id: String(r.id),
+    referral_code: String(r.referral_code),
+    status: r.status as UserReferralItem["status"],
+    created_at: String(r.created_at),
+    converted_at: r.converted_at ? String(r.converted_at) : null,
+  }));
 }
 
 export async function getFeatureRequests(): Promise<FeatureRequestItem[]> {

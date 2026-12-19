@@ -19,8 +19,16 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const rawRow = await getPublishedWritingRow(slug);
-  const test = toPublishedWritingTest(rawRow);
-  if (!test) notFound();
+  const fullTest = toPublishedWritingTest(rawRow);
+  if (!fullTest) notFound();
+  // MASTER-107: Never leak internal Task 1 chart `imageDescription` (AI grading reference) to pre-submit client HTML/props
+  const test = {
+    ...fullTest,
+    tasks: [
+      { ...fullTest.tasks[0], imageDescription: undefined },
+      { ...fullTest.tasks[1], imageDescription: undefined },
+    ] as typeof fullTest.tasks,
+  };
 
   const task1 = test.tasks[0];
 
@@ -59,8 +67,16 @@ export default async function WritingTestPage({
     getAuthState(),
   ]);
   const rawRow = await getPublishedWritingRow(slug);
-  const test = toPublishedWritingTest(rawRow);
-  if (!test) notFound();
+  const fullTest = toPublishedWritingTest(rawRow);
+  if (!fullTest) notFound();
+  // MASTER-107: Never leak internal Task 1 chart `imageDescription` (AI grading reference) to pre-submit client HTML/props
+  const test = {
+    ...fullTest,
+    tasks: [
+      { ...fullTest.tasks[0], imageDescription: undefined },
+      { ...fullTest.tasks[1], imageDescription: undefined },
+    ] as typeof fullTest.tasks,
+  };
 
   const isEn = locale === "en";
   const practicePart: 1 | 2 | null =

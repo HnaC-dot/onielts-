@@ -12,12 +12,14 @@ import { buttonVariants } from "./ui/button";
 
 export interface StreakLeaderRow {
   id: string;
+  rank?: number;
   name: string;
   streakDays: number;
   avgBand: number;
   examsDone: number;
   points: number;
   isDemo?: boolean;
+  isCurrentUser?: boolean;
 }
 
 export function LeaderboardClient({
@@ -25,29 +27,25 @@ export function LeaderboardClient({
   dailyRows,
   streakBoards,
   showingDemoData = false,
-  currentUserName = null,
 }: {
   examDate: string;
-  dailyRows: Array<Pick<DailyExamAttempt, "id" | "display_name" | "raw_score" | "max_score" | "duration_seconds"> & { isDemo: boolean }>;
+  dailyRows: Array<
+    Pick<DailyExamAttempt, "id" | "display_name" | "raw_score" | "max_score" | "duration_seconds"> & {
+      isDemo: boolean;
+      rank?: number;
+      isCurrentUser?: boolean;
+    }
+  >;
   streakBoards: {
     weekly: StreakLeaderRow[];
     monthly: StreakLeaderRow[];
     yearly: StreakLeaderRow[];
   };
   showingDemoData?: boolean;
-  currentUserName?: string | null;
 }) {
   const locale = useLocale();
   const isEn = locale === "en";
   const [tab, setTab] = useState<"daily" | "weekly" | "monthly" | "yearly">("daily");
-  const normalizedSelfName = currentUserName?.trim().toLowerCase() || "";
-  const isGenericMaskedName =
-    normalizedSelfName === "học viên ôn ielts" || normalizedSelfName === "ielts learner";
-  const isSelfRow = (name: string, isDemo?: boolean) =>
-    !isDemo &&
-    !isGenericMaskedName &&
-    normalizedSelfName.length > 0 &&
-    name.trim().toLowerCase() === normalizedSelfName;
 
   const tabs = [
     { id: "daily", label: isEn ? "Today (Score + Speed)" : "Hôm nay (Điểm + Tốc độ)" },
@@ -133,7 +131,8 @@ export function LeaderboardClient({
               dailyRows.map((row, idx) => {
                 const pct = Math.round((row.raw_score / Math.max(1, row.max_score)) * 100);
                 const isDemoRow = row.isDemo;
-                const isMe = isSelfRow(row.display_name, isDemoRow);
+                const isMe = Boolean(row.isCurrentUser);
+                const displayRank = row.rank ?? idx + 1;
                 return (
                   <div
                     key={row.id}
@@ -144,16 +143,16 @@ export function LeaderboardClient({
                     <div className="flex items-center gap-3.5">
                       <span
                         className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${
-                          idx === 0
+                          displayRank === 1
                             ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-                            : idx === 1
+                            : displayRank === 2
                             ? "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
-                            : idx === 2
+                            : displayRank === 3
                             ? "bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300"
                             : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                         }`}
                       >
-                        #{idx + 1}
+                        #{displayRank}
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
@@ -209,7 +208,8 @@ export function LeaderboardClient({
               </p>
             ) : (
               activeStreakRows.map((row, idx) => {
-                const isMe = isSelfRow(row.name, row.isDemo);
+                const isMe = Boolean(row.isCurrentUser);
+                const displayRank = row.rank ?? idx + 1;
                 return (
                   <div
                     key={row.id}
@@ -220,12 +220,12 @@ export function LeaderboardClient({
                     <div className="flex items-center gap-3.5">
                       <span
                         className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${
-                          idx === 0
+                          displayRank === 1
                             ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                             : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                         }`}
                       >
-                        #{idx + 1}
+                        #{displayRank}
                       </span>
                       <div>
                         <div className="flex items-center gap-2">

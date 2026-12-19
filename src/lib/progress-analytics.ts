@@ -92,12 +92,25 @@ export function resolveWritingDurationSeconds(
   return Math.min(2400, Math.max(300, Math.round((Math.max(0, wordCount) / 12) * 60)));
 }
 
+function isValidBandScore(band: number | null | undefined): band is number {
+  return typeof band === "number" && Number.isFinite(band) && band >= 0 && band <= 9;
+}
+
+function parseNullableBand(raw: unknown, maxScore?: number): number | null {
+  if (typeof maxScore === "number" && maxScore < 40) return null;
+  if (raw === null || raw === undefined || raw === "") return null;
+  const n = Number(raw);
+  return isValidBandScore(n) ? n : null;
+}
+
 interface WritingSubLite {
   id: string;
   task_type: string;
   overall_band: number;
   word_count: number;
   created_at: string;
+  test_slug?: string | null;
+  submission_id?: string | null;
 }
 
 interface SpeakingSubLite {
@@ -106,20 +119,23 @@ interface SpeakingSubLite {
   overall_band: number;
   audio_duration_sec: number;
   created_at: string;
+  test_slug?: string | null;
 }
 
 /**
- * Groups paired Task 1 + Task 2 submissions (same batch within 10s) using official
- * IELTS Writing weighting: (Task 1 + Task 2 * 2) / 3, rounded to nearest 0.5.
+ * Groups paired Task 1 + Task 2 submissions (by shared `submission_id` first,
+ * or same test within 10s for legacy rows) using official IELTS Writing
+ * weighting: (Task 1 + Task 2 * 2) / 3, rounded to nearest 0.5.
  */
 export function computeWritingSessions(subs: WritingSubLite[]): Array<{
   band: number;
   createdAt: string;
   title: string;
   taskType: string;
+  latestId: string;
 }> {
   const valid = subs
-    .filter((w) => Number.isFinite(w.overall_band) && w.overall_band > 0)
+    .filter((w) => isValidBandScore(w.overall_band) && (w.overall_band > 0 || w.word_count > 0))
     .slice()
     .sort((a, b) => {
       const diff = Date.parse(b.created_at) - Date.parse(a.created_at);
@@ -131,7 +147,7 @@ export function computeWritingSessions(subs: WritingSubLite[]): Array<{
     });
 
   const used = new Set<string>();
-  const sessions: Array<{ band: number; createdAt: string; title: string; taskType: string }> = [];
+  const sessions: Array<{ band: number; createdAt: string; title: string; taskType: string; latestId: string }> = [];
 
   for (let i = 0; i < valid.length; i++) {
     const item = valid[i];
@@ -139,18 +155,35 @@ export function computeWritingSessions(subs: WritingSubLite[]): Array<{
     used.add(item.id);
     const ts = Date.parse(item.created_at);
 
-    // Look for a complementary task submitted in the same test batch (<= 10 seconds apart)
     let partner: WritingSubLite | null = null;
-    for (let j = i + 1; j < valid.length; j++) {
-      const candidate = valid[j];
-      if (used.has(candidate.id)) continue;
-      if (Math.abs(ts - Date.parse(candidate.created_at)) > 10_000) break;
-      const isPair =
-        (isWritingTask1(item.task_type) && isWritingTask2(candidate.task_type)) ||
-        (isWritingTask2(item.task_type) && isWritingTask1(candidate.task_type));
-      if (isPair) {
-        partner = candidate;
-        break;
+    if (item.submission_id) {
+      for (let j = i + 1; j < valid.length; j++) {
+        const candidate = valid[j];
+        if (used.has(candidate.id)) continue;
+        if (candidate.submission_id !== item.submission_id) continue;
+        const isPair =
+          (isWritingTask1(item.task_type) && isWritingTask2(candidate.task_type)) ||
+          (isWritingTask2(item.task_type) && isWritingTask1(candidate.task_type));
+        if (isPair) {
+          partner = candidate;
+          break;
+        }
+      }
+    } else {
+      for (let j = i + 1; j < valid.length; j++) {
+        const candidate = valid[j];
+        if (used.has(candidate.id) || candidate.submission_id) continue;
+        if (Math.abs(ts - Date.parse(candidate.created_at)) > 10_000) break;
+        if (item.test_slug && candidate.test_slug && item.test_slug !== candidate.test_slug) {
+          continue;
+        }
+        const isPair =
+          (isWritingTask1(item.task_type) && isWritingTask2(candidate.task_type)) ||
+          (isWritingTask2(item.task_type) && isWritingTask1(candidate.task_type));
+        if (isPair) {
+          partner = candidate;
+          break;
+        }
       }
     }
 
@@ -164,6 +197,7 @@ export function computeWritingSessions(subs: WritingSubLite[]): Array<{
         createdAt: item.created_at,
         title: "Writing Task 1 & 2",
         taskType: "full_test",
+        latestId: item.id,
       });
     } else {
       sessions.push({
@@ -171,6 +205,7 @@ export function computeWritingSessions(subs: WritingSubLite[]): Array<{
         createdAt: item.created_at,
         title: formatWritingTaskLabel(item.task_type),
         taskType: item.task_type,
+        latestId: item.id,
       });
     }
   }
@@ -179,18 +214,19 @@ export function computeWritingSessions(subs: WritingSubLite[]): Array<{
 }
 
 /**
- * Groups consecutive Speaking question submissions (<= 30 min gap) into sessions
- * and balances across Parts present (Part 1, Part 2, Part 3) so a full test
- * doesn't drop Part 1 & Part 2 when estimating Speaking Band.
+ * Groups consecutive Speaking question submissions (<= 30 min gap, same test when known)
+ * into sessions and balances across Parts present (Part 1, Part 2, Part 3) so a full
+ * test doesn't drop Part 1 & Part 2 when estimating Speaking Band.
  */
 export function computeSpeakingSessions(subs: SpeakingSubLite[]): Array<{
   band: number;
   createdAt: string;
   title: string;
   part: string;
+  latestId: string;
 }> {
   const valid = subs
-    .filter((s) => Number.isFinite(s.overall_band) && s.overall_band > 0)
+    .filter((s) => isValidBandScore(s.overall_band))
     .slice()
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 
@@ -202,8 +238,16 @@ export function computeSpeakingSessions(subs: SpeakingSubLite[]): Array<{
       groups.push([item]);
       continue;
     }
-    const lastMs = Date.parse(currentGroup[currentGroup.length - 1].created_at);
-    if (Number.isFinite(itemMs) && Number.isFinite(lastMs) && Math.abs(lastMs - itemMs) <= 30 * 60 * 1000) {
+    const prevItem = currentGroup[currentGroup.length - 1];
+    const lastMs = Date.parse(prevItem.created_at);
+    const sameTest =
+      !item.test_slug || !prevItem.test_slug || item.test_slug === prevItem.test_slug;
+    if (
+      sameTest &&
+      Number.isFinite(itemMs) &&
+      Number.isFinite(lastMs) &&
+      Math.abs(lastMs - itemMs) <= 30 * 60 * 1000
+    ) {
       currentGroup.push(item);
     } else {
       groups.push([item]);
@@ -234,6 +278,7 @@ export function computeSpeakingSessions(subs: SpeakingSubLite[]): Array<{
       createdAt: group[0].created_at,
       title,
       part: distinctParts.length > 1 ? "full_test" : (distinctParts[0] ?? "part_1"),
+      latestId: group[0].id,
     };
   });
 }
@@ -386,7 +431,7 @@ export async function getUserProgressSummary(
     skill: IeltsSkill;
     raw_score: number;
     max_score: number;
-    band_score: number;
+    band_score: number | null;
     breakdown_by_type: Record<string, { correct: number; total: number }>;
     duration_seconds: number;
     completed_at: string;
@@ -406,6 +451,8 @@ export async function getUserProgressSummary(
     overall_band: number;
     word_count: number;
     elapsed_seconds?: number | null;
+    test_slug?: string | null;
+    submission_id?: string | null;
     created_at: string;
   };
   type LightSpeaking = {
@@ -413,6 +460,7 @@ export async function getUserProgressSummary(
     part: string;
     overall_band: number;
     audio_duration_sec: number;
+    test_slug?: string | null;
     created_at: string;
   };
 
@@ -443,7 +491,7 @@ export async function getUserProgressSummary(
         skill: a.skill,
         raw_score: a.raw_score,
         max_score: a.max_score,
-        band_score: a.band_score,
+        band_score: parseNullableBand(a.band_score, a.max_score),
         breakdown_by_type: a.breakdown_by_type ?? {},
         duration_seconds: a.duration_seconds,
         completed_at: a.completed_at,
@@ -470,6 +518,8 @@ export async function getUserProgressSummary(
         overall_band: w.overall_band,
         word_count: w.word_count,
         elapsed_seconds: w.evaluation?.elapsedSeconds ?? null,
+        test_slug: (w.evaluation as { testSlug?: string } | undefined)?.testSlug ?? null,
+        submission_id: w.submission_id ?? null,
         created_at: w.created_at,
       }));
 
@@ -481,6 +531,7 @@ export async function getUserProgressSummary(
         part: s.part,
         overall_band: s.overall_band,
         audio_duration_sec: s.audio_duration_sec,
+        test_slug: (s.evaluation as { testSlug?: string } | undefined)?.testSlug ?? null,
         created_at: s.created_at,
       }));
 
@@ -541,7 +592,7 @@ export async function getUserProgressSummary(
           sb
             .from("writing_submissions")
             .select(
-              "id, task_type, overall_band, word_count, created_at, elapsed_seconds:evaluation_json->>elapsedSeconds",
+              "id, task_type, overall_band, word_count, created_at, submission_id, test_slug:evaluation_json->>testSlug, elapsed_seconds:evaluation_json->>elapsedSeconds",
               { count: "exact" }
             )
             .eq("user_id", user.id)
@@ -549,7 +600,7 @@ export async function getUserProgressSummary(
             .limit(100),
           sb
             .from("speaking_submissions")
-            .select("id, part, overall_band, audio_duration_sec, created_at", {
+            .select("id, part, overall_band, audio_duration_sec, created_at, test_slug:evaluation_json->>testSlug", {
               count: "exact",
             })
             .eq("user_id", user.id)
@@ -582,7 +633,7 @@ export async function getUserProgressSummary(
           skill: row.skill as IeltsSkill,
           raw_score: Number(row.raw_score ?? 0),
           max_score: Number(row.max_score ?? 40),
-          band_score: Number(row.band_score ?? 0),
+          band_score: parseNullableBand(row.band_score, Number(row.max_score ?? 40)),
           breakdown_by_type:
             (row.breakdown_by_type as Record<
               string,
@@ -605,7 +656,8 @@ export async function getUserProgressSummary(
       }));
 
       writingSubs = (wrRes.data ?? []).map((row) => {
-        const rawElapsed = (row as Record<string, unknown>).elapsed_seconds;
+        const rec = row as Record<string, unknown>;
+        const rawElapsed = rec.elapsed_seconds;
         const parsedElapsed = rawElapsed != null && String(rawElapsed).trim() !== "" ? Number(rawElapsed) : null;
         return {
           id: String(row.id),
@@ -613,17 +665,23 @@ export async function getUserProgressSummary(
           overall_band: Number(row.overall_band ?? 0),
           word_count: Number(row.word_count ?? 0),
           elapsed_seconds: parsedElapsed !== null && Number.isFinite(parsedElapsed) ? parsedElapsed : null,
+          test_slug: typeof rec.test_slug === "string" && rec.test_slug.trim() ? rec.test_slug.trim() : null,
+          submission_id: typeof rec.submission_id === "string" && rec.submission_id.trim() ? rec.submission_id.trim() : null,
           created_at: String(row.created_at),
         };
       });
 
-      speakingSubs = (spRes.data ?? []).map((row) => ({
-        id: String(row.id),
-        part: String(row.part),
-        overall_band: Number(row.overall_band ?? 0),
-        audio_duration_sec: Number(row.audio_duration_sec ?? 0),
-        created_at: String(row.created_at),
-      }));
+      speakingSubs = (spRes.data ?? []).map((row) => {
+        const rec = row as Record<string, unknown>;
+        return {
+          id: String(row.id),
+          part: String(row.part),
+          overall_band: Number(row.overall_band ?? 0),
+          audio_duration_sec: Number(row.audio_duration_sec ?? 0),
+          test_slug: typeof rec.test_slug === "string" && rec.test_slug.trim() ? rec.test_slug.trim() : null,
+          created_at: String(row.created_at),
+        };
+      });
 
       testsTotalCount = attRes.count ?? attempts.length;
       dailyTotalCount = dailyRes.count ?? dailyAttempts.length;
@@ -682,12 +740,14 @@ export async function getUserProgressSummary(
         0
       );
 
-  // Skill band averages (last 5 recent official/graded entries for realistic current estimate)
+  // Skill band averages (last 5 recent official/graded entries, preserving genuine 0.0 full-test scores)
   const fullReading = attempts.filter(
-    (a) => a.skill === "reading" && a.max_score >= 40 && a.band_score > 0
+    (a): a is LightAttempt & { band_score: number } =>
+      a.skill === "reading" && a.max_score >= 40 && isValidBandScore(a.band_score)
   );
   const fullListening = attempts.filter(
-    (a) => a.skill === "listening" && a.max_score >= 40 && a.band_score > 0
+    (a): a is LightAttempt & { band_score: number } =>
+      a.skill === "listening" && a.max_score >= 40 && isValidBandScore(a.band_score)
   );
 
   const writingSessions = computeWritingSessions(writingSubs);
@@ -871,7 +931,10 @@ export async function getUserProgressSummary(
     latestScores: {
       reading: latestReading
         ? {
-            band: latestReading.band_score,
+            band:
+              latestReading.max_score >= 40 && isValidBandScore(latestReading.band_score)
+                ? latestReading.band_score
+                : null,
             rawScore: latestReading.raw_score,
             maxScore: latestReading.max_score,
             completedAt: latestReading.completed_at,
@@ -880,7 +943,10 @@ export async function getUserProgressSummary(
         : null,
       listening: latestListening
         ? {
-            band: latestListening.band_score,
+            band:
+              latestListening.max_score >= 40 && isValidBandScore(latestListening.band_score)
+                ? latestListening.band_score
+                : null,
             rawScore: latestListening.raw_score,
             maxScore: latestListening.max_score,
             completedAt: latestListening.completed_at,
@@ -1823,11 +1889,11 @@ export async function getUserCompletedTestsMap(
       .sort((a, b) => Date.parse(b.completed_at) - Date.parse(a.completed_at));
     for (const a of myAttempts) {
       if (!a.test_slug) continue;
-      const isFull = a.max_score >= 40 && a.band_score > 0;
+      const parsedBand = parseNullableBand(a.band_score, a.max_score);
       mergeEntry({
         slug: a.test_slug,
         skill: a.skill,
-        bandScore: isFull ? a.band_score : null,
+        bandScore: parsedBand,
         rawScore: a.raw_score,
         maxScore: a.max_score,
         latestAttemptId: a.id,
@@ -1836,35 +1902,64 @@ export async function getUserCompletedTestsMap(
       });
     }
 
-    const myWriting = store.writing_submissions
-      .filter((w) => w.user_id === userId && w.overall_band > 0)
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-    for (const w of myWriting) {
-      const slug = (w.evaluation as WritingEvaluation & { testSlug?: string })?.testSlug;
+    const writingBySlug = new Map<string, WritingSubLite[]>();
+    for (const w of store.writing_submissions) {
+      if (w.user_id !== userId || !isValidBandScore(w.overall_band)) continue;
+      const slug = (w.evaluation as WritingEvaluation & { testSlug?: string })?.testSlug?.trim();
       if (!slug) continue;
+      const list = writingBySlug.get(slug) ?? [];
+      list.push({
+        id: w.id,
+        task_type: w.task_type,
+        overall_band: w.overall_band,
+        word_count: w.word_count,
+        created_at: w.created_at,
+        test_slug: slug,
+        submission_id: w.submission_id ?? null,
+      });
+      writingBySlug.set(slug, list);
+    }
+    for (const [slug, slugSubs] of writingBySlug.entries()) {
+      const sessions = computeWritingSessions(slugSubs);
+      const latest = sessions[0];
+      if (!latest) continue;
       mergeEntry({
         slug,
         skill: "writing",
-        bandScore: w.overall_band,
-        latestAttemptId: w.id,
-        count: 1,
-        completedAt: w.created_at,
+        bandScore: latest.band,
+        latestAttemptId: latest.latestId,
+        count: sessions.length,
+        completedAt: latest.createdAt,
       });
     }
 
-    const mySpeaking = store.speaking_submissions
-      .filter((s) => s.user_id === userId && s.overall_band > 0)
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-    for (const s of mySpeaking) {
-      const slug = (s.evaluation as SpeakingEvaluation & { testSlug?: string })?.testSlug;
+    const speakingBySlug = new Map<string, SpeakingSubLite[]>();
+    for (const s of store.speaking_submissions) {
+      if (s.user_id !== userId || !isValidBandScore(s.overall_band)) continue;
+      const slug = (s.evaluation as SpeakingEvaluation & { testSlug?: string })?.testSlug?.trim();
       if (!slug) continue;
+      const list = speakingBySlug.get(slug) ?? [];
+      list.push({
+        id: s.id,
+        part: s.part,
+        overall_band: s.overall_band,
+        audio_duration_sec: s.audio_duration_sec,
+        created_at: s.created_at,
+        test_slug: slug,
+      });
+      speakingBySlug.set(slug, list);
+    }
+    for (const [slug, slugSubs] of speakingBySlug.entries()) {
+      const sessions = computeSpeakingSessions(slugSubs);
+      const latest = sessions[0];
+      if (!latest) continue;
       mergeEntry({
         slug,
         skill: "speaking",
-        bandScore: s.overall_band,
-        latestAttemptId: s.id,
-        count: 1,
-        completedAt: s.created_at,
+        bandScore: latest.band,
+        latestAttemptId: latest.latestId,
+        count: sessions.length,
+        completedAt: latest.createdAt,
       });
     }
     return result;
@@ -1883,16 +1978,16 @@ export async function getUserCompletedTestsMap(
       .limit(200),
     sb
       .from("writing_submissions")
-      .select("id, task_type, overall_band, created_at, test_slug:evaluation_json->>testSlug")
+      .select("id, task_type, overall_band, word_count, created_at, submission_id, test_slug:evaluation_json->>testSlug")
       .eq("user_id", userId)
-      .gt("overall_band", 0)
+      .gte("overall_band", 0)
       .order("created_at", { ascending: false })
       .limit(100),
     sb
       .from("speaking_submissions")
-      .select("id, overall_band, created_at, test_slug:evaluation_json->>testSlug")
+      .select("id, part, overall_band, audio_duration_sec, created_at, test_slug:evaluation_json->>testSlug")
       .eq("user_id", userId)
-      .gt("overall_band", 0)
+      .gte("overall_band", 0)
       .order("created_at", { ascending: false })
       .limit(150),
   ]);
@@ -1902,11 +1997,11 @@ export async function getUserCompletedTestsMap(
     const slug = Array.isArray(rel) ? rel[0]?.slug : rel?.slug;
     if (!slug) continue;
     const maxScore = Number(row.max_score ?? 40);
-    const band = Number(row.band_score ?? 0);
+    const band = parseNullableBand(row.band_score, maxScore);
     mergeEntry({
       slug: String(slug),
       skill: row.skill as IeltsSkill,
-      bandScore: maxScore >= 40 && band > 0 ? band : null,
+      bandScore: band,
       rawScore: Number(row.raw_score ?? 0),
       maxScore,
       latestAttemptId: String(row.id),
@@ -1915,31 +2010,66 @@ export async function getUserCompletedTestsMap(
     });
   }
 
+  const remoteWritingBySlug = new Map<string, WritingSubLite[]>();
   for (const row of writingRes.data ?? []) {
-    const rawSlug = (row as Record<string, unknown>).test_slug;
-    const slug = typeof rawSlug === "string" ? rawSlug.trim() : "";
-    if (!slug) continue;
+    const rec = row as Record<string, unknown>;
+    const slug = typeof rec.test_slug === "string" ? rec.test_slug.trim() : "";
+    const overall = Number(row.overall_band);
+    if (!slug || !isValidBandScore(overall)) continue;
+    const list = remoteWritingBySlug.get(slug) ?? [];
+    list.push({
+      id: String(row.id),
+      task_type: String(row.task_type),
+      overall_band: overall,
+      word_count: Number(row.word_count ?? 0),
+      created_at: String(row.created_at),
+      test_slug: slug,
+      submission_id: typeof rec.submission_id === "string" ? rec.submission_id.trim() : null,
+    });
+    remoteWritingBySlug.set(slug, list);
+  }
+  for (const [slug, slugSubs] of remoteWritingBySlug.entries()) {
+    const sessions = computeWritingSessions(slugSubs);
+    const latest = sessions[0];
+    if (!latest) continue;
     mergeEntry({
       slug,
       skill: "writing",
-      bandScore: Number(row.overall_band ?? 0) || null,
-      latestAttemptId: String(row.id),
-      count: 1,
-      completedAt: String(row.created_at),
+      bandScore: latest.band,
+      latestAttemptId: latest.latestId,
+      count: sessions.length,
+      completedAt: latest.createdAt,
     });
   }
 
+  const remoteSpeakingBySlug = new Map<string, SpeakingSubLite[]>();
   for (const row of speakingRes.data ?? []) {
-    const rawSlug = (row as Record<string, unknown>).test_slug;
-    const slug = typeof rawSlug === "string" ? rawSlug.trim() : "";
-    if (!slug) continue;
+    const rec = row as Record<string, unknown>;
+    const slug = typeof rec.test_slug === "string" ? rec.test_slug.trim() : "";
+    const overall = Number(row.overall_band);
+    if (!slug || !isValidBandScore(overall)) continue;
+    const list = remoteSpeakingBySlug.get(slug) ?? [];
+    list.push({
+      id: String(row.id),
+      part: String(row.part ?? "part_1"),
+      overall_band: overall,
+      audio_duration_sec: Number(row.audio_duration_sec ?? 0),
+      created_at: String(row.created_at),
+      test_slug: slug,
+    });
+    remoteSpeakingBySlug.set(slug, list);
+  }
+  for (const [slug, slugSubs] of remoteSpeakingBySlug.entries()) {
+    const sessions = computeSpeakingSessions(slugSubs);
+    const latest = sessions[0];
+    if (!latest) continue;
     mergeEntry({
       slug,
       skill: "speaking",
-      bandScore: Number(row.overall_band ?? 0) || null,
-      latestAttemptId: String(row.id),
-      count: 1,
-      completedAt: String(row.created_at),
+      bandScore: latest.band,
+      latestAttemptId: latest.latestId,
+      count: sessions.length,
+      completedAt: latest.createdAt,
     });
   }
 
@@ -1960,6 +2090,12 @@ export async function clearUserLearningHistory(
         store.test_attempt_answers = (store.test_attempt_answers ?? []).filter(
           (a) => a.user_id !== userId
         );
+        store.user_mistake_mastery = (store.user_mistake_mastery ?? []).filter(
+          (m) => m.user_id !== userId
+        );
+        store.test_session_drafts = (store.test_session_drafts ?? []).filter(
+          (d) => d.userId !== userId
+        );
       }
       if (scope === "all" || scope === "writing") {
         store.writing_submissions = store.writing_submissions.filter(
@@ -1979,6 +2115,9 @@ export async function clearUserLearningHistory(
         );
       }
       if (scope === "all") {
+        store.course_progress = (store.course_progress ?? []).filter(
+          (cp) => cp.user_id !== userId
+        );
         const prof = store.profiles.find((p) => p.id === userId);
         if (prof) {
           prof.streak_count = 0;
@@ -2023,6 +2162,23 @@ export async function clearUserLearningHistory(
       operation = table + ".delete";
       const { error } = await client.from(table).delete().eq("user_id", userId);
       if (error) throw error;
+    }
+
+    // MASTER-063: Also clear secondary learning/draft tables cleanly (tolerate missing table code 42P01)
+    const extraTables: string[] = [];
+    if (scope === "all" || scope === "tests") {
+      extraTables.push("user_mistake_mastery", "test_session_drafts");
+    }
+    if (scope === "all") {
+      extraTables.push("youtube_dictation_progress", "ai_conversations", "course_progress");
+    }
+    const extraClient = admin ?? client;
+    for (const table of extraTables) {
+      operation = table + ".delete";
+      const { error } = await extraClient.from(table).delete().eq("user_id", userId);
+      if (error && error.code !== "42P01" && error.code !== "PGRST205") {
+        throw error;
+      }
     }
     if (clearDaily && admin) {
       operation = "daily_exam_attempts.delete";
@@ -2116,7 +2272,7 @@ export async function getAdminAnonymousAnalytics(): Promise<AdminAnonymousAnalyt
       };
       cur.attemptCount += 1;
       cur.accuracySum += a.max_score > 0 ? (a.raw_score / a.max_score) * 100 : 0;
-      if (a.max_score >= 40 && a.band_score > 0) {
+      if (a.max_score >= 40 && a.band_score !== null && a.band_score >= 0) {
         cur.bandSum += a.band_score;
         cur.bandCount += 1;
       }

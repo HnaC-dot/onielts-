@@ -85,15 +85,27 @@ export function listeningContentStart(cues: readonly Pick<ListeningCue, "text" |
   return first && Number.isFinite(first.startTime) && first.startTime >= 0 ? first.startTime : undefined;
 }
 
-/** Use a verified audio onset when the imported Part provides one. */
+/** Use a verified audio onset when the imported Part provides one, without overshooting dialogue. */
 export function listeningSectionContentStart(
   section: Pick<TestSection, "audioContentStart" | "audioDuration" | "transcript">,
 ): number | undefined {
+  const cues = section.transcript ?? [];
+  const transcriptStart = listeningContentStart(cues);
   const start = section.audioContentStart;
   if (start !== undefined && Number.isFinite(start) && start >= 0 && start < (section.audioDuration ?? Infinity)) {
+    // Guard against stale/miscomputed audioContentStart that cuts past the first real dialogue cue
+    // when the transcript itself contains opening narrator instructions (MASTER-025).
+    const hasOpeningIntroCues = cues.slice(0, 6).some((cue) => isListeningInstructionCue(cue.text));
+    if (
+      hasOpeningIntroCues &&
+      transcriptStart !== undefined &&
+      start > transcriptStart + 1.5
+    ) {
+      return Math.max(0, Number((transcriptStart - 0.5).toFixed(2)));
+    }
     return start;
   }
-  return listeningContentStart(section.transcript ?? []);
+  return transcriptStart;
 }
 
 /** Locate the opening cue for each group using the preceding group's last evidence. */

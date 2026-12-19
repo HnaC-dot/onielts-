@@ -48,6 +48,11 @@ async function fetchActiveRedirectsFromSupabase(): Promise<CachedRedirect[]> {
     if (!res.ok) return [];
     const rows = (await res.json()) as unknown;
     if (!Array.isArray(rows)) return [];
+    if (rows.length >= 450) {
+      console.warn(
+        `[seo-redirects] Active redirect count (${rows.length}) is approaching the 500-row edge lookup cap (MASTER-098).`
+      );
+    }
 
     return rows
       .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))

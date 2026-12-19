@@ -32,6 +32,21 @@ jobs:
       RCLONE_CONFIG_OFFSITE_PROVIDER: Cloudflare
       RCLONE_CONFIG_SOURCE_TYPE: s3
       RCLONE_CONFIG_SOURCE_PROVIDER: Other
+      # Optional R2 Public Media -> secondary versioned S3/B2 backup (MASTER-017)
+      R2_PUBLIC_MEDIA_BUCKET: ${{ secrets.R2_PUBLIC_MEDIA_BUCKET }}
+      RCLONE_CONFIG_R2MEDIA_TYPE: s3
+      RCLONE_CONFIG_R2MEDIA_PROVIDER: Cloudflare
+      RCLONE_CONFIG_R2MEDIA_ENDPOINT: ${{ secrets.R2_MEDIA_S3_ENDPOINT }}
+      RCLONE_CONFIG_R2MEDIA_ACCESS_KEY_ID: ${{ secrets.R2_MEDIA_ACCESS_KEY }}
+      RCLONE_CONFIG_R2MEDIA_SECRET_ACCESS_KEY: ${{ secrets.R2_MEDIA_SECRET_KEY }}
+      SECONDARY_MEDIA_BACKUP_BUCKET: ${{ secrets.SECONDARY_MEDIA_BACKUP_BUCKET }}
+      RCLONE_CONFIG_SECONDARY_TYPE: s3
+      RCLONE_CONFIG_SECONDARY_PROVIDER: Other
+      RCLONE_CONFIG_SECONDARY_ENDPOINT: ${{ secrets.SECONDARY_S3_ENDPOINT }}
+      RCLONE_CONFIG_SECONDARY_ACCESS_KEY_ID: ${{ secrets.SECONDARY_S3_ACCESS_KEY }}
+      RCLONE_CONFIG_SECONDARY_SECRET_ACCESS_KEY: ${{ secrets.SECONDARY_S3_SECRET_KEY }}
+      # Pin major Postgres version matching Supabase Production `SELECT version()` (MASTER-123)
+      BACKUP_POSTGRES_IMAGE: ${{ vars.BACKUP_POSTGRES_IMAGE || 'postgres:17-alpine' }}
 
     steps:
       - name: Validate backup configuration
@@ -50,9 +65,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq rclone gpg
-          docker pull postgres:18-alpine
+          docker pull "${BACKUP_POSTGRES_IMAGE}"
 
-      - name: Back up database and Storage with versioned paths
+      - name: Back up database and Storage with versioned non-destructive paths
         shell: bash
         run: |
           set -euo pipefail
@@ -64,9 +79,9 @@ jobs:
           archive="$work/postgres.dump.gpg"
           printf '%s' "$BACKUP_GPG_PASSPHRASE" > "$work/key"
           BACKUP_DATABASE_URL="$SUPABASE_DIRECT_DB_URL" PGCONNECT_TIMEOUT=15 PGSSLMODE=require \
-            docker run --rm -e BACKUP_DATABASE_URL -e PGCONNECT_TIMEOUT -e PGSSLMODE postgres:18-alpine \
+            docker run --rm -e BACKUP_DATABASE_URL -e PGCONNECT_TIMEOUT -e PGSSLMODE "${BACKUP_POSTGRES_IMAGE}" \
               sh -ec 'exec pg_dump --dbname="$BACKUP_DATABASE_URL" --format=custom --lock-wait-timeout=30s' > "$work/postgres.dump"
-          docker run --rm -i postgres:18-alpine pg_restore --list < "$work/postgres.dump" > "$work/toc"
+          docker run --rm -i "${BACKUP_POSTGRES_IMAGE}" pg_restore --list < "$work/postgres.dump" > "$work/toc"
           for schema in public auth storage; do
             if ! grep -Eq " SCHEMA - ${schema} " "$work/toc" && ! grep -Eq " TABLE DATA ${schema} " "$work/toc"; then
               echo "::error::Database archive is missing the $schema schema"
@@ -79,12 +94,26 @@ jobs:
           rclone copyto "$archive" "$dst/postgres.dump.gpg"
           test "$(rclone cat "$dst/postgres.dump.gpg" | sha256sum | cut -d' ' -f1)" = "$(cut -d' ' -f1 "$work/SHA256SUMS")"
           rclone copyto "$work/SHA256SUMS" "$dst/SHA256SUMS"
+          # Non-destructive mirror: preserve overwritten/deleted objects under timestamped archive prefix
           for bucket in cms-media speaking-audio writing-charts; do
             src="source:$bucket"
             dest="offsite:${BACKUP_S3_BUCKET}/storage-mirror/$bucket"
-            rclone sync "$src" "$dest" --fast-list --transfers 8 --size-only
+            archive_dir="offsite:${BACKUP_S3_BUCKET}/storage-archive/$stamp/$bucket"
+            rclone sync "$src" "$dest" --backup-dir "$archive_dir" --fast-list --transfers 8
           done
-          printf '{"snapshot":"%s","completedAt":"%s"}\n' "$stamp" "$(date -u +%FT%TZ)" > "$work/complete.json"
+          # Optional secondary provider backup for Cloudflare R2 public media (Listening audio, diagrams, charts)
+          media_backed_up=false
+          if [ -n "${R2_PUBLIC_MEDIA_BUCKET}" ] && [ -n "${SECONDARY_MEDIA_BACKUP_BUCKET}" ]; then
+            rclone sync "r2media:${R2_PUBLIC_MEDIA_BUCKET}" \
+              "secondary:${SECONDARY_MEDIA_BACKUP_BUCKET}/r2-media-mirror" \
+              --backup-dir "secondary:${SECONDARY_MEDIA_BACKUP_BUCKET}/r2-media-archive/$stamp" \
+              --fast-list --transfers 8
+            media_backed_up=true
+          else
+            echo "::warning::R2_PUBLIC_MEDIA_BUCKET or SECONDARY_MEDIA_BACKUP_BUCKET not configured; R2 public media was not mirrored in this run."
+          fi
+          printf '{"snapshot":"%s","postgresImage":"%s","r2MediaBackedUp":%s,"completedAt":"%s"}\n' \
+            "$stamp" "${BACKUP_POSTGRES_IMAGE}" "$media_backed_up" "$(date -u +%FT%TZ)" > "$work/complete.json"
           rclone copyto "$work/complete.json" "$dst/complete.json"
           rclone copyto "$work/complete.json" "offsite:${BACKUP_S3_BUCKET}/latest-complete.json"
 

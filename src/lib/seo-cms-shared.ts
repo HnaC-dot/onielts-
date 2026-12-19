@@ -17,7 +17,6 @@ export const PROTECTED_ROBOTS_DISALLOW = [
   "/progress",
   "/referral",
   "/flashcards",
-  "/wrapped",
   "/demo",
 ] as const;
 
@@ -71,7 +70,8 @@ export function normalizeRedirectPath(raw: string): string {
   const withLeadingSlash = withoutQuery.startsWith("/")
     ? withoutQuery
     : `/${withoutQuery}`;
-  const collapsed = withLeadingSlash.replace(/\/{2,}/g, "/");
+  // MASTER-098: Normalize case so /Blog/Old and /blog/old match deterministically
+  const collapsed = withLeadingSlash.replace(/\/{2,}/g, "/").toLowerCase();
   if (collapsed.length > 1 && collapsed.endsWith("/")) {
     return collapsed.slice(0, -1);
   }

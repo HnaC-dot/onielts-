@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import {
   azureScoreToIeltsBand,
   parsePcmWav,
@@ -19,7 +20,8 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
     );
   });
 
-  it("maps Azure acoustic pronunciation scores to 0.5-increment IELTS bands", () => {
+  it("maps Azure acoustic pronunciation scores to 0.5-increment IELTS bands (full 0.0–9.0 range)", () => {
+    expect(azureScoreToIeltsBand(97)).toBe(9.0);
     expect(azureScoreToIeltsBand(95)).toBe(8.5);
     expect(azureScoreToIeltsBand(88)).toBe(8.0);
     expect(azureScoreToIeltsBand(82)).toBe(7.5);
@@ -27,7 +29,8 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
     expect(azureScoreToIeltsBand(70)).toBe(6.5);
     expect(azureScoreToIeltsBand(62)).toBe(6.0);
     expect(azureScoreToIeltsBand(45)).toBe(5.0);
-    expect(azureScoreToIeltsBand(15)).toBe(3.5);
+    expect(azureScoreToIeltsBand(15)).toBe(3.0);
+    expect(azureScoreToIeltsBand(0)).toBe(0.0);
   });
 
   it("parses valid mono PCM WAV headers, rejects invalid buffers, and splits long Part 2 WAVs at silence valleys", () => {
@@ -49,14 +52,15 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
     expect(parsed!.sampleRate).toBe(8000);
 
     const chunks = splitWavIntoSilenceChunks(parsed!);
-    expect(chunks.length).toBe(3);
+    // <= 28s chunk limit (Azure Speech REST 30s cap): 110s splits into >= 4 chunks
+    expect(chunks.length).toBeGreaterThanOrEqual(4);
 
     let totalChunkPcmBytes = 0;
     for (const chunk of chunks) {
       const p = parsePcmWav(chunk);
       expect(p).not.toBeNull();
       const durationSec = p!.pcmData.length / (sampleRate * 2);
-      expect(durationSec).toBeLessThanOrEqual(52);
+      expect(durationSec).toBeLessThanOrEqual(28);
       totalChunkPcmBytes += p!.pcmData.length;
     }
     expect(totalChunkPcmBytes).toBe(pcm.length);

@@ -23,6 +23,8 @@ import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
 import { dictationLessonHref, LISTENING_HUB, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 
+// Keep force-dynamic so offline/CI builds never fail prerendering without live DB;
+// runtime responses are cached 15m via both `unstable_cache` (900s) and CDN `s-maxage=900` (next.config.ts).
 export const dynamic = "force-dynamic";
 
 const STATIC_FALLBACK_DATE = new Date("2026-12-07T00:00:00.000Z");
@@ -101,7 +103,8 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
 
   const staticPageMap = new Map(staticPages.map((p) => [`/${p.slug}`, p]));
 
-  // Public indexable core pages ONLY (personal pages /profile, /progress, /referral, /flashcards, /auth, /admin excluded)
+  // Public indexable core pages ONLY (personal pages excluded; MASTER-056 omits empty hubs
+  // and avoids reading unused tables such as writing_exercises / conversation_topics)
   const coreRoutes = [
     "",
     "/tests",
@@ -114,14 +117,12 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
     "/band-calculator",
     "/writing",
     "/writing/generator",
-    "/writing/exercises",
     "/speaking",
     "/speaking/generator",
-    "/conversations",
     "/tools",
     "/tools/text-to-speech",
-    "/courses",
-    "/pronunciation",
+    ...(courses.length > 0 ? ["/courses"] : []),
+    ...(sounds.length > 0 ? ["/pronunciation"] : []),
     LISTENING_HUB,
     "/blog",
     "/mentor",

@@ -21,15 +21,47 @@ import {
   parsePageParam,
 } from "@/components/exam/catalog-pagination";
 
-export async function generateMetadata() {
-  const published = await getIeltsTestSummaries(false);
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    book?: string;
+    skill?: string | string[];
+    source?: string | string[];
+    module?: string | string[];
+    page?: string | string[];
+  }>;
+}) {
+  const [params, published] = await Promise.all([
+    searchParams,
+    getIeltsTestSummaries(false),
+  ]);
   const c = computeTestCounts(published);
-  return buildPublicPageMetadata({
-    title: `Kho ${c.publishedTestCount} đề luyện thi IELTS chuẩn máy tính (4 kỹ năng)`,
-    description: `${c.publishedTestCount} đề luyện IELTS (${c.readingTestCount} Reading, ${c.listeningTestCount} Listening, ${c.writingTestCount} Writing, ${c.speakingTestCount} Speaking — tổng ${c.totalObjectiveQuestions} câu hỏi tự chấm) với giao diện chuẩn máy tính và giải thích đáp án.`,
-    pathname: "/tests",
+  const selectedSkill =
+    typeof params.skill === "string" && Object.hasOwn(SKILL_CONFIG, params.skill)
+      ? params.skill
+      : "all";
+  const selectedSource = parseTestSource(params.source);
+  const selectedModule = selectedSource === "all" ? "all" : parseTestModule(params.module);
+  const hasFilters =
+    selectedSkill !== "all" ||
+    selectedSource !== "all" ||
+    selectedModule !== "all" ||
+    Boolean(params.book);
+  const totalPages = Math.max(1, Math.ceil(published.length / CATALOG_PAGE_SIZE));
+  const currentPage = Math.min(parsePageParam(params.page), totalPages);
+  const pageSuffix = !hasFilters && currentPage > 1 ? ` · Trang ${currentPage}` : "";
+  const canonicalPath =
+    !hasFilters && currentPage > 1 ? `/tests?page=${currentPage}` : "/tests";
+
+  const meta = await buildPublicPageMetadata({
+    title: `Kho ${c.publishedTestCount} đề IELTS chuẩn máy tính${pageSuffix}`,
+    description: `${pageSuffix ? `Trang ${currentPage}/${totalPages}. ` : ""}${c.publishedTestCount} đề luyện IELTS (${c.readingTestCount} Reading, ${c.listeningTestCount} Listening, ${c.writingTestCount} Writing, ${c.speakingTestCount} Speaking) có đáp án chi tiết.`,
+    pathname: canonicalPath,
     type: "website",
   });
+  // MASTER-057: Self-referencing canonical on /tests?page=N; noindex multi-filter combinations
+  return hasFilters ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 const SKILL_CONFIG = {
@@ -129,12 +161,28 @@ export default async function TestsCatalogPage({
     { name: isEn ? "Home" : "Trang chủ", pathname: "/" },
     { name: isEn ? "IELTS Practice Tests" : "Kho đề thi IELTS", pathname: "/tests" },
   ]);
+  const hasFilters =
+    selectedSkill !== "all" ||
+    selectedSource !== "all" ||
+    selectedModule !== "all" ||
+    bookFilter !== undefined;
+  const currentCatalogPath =
+    !hasFilters && pagination.currentPage > 1
+      ? `/tests?page=${pagination.currentPage}`
+      : "/tests";
   const itemListJsonLd = buildCollectionItemListJsonLd({
-    name: isEn ? "IELTS Practice Tests (Computer-Delivered)" : "Kho đề luyện thi IELTS chuẩn máy tính",
+    name:
+      pagination.currentPage > 1 && !hasFilters
+        ? isEn
+          ? `IELTS Practice Tests — Page ${pagination.currentPage}`
+          : `Kho đề luyện thi IELTS — Trang ${pagination.currentPage}`
+        : isEn
+        ? "IELTS Practice Tests (Computer-Delivered)"
+        : "Kho đề luyện thi IELTS chuẩn máy tính",
     description: isEn
       ? "Practise Reading, Listening, Writing, and Speaking with computer-delivered tests."
       : "Luyện Reading, Listening, Writing và Speaking trên máy tính có đáp án và giải thích chi tiết.",
-    pathname: "/tests",
+    pathname: currentCatalogPath,
     items: pagination.pageItems.map(({ test }) => ({
       name: isEn ? test.title_en : test.title_vi,
       pathname:

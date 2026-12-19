@@ -9,6 +9,7 @@ import { internalNavigationPath } from "@/lib/public-navigation";
 import { isSafeNavHref, publicFooterNavigation } from "@/lib/appearance-shared";
 import { isValidSocialProfileUrl } from "@/lib/system-cms-shared";
 import { BrandLogo } from "./brand-logo";
+import { CookieSettingsButton } from "./cookie-settings-button";
 
 function isExternalUrl(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
@@ -211,8 +212,10 @@ export async function SiteFooter() {
           )}
         </div>
 
-        <div className="mt-10 border-t border-slate-200 pt-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-          {copyrightText}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-200 pt-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <span>{copyrightText}</span>
+          <span aria-hidden="true">·</span>
+          <CookieSettingsButton isEn={isEn} />
         </div>
       </div>
     </footer>

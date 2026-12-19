@@ -19,7 +19,7 @@ const WRITING_AND_SPEAKING_TESTS: IeltsTest[] = [
       "Academic Writing test featuring clean energy chart analysis and an essay on AI in schools.",
     duration_minutes: 60,
     difficulty: "band_6_7",
-    questionCount: 2,
+    questionCount: 1,
     is_published: true,
     sections: [],
     writingPrompt: {
@@ -43,7 +43,7 @@ const WRITING_AND_SPEAKING_TESTS: IeltsTest[] = [
       "Problem–Solution Academic Writing prompt exploring metro investment and urban congestion.",
     duration_minutes: 60,
     difficulty: "band_7_plus",
-    questionCount: 2,
+    questionCount: 1,
     is_published: true,
     sections: [],
     writingPrompt: {
@@ -67,7 +67,7 @@ const WRITING_AND_SPEAKING_TESTS: IeltsTest[] = [
       "General Training Task 1 semi-formal letter to a community cultural centre coordinator.",
     duration_minutes: 60,
     difficulty: "band_5_6",
-    questionCount: 2,
+    questionCount: 1,
     is_published: true,
     sections: [],
     writingPrompt: {

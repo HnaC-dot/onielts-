@@ -19,6 +19,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start") }),
   z.object({
     action: z.literal("submit"),
+    attemptId: z.string().trim().min(1).max(120).optional(),
     answers: z.record(z.string(), z.string()),
   }),
 ]);
@@ -29,14 +30,17 @@ export async function GET() {
   const { dailyTest, durationSeconds, existingAttempt, leaderboard } =
     await getDailyExamState(vnToday, user?.id ?? null);
 
-  return NextResponse.json({
-    examDate: vnToday,
-    timezone: "Asia/Ho_Chi_Minh",
-    durationSeconds: durationSeconds ?? 900,
-    test: sanitizeTestForClient(dailyTest),
-    attempt: existingAttempt,
-    leaderboard,
-  });
+  return NextResponse.json(
+    {
+      examDate: vnToday,
+      timezone: "Asia/Ho_Chi_Minh",
+      durationSeconds: durationSeconds ?? 900,
+      test: sanitizeTestForClient(dailyTest),
+      attempt: existingAttempt,
+      leaderboard,
+    },
+    { headers: { "Cache-Control": "private, no-store, max-age=0" } }
+  );
 }
 
 export async function POST(req: Request) {
@@ -109,12 +113,17 @@ export async function POST(req: Request) {
       });
     }
 
-    // SUBMIT — server-side timing & 1 attempt per day enforcement
-    const session = await getDailySubmissionSession(vnToday, user.id, receivedAt);
+    // SUBMIT — server-side timing & 1 attempt per day enforcement (supports midnight crossover — MASTER-038)
+    const session = await getDailySubmissionSession(
+      vnToday,
+      user.id,
+      receivedAt,
+      parsed.data.attemptId
+    );
     if (session.status !== 200) {
       return NextResponse.json({ error: session.error }, { status: session.status });
     }
-    const { dailyTest, attemptId, elapsedSec } = session;
+    const { dailyTest, attemptId, elapsedSec, examDate } = session;
     const conversionTable = await getBandConversionTables({ skipSeed: true, strict: true });
     const graded = gradeObjectiveTest(
       dailyTest,
@@ -123,7 +132,7 @@ export async function POST(req: Request) {
     );
 
     const result = await completeDailyExamAttempt({
-      vnDate: vnToday,
+      vnDate: examDate,
       dailyTest,
       userId: user.id,
       attemptId,

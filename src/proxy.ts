@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
 import { featureApiForPath, legacyListeningRedirect, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
-import { getPublicTestDestination } from "@/lib/test-public-availability";
+import {
+  checkPublicDynamicRouteExists,
+  getPublicTestDestination,
+  matchPublicDynamicRoute,
+} from "@/lib/test-public-availability";
 import { updateSession } from "@/lib/supabase/proxy";
 import { findMatchingActiveRedirect } from "@/lib/seo-redirects-edge";
 import {
@@ -98,7 +102,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // -0.5. Fast-path background Next.js Link prefetches on non-admin GET routes
-  //       to avoid redundant DB redirect/session round-trips (~0.05ms CPU).
+  //       to avoid redundant DB session round-trips (~0.05ms CPU) while preserving X-Robots-Tag (MASTER-098).
   if (
     request.method === "GET" &&
     !pathname.startsWith("/admin") &&
@@ -106,7 +110,11 @@ export async function proxy(request: NextRequest) {
     (request.headers.get("next-router-prefetch") === "1" ||
       request.headers.get("purpose") === "prefetch")
   ) {
-    return NextResponse.next();
+    const prefetchRes = NextResponse.next();
+    if (isNoindexRoutePath(pathname)) {
+      prefetchRes.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
+    return prefetchRes;
   }
 
   // 0. Central CSRF same-origin enforcement for mutating /api/* routes
@@ -193,7 +201,7 @@ export async function proxy(request: NextRequest) {
         : "Đề thi có thể chưa được xuất bản, đã được cập nhật đường dẫn hoặc không tồn tại.";
       const backTests = isEn ? "Back to IELTS Test Catalog" : "Quay lại kho đề thi IELTS";
       const backHome = isEn ? "Back to Home" : "Về trang chủ";
-      const html = `<!doctype html><html lang="${isEn ? "en" : "vi"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${title} | Ôn IELTS</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{width:100%;max-width:460px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,.06)}.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700;margin-bottom:14px}h1{margin:0 0 10px;font-size:20px;line-height:1.35}p{margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}a{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none}.primary{background:#059669;color:#fff}.primary:hover{background:#047857}.secondary{border:1px solid #cbd5e1;color:#334155;background:#fff}.secondary:hover{background:#f8fafc}</style></head><body><main><span class="badge">404 · Ôn IELTS</span><h1>${title}</h1><p>${subtitle}</p><div class="actions"><a class="primary" href="/tests">${backTests}</a><a class="secondary" href="/">${backHome}</a></div></main></body></html>`;
+      const html = `<!doctype html><html lang="${isEn ? "en" : "vi"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${title} | Ôn IELTS</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{width:100%;max-width:460px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,.06)}.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700;margin-bottom:14px}h1{margin:0 0 10px;font-size:20px;line-height:1.35}p{margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}a{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none}.primary{background:#047857;color:#fff}.primary:hover{background:#065f46}.secondary{border:1px solid #cbd5e1;color:#334155;background:#fff}.secondary:hover{background:#f8fafc}</style></head><body><main><span class="badge">404 · Ôn IELTS</span><h1>${title}</h1><p>${subtitle}</p><div class="actions"><a class="primary" href="/tests">${backTests}</a><a class="secondary" href="/">${backHome}</a></div></main></body></html>`;
       return new NextResponse(request.method === "HEAD" ? null : html, {
         status: 404,
         headers: {
@@ -202,6 +210,33 @@ export async function proxy(request: NextRequest) {
           "X-Robots-Tag": "noindex, nofollow",
         },
       });
+    }
+
+    // MASTER-055: Pre-stream HTTP 404 check for /blog/*, /writing/*, /speaking/*, /videos/*, /legal/*
+    // prevents Next.js loading.tsx from streaming Soft 404 HTTP 200 with contradictory meta robots.
+    if (
+      request.nextUrl.searchParams.get("preview") !== "1" &&
+      matchPublicDynamicRoute(pathname)
+    ) {
+      const exists = await checkPublicDynamicRouteExists(pathname);
+      if (exists === false) {
+        const isEn = request.cookies.get("onielts_locale")?.value === "en";
+        const title = isEn ? "Page not found" : "Không tìm thấy trang này";
+        const subtitle = isEn
+          ? "This page may have been removed, unpublished, or the link is no longer valid."
+          : "Nội dung bạn tìm có thể đã được gỡ, chưa xuất bản hoặc đường dẫn không còn tồn tại.";
+        const backCatalog = isEn ? "Explore IELTS Tests" : "Khám phá kho đề IELTS";
+        const backHome = isEn ? "Back to Home" : "Về trang chủ";
+        const html = `<!doctype html><html lang="${isEn ? "en" : "vi"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${title} | Ôn IELTS</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{width:100%;max-width:460px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,.06)}.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700;margin-bottom:14px}h1{margin:0 0 10px;font-size:20px;line-height:1.35}p{margin:0 0 24px;font-size:14px;line-height:1.6;color:#475569}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}a{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none}.primary{background:#047857;color:#fff}.primary:hover{background:#065f46}.secondary{border:1px solid #cbd5e1;color:#334155;background:#fff}.secondary:hover{background:#f8fafc}</style></head><body><main><span class="badge">404 · Ôn IELTS</span><h1>${title}</h1><p>${subtitle}</p><div class="actions"><a class="primary" href="/tests">${backCatalog}</a><a class="secondary" href="/">${backHome}</a></div></main></body></html>`;
+        return new NextResponse(request.method === "HEAD" ? null : html, {
+          status: 404,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "private, no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        });
+      }
     }
   }
 

@@ -323,21 +323,21 @@ const SPEAKING_SEO_MAP: Record<string, CuratedSpeakingSeo> = {
     partTopics: [
       "Future Plans & Career",
       "A Difficult Task You Succeeded In",
-      "Family Parties & National Celebrations",
+      "Overcoming Challenges & Goal Setting",
     ],
     metaTitle: "IELTS Speaking Forecast Q2 2026 Test 1 (Academic)",
     metaDescription:
-      "Luyện đề IELTS Speaking Forecast Q2 2026 Test 1 miễn phí: Cue Card nhiệm vụ khó đã hoàn thành (Part 2), kế hoạch tương lai (Part 1) & lễ hội (Part 3).",
+      "Luyện đề IELTS Speaking Forecast Q2 2026 Test 1 miễn phí: Cue Card nhiệm vụ khó đã hoàn thành (Part 2), kế hoạch tương lai (Part 1) & vượt thử thách (Part 3).",
     descriptionVi:
-      "Đề Forecast IELTS Academic Speaking Test 1 - Q2 2026 (May–August) đầy đủ Part 1 (Future Plans & Career), Cue Card Part 2 (A Difficult Task You Succeeded In) và Part 3 (Family Parties & National Celebrations). Luyện nói trực tuyến, thu âm và chấm AI chi tiết.",
+      "Đề Forecast IELTS Academic Speaking Test 1 - Q2 2026 (May–August) đầy đủ Part 1 (Future Plans & Career), Cue Card Part 2 (A Difficult Task You Succeeded In) và Part 3 (Overcoming Challenges & Goal Setting). Luyện nói trực tuyến, thu âm và chấm AI chi tiết.",
     descriptionEn:
-      "Full IELTS Speaking mock test Forecast Q2 2026 Test 1 (May–August): Part 1 Future Plans & Career, Part 2 Cue Card on a difficult task you succeeded in, and Part 3 Family Parties & National Celebrations, with live recording and AI Band evaluation.",
+      "Full IELTS Speaking mock test Forecast Q2 2026 Test 1 (May–August): Part 1 Future Plans & Career, Part 2 Cue Card on a difficult task you succeeded in, and Part 3 Overcoming Challenges & Goal Setting, with live recording and AI Band evaluation.",
     primaryKeyword: "IELTS Speaking Forecast Q2 2026 Test 1",
     secondaryKeywords: [
       "Forecast IELTS Speaking Q2 2026",
       "Describe a very difficult task that you succeeded in doing",
       "Future Plans IELTS Speaking Part 1",
-      "Family Parties National Celebrations IELTS Part 3",
+      "Overcoming Challenges Goal Setting IELTS Part 3",
       "đề thi IELTS Speaking Forecast 2026",
       "luyện nói IELTS AI",
     ],

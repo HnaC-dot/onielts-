@@ -18,50 +18,45 @@ export async function generateMetadata() {
 
 export default async function LeaderboardPage() {
   const vnToday = getVietnamDateString();
-  const [locale, authState, { leaders, dailyRows, showingDemoData }] = await Promise.all([
+  const [locale, authState] = await Promise.all([
     getLocale(),
     getAuthState().catch(() => ({ user: null, status: "unauthenticated" as const })),
-    getPublicLeaderboard(vnToday),
   ]);
+  const { leaders, dailyRows, showingDemoData } = await getPublicLeaderboard(
+    vnToday,
+    authState.user?.id ?? null
+  );
   const isEn = locale === "en";
 
-  // Fair streak scoring: points strictly reflect verified study streak consistency
-  // (never inflated by manually self-reported profiles.current_band), and active days
-  // are clamped to each period's calendar window (7 / 30 / 365).
-  const streakBoards = {
-    weekly: leaders
+  const rankStreakBoard = (capDays: number) => {
+    const sorted = leaders
       .map((r) => {
-        const days = Math.min(7, Math.max(0, r.streakDays));
+        const days = Math.min(capDays, Math.max(0, r.streakDays));
         return {
           ...r,
           streakDays: days,
-          examsDone: Math.min(7, Math.max(0, r.examsDone)),
+          examsDone: Math.min(capDays, Math.max(0, r.examsDone)),
+          // Uniform 50 pts/day guarantees monotonic Weekly <= Monthly <= Yearly (MASTER-039)
           points: days * 50,
         };
       })
-      .sort((a, b) => b.points - a.points || b.streakDays - a.streakDays),
-    monthly: leaders
-      .map((r) => {
-        const days = Math.min(30, Math.max(0, r.streakDays));
-        return {
-          ...r,
-          streakDays: days,
-          examsDone: Math.min(30, Math.max(0, r.examsDone)),
-          points: days * 40,
-        };
-      })
-      .sort((a, b) => b.points - a.points || b.streakDays - a.streakDays),
-    yearly: leaders
-      .map((r) => {
-        const days = Math.min(365, Math.max(0, r.streakDays));
-        return {
-          ...r,
-          streakDays: days,
-          examsDone: Math.min(365, Math.max(0, r.examsDone)),
-          points: days * 45,
-        };
-      })
-      .sort((a, b) => b.points - a.points || b.streakDays - a.streakDays),
+      .sort((a, b) => b.points - a.points || b.streakDays - a.streakDays);
+
+    let prevKey = "";
+    let prevRank = 1;
+    return sorted.map((row, idx) => {
+      const tieKey = `${row.points}:${row.streakDays}`;
+      const rank = idx === 0 ? 1 : tieKey === prevKey ? prevRank : idx + 1;
+      prevKey = tieKey;
+      prevRank = rank;
+      return { ...row, rank };
+    });
+  };
+
+  const streakBoards = {
+    weekly: rankStreakBoard(7),
+    monthly: rankStreakBoard(30),
+    yearly: rankStreakBoard(365),
   };
 
   return (
@@ -82,7 +77,6 @@ export default async function LeaderboardPage() {
         dailyRows={dailyRows}
         streakBoards={streakBoards}
         showingDemoData={showingDemoData}
-        currentUserName={authState.user?.full_name ?? null}
       />
     </div>
   );

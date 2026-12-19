@@ -235,7 +235,8 @@ describe("GĐ6 Site-wide SEO & Redirect 301 Validation", () => {
     expect(sitemapFile).toContain("getSiteSeoSettings");
 
     const robotsFile = read("src/app/robots.ts");
-    expect(robotsFile).toContain('export const dynamic = "force-dynamic"');
+    // MASTER-093: ISR revalidate=900 on robots.ts saves Vercel Hobby CPU while preserving CDN s-maxage
+    expect(robotsFile).toContain("export const revalidate = 900");
     expect(robotsFile).toContain("buildRobotsConfig");
 
     const layoutFile = read("src/app/layout.tsx");

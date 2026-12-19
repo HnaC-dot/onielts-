@@ -271,7 +271,7 @@ export function DictationHubClient({
               </Card>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredVideos.map((video) => (
+                {filteredVideos.map((video, idx) => (
                   <Link
                     key={video.videoId}
                     href={`/dictation/${encodeURIComponent(video.videoId)}`}
@@ -283,7 +283,8 @@ export function DictationHubClient({
                         <img
                           src={video.thumbnail}
                           alt={video.title}
-                          loading="lazy"
+                          loading={idx < 2 ? "eager" : "lazy"}
+                          fetchPriority={idx === 0 ? "high" : undefined}
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />

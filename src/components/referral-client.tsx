@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, Copy, Gift, Users } from "lucide-react";
-import type { ReferralRecord } from "@/lib/types";
+import type { UserReferralItem } from "@/lib/types";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
@@ -15,7 +15,7 @@ export function ReferralClient({
   siteBaseUrl = "https://onielts.vn",
 }: {
   referralCode: string;
-  referrals: ReferralRecord[];
+  referrals: UserReferralItem[];
   siteBaseUrl?: string;
 }) {
   const locale = useLocale();
@@ -69,8 +69,8 @@ export function ReferralClient({
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {isEn
-                ? "Tracking-only MVP — records every signup and Premium conversion linked to your code (no automatic payouts yet)."
-                : "Phiên bản MVP theo dõi tự động lượt đăng ký và nâng cấp Premium qua mã của bạn (chưa tự động chi trả hoa hồng)."}
+                ? "Automatic Premium bonus days are credited to your account when an invited friend upgrades to Premium (up to 90 bonus days/year; no cash payout)."
+                : "Hệ thống tự động cộng thêm ngày Premium vào tài khoản của bạn khi bạn bè nâng cấp gói trả phí qua liên kết này (tối đa 90 ngày thưởng/năm; không quy đổi tiền mặt)."}
             </p>
           </div>
         </div>
@@ -133,16 +133,26 @@ export function ReferralClient({
           </p>
         ) : (
           <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-            {referrals.map((r) => (
+            {referrals.map((r, index) => (
               <div key={r.id} className="flex items-center justify-between py-3 text-xs">
                 <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">{r.referred_email}</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {isEn
+                      ? `Invited learner #${referrals.length - index}`
+                      : `Bạn học được mời #${referrals.length - index}`}
+                  </p>
                   <p className="text-slate-500">
                     {new Date(r.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                   </p>
                 </div>
                 <Badge variant={r.status === "converted_premium" ? "default" : "secondary"}>
-                  {r.status === "converted_premium" ? "Premium" : "Đã đăng ký"}
+                  {r.status === "converted_premium"
+                    ? isEn
+                      ? "Qualified referral"
+                      : "Đủ điều kiện thưởng"
+                    : isEn
+                      ? "Signed up"
+                      : "Đã đăng ký"}
                 </Badge>
               </div>
             ))}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/logger";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
@@ -110,7 +111,7 @@ export async function POST(req: Request) {
       },
     });
   } catch (err) {
-    console.error("[speaking/tts] Azure TTS error:", err);
+    logError("speaking.tts_azure_failed", err);
     return NextResponse.json(
       { error: "Không thể tổng hợp giọng đọc lúc này." },
       { status: 502, headers: { "Cache-Control": "private, no-store" } }

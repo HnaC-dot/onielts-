@@ -375,23 +375,16 @@ describe.skipIf(!DB_URL)(
         expect(s.rowCount).toBe(0);
       });
 
-      // Learner A opts in to public visibility, then Learner B can SELECT it
+      // Server (service_role) sets public visibility on Learner A's opt-in (direct authenticated UPDATE is revoked by 0034),
+      // then Learner B can SELECT it
       await client.query("BEGIN");
       try {
-        await client.query("SET LOCAL ROLE authenticated");
-        await client.query(
-          "SELECT set_config('request.jwt.claims', $1, true)",
-          [JSON.stringify({ sub: LEARNER_A, role: "authenticated" })]
-        );
-        await client.query(
-          "SELECT set_config('request.jwt.claim.sub', $1, true)",
-          [LEARNER_A]
-        );
         await client.query(
           "UPDATE public.writing_submissions SET is_public = TRUE WHERE id = $1",
           [WRITING_A_ID]
         );
 
+        await client.query("SET LOCAL ROLE authenticated");
         await client.query(
           "SELECT set_config('request.jwt.claims', $1, true)",
           [JSON.stringify({ sub: LEARNER_B, role: "authenticated" })]
@@ -1084,6 +1077,195 @@ describe.skipIf(!DB_URL)(
           .query("DELETE FROM public.test_session_drafts WHERE id = $1", [draftId])
           .catch(() => {});
       }
+    });
+
+    it("Wave 1 (0031): blocks direct client writes to user_vocab_stats, locks submit_vocabloop_review to service_role, and enforces active_account_required on mastery/logs/stats", async () => {
+      // 1. Learner cannot INSERT/UPDATE user_vocab_stats directly
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        await expect(
+          client.query(
+            `INSERT INTO public.user_vocab_stats (user_id, total_xp, current_streak)
+             VALUES ($1, 999999, 999)`,
+            [LEARNER_A]
+          )
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+
+      // 2. Learner cannot invoke submit_vocabloop_review RPC directly (17-param signature after 0035)
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        await expect(
+          client.query(
+            `SELECT * FROM public.submit_vocabloop_review(
+               $1::uuid, $2::uuid, 3::smallint, 1::smallint, 1200::int, FALSE,
+               2::smallint, 1.0::real, 5.0::real, 0::int, 1::int, 0::int,
+               NOW() + INTERVAL '1 day', 2::smallint, 10::int, 2.5::numeric, 'evt-spoof'
+             )`,
+            [LEARNER_A, CARD_A_ID]
+          )
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+
+      // 3. Locked account cannot read/write mistake mastery, review logs, or vocab stats
+      await withSessionRole(client, "authenticated", LOCKED_ADMIN_ID, async () => {
+        const mastery = await client.query("SELECT id FROM public.user_mistake_mastery");
+        expect(mastery.rowCount).toBe(0);
+        const logs = await client.query("SELECT id FROM public.flashcard_review_logs");
+        expect(logs.rowCount).toBe(0);
+        const stats = await client.query("SELECT user_id FROM public.user_vocab_stats");
+        expect(stats.rowCount).toBe(0);
+      });
+    });
+
+    it("Wave 1 (0031): fulfill_paid_order_atomic rejects cross-order webhook_event_id collision without leaking premium_expires_at", async () => {
+      const orderBId = "00000000-0000-4000-8000-000000000992";
+      const sharedEvt = "INT-SHARED-WEBHOOK-EVT-0031";
+      try {
+        await client.query(
+          `INSERT INTO public.orders (id, user_id, order_code, provider, amount_vnd, status)
+           VALUES ($1, $2, 910000002, 'payos', 199000, 'pending')
+           ON CONFLICT (id) DO NOTHING`,
+          [orderBId, LEARNER_B]
+        );
+        const resA = await client.query(
+          `SELECT public.fulfill_paid_order_atomic(910000001, 199000, $1) AS res`,
+          [sharedEvt]
+        );
+        expect(resA.rows[0]?.res?.ok).toBe(true);
+
+        const resB = await client.query(
+          `SELECT public.fulfill_paid_order_atomic(910000002, 199000, $1) AS res`,
+          [sharedEvt]
+        );
+        expect(resB.rows[0]?.res?.ok).toBe(false);
+        expect(resB.rows[0]?.res?.status).toBe(409);
+        expect(resB.rows[0]?.res?.code).toBe("WEBHOOK_EVENT_ORDER_MISMATCH");
+        expect(resB.rows[0]?.res?.premium_expires_at).toBeUndefined();
+      } finally {
+        await client.query("DELETE FROM public.orders WHERE id = $1", [orderBId]).catch(() => {});
+        await client.query(
+          "UPDATE public.orders SET status = 'pending', paid_at = NULL, webhook_event_id = NULL WHERE id = $1",
+          [ORDER_A_ID]
+        ).catch(() => {});
+        await client.query(
+          "UPDATE public.profiles SET premium_expires_at = NULL WHERE id IN ($1, $2)",
+          [LEARNER_A, LEARNER_B]
+        ).catch(() => {});
+      }
+    });
+
+    it("Wave 1 (0033): save_objective_exam_submission stores NULL band_score for subset (<40) and preserves 0.0 for full (40)", async () => {
+      const subIdSubset = "int-subset-0033-submission-key01";
+      const subIdFull = "int-full-0033-submission-key0002";
+      try {
+        const subsetPayload = {
+          rawScore: 13,
+          maxScore: 13,
+          bandScore: null,
+          breakdownByType: {},
+          sectionDurations: { s1: 600 },
+          details: [],
+        };
+        const subsetRes = await client.query(
+          `SELECT public.save_objective_exam_submission($1, $2, $3, $4::jsonb, '{}'::jsonb, 600) AS res`,
+          [LEARNER_A, PUB_TEST_ID, subIdSubset, JSON.stringify(subsetPayload)]
+        );
+        expect(subsetRes.rows[0]?.res?.inserted).toBe(true);
+        const subsetRow = await client.query(
+          "SELECT band_score, section_durations FROM public.test_attempts WHERE submission_id = $1",
+          [subIdSubset]
+        );
+        expect(subsetRow.rows[0]?.band_score).toBeNull();
+        expect(subsetRow.rows[0]?.section_durations).toEqual({ s1: 600 });
+
+        const fullPayload = {
+          rawScore: 0,
+          maxScore: 40,
+          bandScore: 0.0,
+          breakdownByType: {},
+          sectionDurations: { s1: 1800 },
+          details: [],
+        };
+        const fullRes = await client.query(
+          `SELECT public.save_objective_exam_submission($1, $2, $3, $4::jsonb, '{}'::jsonb, 1800) AS res`,
+          [LEARNER_A, PUB_TEST_ID, subIdFull, JSON.stringify(fullPayload)]
+        );
+        expect(fullRes.rows[0]?.res?.inserted).toBe(true);
+        const fullRow = await client.query(
+          "SELECT band_score FROM public.test_attempts WHERE submission_id = $1",
+          [subIdFull]
+        );
+        expect(Number(fullRow.rows[0]?.band_score)).toBe(0);
+      } finally {
+        await client
+          .query("DELETE FROM public.test_attempts WHERE submission_id IN ($1, $2)", [subIdSubset, subIdFull])
+          .catch(() => {});
+      }
+    });
+
+    it("Wave 2 (0034 & 0035): locks email/is_locked on profiles, blocks direct writes to 4 submission tables, and enforces due-card XP & review_event_id idempotency", async () => {
+      // 1. Learner A cannot change own email or premium_reminder_sent_at directly
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        await expect(
+          client.query("UPDATE public.profiles SET email = 'spoof@example.invalid' WHERE id = $1", [LEARNER_A])
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        await expect(
+          client.query("UPDATE public.profiles SET premium_reminder_sent_at = NOW() WHERE id = $1", [LEARNER_A])
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+
+      // 2. Learner A cannot directly INSERT into writing_submissions or speaking_submissions
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        await expect(
+          client.query(
+            `INSERT INTO public.writing_submissions (user_id, task_type, prompt_text, essay_text, word_count, overall_band)
+             VALUES ($1, 'task_2', 'p', 'e', 300, 9.0)`,
+            [LEARNER_A]
+          )
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        await expect(
+          client.query(
+            `INSERT INTO public.speaking_submissions (user_id, part, prompt_text, transcript, overall_band)
+             VALUES ($1, 'part_1', 'p', 't', 9.0)`,
+            [LEARNER_A]
+          )
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+
+      // 3. Locked user cannot UPDATE own profile (throws 42501 via WITH CHECK NOT is_locked)
+      await withSessionRole(client, "authenticated", LOCKED_ADMIN_ID, async () => {
+        await expect(
+          client.query(
+            "UPDATE public.profiles SET full_name = 'Escaped Lock' WHERE id = $1",
+            [LOCKED_ADMIN_ID]
+          )
+        ).rejects.toMatchObject({ code: "42501" });
+      });
+    });
+
+    it("Wave 3 (0036 & 0037): supports hide_from_leaderboard self-update, installs partial leaderboard indexes, and restricts locked accounts", async () => {
+      await withSessionRole(client, "authenticated", LEARNER_A, async () => {
+        const res = await client.query(
+          "UPDATE public.profiles SET hide_from_leaderboard = TRUE WHERE id = $1 RETURNING hide_from_leaderboard",
+          [LEARNER_A]
+        );
+        expect(res.rows[0]?.hide_from_leaderboard).toBe(true);
+      });
+
+      const idx = await client.query(
+        `SELECT indexname FROM pg_indexes
+         WHERE schemaname = 'public'
+           AND indexname IN ('idx_profiles_leaderboard_streak', 'idx_daily_exam_attempts_public_board')`
+      );
+      expect(idx.rows.map((r) => r.indexname).sort()).toEqual([
+        "idx_daily_exam_attempts_public_board",
+        "idx_profiles_leaderboard_streak",
+      ]);
     });
   }
 );

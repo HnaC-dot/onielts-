@@ -3,7 +3,8 @@ import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildRobotsConfig } from "@/lib/seo-cms-shared";
 import { getAppBaseUrl } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// MASTER-093: Enable 15m ISR revalidation instead of force-dynamic to save Vercel Hobby CPU
+export const revalidate = 900;
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   if (process.env.VERCEL_ENV === "preview") {

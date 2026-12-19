@@ -114,7 +114,9 @@ export function PricingCheckoutDialog({
             </p>
             <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
               {isEn ? "Valid until: " : "Hạn sử dụng mới: "}
-              {new Date(activatedExpiry).toLocaleDateString("vi-VN")}
+              {new Date(activatedExpiry).toLocaleDateString("vi-VN", {
+                timeZone: "Asia/Ho_Chi_Minh",
+              })}
             </p>
             <Button className="mt-5 w-full" onClick={onClose}>
               {isEn ? "Start Learning" : "Bắt đầu ôn luyện ngay"}

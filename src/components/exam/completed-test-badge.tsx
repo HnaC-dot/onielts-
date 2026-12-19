@@ -3,34 +3,47 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import { useAuthHint } from "@/components/auth-hint-context";
+import { useAuthHint, useAuthOwnerId } from "@/components/auth-hint-context";
 import type { CompletedTestBadgeInfo } from "@/lib/progress-shared";
 
 type CompletedMap = Record<string, CompletedTestBadgeInfo>;
 
 const CACHE_TTL_MS = 120_000;
+let cachedOwnerId: string | null = null;
 let cachedMap: CompletedMap | null = null;
 let cachedAt = 0;
+let inflightOwnerId: string | null = null;
 let inflightRequest: Promise<CompletedMap> | null = null;
 
 /**
- * Clears the client-side completed-tests cache after a new Reading, Listening,
- * Writing, or Speaking submission so catalog badges refresh immediately.
+ * Clears the client-side completed-tests cache after a new submission or logout
+ * so catalog badges never leak across accounts A -> B.
  */
 export function invalidateCompletedTestsCache() {
+  cachedOwnerId = null;
   cachedMap = null;
   cachedAt = 0;
+  inflightOwnerId = null;
   inflightRequest = null;
 }
 
-function loadCompletedTestsMap(): Promise<CompletedMap> {
+export function loadCompletedTestsMap(ownerId: string): Promise<CompletedMap> {
+  if (!ownerId || ownerId === "guest") {
+    invalidateCompletedTestsCache();
+    return Promise.resolve({});
+  }
   const now = Date.now();
-  if (cachedMap && now - cachedAt < CACHE_TTL_MS) {
+  if (cachedOwnerId === ownerId && cachedMap && now - cachedAt < CACHE_TTL_MS) {
     return Promise.resolve(cachedMap);
   }
-  if (inflightRequest) {
+  if (inflightOwnerId === ownerId && inflightRequest) {
     return inflightRequest;
   }
+  if (cachedOwnerId && cachedOwnerId !== ownerId) {
+    invalidateCompletedTestsCache();
+  }
+  inflightOwnerId = ownerId;
+  const reqOwner = ownerId;
   inflightRequest = fetch("/api/progress/completed-slugs", {
     credentials: "same-origin",
     cache: "no-store",
@@ -46,9 +59,13 @@ function loadCompletedTestsMap(): Promise<CompletedMap> {
     })
     .catch(() => ({}))
     .then((map) => {
-      cachedMap = map;
-      cachedAt = Date.now();
-      inflightRequest = null;
+      if (inflightOwnerId === reqOwner) {
+        cachedOwnerId = reqOwner;
+        cachedMap = map;
+        cachedAt = Date.now();
+        inflightOwnerId = null;
+        inflightRequest = null;
+      }
       return map;
     });
   return inflightRequest;
@@ -62,25 +79,41 @@ export function CompletedTestBadge({
   isEn?: boolean;
 }) {
   const authenticated = useAuthHint();
-  const [entry, setEntry] = useState<CompletedTestBadgeInfo | null>(null);
+  const ownerId = useAuthOwnerId();
+  const [entryState, setEntryState] = useState<{
+    ownerId: string;
+    slug: string;
+    info: CompletedTestBadgeInfo | null;
+  }>({ ownerId: "", slug: "", info: null });
 
   useEffect(() => {
+    if (!authenticated || ownerId === "guest") {
+      invalidateCompletedTestsCache();
+    }
     if (!authenticated) return;
+    if (ownerId === "guest") return;
     let active = true;
-    void loadCompletedTestsMap().then((map) => {
+    void loadCompletedTestsMap(ownerId).then((map) => {
       if (active) {
-        setEntry(map[slug] ?? null);
+        setEntryState({ ownerId, slug, info: map[slug] ?? null });
       }
     });
     return () => {
       active = false;
     };
-  }, [slug, authenticated]);
+  }, [slug, authenticated, ownerId]);
+
+  const entry =
+    authenticated &&
+    entryState.ownerId === ownerId &&
+    entryState.slug === slug
+      ? entryState.info
+      : null;
 
   if (!authenticated || !entry) return null;
 
   const scoreText =
-    typeof entry.bandScore === "number" && entry.bandScore > 0
+    typeof entry.bandScore === "number" && Number.isFinite(entry.bandScore) && entry.bandScore >= 0
       ? `Band ${entry.bandScore.toFixed(1)}`
       : typeof entry.rawScore === "number" && typeof entry.maxScore === "number"
       ? `${entry.rawScore}/${entry.maxScore}`

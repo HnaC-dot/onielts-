@@ -602,10 +602,18 @@ export async function handleSignedMedia(body: unknown, actor: MediaActor) {
   if (!parsed.success) return invalid;
   const input = parsed.data;
   const admin = createSupabaseAdminClient();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!admin || !key) return { ok: false as const, status: 503, error: "Storage chưa sẵn sàng." };
+  // MASTER-065: Prefer dedicated MEDIA_SIGNING_SECRET over root SUPABASE_SERVICE_ROLE_KEY
+  // while supporting fallback verification for zero-downtime key rotation.
+  const primaryKey = process.env.MEDIA_SIGNING_SECRET?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const fallbackKey =
+    process.env.MEDIA_SIGNING_SECRET?.trim() && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+      ? process.env.SUPABASE_SERVICE_ROLE_KEY.trim()
+      : null;
+  if (!admin || !primaryKey) return { ok: false as const, status: 503, error: "Storage chưa sẵn sàng." };
   const storage = admin.storage.from(MEDIA_BUCKET);
-  const sign = (encoded: string) => createHmac("sha256", key).update("cms-media:" + encoded).digest("base64url");
+  const signWith = (secret: string, encoded: string) =>
+    createHmac("sha256", secret).update("cms-media:" + encoded).digest("base64url");
+  const sign = (encoded: string) => signWith(primaryKey, encoded);
   if (input.action === "sign") {
     const rule = Object.hasOwn(ALLOWED_MEDIA_MIME_TYPES, input.mimeType) && ALLOWED_MEDIA_MIME_TYPES[input.mimeType];
     const ext = input.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
@@ -628,9 +636,12 @@ export async function handleSignedMedia(body: unknown, actor: MediaActor) {
 
   const [encoded, signature, extra] = input.ticket.split(".");
   if (!encoded || !signature || extra !== undefined) return invalid;
-  const expected = Buffer.from(sign(encoded));
   const provided = Buffer.from(signature);
-  if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) return invalid;
+  const matchesKey = (secret: string) => {
+    const expected = Buffer.from(signWith(secret, encoded));
+    return expected.length === provided.length && timingSafeEqual(expected, provided);
+  };
+  if (!matchesKey(primaryKey) && !(fallbackKey && matchesKey(fallbackKey))) return invalid;
   const { actorId, expires, info } = JSON.parse(Buffer.from(encoded, "base64url").toString()) as {
     actorId: string; expires: number; info: UploadInfo;
   };

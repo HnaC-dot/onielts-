@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { logError, logWarn } from "@/lib/logger";
 
 /**
  * Official @supabase/ssr session refresh helper for Next.js 16 Proxy (`src/proxy.ts`).
@@ -32,6 +33,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminApi =
     pathname === "/api/admin" || pathname.startsWith("/api/admin/");
+  const isNonAdminApi = pathname.startsWith("/api/") && !isAdminApi;
+
+  // MASTER-045: Non-admin /api/* route handlers perform their own mandatory auth via
+  // getCurrentUser() (which already calls supabase.auth.getUser() with cookie refresh).
+  // Skipping duplicate getUser() in proxy cuts Supabase Auth round-trips in half and saves
+  // Vercel Hobby CPU while keeping /api/admin/* and all page routes strictly protected.
+  if (isNonAdminApi) {
+    return supabaseResponse;
+  }
 
   // Fast-path for anonymous visitors with no Supabase auth cookie: avoid an
   // unnecessary network round-trip to Supabase Auth on every public page load.
@@ -85,14 +95,20 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       error.code === "refresh_token_not_found" ||
       error.code === "refresh_token_already_used" ||
       error.code === "session_not_found";
-    const logFn = expectedExpiredSession ? console.warn : console.error;
-    logFn("[proxy.updateSession] supabase.auth.getUser failed", {
-      pathname: request.nextUrl.pathname,
-      errorName: error.name,
-      status: error.status ?? null,
-      code: error.code ?? null,
-      message: error.message,
-    });
+    if (expectedExpiredSession) {
+      logWarn("proxy.supabase_session_expired", {
+        pathname: request.nextUrl.pathname,
+        errorName: error.name,
+        status: error.status ?? null,
+        code: error.code ?? null,
+      });
+    } else {
+      logError("proxy.supabase_get_user_failed", error, {
+        pathname: request.nextUrl.pathname,
+        status: error.status ?? null,
+        code: error.code ?? null,
+      });
+    }
   }
 
   if (isAdminApi) {
