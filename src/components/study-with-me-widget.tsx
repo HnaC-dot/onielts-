@@ -347,11 +347,12 @@ export default function StudyWithMeWidget({
     });
   };
 
-  // MASTER-114: Position bottom-right on desktop/mobile so it never overlaps left-side
-  // homepage Warmup badges or content cards while staying clear of cookie banner when lifted.
+  // Keep StudyWithMeWidget anchored bottom-left on BOTH mobile & desktop so it sits on
+  // the opposite side from HomeMascot (bottom-right) and right-side toasts, while lifting
+  // cleanly above FloatingChat (bottom-left) when liftBottom is true.
   const positionClass = liftBottom
-    ? "right-3 sm:right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
-    : "right-3 sm:right-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
+    ? "left-3 sm:left-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
+    : "left-3 sm:left-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
 
   const collapsedTimerLabel = formatClock(pomodoro.remainingSec);
   const ambientShortLabel =

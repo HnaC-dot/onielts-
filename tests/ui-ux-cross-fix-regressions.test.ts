@@ -308,4 +308,13 @@ describe("UI/UX Cross-Fix Regression Suite (P0, P1, P2/P3, R01–R06)", () => {
     expect(speakingHtml).toContain('title="Grammatical Range &amp; Accuracy (GRA)"');
     expect(speakingHtml).not.toContain('truncate text-xs font-bold');
   });
+
+  it("places StudyWithMeWidget bottom-left and HomeMascot bottom-right so they never overlap", () => {
+    const swm = readSrc("src/components/study-with-me-widget.tsx");
+    const mascot = readSrc("src/components/home-mascot.tsx");
+    expect(swm).toContain("left-3 sm:left-4");
+    expect(swm).not.toMatch(/positionClass\s*=\s*liftBottom[\s\S]{0,160}right-3/);
+    expect(mascot).toContain("fixed right-2");
+    expect(mascot).toContain("sm:right-4");
+  });
 });
