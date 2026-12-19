@@ -62,6 +62,8 @@ type Level3SubMode = "speed" | "sentence";
 interface AnswerFeedback {
   isCorrect: boolean;
   rating: VocabFsrsRating;
+  exerciseLevel: VocabExerciseLevel;
+  nextMasteryLevel?: VocabExerciseLevel;
   xpAwarded: number;
   speedBonus: boolean;
   responseMs: number;
@@ -461,8 +463,10 @@ export function FlashcardsClient({
 
   const currentEntry = sessionQueue[sessionIdx];
   const currentCard = currentEntry ? cardsById.get(currentEntry.cardId) : undefined;
+  // Lock displayed exercise level to the level that was actually answered while feedback is visible,
+  // so FSRS upgrading mastery_level (e.g. 1 -> 2) never swaps the card into an unanswered Level 2 mid-feedback.
   const activeLevel: VocabExerciseLevel = currentCard
-    ? levelOverride ?? normalizeCardMasteryLevel(currentCard)
+    ? feedback?.exerciseLevel ?? levelOverride ?? normalizeCardMasteryLevel(currentCard)
     : 1;
 
   const currentCardEnergy = currentCard ? computeCardEnergy(currentCard, nowMs) : 25;
@@ -490,17 +494,18 @@ export function FlashcardsClient({
     customMessage?: string;
   }) => {
       if (!currentCard || feedback || isSubmitting) return;
+      const submittedLevel = activeLevel;
       const responseMs = computeElapsedMs(cardShownAtRef.current);
       const rating = mapBehaviorToFsrsRating({
         isCorrect: params.isCorrect,
         responseMs,
         usedHint: params.usedHint,
-        exerciseLevel: activeLevel,
+        exerciseLevel: submittedLevel,
       });
 
       const speedBonus = Boolean(
         params.isCorrect &&
-          activeLevel === 3 &&
+          submittedLevel === 3 &&
           params.speedRecallBonus &&
           responseMs <= SPEED_BONUS_MS
       );
@@ -543,7 +548,7 @@ export function FlashcardsClient({
       if (isPublicCard(currentCard)) {
         const scheduled = scheduleVocabLoopCard(currentCard, {
           rating,
-          exerciseLevel: activeLevel,
+          exerciseLevel: submittedLevel,
           responseMs,
           speedRecallBonus: speedBonus,
         });
@@ -555,6 +560,8 @@ export function FlashcardsClient({
         setFeedback({
           isCorrect: params.isCorrect,
           rating,
+          exerciseLevel: submittedLevel,
+          nextMasteryLevel: scheduled.mastery_level,
           xpAwarded: scheduled.xp_delta,
           speedBonus,
           responseMs,
@@ -574,7 +581,7 @@ export function FlashcardsClient({
           body: JSON.stringify({
             cardId: currentCard.id,
             rating,
-            exerciseLevel: activeLevel,
+            exerciseLevel: submittedLevel,
             responseMs,
             usedHint: Boolean(params.usedHint),
             speedRecallBonus: speedBonus,
@@ -598,10 +605,15 @@ export function FlashcardsClient({
           setShieldNotice(true);
         }
         const xpAwarded = Number(data.xpAwarded ?? 10);
+        const nextLevel = data.card
+          ? normalizeCardMasteryLevel(data.card as FlashcardItem)
+          : undefined;
         setSessionXp((prev) => prev + xpAwarded);
         setFeedback({
           isCorrect: params.isCorrect,
           rating,
+          exerciseLevel: submittedLevel,
+          nextMasteryLevel: nextLevel,
           xpAwarded,
           speedBonus,
           responseMs,
@@ -1381,7 +1393,10 @@ export function FlashcardsClient({
                       </Badge>
                     )}
                     {currentCard.source_ref && (
-                      <span className="hidden sm:inline-flex max-w-[200px] truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      <span
+                        title={currentCard.source_ref}
+                        className="hidden sm:inline-flex max-w-[200px] truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
                         {currentCard.source_ref}
                       </span>
                     )}
@@ -1393,14 +1408,18 @@ export function FlashcardsClient({
                       <button
                         key={lvl}
                         type="button"
-                        disabled={Boolean(feedback)}
+                        disabled={isSubmitting}
                         onClick={() => {
+                          if (lvl === activeLevel) return;
                           setLevelOverride(lvl);
+                          setFeedback(null);
                           setClozeInput("");
                           setClozeHintShown(false);
                           setSpeedInput("");
                           setSpeedElapsedMs(0);
                           setSentenceInput("");
+                          setSentenceAiFeedback(null);
+                          setActionError("");
                           cardShownAtRef.current = Date.now();
                         }}
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
@@ -1850,9 +1869,20 @@ export function FlashcardsClient({
                       )}
                       {feedback.message}
                     </p>
-                    <Badge variant={feedback.isCorrect ? "default" : "secondary"}>
-                      +{feedback.xpAwarded} XP
-                    </Badge>
+                    <div className="flex items-center gap-1.5">
+                      {feedback.isCorrect &&
+                        feedback.nextMasteryLevel &&
+                        feedback.nextMasteryLevel > feedback.exerciseLevel && (
+                          <Badge variant="amber">
+                            {isEn
+                              ? `Unlocked Lv ${feedback.nextMasteryLevel}!`
+                              : `Lên Cấp ${feedback.nextMasteryLevel}!`}
+                          </Badge>
+                        )}
+                      <Badge variant={feedback.isCorrect ? "default" : "secondary"}>
+                        +{feedback.xpAwarded} XP
+                      </Badge>
+                    </div>
                   </div>
                   <p className="text-slate-700 dark:text-slate-300">
                     <strong>{currentCard.term}</strong>{" "}
