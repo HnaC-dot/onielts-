@@ -146,5 +146,53 @@
     "questions": "questions",
     "lessons": "lessons",
     "backHome": "Back to Home"
+  },
+  "vocabloop": {
+    "title": "VocabLoop — IELTS Vocabulary Charging Station",
+    "subtitle": "3-level FSRS spaced repetition with live memory energy bars, Keyword rescue cues from Onie, and instant capture from any IELTS passage.",
+    "tabCharge": "Charging Room",
+    "tabVault": "Vocab Vault & Energy",
+    "level1": "Level 1 · Quick Recognition",
+    "level2": "Level 2 · Context Cloze",
+    "level3": "Level 3 · Active Recall & Production",
+    "speedRecall": "Speed Recall 8s",
+    "shortSentence": "Write a Sentence",
+    "keywordRescue": "Keyword Memory Rescue",
+    "stubbornWord": "Stubborn word",
+    "askOnieKeyword": "Ask Onie for Keyword Cue",
+    "energyCritical": "Forgetting Alert",
+    "energyFading": "Fading Soon",
+    "energyFresh": "Fresh Memory",
+    "rescueFadingCta": "Rescue Fading Words",
+    "studySingleCard": "Study This Word",
+    "shieldActivated": "Streak Shield activated! Your study streak survived a missed day."
+  },
+  "onieRoast": {
+    "title": "Onie Examiner Roast Mode",
+    "triggerCta": "Roast My Answer",
+    "downloadCard": "Download Roast Card (4:5)",
+    "seriousFixTitle": "Band 7.5–8.0 Serious Fix"
+  },
+  "heIelts": {
+    "badge": "90-Second Free Quiz · No Sign-In",
+    "title": "Which IELTS Learner Archetype Are You?",
+    "downloadStory": "Download Story (9:16)",
+    "copyInvite": "Copy Link to Challenge Friends",
+    "retake": "Retake 90s quiz"
+  },
+  "studyWithMe": {
+    "title": "Study With Me · Onie",
+    "onlineLabel": "{count} studying together",
+    "focusMode": "Focus 25m",
+    "breakMode": "Break 5m",
+    "soundOff": "Off",
+    "soundRain": "Rain",
+    "soundBrown": "Brown"
+  },
+  "wrapped": {
+    "title": "Monthly IELTS Wrapped",
+    "previewSample": "Preview Sample Story",
+    "downloadStory": "Download Story (9:16)",
+    "emptyTitle": "Complete 1 practice session to unlock your Wrapped!"
   }
 }

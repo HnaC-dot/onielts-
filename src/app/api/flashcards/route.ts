@@ -15,6 +15,7 @@ const createCardSchema = z.object({
   definition_vi: z.string().trim().max(400),
   definition_en: z.string().trim().max(400).optional().default(""),
   example_sentence: z.string().trim().max(500).optional().default(""),
+  source_ref: z.string().trim().max(200).optional().default(""),
   set_id: z.string().trim().max(100).optional(),
   new_set_title: z.string().trim().max(120).optional(),
   from_selection: z.boolean().default(false),
@@ -22,8 +23,12 @@ const createCardSchema = z.object({
 
 export async function GET() {
   const user = await getCurrentUser();
-  const data = await getFlashcardsForUser(user?.id ?? null);
-  return NextResponse.json(data);
+  const { getUserVocabStats } = await import("@/lib/vocabloop-db");
+  const [data, stats] = await Promise.all([
+    getFlashcardsForUser(user?.id ?? null),
+    getUserVocabStats(user?.id ?? null),
+  ]);
+  return NextResponse.json({ ...data, stats });
 }
 
 export async function POST(req: Request) {

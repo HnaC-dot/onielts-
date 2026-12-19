@@ -69,7 +69,8 @@ export function buildClozeQuestion(
   >
 ): ClozeQuizPrompt {
   const cleanTerm = card.term.trim();
-  const sentence = (card.example_sentence ?? "").trim();
+  // Strip legacy "\n\n— Source" suffix if present so Cloze prompts always show clean context
+  const sentence = (card.example_sentence ?? "").split("\n\n— ")[0].trim();
   let maskedSentence: string | null = null;
 
   if (sentence && cleanTerm) {

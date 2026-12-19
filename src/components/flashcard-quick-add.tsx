@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BookmarkPlus, BookOpen, Languages, Loader2, X } from "lucide-react";
-import { formatFlashcardExample, type FlashcardSelection } from "@/lib/flashcard-selection";
+import { type FlashcardSelection } from "@/lib/flashcard-selection";
 import { lookupFreeDictionary } from "@/lib/dictionary-autofill";
 import { SelectionTranslatePopover } from "./selection-translate-popover";
 import {
@@ -299,13 +299,21 @@ export function GlobalFlashcardModal({ authenticated }: { authenticated?: boolea
     setIsSaving(true);
     setErrorMsg("");
     try {
+      const cleanContext = exampleSentence.split("\n\n— ")[0].trim();
+      const inferredSource =
+        selection?.source?.trim() ||
+        (typeof window !== "undefined" &&
+        /^\/(tests|luyen-nghe|videos|dictation|writing|speaking)\b/.test(window.location.pathname)
+          ? document.title.replace(/\s*\|\s*Ôn IELTS.*$/i, "").trim().slice(0, 160)
+          : "");
       const payload = {
         term: term.trim(),
         phonetic: phonetic.trim(),
         part_of_speech: partOfSpeech.trim(),
         definition_vi: definitionVi.trim(),
         definition_en: definitionEn.trim(),
-        example_sentence: selection ? formatFlashcardExample(exampleSentence, selection.source) : exampleSentence.trim(),
+        example_sentence: cleanContext,
+        ...(inferredSource ? { source_ref: inferredSource.slice(0, 200) } : {}),
         ...(selection ? { from_selection: true } : {}),
         set_id: selectedSetId === "__new__" ? undefined : selectedSetId,
         new_set_title: selectedSetId === "__new__" ? newSetTitle.trim() : undefined,

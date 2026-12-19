@@ -110,6 +110,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
     "/mock-test",
     "/daily-exam",
     "/leaderboard",
+    "/he-ielts",
     "/band-calculator",
     "/writing",
     "/writing/generator",

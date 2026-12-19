@@ -778,6 +778,7 @@ export function WritingTestWorkspace({
                 practicePart={practicePart}
                 testSlug={test.slug}
                 testTitle={test.title}
+                promptText={currentTask.promptParagraphs.join('\n')}
                 taskResult={activeTaskGrading}
                 overallTestBand={grading.overallBand}
                 taskDurations={grading.taskDurations}

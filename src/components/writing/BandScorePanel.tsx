@@ -23,6 +23,7 @@ import { analyzeWritingPacing } from '@/lib/time-analytics';
 import { WritingProgressCompareCard } from './WritingProgressCompareCard';
 import type { WritingAttemptSnapshot } from '@/lib/writing-rewrite-compare';
 import { BandEvolutionSlider } from './BandEvolutionSlider';
+import { OnieRoastPanel } from '@/components/onie-roast-panel';
 import { mergeWritingInlineIssues } from '@/lib/writing-inline-issues';
 import { countWords } from '@/lib/writing-diff';
 import type {
@@ -37,6 +38,7 @@ export interface BandScorePanelProps {
   practicePart?: 1 | 2 | null;
   testSlug?: string;
   testTitle?: string;
+  promptText?: string;
   taskResult: TaskGradingResult;
   overallTestBand: number;
   taskDurations?: { task1Seconds: number; task2Seconds: number };
@@ -88,6 +90,7 @@ export function BandScorePanel({
   practicePart = null,
   testSlug,
   testTitle,
+  promptText,
   taskResult,
   overallTestBand,
   taskDurations,
@@ -501,6 +504,16 @@ export function BandScorePanel({
           onRequestRevision={onRequestRevision}
           onSelectCachedRevision={onSelectCachedRevision}
           onCloseRevision={onCloseRevision}
+        />
+      )}
+
+      {/* On-demand Onie Examiner Roast (Writing) */}
+      {!isTaskBlank && (
+        <OnieRoastPanel
+          skill="writing"
+          promptText={promptText || testTitle || `IELTS Writing Task ${partNumber}`}
+          answerText={submittedEssay}
+          bandScore={taskResult.overallBand}
         />
       )}
 

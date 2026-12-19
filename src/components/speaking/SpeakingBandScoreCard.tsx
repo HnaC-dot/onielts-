@@ -11,6 +11,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { OnieRoastPanel } from '@/components/onie-roast-panel';
 import type {
   SpeakingCriterionFeedback,
   SpeakingQuestionGradingResult,
@@ -18,6 +19,7 @@ import type {
 
 export interface SpeakingBandScoreCardProps {
   result: SpeakingQuestionGradingResult;
+  promptText?: string;
   onExportDocx: () => void;
 }
 
@@ -37,6 +39,7 @@ function localizeRepetition(value: string): string {
 
 export function SpeakingBandScoreCard({
   result,
+  promptText,
   onExportDocx,
 }: SpeakingBandScoreCardProps) {
   const [activeCriterionKey, setActiveCriterionKey] = useState<
@@ -297,6 +300,17 @@ export function SpeakingBandScoreCard({
           <div className="hidden sm:block">{renderDetail(activeCriterion)}</div>
         )}
       </div>
+
+      {/* On-demand Onie Examiner Roast (Speaking) */}
+      <OnieRoastPanel
+        skill="speaking"
+        promptText={promptText || `IELTS Speaking Question ${result.questionNumber}`}
+        answerText={
+          result.pronunciation.actualTranscriptWords.map((w) => w.word).join(' ').trim() ||
+          result.pronunciation.polishedTranscript
+        }
+        bandScore={result.overallBand}
+      />
     </div>
   );
 }

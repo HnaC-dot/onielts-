@@ -146,5 +146,53 @@
     "questions": "câu",
     "lessons": "bài học",
     "backHome": "Về trang chủ"
+  },
+  "vocabloop": {
+    "title": "VocabLoop — Trạm Sạc Từ IELTS",
+    "subtitle": "Sạc nhanh 10–15 từ trong 3 phút theo thuật toán FSRS 3 cấp độ, theo dõi năng lượng ghi nhớ và giải cứu từ cứng đầu cùng Onie.",
+    "tabCharge": "Phòng Sạc Từ",
+    "tabVault": "Kho từ & Năng lượng",
+    "level1": "Cấp 1 · Nhận diện nhanh",
+    "level2": "Cấp 2 · Điền từ trong ngữ cảnh",
+    "level3": "Cấp 3 · Phản xạ & Vận dụng",
+    "speedRecall": "Speed Recall 8s",
+    "shortSentence": "Tự đặt câu ngắn",
+    "keywordRescue": "Mẹo nhớ Keyword",
+    "stubbornWord": "Từ cứng đầu",
+    "askOnieKeyword": "Nhờ Onie gợi ý Keyword",
+    "energyCritical": "Báo động quên",
+    "energyFading": "Sắp phai",
+    "energyFresh": "Đang tươi",
+    "rescueFadingCta": "Giải cứu từ sắp quên",
+    "studySingleCard": "Ôn riêng từ này",
+    "shieldActivated": "Khiên bảo vệ Streak đã kích hoạt! Chuỗi ngày học của bạn vừa được cứu nguyên vẹn."
+  },
+  "onieRoast": {
+    "title": "Chế độ Onie Giám khảo Roast",
+    "triggerCta": "Nhờ Onie Roast bài này",
+    "downloadCard": "Tải thẻ Roast (4:5)",
+    "seriousFixTitle": "Bản nâng cấp nghiêm túc Band 7.5–8.0"
+  },
+  "heIelts": {
+    "badge": "Mini-test 90 giây · Không cần đăng nhập",
+    "title": "Bạn thuộc hệ người ôn IELTS nào?",
+    "downloadStory": "Tải ảnh Story 9:16",
+    "copyInvite": "Copy link rủ bạn test",
+    "retake": "Làm lại mini-test"
+  },
+  "studyWithMe": {
+    "title": "Ngồi học chung cùng Onie",
+    "onlineLabel": "{count} bạn đang cùng cày đề",
+    "focusMode": "Tập trung 25p",
+    "breakMode": "Nghỉ 5p",
+    "soundOff": "Tắt",
+    "soundRain": "Mưa nhẹ",
+    "soundBrown": "Brown"
+  },
+  "wrapped": {
+    "title": "IELTS Wrapped hàng tháng",
+    "previewSample": "Xem thử bản mẫu",
+    "downloadStory": "Tải ảnh Story 9:16",
+    "emptyTitle": "Hoàn thành 1 bài luyện tập để mở khóa IELTS Wrapped tháng này!"
   }
 }

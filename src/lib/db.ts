@@ -2790,11 +2790,18 @@ const guestMemoryLogs: AiUsageLog[] = [];
 const STALE_RESERVATION_MS = 3 * 60 * 1000;
 
 export function inferQuotaBucketFromFeature(feature: string): string {
-  if (feature === "writing:evaluate" || feature === "writing:cbt_submit") return "writing_eval";
+  if (
+    feature === "writing:evaluate" ||
+    feature === "writing:cbt_submit" ||
+    feature === "onie:roast_writing"
+  ) {
+    return "writing_eval";
+  }
   if (
     feature === "speaking:evaluate" ||
     feature === "speaking:cbt_submit" ||
-    feature === "speaking:pilot-feedback"
+    feature === "speaking:pilot-feedback" ||
+    feature === "onie:roast_speaking"
   ) {
     return "speaking_eval";
   }
@@ -2806,7 +2813,13 @@ export function inferQuotaBucketFromFeature(feature: string): string {
   if (feature === "writing:exercise_check" || feature === "writing:cbt_revise") {
     return "writing_exercise";
   }
-  if (feature === "flashcard:autofill") return "flashcard_autofill";
+  if (
+    feature === "flashcard:autofill" ||
+    feature === "flashcard:keyword" ||
+    feature === "flashcard:sentence"
+  ) {
+    return "flashcard_autofill";
+  }
   return feature;
 }
 
@@ -3527,8 +3540,57 @@ export async function saveSpeakingSubmission(input: {
   };
 }
 
+function mapFlashcardDbRow(
+  c: Record<string, unknown>,
+  resolvedUserId: string
+): FlashcardItem {
+  const repetitions = Number(c.repetitions ?? 0);
+  const rawState = Number(c.fsrs_state ?? (repetitions > 0 ? 2 : 0));
+  const fsrsState = (rawState >= 0 && rawState <= 3 ? rawState : 0) as 0 | 1 | 2 | 3;
+  const rawMastery = Number(
+    c.mastery_level ?? (repetitions >= 3 ? 3 : repetitions >= 1 ? 2 : 1)
+  );
+  const masteryLevel = (rawMastery >= 1 && rawMastery <= 3 ? rawMastery : 1) as 1 | 2 | 3;
+  const lapses = Number(c.fsrs_lapses ?? 0);
+  const rawDistractors = Array.isArray(c.distractors)
+    ? c.distractors.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    : [];
+
+  return {
+    id: String(c.id),
+    set_id: String(c.set_id),
+    user_id: resolvedUserId,
+    term: String(c.term),
+    phonetic: String(c.phonetic ?? ""),
+    part_of_speech: String(c.part_of_speech ?? ""),
+    definition_vi: String(c.definition_vi),
+    definition_en: String(c.definition_en ?? ""),
+    example_sentence: String(c.example_sentence ?? ""),
+    ease_factor: Number(c.ease_factor ?? 2.5),
+    interval_days: Number(c.interval_days ?? 0),
+    repetitions,
+    next_review_at: String(c.next_review_at),
+    created_at: String(c.created_at),
+    fsrs_state: fsrsState,
+    fsrs_stability: Number(c.fsrs_stability ?? 0),
+    fsrs_difficulty: Number(c.fsrs_difficulty ?? 0),
+    fsrs_elapsed_days: Number(c.fsrs_elapsed_days ?? 0),
+    fsrs_scheduled_days: Number(c.fsrs_scheduled_days ?? c.interval_days ?? 0),
+    fsrs_lapses: lapses,
+    last_review_at: c.last_review_at ? String(c.last_review_at) : null,
+    mastery_level: masteryLevel,
+    distractors: rawDistractors,
+    audio_url: String(c.audio_url ?? ""),
+    keyword_cue: String(c.keyword_cue ?? ""),
+    keyword_story: String(c.keyword_story ?? ""),
+    user_mnemonic: String(c.user_mnemonic ?? ""),
+    source_ref: String(c.source_ref ?? ""),
+    is_leech: typeof c.is_leech === "boolean" ? c.is_leech : lapses >= 3,
+  };
+}
+
 // =============================================================================
-// 9. FLASHCARDS (SM-2)
+// 9. FLASHCARDS (VocabLoop FSRS + Legacy SM-2 compatible)
 // =============================================================================
 export async function getFlashcardsForUser(userId: string | null): Promise<{
   sets: FlashcardSet[];
@@ -3546,10 +3608,12 @@ export async function getFlashcardsForUser(userId: string | null): Promise<{
     const allowedSetIds = new Set(sets.map((s) => s.id));
     const cards = store.flashcards
       .filter((c) => c.user_id === uid || allowedSetIds.has(c.set_id))
-      .map((c) => ({
-        ...c,
-        user_id: c.user_id === uid ? c.user_id : "public",
-      }));
+      .map((c) =>
+        mapFlashcardDbRow(
+          c as unknown as Record<string, unknown>,
+          c.user_id === uid ? c.user_id : "public"
+        )
+      );
     return { sets, cards };
   }
 
@@ -3612,22 +3676,10 @@ export async function getFlashcardsForUser(userId: string | null): Promise<{
     })
     .map((c) => {
       const ownerId = String(c.user_id);
-      return {
-        id: String(c.id),
-        set_id: String(c.set_id),
-        user_id: hasValidUser && ownerId === userId ? ownerId : "public",
-        term: String(c.term),
-        phonetic: String(c.phonetic ?? ""),
-        part_of_speech: String(c.part_of_speech ?? ""),
-        definition_vi: String(c.definition_vi),
-        definition_en: String(c.definition_en ?? ""),
-        example_sentence: String(c.example_sentence ?? ""),
-        ease_factor: Number(c.ease_factor ?? 2.5),
-        interval_days: Number(c.interval_days ?? 0),
-        repetitions: Number(c.repetitions ?? 0),
-        next_review_at: String(c.next_review_at),
-        created_at: String(c.created_at),
-      };
+      return mapFlashcardDbRow(
+        c,
+        hasValidUser && ownerId === userId ? ownerId : "public"
+      );
     });
 
   return { sets, cards };
@@ -3642,6 +3694,8 @@ export async function createFlashcardItem(
     definition_vi: string;
     definition_en: string;
     example_sentence: string;
+    source_ref?: string;
+    audio_url?: string;
     set_id?: string;
     new_set_title?: string;
   }
@@ -3688,6 +3742,7 @@ export async function createFlashcardItem(
         }
       }
 
+      const nowIso = new Date().toISOString();
       const card: FlashcardItem = {
         id: `fc-${Date.now()}`,
         set_id: targetSetId!,
@@ -3701,8 +3756,23 @@ export async function createFlashcardItem(
         ease_factor: 2.5,
         interval_days: 0,
         repetitions: 0,
-        next_review_at: new Date().toISOString(),
-        created_at: new Date().toISOString(),
+        next_review_at: nowIso,
+        created_at: nowIso,
+        fsrs_state: 0,
+        fsrs_stability: 0,
+        fsrs_difficulty: 0,
+        fsrs_elapsed_days: 0,
+        fsrs_scheduled_days: 0,
+        fsrs_lapses: 0,
+        last_review_at: null,
+        mastery_level: 1,
+        distractors: [],
+        audio_url: data.audio_url ?? "",
+        keyword_cue: "",
+        keyword_story: "",
+        user_mnemonic: "",
+        source_ref: data.source_ref ?? "",
+        is_leech: false,
       };
       store.flashcards.unshift(card);
       return { card, setId: targetSetId! };
@@ -3768,45 +3838,47 @@ export async function createFlashcardItem(
 
   if (!targetSetId) return null;
 
-  const { data: inserted, error } = await sb
+  const baseInsert = {
+    set_id: targetSetId,
+    user_id: userId,
+    term: data.term,
+    phonetic: data.phonetic,
+    part_of_speech: data.part_of_speech,
+    definition_vi: data.definition_vi,
+    definition_en: data.definition_en,
+    example_sentence: data.example_sentence,
+    ease_factor: 2.5,
+    interval_days: 0,
+    repetitions: 0,
+    next_review_at: new Date().toISOString(),
+  };
+
+  let { data: inserted, error } = await sb
     .from("flashcards")
     .insert({
-      set_id: targetSetId,
-      user_id: userId,
-      term: data.term,
-      phonetic: data.phonetic,
-      part_of_speech: data.part_of_speech,
-      definition_vi: data.definition_vi,
-      definition_en: data.definition_en,
-      example_sentence: data.example_sentence,
-      ease_factor: 2.5,
-      interval_days: 0,
-      repetitions: 0,
-      next_review_at: new Date().toISOString(),
+      ...baseInsert,
+      ...(data.source_ref ? { source_ref: data.source_ref } : {}),
+      ...(data.audio_url ? { audio_url: data.audio_url } : {}),
     })
     .select("*")
     .single();
+
+  // Graceful fallback if migration 0029 columns aren't applied yet on an older DB
+  if (error && (data.source_ref || data.audio_url)) {
+    const retry = await sb
+      .from("flashcards")
+      .insert(baseInsert)
+      .select("*")
+      .single();
+    inserted = retry.data;
+    error = retry.error;
+  }
 
   if (error || !inserted) return null;
 
   return {
     setId: targetSetId,
-    card: {
-      id: String(inserted.id),
-      set_id: String(inserted.set_id),
-      user_id: String(inserted.user_id),
-      term: String(inserted.term),
-      phonetic: String(inserted.phonetic ?? ""),
-      part_of_speech: String(inserted.part_of_speech ?? ""),
-      definition_vi: String(inserted.definition_vi),
-      definition_en: String(inserted.definition_en ?? ""),
-      example_sentence: String(inserted.example_sentence ?? ""),
-      ease_factor: Number(inserted.ease_factor),
-      interval_days: Number(inserted.interval_days),
-      repetitions: Number(inserted.repetitions),
-      next_review_at: String(inserted.next_review_at),
-      created_at: String(inserted.created_at),
-    },
+    card: mapFlashcardDbRow(inserted as Record<string, unknown>, String(inserted.user_id)),
   };
 }
 

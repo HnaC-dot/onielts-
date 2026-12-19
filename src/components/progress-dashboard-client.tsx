@@ -629,12 +629,20 @@ export function ProgressDashboardClient({
           )}
         </div>
 
-        <Link href="/tests">
-          <Button>
-            {isEn ? "Practice Tests" : "Làm thêm đề"}
-            <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/wrapped">
+            <Button variant="outline">
+              <Sparkles className="h-4 w-4 text-amber-500" />
+              IELTS Wrapped
+            </Button>
+          </Link>
+          <Link href="/tests">
+            <Button>
+              {isEn ? "Practice Tests" : "Làm thêm đề"}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* HERO OVERALL IELTS BAND CARD (4 Skills) */}

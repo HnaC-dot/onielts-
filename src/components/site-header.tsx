@@ -18,6 +18,7 @@ import {
   Moon,
   Search,
   Shield,
+  Sparkles,
   Sun,
   Target,
   User,
@@ -115,9 +116,19 @@ export function SiteHeader({
       category: "Speaking",
     },
     {
-      title: isEn ? "Smart Flashcards (SM-2 & Cloze Quiz)" : "Flashcards thông minh (SM-2)",
+      title: isEn ? "VocabLoop Flashcards (FSRS 3-Level)" : "VocabLoop — Trạm Sạc Từ (FSRS)",
       href: "/flashcards",
       category: "Vocab",
+    },
+    {
+      title: isEn ? "90s Quiz: Your IELTS Archetype" : "Mini-test 90s: Bạn thuộc hệ IELTS nào?",
+      href: "/he-ielts",
+      category: "Quiz",
+    },
+    {
+      title: isEn ? "Monthly IELTS Wrapped Story" : "IELTS Wrapped hàng tháng",
+      href: "/wrapped",
+      category: "Wrapped",
     },
     {
       title: isEn ? "IELTS Band Score Calculator" : "Công cụ tính điểm Band IELTS",
@@ -546,7 +557,23 @@ export function SiteHeader({
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
                       <Layers className="h-4 w-4" />
-                      Flashcards
+                      VocabLoop Flashcards
+                    </Link>
+                    <Link
+                      href="/wrapped"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Sparkles className="h-4 w-4 text-amber-500" />
+                      IELTS Wrapped
+                    </Link>
+                    <Link
+                      href="/he-ielts"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Sparkles className="h-4 w-4 text-emerald-600" />
+                      {isEn ? "90s IELTS Archetype" : "Test hệ IELTS 90s"}
                     </Link>
                     <Link
                       href="/referral"
@@ -729,6 +756,19 @@ export function SiteHeader({
                 </Link>
               );
             })}
+            <Link
+              href="/he-ielts"
+              aria-current={isNavHrefActive("/he-ielts") ? "page" : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-2 rounded-xl p-3 ${
+                isNavHrefActive("/he-ielts")
+                  ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                  : "bg-slate-50 dark:bg-slate-900"
+              }`}
+            >
+              <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span className="truncate">{isEn ? "90s IELTS Quiz" : "Test hệ IELTS 90s"}</span>
+            </Link>
             {user && (
               <>
                 <Link
@@ -755,7 +795,20 @@ export function SiteHeader({
                   }`}
                 >
                   <Layers className="h-4 w-4 text-emerald-600 shrink-0" />
-                  <span className="truncate">Flashcards</span>
+                  <span className="truncate">VocabLoop</span>
+                </Link>
+                <Link
+                  href="/wrapped"
+                  aria-current={isNavHrefActive("/wrapped") ? "page" : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-2 rounded-xl p-3 ${
+                    isNavHrefActive("/wrapped")
+                      ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-900"
+                  }`}
+                >
+                  <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span className="truncate">IELTS Wrapped</span>
                 </Link>
                 <Link
                   href="/mistakes"

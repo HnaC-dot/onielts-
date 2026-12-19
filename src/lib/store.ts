@@ -15,6 +15,7 @@ import type {
   FaqItem,
   FeatureRequestItem,
   FlashcardItem,
+  FlashcardReviewLog,
   FlashcardSet,
   IeltsTest,
   LearnVideo,
@@ -35,6 +36,7 @@ import type {
   TestimonialItem,
   UserMistakeMasteryRecord,
   UserProfile,
+  UserVocabStats,
   WritingExercise,
   WritingSubmission,
 } from "./types";
@@ -98,6 +100,8 @@ export interface LocalStoreData {
   speaking_submissions: SpeakingSubmission[];
   flashcard_sets: FlashcardSet[];
   flashcards: FlashcardItem[];
+  flashcard_review_logs?: FlashcardReviewLog[];
+  user_vocab_stats?: UserVocabStats[];
   courses: CourseItem[];
   course_progress: CourseProgress[];
   dictation_lessons: DictationLesson[];

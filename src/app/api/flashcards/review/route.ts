@@ -5,14 +5,24 @@ import { getCurrentUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { deleteFlashcardItem, reviewFlashcardItem } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/request-json";
 
-const reviewSchema = z.object({
-  cardId: z.string().min(1),
+const legacyReviewSchema = z.object({
+  cardId: z.string().min(1).max(100),
   quality: z.union([z.literal(1), z.literal(3), z.literal(4), z.literal(5)]),
 });
 
+const vocabLoopReviewSchema = z.object({
+  cardId: z.string().min(1).max(100),
+  rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  exerciseLevel: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1),
+  responseMs: z.number().int().min(0).max(300_000).optional().default(0),
+  usedHint: z.boolean().optional().default(false),
+  speedRecallBonus: z.boolean().optional().default(false),
+});
+
 const deleteSchema = z.object({
-  cardId: z.string().min(1),
+  cardId: z.string().min(1).max(100),
 });
 
 export async function POST(req: Request) {
@@ -30,7 +40,7 @@ export async function POST(req: Request) {
 
   const rate = await checkRateLimit(
     `fc-review:${getRequestClientKey(req, user?.id)}`,
-    60,
+    80,
     60_000
   );
   if (!rate.allowed) {
@@ -43,9 +53,33 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
-    const parsed = reviewSchema.safeParse(body);
-    if (!parsed.success) {
+    const jsonResult = await readJsonBody(req);
+    if (!jsonResult.ok) return jsonResult.response;
+    const body = jsonResult.data;
+
+    // 1. New VocabLoop FSRS review payload
+    const fsrsParsed = vocabLoopReviewSchema.safeParse(body);
+    if (fsrsParsed.success) {
+      const { submitVocabLoopReview } = await import("@/lib/vocabloop-db");
+      const result = await submitVocabLoopReview(user?.id ?? null, fsrsParsed.data);
+      if (!result) {
+        return NextResponse.json(
+          { error: "Không tìm thấy thẻ Flashcard." },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json({
+        ok: true,
+        card: result.card,
+        stats: result.stats,
+        shieldUsed: result.shieldUsed,
+        xpAwarded: result.xpAwarded,
+      });
+    }
+
+    // 2. Legacy SM-2 quality payload (100% backward compatible)
+    const legacyParsed = legacyReviewSchema.safeParse(body);
+    if (!legacyParsed.success) {
       return NextResponse.json(
         { error: "Dữ liệu ôn tập không hợp lệ." },
         { status: 400 }
@@ -54,8 +88,8 @@ export async function POST(req: Request) {
 
     const updated = await reviewFlashcardItem(
       user?.id ?? null,
-      parsed.data.cardId,
-      parsed.data.quality
+      legacyParsed.data.cardId,
+      legacyParsed.data.quality
     );
 
     if (!updated) {
@@ -99,8 +133,9 @@ export async function DELETE(req: Request) {
   }
 
   try {
-    const body = await req.json();
-    const parsed = deleteSchema.safeParse(body);
+    const jsonResult = await readJsonBody(req);
+    if (!jsonResult.ok) return jsonResult.response;
+    const parsed = deleteSchema.safeParse(jsonResult.data);
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid cardId" }, { status: 400 });
     }

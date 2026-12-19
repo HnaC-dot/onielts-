@@ -613,6 +613,44 @@ export interface FlashcardItem {
   repetitions: number;
   next_review_at: string;
   created_at: string;
+  // VocabLoop FSRS & 3-level Mastery fields (migration 0029)
+  fsrs_state?: 0 | 1 | 2 | 3;
+  fsrs_stability?: number;
+  fsrs_difficulty?: number;
+  fsrs_elapsed_days?: number;
+  fsrs_scheduled_days?: number;
+  fsrs_lapses?: number;
+  last_review_at?: string | null;
+  mastery_level?: 1 | 2 | 3;
+  distractors?: string[];
+  audio_url?: string;
+  keyword_cue?: string;
+  keyword_story?: string;
+  user_mnemonic?: string;
+  source_ref?: string;
+  is_leech?: boolean;
+}
+
+export interface FlashcardReviewLog {
+  id: string;
+  user_id: string;
+  card_id: string;
+  rating: 1 | 2 | 3 | 4;
+  exercise_level: 1 | 2 | 3;
+  response_ms: number;
+  used_hint: boolean;
+  reviewed_at: string;
+}
+
+export interface UserVocabStats {
+  user_id: string;
+  current_streak: number;
+  longest_streak: number;
+  streak_shields: number;
+  total_xp: number;
+  daily_goal: number;
+  last_study_date: string | null;
+  updated_at: string;
 }
 
 export interface CourseItem {

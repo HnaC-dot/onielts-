@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
+import { shouldShowStudyWithMeWidget } from "@/lib/study-with-me";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -33,6 +34,7 @@ interface SiteWidgetsProps {
 }
 
 const HomeMascot = dynamic(() => import("./home-mascot"), { ssr: false });
+const StudyWithMeWidget = dynamic(() => import("./study-with-me-widget"), { ssr: false });
 
 const COOKIE_STORAGE_KEY = "onielts_cookie_accepted_v1";
 const POPUP_SESSION_KEY = "onielts_popup_seen_session_v1";
@@ -368,6 +370,13 @@ export function SiteWidgets({
       {children}
 
       {pathname === "/" && !effectivePopupOpen && !effectiveCookieOpen && <HomeMascot en={isEn} />}
+
+      {!suppressOverlays && shouldShowStudyWithMeWidget(pathname) && (
+        <StudyWithMeWidget
+          en={isEn}
+          liftBottom={showFloatingChat || (effectiveCookieOpen && Boolean(cookieText))}
+        />
+      )}
 
       {/* Scheduled Popup Notice */}
       {effectivePopupOpen && (popupTitle || popupBody) && (

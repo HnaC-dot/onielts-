@@ -1,36 +1,177 @@
 "use client";
 
-import React, { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import {
+  AlertTriangle,
+  BatteryCharging,
+  BatteryLow,
+  BatteryMedium,
   BookmarkPlus,
   CheckCircle2,
   Download,
   Flame,
   FolderPlus,
   HelpCircle,
-  Layers,
+  Lightbulb,
   Loader2,
   Pencil,
+  Play,
   RotateCw,
+  Search,
+  Shield,
   Sparkles,
+  Timer,
   Trash2,
   Volume2,
+  VolumeX,
   X,
+  Zap,
 } from "lucide-react";
-import type { FlashcardItem, FlashcardSet } from "@/lib/types";
-import { computeNextSm2 } from "@/lib/srs";
+import type { FlashcardItem, FlashcardSet, UserVocabStats } from "@/lib/types";
 import { buildAnkiCsv } from "@/lib/flashcard-csv";
+import { buildClozeQuestion, checkFlashcardClozeAnswer } from "@/lib/flashcard-quiz";
 import {
-  buildClozeQuestion,
-  checkFlashcardClozeAnswer,
-  resolveClozeSrsQuality,
-} from "@/lib/flashcard-quiz";
-import { speakEnglish } from "@/lib/audio-recorder";
+  buildMcqChoices,
+  classifyCardEnergy,
+  computeCardEnergy,
+  evaluateShortSentence,
+  isCardLeech,
+  mapBehaviorToFsrsRating,
+  normalizeCardMasteryLevel,
+  scheduleVocabLoopCard,
+  type CardEnergyStatus,
+  type VocabExerciseLevel,
+  type VocabFsrsRating,
+} from "@/lib/vocab-fsrs";
+import { playCardPronunciation, playVocabSound } from "@/lib/vocabloop-sound";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+
+const SOUND_STORAGE_KEY = "onielts_vocabloop_sound_v1";
+const SPEED_RECALL_LIMIT_MS = 8000;
+const SPEED_BONUS_MS = 4500;
+const SESSION_TARGET_SIZE = 12;
+
+type MainTab = "charge" | "vault";
+type EnergyFilter = "all" | CardEnergyStatus | "leech";
+type Level3SubMode = "speed" | "sentence";
+
+interface AnswerFeedback {
+  isCorrect: boolean;
+  rating: VocabFsrsRating;
+  xpAwarded: number;
+  speedBonus: boolean;
+  responseMs: number;
+  selectedOptionId?: string;
+  timedOut?: boolean;
+  message: string;
+}
+
+interface SentenceAiFeedback {
+  isNatural: boolean;
+  feedbackVi: string;
+  upgradeSentence: string;
+}
+
+interface QueueEntry {
+  cardId: string;
+  isRescueRetry?: boolean;
+}
+
+function defaultStatsFallback(): UserVocabStats {
+  return {
+    user_id: "guest",
+    current_streak: 0,
+    longest_streak: 0,
+    streak_shields: 2,
+    total_xp: 0,
+    daily_goal: 12,
+    last_study_date: null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function energyBarTone(status: CardEnergyStatus): string {
+  if (status === "critical") return "bg-rose-500";
+  if (status === "fading") return "bg-amber-500";
+  return "bg-emerald-500";
+}
+
+function energyBadgeTone(status: CardEnergyStatus): string {
+  if (status === "critical") {
+    return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900";
+  }
+  if (status === "fading") {
+    return "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900";
+  }
+  return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900";
+}
+
+function resolveOnieReaction(params: {
+  sessionDone: boolean;
+  feedback: AnswerFeedback | null;
+  combo: number;
+  isEn: boolean;
+}): { img: string; caption: string } {
+  const { sessionDone, feedback, combo, isEn } = params;
+  if (sessionDone) {
+    return {
+      img: "/images/mascot/celebrate.webp?v=3",
+      caption: isEn
+        ? "Battery 100% charged! Onie is super proud of you."
+        : "Trạm sạc đầy pin 100%! Onie tự hào về bạn lắm luôn.",
+    };
+  }
+  if (feedback && !feedback.isCorrect) {
+    return {
+      img: "/images/mascot/milk-tea.webp?v=3",
+      caption: isEn
+        ? "No worries! Peek at the Keyword cue — we'll rescue this word at the end."
+        : "Không sao đâu! Xem mẹo Keyword rồi lát cuối phiên mình giải cứu lại từ này nhé.",
+    };
+  }
+  if (combo >= 5) {
+    return {
+      img: "/images/mascot/celebrate.webp?v=3",
+      caption: isEn
+        ? `Unstoppable x${combo} combo! Your IELTS vocab is glowing.`
+        : `Combo x${combo} cháy quá! Từ vựng đang vào não siêu mượt luôn.`,
+    };
+  }
+  if (combo >= 3) {
+    return {
+      img: "/images/mascot/football.webp?v=3",
+      caption: isEn
+        ? `x${combo} combo streak! Keep the momentum going.`
+        : `Đang vào chuỗi Combo x${combo}! Giữ nhịp này cực đỉnh nhé.`,
+    };
+  }
+  if (feedback?.isCorrect) {
+    return {
+      img: "/images/mascot/blush.webp?v=3",
+      caption: feedback.speedBonus
+        ? isEn
+          ? "Lightning recall! +10 bonus XP unlocked."
+          : "Phản xạ siêu tốc! Cộng nóng +10 XP tốc độ."
+        : isEn
+        ? "Spot on! Memory energy recharged."
+        : "Chuẩn chỉnh! Năng lượng từ vừa được sạc đầy.",
+    };
+  }
+  return {
+    img: "/images/mascot/reading.webp?v=3",
+    caption: isEn
+      ? "Ready for a 3-minute VocabLoop charge?"
+      : "Cùng Onie sạc nhanh 10–15 từ trong 3 phút nhé!",
+  };
+}
+
+function computeElapsedMs(startedAtMs: number): number {
+  return Math.max(150, Date.now() - startedAtMs);
+}
 
 function isCardDueForReview(card: FlashcardItem, isPublic: boolean, nowMs: number): boolean {
   if (isPublic || nowMs <= 0) return true;
@@ -42,32 +183,104 @@ function isCardDueForReview(card: FlashcardItem, isPublic: boolean, nowMs: numbe
 export function FlashcardsClient({
   initialSets,
   initialCards,
+  initialStats,
   serverNowMs = 0,
+  initialTab = "vault",
 }: {
   initialSets: FlashcardSet[];
   initialCards: FlashcardItem[];
+  initialStats?: UserVocabStats;
   serverNowMs?: number;
+  initialTab?: MainTab;
 }) {
   const locale = useLocale();
   const isEn = locale === "en";
 
   const [sets, setSets] = useState<FlashcardSet[]>(initialSets);
   const [cards, setCards] = useState<FlashcardItem[]>(initialCards);
+  const [stats, setStats] = useState<UserVocabStats>(initialStats ?? defaultStatsFallback());
   const [nowMs, setNowMs] = useState<number>(serverNowMs);
+
+  const [activeTab, setActiveTab] = useState<MainTab>(initialTab);
   const [selectedSetId, setSelectedSetId] = useState<string>("all");
-  const [reviewMode, setReviewMode] = useState(false);
-  const [clozeMode, setClozeMode] = useState(false);
-  const [reviewQueue, setReviewQueue] = useState<string[]>([]);
-  const [reviewIdx, setReviewIdx] = useState(0);
-  const [flipped, setFlipped] = useState(false);
+  const [energyFilter, setEnergyFilter] = useState<EnergyFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Sound toggle persisted in localStorage
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem(SOUND_STORAGE_KEY);
+        if (saved === "0") {
+          setSoundEnabled(false);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SOUND_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Micro-session state (Tab 1) — initialized deterministically from initialCards + serverNowMs
+  const [sessionQueue, setSessionQueue] = useState<QueueEntry[]>(() => {
+    if (initialCards.length === 0) return [];
+    const sorted = [...initialCards].sort((a, b) => {
+      const aLeech = isCardLeech(a);
+      const bLeech = isCardLeech(b);
+      if (aLeech !== bLeech) return aLeech ? -1 : 1;
+      return computeCardEnergy(a, serverNowMs) - computeCardEnergy(b, serverNowMs);
+    });
+    return sorted.slice(0, SESSION_TARGET_SIZE).map((c) => ({ cardId: c.id }));
+  });
+  const [sessionIdx, setSessionIdx] = useState(0);
+  const [sessionDone, setSessionDone] = useState(false);
+  const [sessionSalt, setSessionSalt] = useState("s1");
+  const [sessionXp, setSessionXp] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [sessionCorrect, setSessionCorrect] = useState(0);
+  const [sessionAnswered, setSessionAnswered] = useState(0);
+  const [shieldNotice, setShieldNotice] = useState(false);
+
+  // Per-card exercise state
+  const [levelOverride, setLevelOverride] = useState<VocabExerciseLevel | null>(null);
+  const [level3SubMode, setLevel3SubMode] = useState<Level3SubMode>("speed");
   const [clozeInput, setClozeInput] = useState("");
   const [clozeHintShown, setClozeHintShown] = useState(false);
-  const [clozeChecked, setClozeChecked] = useState<{
-    isCorrect: boolean;
-    quality: 1 | 3 | 4;
-  } | null>(null);
-  const [clozeScore, setClozeScore] = useState({ correct: 0, total: 0 });
-  const [isGrading, setIsGrading] = useState(false);
+  const [speedInput, setSpeedInput] = useState("");
+  const [speedElapsedMs, setSpeedElapsedMs] = useState(0);
+  const [sentenceInput, setSentenceInput] = useState("");
+  const [sentenceAiFeedback, setSentenceAiFeedback] = useState<SentenceAiFeedback | null>(null);
+  const [loadingSentenceAi, setLoadingSentenceAi] = useState(false);
+  const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const cardShownAtRef = useRef<number>(serverNowMs);
+
+  // Keyword Method Rescue drawer state
+  const [keywordOpen, setKeywordOpen] = useState(false);
+  const [loadingKeyword, setLoadingKeyword] = useState(false);
+  const [mnemonicDraft, setMnemonicDraft] = useState<string>(() => {
+    const firstId = initialCards[0]?.id;
+    const first = initialCards.find((c) => c.id === firstId);
+    return first?.user_mnemonic ?? "";
+  });
+  const [savingMnemonic, setSavingMnemonic] = useState(false);
+  const [mnemonicSavedMsg, setMnemonicSavedMsg] = useState("");
+
+  // CRUD modals & error state
   const [actionError, setActionError] = useState("");
   const [editingCard, setEditingCard] = useState<FlashcardItem | null>(null);
   const [editTerm, setEditTerm] = useState("");
@@ -105,29 +318,118 @@ export function FlashcardsClient({
     [publicSetIds]
   );
 
-  const visibleCards = useMemo(
-    () =>
-      selectedSetId === "all"
-        ? cards
-        : cards.filter((c) => c.set_id === selectedSetId),
-    [cards, selectedSetId]
-  );
+  const cardsById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
 
-  const dueCards = useMemo(() => {
-    const due = visibleCards.filter((card) =>
-      isCardDueForReview(card, isPublicCard(card), nowMs)
-    );
-    return [...due].sort((a, b) => {
-      const aTime = Date.parse(a.next_review_at || "") || 0;
-      const bTime = Date.parse(b.next_review_at || "") || 0;
-      return aTime - bTime;
+  const cardsWithEnergy = useMemo(() => {
+    return cards.map((card) => {
+      const energy = computeCardEnergy(card, nowMs);
+      const status = classifyCardEnergy(energy);
+      const leech = isCardLeech(card);
+      return { card, energy, status, leech };
     });
-  }, [visibleCards, isPublicCard, nowMs]);
+  }, [cards, nowMs]);
 
-  const cardsById = useMemo(
-    () => new Map(cards.map((card) => [card.id, card])),
-    [cards]
+  const deckScopedCards = useMemo(() => {
+    if (selectedSetId === "all") return cardsWithEnergy;
+    return cardsWithEnergy.filter((item) => item.card.set_id === selectedSetId);
+  }, [cardsWithEnergy, selectedSetId]);
+
+  const dueDeckCards = useMemo(
+    () =>
+      deckScopedCards.filter((item) =>
+        isCardDueForReview(item.card, isPublicCard(item.card), nowMs)
+      ),
+    [deckScopedCards, isPublicCard, nowMs]
   );
+
+  const energyStats = useMemo(() => {
+    let critical = 0;
+    let fading = 0;
+    let fresh = 0;
+    let leech = 0;
+    for (const item of deckScopedCards) {
+      if (item.status === "critical") critical += 1;
+      else if (item.status === "fading") fading += 1;
+      else fresh += 1;
+      if (item.leech) leech += 1;
+    }
+    return { critical, fading, fresh, leech, total: deckScopedCards.length };
+  }, [deckScopedCards]);
+
+  const filteredVaultCards = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return deckScopedCards
+      .filter((item) => {
+        if (energyFilter === "leech") return item.leech;
+        if (energyFilter !== "all" && item.status !== energyFilter) return false;
+        if (!q) return true;
+        return (
+          item.card.term.toLowerCase().includes(q) ||
+          item.card.definition_vi.toLowerCase().includes(q) ||
+          (item.card.source_ref ?? "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.energy - b.energy);
+  }, [deckScopedCards, energyFilter, searchQuery]);
+
+  const buildMicroSessionQueue = useCallback(
+    (sourceList: typeof deckScopedCards, rescueOnly = false, limit = SESSION_TARGET_SIZE): QueueEntry[] => {
+      const pool = rescueOnly
+        ? sourceList.filter((item) => item.energy < 75 || item.leech)
+        : sourceList;
+      const effectivePool = pool.length > 0 ? pool : sourceList;
+      const sorted = [...effectivePool].sort((a, b) => {
+        if (a.leech !== b.leech) return a.leech ? -1 : 1;
+        return a.energy - b.energy;
+      });
+      return sorted.slice(0, Math.min(15, Math.max(1, limit))).map((item) => ({
+        cardId: item.card.id,
+      }));
+    },
+    []
+  );
+
+  const resetCardInteractionState = useCallback((card: FlashcardItem | undefined) => {
+    setLevelOverride(null);
+    setClozeInput("");
+    setClozeHintShown(false);
+    setSpeedInput("");
+    setSpeedElapsedMs(0);
+    setSentenceInput("");
+    setSentenceAiFeedback(null);
+    setFeedback(null);
+    setKeywordOpen(false);
+    setMnemonicSavedMsg("");
+    setMnemonicDraft(card?.user_mnemonic ?? "");
+    cardShownAtRef.current = Date.now();
+  }, []);
+
+  const startSession = useCallback(
+    (entries: QueueEntry[]) => {
+      if (entries.length === 0) return;
+      const now = Date.now();
+      setNowMs(now);
+      setSessionQueue(entries);
+      setSessionIdx(0);
+      setSessionDone(false);
+      setSessionSalt(`s-${now}`);
+      setSessionXp(0);
+      setCombo(0);
+      setMaxCombo(0);
+      setSessionCorrect(0);
+      setSessionAnswered(0);
+      setShieldNotice(false);
+      setActionError("");
+      setActiveTab("charge");
+      resetCardInteractionState(cardsById.get(entries[0].cardId));
+    },
+    [cardsById, resetCardInteractionState]
+  );
+
+  // Sync initial client clock on mount so responseMs starts from actual view time
+  useEffect(() => {
+    cardShownAtRef.current = Date.now();
+  }, []);
 
   const refreshCards = useCallback(async () => {
     try {
@@ -136,6 +438,7 @@ export function FlashcardsClient({
         const d = await res.json().catch(() => ({}));
         setSets(d.sets ?? []);
         setCards(d.cards ?? []);
+        if (d.stats) setStats(d.stats);
         setNowMs(Date.now());
         setActionError("");
       }
@@ -156,141 +459,428 @@ export function FlashcardsClient({
     return () => window.removeEventListener("onielts:flashcard-saved", onSaved);
   }, [refreshCards]);
 
-  const currentReviewCard = useMemo(() => {
-    const id = reviewQueue[reviewIdx];
-    return id ? cardsById.get(id) : undefined;
-  }, [reviewQueue, reviewIdx, cardsById]);
+  const currentEntry = sessionQueue[sessionIdx];
+  const currentCard = currentEntry ? cardsById.get(currentEntry.cardId) : undefined;
+  const activeLevel: VocabExerciseLevel = currentCard
+    ? levelOverride ?? normalizeCardMasteryLevel(currentCard)
+    : 1;
 
-  const startOrExitReview = () => {
-    if (reviewMode) {
-      setReviewMode(false);
-      setReviewQueue([]);
-      setReviewIdx(0);
-      setFlipped(false);
-      setActionError("");
-      return;
-    }
-    const now = Date.now();
-    setNowMs(now);
-    const dueNow = visibleCards
-      .filter((card) => isCardDueForReview(card, isPublicCard(card), now))
-      .sort((a, b) => (Date.parse(a.next_review_at || "") || 0) - (Date.parse(b.next_review_at || "") || 0));
-    const queue = (dueNow.length > 0 ? dueNow : visibleCards).map((card) => card.id);
-    if (queue.length === 0) return;
-    setReviewQueue(queue);
-    setReviewIdx(0);
-    setFlipped(false);
-    setClozeMode(false);
-    setClozeChecked(null);
-    setActionError("");
-    setReviewMode(true);
-  };
+  const currentCardEnergy = currentCard ? computeCardEnergy(currentCard, nowMs) : 25;
+  const currentCardEnergyStatus = classifyCardEnergy(currentCardEnergy);
+  const currentCardLeech = currentCard ? isCardLeech(currentCard) : false;
 
-  const startOrExitClozeQuiz = () => {
-    if (clozeMode) {
-      setClozeMode(false);
-      setReviewQueue([]);
-      setReviewIdx(0);
-      setClozeChecked(null);
-      setClozeInput("");
-      return;
-    }
-    const now = Date.now();
-    setNowMs(now);
-    const dueNow = visibleCards.filter((card) =>
-      isCardDueForReview(card, isPublicCard(card), now)
-    );
-    const pool = dueNow.length > 0 ? dueNow : visibleCards;
-    const queue = pool.slice(0, 10).map((card) => card.id);
-    if (queue.length === 0) return;
-    setReviewMode(false);
-    setReviewQueue(queue);
-    setReviewIdx(0);
-    setClozeInput("");
-    setClozeHintShown(false);
-    setClozeChecked(null);
-    setClozeScore({ correct: 0, total: 0 });
-    setActionError("");
-    setClozeMode(true);
-  };
+  const mcqOptions = currentCard
+    ? buildMcqChoices(
+        currentCard,
+        cards,
+        isEn ? "en" : "vi",
+        `${sessionSalt}-${sessionIdx}`
+      )
+    : [];
 
-  const advanceReview = () => {
-    setFlipped(false);
-    setClozeInput("");
-    setClozeHintShown(false);
-    setClozeChecked(null);
-    if (reviewIdx + 1 < reviewQueue.length) {
-      setReviewIdx(reviewIdx + 1);
-    } else {
-      setReviewMode(false);
-      setClozeMode(false);
-      setReviewQueue([]);
-      setReviewIdx(0);
-      setNowMs(Date.now());
-    }
-  };
+  const clozePrompt = currentCard ? buildClozeQuestion(currentCard) : null;
 
-  const handleGrade = async (quality: 1 | 3 | 4 | 5, shouldAdvance = true) => {
-    const card = currentReviewCard;
-    if (!card || isGrading) return;
-    setActionError("");
+  // Core review submission (persists FSRS via /api/flashcards/review or locally for sample decks)
+  const submitReviewOutcome = async (params: {
+    isCorrect: boolean;
+    usedHint?: boolean;
+    speedRecallBonus?: boolean;
+    selectedOptionId?: string;
+    timedOut?: boolean;
+    customMessage?: string;
+  }) => {
+      if (!currentCard || feedback || isSubmitting) return;
+      const responseMs = computeElapsedMs(cardShownAtRef.current);
+      const rating = mapBehaviorToFsrsRating({
+        isCorrect: params.isCorrect,
+        responseMs,
+        usedHint: params.usedHint,
+        exerciseLevel: activeLevel,
+      });
 
-    if (isPublicCard(card)) {
-      const next = computeNextSm2(card, quality);
-      setCards((prev) =>
-        prev.map((c) => (c.id === card.id ? { ...c, ...next } : c))
+      const speedBonus = Boolean(
+        params.isCorrect &&
+          activeLevel === 3 &&
+          params.speedRecallBonus &&
+          responseMs <= SPEED_BONUS_MS
       );
-      if (shouldAdvance) advanceReview();
+
+      // Update combo & audio cues immediately for snappy feel
+      const nextCombo = params.isCorrect ? combo + 1 : 0;
+      setCombo(nextCombo);
+      setMaxCombo((prev) => Math.max(prev, nextCombo));
+      setSessionAnswered((prev) => prev + 1);
+      if (params.isCorrect) {
+        setSessionCorrect((prev) => prev + 1);
+        playVocabSound(nextCombo >= 3 ? "combo" : "correct", soundEnabled);
+      } else {
+        playVocabSound("wrong", soundEnabled);
+        // Auto-open Keyword Method rescue card when learner gets it wrong
+        setKeywordOpen(true);
+        // Push missed card to end of current micro-session for immediate rescue (cap at 1 extra retry per miss)
+        if (!currentEntry?.isRescueRetry) {
+          setSessionQueue((prev) => [...prev, { cardId: currentCard.id, isRescueRetry: true }]);
+        }
+      }
+
+      const defaultMsg = params.timedOut
+        ? isEn
+          ? `Time's up! Answer: "${currentCard.term}"`
+          : `Hết 8 giây! Đáp án là "${currentCard.term}" — Onie đã xếp lại cuối phiên để giải cứu.`
+        : params.isCorrect
+        ? speedBonus
+          ? isEn
+            ? `Blazing fast (${(responseMs / 1000).toFixed(1)}s)! +10 bonus XP.`
+            : `Phản xạ cực nhanh (${(responseMs / 1000).toFixed(1)}s)! Thưởng nóng +10 XP.`
+          : isEn
+          ? "Great job! FSRS interval & memory energy updated."
+          : "Chính xác! Đã sạc lại năng lượng ghi nhớ theo lịch FSRS."
+        : isEn
+        ? `Not quite — answer is "${currentCard.term}". Check Keyword rescue below!`
+        : `Chưa đúng rồi — đáp án là "${currentCard.term}". Xem mẹo Keyword bên dưới và lát cuối phiên mình gỡ lại nhé!`;
+
+      // Public sample card -> local FSRS simulation
+      if (isPublicCard(currentCard)) {
+        const scheduled = scheduleVocabLoopCard(currentCard, {
+          rating,
+          exerciseLevel: activeLevel,
+          responseMs,
+          speedRecallBonus: speedBonus,
+        });
+        setCards((prev) =>
+          prev.map((c) => (c.id === currentCard.id ? { ...c, ...scheduled } : c))
+        );
+        setSessionXp((prev) => prev + scheduled.xp_delta);
+        setStats((prev) => ({ ...prev, total_xp: prev.total_xp + scheduled.xp_delta }));
+        setFeedback({
+          isCorrect: params.isCorrect,
+          rating,
+          xpAwarded: scheduled.xp_delta,
+          speedBonus,
+          responseMs,
+          selectedOptionId: params.selectedOptionId,
+          timedOut: params.timedOut,
+          message: params.customMessage || defaultMsg,
+        });
+        return;
+      }
+
+      setIsSubmitting(true);
+      setActionError("");
+      try {
+        const res = await fetch("/api/flashcards/review", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cardId: currentCard.id,
+            rating,
+            exerciseLevel: activeLevel,
+            responseMs,
+            usedHint: Boolean(params.usedHint),
+            speedRecallBonus: speedBonus,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setActionError(
+            data.error ||
+              (isEn ? "Could not save review progress." : "Không thể lưu tiến độ ôn tập.")
+          );
+          return;
+        }
+        if (data.card) {
+          setCards((prev) => prev.map((c) => (c.id === currentCard.id ? data.card : c)));
+        }
+        if (data.stats) {
+          setStats(data.stats);
+        }
+        if (data.shieldUsed) {
+          setShieldNotice(true);
+        }
+        const xpAwarded = Number(data.xpAwarded ?? 10);
+        setSessionXp((prev) => prev + xpAwarded);
+        setFeedback({
+          isCorrect: params.isCorrect,
+          rating,
+          xpAwarded,
+          speedBonus,
+          responseMs,
+          selectedOptionId: params.selectedOptionId,
+          timedOut: params.timedOut,
+          message: params.customMessage || defaultMsg,
+        });
+      } catch {
+        setActionError(
+          isEn
+            ? "Network error while saving review."
+            : "Lỗi kết nối máy chủ khi lưu tiến độ sạc từ."
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
+  };
+
+  // Speed Recall 8-second live timer for Level 3 Speed mode
+  const onSpeedTimeout = useEffectEvent(() => {
+    void submitReviewOutcome({
+      isCorrect: false,
+      timedOut: true,
+    });
+  });
+
+  useEffect(() => {
+    if (
+      activeTab !== "charge" ||
+      sessionDone ||
+      !currentCard ||
+      activeLevel !== 3 ||
+      level3SubMode !== "speed" ||
+      Boolean(feedback)
+    ) {
+      return;
+    }
+    const started = Date.now();
+    cardShownAtRef.current = started;
+
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - started;
+      if (elapsed >= SPEED_RECALL_LIMIT_MS) {
+        setSpeedElapsedMs(SPEED_RECALL_LIMIT_MS);
+        window.clearInterval(interval);
+        onSpeedTimeout();
+      } else {
+        setSpeedElapsedMs(elapsed);
+      }
+    }, 100);
+
+    return () => window.clearInterval(interval);
+  }, [activeTab, sessionDone, currentCard, sessionIdx, activeLevel, level3SubMode, feedback]);
+
+  const advanceToNextCard = useCallback(() => {
+    if (sessionIdx + 1 < sessionQueue.length) {
+      const nextIdx = sessionIdx + 1;
+      setSessionIdx(nextIdx);
+      setNowMs(Date.now());
+      resetCardInteractionState(cardsById.get(sessionQueue[nextIdx].cardId));
+    } else {
+      setSessionDone(true);
+      setNowMs(Date.now());
+      playVocabSound("finish", soundEnabled);
+    }
+  }, [sessionIdx, sessionQueue, cardsById, resetCardInteractionState, soundEnabled]);
+
+  // Keyboard shortcuts for Level 1 MCQ (1-4) and Enter/Space to advance after feedback
+  const onChargeKey = useEffectEvent((e: KeyboardEvent) => {
+    if (
+      activeTab !== "charge" ||
+      sessionDone ||
+      !currentCard ||
+      editingCard ||
+      setModalMode ||
+      confirmDeleteSet
+    ) {
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const activeEl = document.activeElement as HTMLElement | null;
+    const isTyping =
+      activeEl &&
+      (activeEl.tagName === "INPUT" ||
+        activeEl.tagName === "TEXTAREA" ||
+        activeEl.tagName === "SELECT" ||
+        activeEl.isContentEditable);
+
+    if (feedback && !isTyping && (e.key === "Enter" || e.code === "Space")) {
+      e.preventDefault();
+      advanceToNextCard();
       return;
     }
 
-    setIsGrading(true);
+    if (isTyping || feedback) return;
+
+    if (e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      playCardPronunciation(currentCard.term, currentCard.audio_url, "en-GB");
+      return;
+    }
+
+    if (activeLevel === 1 && ["1", "2", "3", "4"].includes(e.key)) {
+      const idx = Number(e.key) - 1;
+      const option = mcqOptions[idx];
+      if (option) {
+        e.preventDefault();
+        void submitReviewOutcome({
+          isCorrect: option.isCorrect,
+          selectedOptionId: option.id,
+        });
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handler = (e: KeyboardEvent) => onChargeKey(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  const handleClozeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentCard || !clozeInput.trim()) return;
+    const isCorrect = checkFlashcardClozeAnswer(currentCard.term, clozeInput);
+    void submitReviewOutcome({ isCorrect, usedHint: clozeHintShown });
+  };
+
+  const handleSpeedSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentCard || !speedInput.trim()) return;
+    const isCorrect = checkFlashcardClozeAnswer(currentCard.term, speedInput);
+    void submitReviewOutcome({ isCorrect, speedRecallBonus: true });
+  };
+
+  const handleSentenceSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentCard || !sentenceInput.trim()) return;
+    const check = evaluateShortSentence(currentCard.term, sentenceInput);
+    if (!check.valid) {
+      setActionError(
+        check.reason === "too_short"
+          ? isEn
+            ? `Write at least 5 words (currently ${check.wordCount} words).`
+            : `Hãy viết câu ít nhất 5 từ để luyện ngữ cảnh (hiện mới ${check.wordCount} từ).`
+          : isEn
+          ? `Your sentence needs to include "${currentCard.term}" (or its inflected form).`
+          : `Câu của bạn cần có chứa từ "${currentCard.term}" (hoặc biến thể của từ).`
+      );
+      return;
+    }
+    setActionError("");
+    void submitReviewOutcome({
+      isCorrect: true,
+      customMessage: isEn
+        ? "Nice sentence! You can optionally ask Onie for Band 7.5+ feedback below."
+        : "Đặt câu hợp lệ! Bạn có thể bấm nhờ Onie góp ý thêm để nâng câu lên Band 7.5+.",
+    });
+  };
+
+  const handleRequestKeywordAi = async () => {
+    if (!currentCard || loadingKeyword) return;
+    setLoadingKeyword(true);
+    setActionError("");
     try {
-      const res = await fetch("/api/flashcards/review", {
+      const res = await fetch("/api/flashcards/keyword", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cardId: card.id, quality }),
+        body: JSON.stringify({
+          cardId: currentCard.id,
+          action: "generate",
+          term: currentCard.term,
+          definitionVi: currentCard.definition_vi,
+          locale: isEn ? "en" : "vi",
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setActionError(
           data.error ||
             (isEn
-              ? "Could not save review progress."
-              : "Không thể lưu kết quả ôn tập. Vui lòng thử lại.")
+              ? "Onie could not generate a Keyword cue right now."
+              : "Onie chưa thể tạo mẹo Keyword lúc này.")
         );
         return;
       }
-      if (data.card) {
-        setCards((prev) => prev.map((c) => (c.id === card.id ? data.card : c)));
-      }
-      if (shouldAdvance) advanceReview();
-    } catch {
-      setActionError(
-        isEn
-          ? "Network error while saving review."
-          : "Lỗi kết nối máy chủ khi lưu tiến độ ôn thẻ."
+      setCards((prev) =>
+        prev.map((c) =>
+          c.id === currentCard.id
+            ? {
+                ...c,
+                keyword_cue: data.keywordCue ?? c.keyword_cue,
+                keyword_story: data.keywordStory ?? c.keyword_story,
+              }
+            : c
+        )
       );
+    } catch {
+      setActionError(isEn ? "Network error." : "Lỗi kết nối máy chủ.");
     } finally {
-      setIsGrading(false);
+      setLoadingKeyword(false);
     }
   };
 
-  const handleCheckCloze = async (e: React.FormEvent) => {
+  const handleSaveUserMnemonic = async (e: React.FormEvent) => {
     e.preventDefault();
-    const card = currentReviewCard;
-    if (!card || clozeChecked || isGrading) return;
-    const isCorrect = checkFlashcardClozeAnswer(card.term, clozeInput);
-    const quality = resolveClozeSrsQuality(isCorrect, clozeHintShown);
-    setClozeChecked({ isCorrect, quality });
-    setClozeScore((prev) => ({
-      correct: prev.correct + (isCorrect ? 1 : 0),
-      total: prev.total + 1,
-    }));
-    await handleGrade(quality, false);
+    if (!currentCard || savingMnemonic) return;
+    if (isPublicCard(currentCard)) {
+      setCards((prev) =>
+        prev.map((c) =>
+          c.id === currentCard.id ? { ...c, user_mnemonic: mnemonicDraft.trim() } : c
+        )
+      );
+      setMnemonicSavedMsg(isEn ? "Saved locally!" : "Đã lưu tạm trong phiên!");
+      return;
+    }
+
+    setSavingMnemonic(true);
+    setActionError("");
+    setMnemonicSavedMsg("");
+    try {
+      const res = await fetch("/api/flashcards/keyword", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardId: currentCard.id,
+          action: "save_mnemonic",
+          userMnemonic: mnemonicDraft.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.card) {
+        setActionError(data.error || (isEn ? "Could not save mnemonic." : "Không thể lưu mẹo nhớ."));
+        return;
+      }
+      setCards((prev) => prev.map((c) => (c.id === currentCard.id ? data.card : c)));
+      setMnemonicSavedMsg(isEn ? "Mnemonic saved!" : "Đã lưu mẹo nhớ của bạn!");
+    } catch {
+      setActionError(isEn ? "Network error." : "Lỗi kết nối máy chủ.");
+    } finally {
+      setSavingMnemonic(false);
+    }
   };
 
-  const handleDelete = async (cardId: string) => {
+  const handleAskOnieSentenceFeedback = async () => {
+    if (!currentCard || !sentenceInput.trim() || loadingSentenceAi) return;
+    setLoadingSentenceAi(true);
+    setActionError("");
+    try {
+      const res = await fetch("/api/flashcards/keyword", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardId: currentCard.id,
+          action: "sentence_feedback",
+          term: currentCard.term,
+          definitionVi: currentCard.definition_vi,
+          sentence: sentenceInput.trim(),
+          locale: isEn ? "en" : "vi",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.feedback) {
+        setActionError(
+          data.error || (isEn ? "Onie could not review your sentence." : "Onie chưa thể góp ý câu này.")
+        );
+        return;
+      }
+      setSentenceAiFeedback(data.feedback);
+    } catch {
+      setActionError(isEn ? "Network error." : "Lỗi kết nối máy chủ.");
+    } finally {
+      setLoadingSentenceAi(false);
+    }
+  };
+
+  // Existing Card & Deck CRUD handlers (100% preserved)
+  const handleDeleteCard = async (cardId: string) => {
     const target = cardsById.get(cardId);
     if (!target || isPublicCard(target)) return;
     setActionError("");
@@ -303,18 +893,15 @@ export function FlashcardsClient({
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
         setActionError(
-          data.error ||
-            (isEn ? "Could not delete flashcard." : "Không thể xóa thẻ lúc này.")
+          data.error || (isEn ? "Could not delete flashcard." : "Không thể xóa thẻ lúc này.")
         );
         return;
       }
       setCards((prev) => prev.filter((c) => c.id !== cardId));
-      setReviewQueue((prev) => prev.filter((id) => id !== cardId));
+      setSessionQueue((prev) => prev.filter((q) => q.cardId !== cardId));
     } catch {
       setActionError(
-        isEn
-          ? "Network error while deleting flashcard."
-          : "Lỗi kết nối máy chủ khi xóa thẻ."
+        isEn ? "Network error while deleting flashcard." : "Lỗi kết nối máy chủ khi xóa thẻ."
       );
     }
   };
@@ -362,8 +949,7 @@ export function FlashcardsClient({
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.card) {
         setActionError(
-          data.error ||
-            (isEn ? "Could not update flashcard." : "Không thể cập nhật thẻ lúc này.")
+          data.error || (isEn ? "Could not update flashcard." : "Không thể cập nhật thẻ lúc này.")
         );
         return;
       }
@@ -371,9 +957,7 @@ export function FlashcardsClient({
       setEditingCard(null);
     } catch {
       setActionError(
-        isEn
-          ? "Network error while updating flashcard."
-          : "Lỗi kết nối máy chủ khi cập nhật thẻ."
+        isEn ? "Network error while updating flashcard." : "Lỗi kết nối máy chủ khi cập nhật thẻ."
       );
     } finally {
       setSavingEdit(false);
@@ -394,35 +978,24 @@ export function FlashcardsClient({
         method: isCreate ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          isCreate
-            ? { title: cleanTitle }
-            : { setId: activeSet?.id, title: cleanTitle }
+          isCreate ? { title: cleanTitle } : { setId: activeSet?.id, title: cleanTitle }
         ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.set) {
-        setActionError(
-          data.error ||
-            (isEn ? "Could not save deck." : "Không thể lưu bộ thẻ lúc này.")
-        );
+        setActionError(data.error || (isEn ? "Could not save deck." : "Không thể lưu bộ thẻ lúc này."));
         return;
       }
       if (isCreate) {
         setSets((prev) => [data.set, ...prev]);
         setSelectedSetId(data.set.id);
-        setReviewMode(false);
-        setReviewQueue([]);
       } else {
         setSets((prev) => prev.map((s) => (s.id === data.set.id ? data.set : s)));
       }
       setSetModalMode(null);
       setSetTitleDraft("");
     } catch {
-      setActionError(
-        isEn
-          ? "Network error while saving deck."
-          : "Lỗi kết nối máy chủ khi lưu bộ thẻ."
-      );
+      setActionError(isEn ? "Network error while saving deck." : "Lỗi kết nối máy chủ khi lưu bộ thẻ.");
     } finally {
       setSavingSet(false);
     }
@@ -440,42 +1013,33 @@ export function FlashcardsClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
-        setActionError(
-          data.error ||
-            (isEn ? "Could not delete deck." : "Không thể xóa bộ thẻ lúc này.")
-        );
+        setActionError(data.error || (isEn ? "Could not delete deck." : "Không thể xóa bộ thẻ lúc này."));
         return;
       }
       const deletedId = confirmDeleteSet.id;
       setSets((prev) => prev.filter((s) => s.id !== deletedId));
       setCards((prev) => prev.filter((c) => c.set_id !== deletedId));
-      if (selectedSetId === deletedId) {
-        setSelectedSetId("all");
-      }
-      setReviewMode(false);
-      setReviewQueue([]);
+      if (selectedSetId === deletedId) setSelectedSetId("all");
       setConfirmDeleteSet(null);
     } catch {
-      setActionError(
-        isEn
-          ? "Network error while deleting deck."
-          : "Lỗi kết nối máy chủ khi xóa bộ thẻ."
-      );
+      setActionError(isEn ? "Network error while deleting deck." : "Lỗi kết nối máy chủ khi xóa bộ thẻ.");
     } finally {
       setDeletingSet(false);
     }
   };
 
   const handleExportAnkiCsv = () => {
-    if (visibleCards.length === 0 || typeof window === "undefined") return;
+    const targetCards = deckScopedCards.map((item) => item.card);
+    if (targetCards.length === 0 || typeof window === "undefined") return;
     const deckNamesById = new Map(sets.map((s) => [s.id, s.title]));
-    const csv = buildAnkiCsv(visibleCards, deckNamesById);
+    const csv = buildAnkiCsv(targetCards, deckNamesById);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const slug = (activeSet?.title ?? "all")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "deck";
+    const slug =
+      (activeSet?.title ?? "all")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "deck";
     const link = document.createElement("a");
     link.href = url;
     link.download = `onielts-flashcards-${slug}.csv`;
@@ -485,127 +1049,81 @@ export function FlashcardsClient({
     URL.revokeObjectURL(url);
   };
 
-  const onReviewKey = useEffectEvent((e: KeyboardEvent) => {
-    if (!reviewMode || !currentReviewCard || editingCard || setModalMode || confirmDeleteSet) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (
-      active &&
-      (active.tagName === "INPUT" ||
-        active.tagName === "TEXTAREA" ||
-        active.tagName === "SELECT" ||
-        active.isContentEditable)
-    ) {
-      return;
-    }
-
-    const key = e.key.toLowerCase();
-    if (e.code === "Space" || key === " ") {
-      e.preventDefault();
-      setFlipped((f) => !f);
-      return;
-    }
-    if (key === "a") {
-      e.preventDefault();
-      speakEnglish(currentReviewCard.term, "en-GB");
-      return;
-    }
-    if (!flipped || isGrading) return;
-    if (key === "1") {
-      e.preventDefault();
-      void handleGrade(1);
-    } else if (key === "2") {
-      e.preventDefault();
-      void handleGrade(3);
-    } else if (key === "3") {
-      e.preventDefault();
-      void handleGrade(4);
-    } else if (key === "4") {
-      e.preventDefault();
-      void handleGrade(5);
-    }
+  const onieReaction = resolveOnieReaction({
+    sessionDone,
+    feedback,
+    combo,
+    isEn,
   });
 
-  useEffect(() => {
-    if (!reviewMode || typeof window === "undefined") return;
-    const handler = (e: KeyboardEvent) => onReviewKey(e);
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [reviewMode]);
-
-  const reviewCountLabel = dueCards.length > 0 ? dueCards.length : visibleCards.length;
+  const speedProgressPercent = Math.max(
+    0,
+    Math.min(100, 100 - (speedElapsedMs / SPEED_RECALL_LIMIT_MS) * 100)
+  );
+  const speedRemainingSec = Math.max(0, (SPEED_RECALL_LIMIT_MS - speedElapsedMs) / 1000);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {actionError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+          className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
         >
-          {actionError}
-        </div>
-      )}
-      {/* Due Cards Streak Nudge Banner */}
-      {dueCards.length > 0 && !reviewMode && !clozeMode && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/60 px-4 py-3 text-xs dark:border-amber-900/70 dark:from-amber-950/30 dark:via-slate-900 dark:to-emerald-950/20">
-          <div className="flex items-center gap-2.5">
-            <Flame className="h-5 w-5 shrink-0 text-amber-500" />
-            <div>
-              <p className="font-bold text-slate-900 dark:text-white">
-                {isEn
-                  ? `${dueCards.length} flashcards due today — keep your study streak alive!`
-                  : `Có ${dueCards.length} thẻ đến hạn ôn hôm nay — giữ vững chuỗi Streak!`}
-              </p>
-              <p className="text-slate-600 dark:text-slate-400">
-                {isEn
-                  ? "Take a 3-minute fill-in-the-blank Cloze Quiz to lock in context & US/UK pronunciation."
-                  : "Làm nhanh Quiz điền từ trong ngữ cảnh (3 phút) kèm phát âm UK/US để nhớ sâu hơn gấp đôi."}
-              </p>
-            </div>
-          </div>
-          <Button type="button" size="sm" onClick={startOrExitClozeQuiz}>
-            <Sparkles className="h-3.5 w-3.5" />
-            {isEn ? "3-Min Cloze Quiz" : "Quiz điền từ 3 phút"}
-          </Button>
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError("")}
+            aria-label={isEn ? "Close" : "Đóng"}
+            className="rounded p-0.5 hover:bg-red-100 dark:hover:bg-red-900/50 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Action Bar */}
+      {shieldNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          <Shield className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>
+            {isEn
+              ? "Streak Shield activated! Your study streak survived a missed day."
+              : "Khiên bảo vệ Streak đã kích hoạt! Chuỗi ngày học của bạn vừa được cứu nguyên vẹn."}
+          </span>
+        </div>
+      )}
+
+      {/* Top Tabs + Quick Utility Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="inline-flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900">
           <button
             type="button"
-            onClick={() => {
-              setSelectedSetId("all");
-              setReviewMode(false);
-              setReviewQueue([]);
-            }}
-            className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer ${
-              selectedSetId === "all"
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            onClick={() => setActiveTab("charge")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              activeTab === "charge"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            {isEn ? `All Cards (${cards.length})` : `Tất cả thẻ (${cards.length})`}
+            <Zap className="h-3.5 w-3.5" />
+            {isEn ? "Charging Room" : "Phòng Sạc Từ"}
           </button>
-          {sets.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => {
-                setSelectedSetId(s.id);
-                setReviewMode(false);
-                setReviewQueue([]);
-              }}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer ${
-                selectedSetId === s.id
-                  ? "bg-emerald-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              {s.title}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => setActiveTab("vault")}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+              activeTab === "vault"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <BatteryCharging className="h-3.5 w-3.5" />
+            {isEn
+              ? `Vocab Vault & Energy (${cards.length})`
+              : `Kho từ & Năng lượng (${cards.length})`}
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -635,429 +1153,1244 @@ export function FlashcardsClient({
             type="button"
             variant="outline"
             size="sm"
-            disabled={visibleCards.length === 0}
+            disabled={deckScopedCards.length === 0}
             onClick={handleExportAnkiCsv}
-            title={
-              isEn
-                ? "Export current cards to UTF-8 CSV (Anki / Excel compatible)"
-                : "Xuất bộ thẻ hiện tại ra file CSV UTF-8 (dùng được cho Anki & Excel)"
-            }
           >
             <Download className="h-4 w-4 text-emerald-600" />
-            {isEn ? "Export CSV" : "Xuất CSV (Anki)"}
+            {isEn ? "Anki CSV" : "Xuất CSV (Anki)"}
           </Button>
-          <Button
-            type="button"
-            variant={clozeMode ? "default" : "outline"}
-            size="sm"
-            disabled={visibleCards.length === 0}
-            onClick={startOrExitClozeQuiz}
-          >
-            <Sparkles className="h-4 w-4" />
-            {clozeMode
-              ? isEn
-                ? "Exit Cloze Quiz"
-                : "Thoát Quiz điền từ"
-              : isEn
-              ? "Cloze Quiz"
-              : "Quiz điền từ"}
-          </Button>
-          <Button
-            type="button"
-            id="start-srs-review-btn"
-            size="sm"
-            disabled={visibleCards.length === 0}
-            onClick={startOrExitReview}
-          >
-            <Layers className="h-4 w-4" />
-            {reviewMode
-              ? isEn
-                ? "Exit Review"
-                : "Thoát chế độ ôn"
-              : dueCards.length > 0 && dueCards.length < visibleCards.length
-              ? isEn
-                ? `Study Due Cards (${reviewCountLabel})`
-                : `Ôn thẻ đến hạn (${reviewCountLabel})`
-              : isEn
-              ? `Study Spaced Repetition (${reviewCountLabel})`
-              : `Ôn tập lặp lại ngắt quãng (${reviewCountLabel})`}
-          </Button>
+          {dueDeckCards.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                startSession(
+                  buildMicroSessionQueue(dueDeckCards, false, SESSION_TARGET_SIZE)
+                )
+              }
+            >
+              <Zap className="h-4 w-4" />
+              {dueDeckCards.length < deckScopedCards.length
+                ? isEn
+                  ? `Study Due Cards (${dueDeckCards.length})`
+                  : `Ôn thẻ đến hạn (${dueDeckCards.length})`
+                : isEn
+                ? `Charge Vocab (${Math.min(SESSION_TARGET_SIZE, dueDeckCards.length)})`
+                : `Sạc nhanh (${Math.min(SESSION_TARGET_SIZE, dueDeckCards.length)})`}
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Selected Deck Management Strip (Rename / Delete user-owned deck) */}
-      {activeSet && activeSetIsEditable && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/60">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-900 dark:text-white">
-              {activeSet.title}
-            </span>
-            <Badge variant="secondary">
-              {visibleCards.length} {isEn ? "cards" : "thẻ"}
-            </Badge>
+      {/* ================================================================= */}
+      {/* TAB 1: PHÒNG SẠC TỪ (VOCABLOOP 3-LEVEL MICRO-SESSION)              */}
+      {/* ================================================================= */}
+      {activeTab === "charge" && (
+        <div className="space-y-4">
+          {/* 1-Line HUD */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-bold">
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                title={isEn ? "Vietnam daily study streak" : "Chuỗi ngày sạc từ liên tiếp"}
+              >
+                <Flame className="h-3.5 w-3.5 text-amber-500" />
+                {stats.current_streak} {isEn ? "days" : "ngày"}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                title={isEn ? "Auto-saves streak if you miss 1 day" : "Khiên tự cứu Streak nếu quên 1 ngày"}
+              >
+                <Shield className="h-3.5 w-3.5 text-sky-500" />
+                {stats.streak_shields}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
+                  combo >= 3
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                }`}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                Combo x{combo}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" />+{sessionXp} XP
+                <span className="hidden sm:inline font-medium opacity-75">
+                  ({stats.total_xp} XP)
+                </span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {sessionQueue.length > 0 && !sessionDone && (
+                <span className="text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                  {Math.min(sessionIdx + 1, sessionQueue.length)} / {sessionQueue.length}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-label={soundEnabled ? (isEn ? "Mute sounds" : "Tắt âm thanh") : (isEn ? "Enable sounds" : "Bật âm thanh")}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setActionError("");
-                setSetTitleDraft(activeSet.title);
-                setSetModalMode("rename");
-              }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              {isEn ? "Rename Deck" : "Đổi tên bộ"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDeleteSet(activeSet)}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {isEn ? "Delete Deck" : "Xóa bộ"}
-            </button>
+
+          {/* Onie Live Mascot Reaction Strip */}
+          <div className="flex items-center gap-3 rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/70 via-white to-white px-4 py-2.5 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-emerald-200 bg-white p-0.5 dark:border-emerald-800 dark:bg-slate-950">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={onieReaction.img}
+                alt="Onie"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100">
+              {onieReaction.caption}
+            </p>
           </div>
+
+          {cards.length === 0 ? (
+            <Card className="p-8 text-center space-y-3">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {isEn
+                  ? "No flashcards to charge yet."
+                  : "Chưa có từ vựng nào trong trạm sạc."}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isEn
+                  ? "Highlight any English word on Ôn IELTS or add your first card now."
+                  : "Bôi đen bất kỳ từ tiếng Anh nào khi làm đề Reading/Listening hoặc tự thêm thẻ đầu tiên."}
+              </p>
+              <Button type="button" size="sm" onClick={() => openAddFlashcardModal("")}>
+                <BookmarkPlus className="h-4 w-4" />
+                {isEn ? "Add First Card" : "Thêm thẻ đầu tiên"}
+              </Button>
+            </Card>
+          ) : sessionDone || !currentCard ? (
+            /* Micro-session Complete Summary */
+            <Card className="mx-auto max-w-2xl p-6 sm:p-8 text-center space-y-5 border-emerald-200 dark:border-emerald-900">
+              <div className="mx-auto h-24 w-24 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50/60 p-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/mascot/celebrate.webp?v=3"
+                  alt="Onie celebrating"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                  {isEn ? "Micro-session Charged!" : "Hoàn thành phiên sạc từ!"}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  {isEn
+                    ? "Your FSRS memory intervals and Vietnam daily streak have been updated."
+                    : "Lịch lặp lại FSRS và chuỗi Streak ngày Việt Nam đã được cập nhật."}
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {isEn ? "Accuracy" : "Chính xác"}
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-emerald-600 tabular-nums">
+                    {sessionAnswered > 0
+                      ? Math.round((sessionCorrect / sessionAnswered) * 100)
+                      : 100}
+                    %
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {isEn ? "Max Combo" : "Combo cao nhất"}
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-amber-600 tabular-nums">
+                    x{maxCombo}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {isEn ? "XP Earned" : "XP nhận được"}
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    +{sessionXp}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+                <Button
+                  type="button"
+                  onClick={() =>
+                    startSession(
+                      buildMicroSessionQueue(deckScopedCards, false, SESSION_TARGET_SIZE)
+                    )
+                  }
+                >
+                  <RotateCw className="h-4 w-4" />
+                  {isEn ? "Charge Another 12 Cards" : "Sạc thêm phiên mới (12 thẻ)"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setActiveTab("vault")}
+                >
+                  {isEn ? "Open Vocab Vault" : "Xem Kho từ & Năng lượng"}
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            /* Active Card Exercise Arena */
+            <Card className="mx-auto max-w-2xl p-5 sm:p-7 space-y-5 border-slate-200/90 dark:border-slate-800">
+              {/* Progress Bar + Card Meta + Manual Level Switcher */}
+              <div className="space-y-3">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                    style={{
+                      width: `${Math.round(((sessionIdx + 1) / Math.max(1, sessionQueue.length)) * 100)}%`,
+                    }}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${energyBadgeTone(
+                        currentCardEnergyStatus
+                      )}`}
+                    >
+                      <BatteryCharging className="h-3 w-3" />
+                      {currentCardEnergy}%
+                    </span>
+                    {currentCardLeech && (
+                      <Badge
+                        variant="amber"
+                        className="bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 text-[11px]"
+                      >
+                        <AlertTriangle className="mr-1 h-3 w-3" />
+                        {isEn ? "Stubborn word" : "Từ cứng đầu"}
+                      </Badge>
+                    )}
+                    {currentEntry?.isRescueRetry && (
+                      <Badge variant="secondary" className="text-[11px]">
+                        {isEn ? "Rescue round" : "Giải cứu lại"}
+                      </Badge>
+                    )}
+                    {currentCard.source_ref && (
+                      <span className="hidden sm:inline-flex max-w-[200px] truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {currentCard.source_ref}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* 3-Level Switcher Pills */}
+                  <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+                    {([1, 2, 3] as const).map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        disabled={Boolean(feedback)}
+                        onClick={() => {
+                          setLevelOverride(lvl);
+                          setClozeInput("");
+                          setClozeHintShown(false);
+                          setSpeedInput("");
+                          setSpeedElapsedMs(0);
+                          setSentenceInput("");
+                          cardShownAtRef.current = Date.now();
+                        }}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
+                          activeLevel === lvl
+                            ? "bg-emerald-600 text-white shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                        }`}
+                      >
+                        {isEn ? `Lv ${lvl}` : `Cấp ${lvl}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* LEVEL 1: QUICK RECOGNITION (MCQ 4 OPTIONS) */}
+              {activeLevel === 1 && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 text-center space-y-2.5 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      {isEn
+                        ? "Level 1 · Quick Recognition"
+                        : "Cấp 1 · Nhận diện nhanh"}
+                    </p>
+                    <h2 className="break-words text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                      {currentCard.term}
+                    </h2>
+                    <p className="text-xs sm:text-sm font-mono text-emerald-700 dark:text-emerald-400">
+                      {currentCard.phonetic}{" "}
+                      {currentCard.part_of_speech && `(${currentCard.part_of_speech})`}
+                    </p>
+                    <div className="flex items-center justify-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          playCardPronunciation(currentCard.term, currentCard.audio_url, "en-GB")
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-700 shadow-2xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        UK
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          playCardPronunciation(currentCard.term, currentCard.audio_url, "en-US")
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-sky-700 shadow-2xs hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300 cursor-pointer"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        US
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {mcqOptions.map((opt, idx) => {
+                      const isChosen = feedback?.selectedOptionId === opt.id;
+                      let btnStyle =
+                        "border-slate-200 bg-white text-slate-800 hover:border-emerald-400 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100";
+                      if (feedback) {
+                        if (opt.isCorrect) {
+                          btnStyle =
+                            "border-emerald-500 bg-emerald-50 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-100";
+                        } else if (isChosen && !opt.isCorrect) {
+                          btnStyle =
+                            "border-rose-500 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-100";
+                        } else {
+                          btnStyle =
+                            "border-slate-200/70 bg-slate-50/60 text-slate-400 dark:border-slate-800/70 dark:bg-slate-950/40 dark:text-slate-500";
+                        }
+                      }
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={Boolean(feedback) || isSubmitting}
+                          onClick={() =>
+                            void submitReviewOutcome({
+                              isCorrect: opt.isCorrect,
+                              selectedOptionId: opt.id,
+                            })
+                          }
+                          className={`flex min-h-14 items-start gap-2.5 rounded-xl border p-3.5 text-left text-xs sm:text-sm font-semibold transition cursor-pointer disabled:cursor-default ${btnStyle}`}
+                        >
+                          <kbd className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {idx + 1}
+                          </kbd>
+                          <span className="leading-snug">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="hidden sm:block text-center text-[11px] text-slate-400">
+                    {isEn
+                      ? "Shortcuts: 1–4 to answer · A to listen · Enter for next card"
+                      : "Phím tắt: 1–4 chọn nhanh · A nghe phát âm · Enter sang thẻ tiếp"}
+                  </p>
+                </div>
+              )}
+
+              {/* LEVEL 2: CONTEXT CLOZE */}
+              {activeLevel === 2 && clozePrompt && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      {isEn
+                        ? "Level 2 · Context Cloze"
+                        : "Cấp 2 · Điền từ trong ngữ cảnh"}
+                    </p>
+                    {clozePrompt.maskedSentence ? (
+                      <p className="text-base sm:text-lg font-bold leading-relaxed text-slate-900 dark:text-white">
+                        “{clozePrompt.maskedSentence}”
+                      </p>
+                    ) : (
+                      <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                        {isEn
+                          ? "Type the English word that matches this IELTS meaning:"
+                          : "Gõ từ tiếng Anh khớp với nghĩa bên dưới:"}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-bold text-emerald-800 dark:text-emerald-300">
+                        {clozePrompt.definitionVi}
+                      </span>
+                      {clozePrompt.partOfSpeech && (
+                        <Badge variant="secondary">{clozePrompt.partOfSpeech}</Badge>
+                      )}
+                      {clozePrompt.phonetic && (
+                        <span className="font-mono text-slate-500">{clozePrompt.phonetic}</span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          playCardPronunciation(currentCard.term, currentCard.audio_url, "en-GB")
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-2xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        {isEn ? "Listen" : "Nghe từ"}
+                      </button>
+                      {!clozeHintShown && !feedback && (
+                        <button
+                          type="button"
+                          onClick={() => setClozeHintShown(true)}
+                          className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
+                        >
+                          <HelpCircle className="h-3.5 w-3.5" />
+                          {isEn ? "First letter & length" : "Gợi ý chữ đầu & số ký tự"}
+                        </button>
+                      )}
+                    </div>
+
+                    {clozeHintShown && !feedback && (
+                      <p className="font-mono text-sm font-bold tracking-wider text-amber-700 dark:text-amber-300">
+                        {clozePrompt.maskHint}{" "}
+                        <span className="font-sans text-xs font-semibold">
+                          ({currentCard.term.replace(/\s+/g, "").length}{" "}
+                          {isEn ? "letters" : "ký tự"})
+                        </span>
+                      </p>
+                    )}
+                  </div>
+
+                  <form onSubmit={handleClozeSubmit} className="space-y-3">
+                    <input
+                      type="text"
+                      autoFocus
+                      value={clozeInput}
+                      disabled={Boolean(feedback)}
+                      onChange={(e) => setClozeInput(e.target.value)}
+                      placeholder={
+                        isEn
+                          ? "Type the missing English word..."
+                          : "Gõ từ tiếng Anh còn thiếu..."
+                      }
+                      className="h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                    {!feedback && (
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void submitReviewOutcome({ isCorrect: false })}
+                        >
+                          {isEn ? "I forgot" : "Mình quên rồi"}
+                        </Button>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={!clozeInput.trim() || isSubmitting}
+                        >
+                          {isEn ? "Check Answer" : "Kiểm tra"}
+                        </Button>
+                      </div>
+                    )}
+                  </form>
+                </div>
+              )}
+
+              {/* LEVEL 3: SPEED RECALL 8s OR SHORT SENTENCE */}
+              {activeLevel === 3 && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      {isEn
+                        ? "Level 3 · Active Recall & Production"
+                        : "Cấp 3 · Phản xạ & Vận dụng"}
+                    </p>
+                    <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-bold dark:bg-slate-800">
+                      <button
+                        type="button"
+                        disabled={Boolean(feedback)}
+                        onClick={() => {
+                          setLevel3SubMode("speed");
+                          setSpeedInput("");
+                          setSpeedElapsedMs(0);
+                          cardShownAtRef.current = Date.now();
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 cursor-pointer ${
+                          level3SubMode === "speed"
+                            ? "bg-amber-500 text-white"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        <Timer className="h-3 w-3" />
+                        {isEn ? "Speed Recall 8s" : "Speed Recall 8s"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(feedback)}
+                        onClick={() => {
+                          setLevel3SubMode("sentence");
+                          setSentenceInput("");
+                          cardShownAtRef.current = Date.now();
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 cursor-pointer ${
+                          level3SubMode === "sentence"
+                            ? "bg-emerald-600 text-white"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                        {isEn ? "Write a Sentence" : "Tự đặt câu ngắn"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {level3SubMode === "speed" ? (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/40 p-5 space-y-3 dark:border-amber-900/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-emerald-950/20">
+                        <div className="flex items-center justify-between text-xs font-bold">
+                          <span className="text-amber-700 dark:text-amber-300">
+                            {isEn
+                              ? "Answer within 4.5s for +10 XP bonus!"
+                              : "Trả lời trong 4.5s để nhận thưởng +10 XP!"}
+                          </span>
+                          <span className="font-mono text-sm tabular-nums text-slate-900 dark:text-white">
+                            {speedRemainingSec.toFixed(1)}s
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                          <div
+                            className={`h-full rounded-full transition-all duration-100 ${
+                              speedElapsedMs <= SPEED_BONUS_MS
+                                ? "bg-emerald-500"
+                                : speedRemainingSec > 2
+                                ? "bg-amber-500"
+                                : "bg-rose-500"
+                            }`}
+                            style={{ width: `${speedProgressPercent}%` }}
+                          />
+                        </div>
+                        <p className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                          {currentCard.definition_vi}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          {currentCard.part_of_speech && (
+                            <Badge variant="secondary">{currentCard.part_of_speech}</Badge>
+                          )}
+                          <span>
+                            {currentCard.term.replace(/\s+/g, "").length}{" "}
+                            {isEn ? "letters" : "ký tự"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <form onSubmit={handleSpeedSubmit} className="space-y-3">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={speedInput}
+                          disabled={Boolean(feedback)}
+                          onChange={(e) => setSpeedInput(e.target.value)}
+                          placeholder={
+                            isEn ? "Type the English word fast..." : "Gõ thật nhanh từ tiếng Anh..."
+                          }
+                          className="h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                        />
+                        {!feedback && (
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void submitReviewOutcome({ isCorrect: false })}
+                            >
+                              {isEn ? "Show answer" : "Xem đáp án"}
+                            </Button>
+                            <Button
+                              type="submit"
+                              size="sm"
+                              disabled={!speedInput.trim() || isSubmitting}
+                            >
+                              <Zap className="h-3.5 w-3.5" />
+                              {isEn ? "Submit Fast" : "Chốt ngay"}
+                            </Button>
+                          </div>
+                        )}
+                      </form>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-2 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                            {currentCard.term}
+                          </h2>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              playCardPronunciation(
+                                currentCard.term,
+                                currentCard.audio_url,
+                                "en-GB"
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 shadow-2xs dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                            UK
+                          </button>
+                        </div>
+                        <p className="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                          {currentCard.definition_vi}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                          {isEn
+                            ? `Write 1 short English sentence (>= 5 words) using "${currentCard.term}".`
+                            : `Đặt 1 câu tiếng Anh ngắn (tối thiểu 5 từ) có chứa "${currentCard.term}".`}
+                        </p>
+                      </div>
+
+                      <form onSubmit={handleSentenceSubmit} className="space-y-3">
+                        <textarea
+                          rows={2}
+                          value={sentenceInput}
+                          disabled={Boolean(feedback)}
+                          onChange={(e) => setSentenceInput(e.target.value)}
+                          placeholder={
+                            isEn
+                              ? `e.g. Cities can ${currentCard.term} traffic delays by expanding metro lines.`
+                              : `VD: Cities can ${currentCard.term} traffic delays by expanding metro lines.`
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                        />
+                        {!feedback && (
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void submitReviewOutcome({ isCorrect: false })}
+                            >
+                              {isEn ? "Skip & review later" : "Chưa đặt được"}
+                            </Button>
+                            <Button
+                              type="submit"
+                              size="sm"
+                              disabled={!sentenceInput.trim() || isSubmitting}
+                            >
+                              {isEn ? "Check Sentence" : "Kiểm tra câu"}
+                            </Button>
+                          </div>
+                        )}
+                      </form>
+
+                      {feedback && feedback.isCorrect && (
+                        <div className="space-y-2">
+                          {!sentenceAiFeedback ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={loadingSentenceAi}
+                              onClick={() => void handleAskOnieSentenceFeedback()}
+                            >
+                              {loadingSentenceAi ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                              )}
+                              {isEn
+                                ? "Ask Onie for Band 7.5+ feedback"
+                                : "Nhờ Onie góp ý câu này (Band 7.5+)"}
+                            </Button>
+                          ) : (
+                            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1.5 dark:border-emerald-900 dark:bg-emerald-950/40">
+                              <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                                {isEn ? "Onie's Sentence Tip" : "Góp ý từ Onie"}
+                              </p>
+                              <p className="text-slate-800 dark:text-slate-200">
+                                {sentenceAiFeedback.feedbackVi}
+                              </p>
+                              <p className="rounded-lg bg-white/80 p-2 font-semibold italic text-slate-900 dark:bg-slate-900 dark:text-white">
+                                “{sentenceAiFeedback.upgradeSentence}”
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Answer Feedback Banner + Next Button */}
+              {feedback && (
+                <div
+                  className={`rounded-xl border p-4 text-xs space-y-2 ${
+                    feedback.isCorrect
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100"
+                      : "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold flex items-center gap-1.5">
+                      {feedback.isCorrect ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                      )}
+                      {feedback.message}
+                    </p>
+                    <Badge variant={feedback.isCorrect ? "default" : "secondary"}>
+                      +{feedback.xpAwarded} XP
+                    </Badge>
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-300">
+                    <strong>{currentCard.term}</strong>{" "}
+                    {currentCard.phonetic && (
+                      <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                        {currentCard.phonetic}
+                      </span>
+                    )}{" "}
+                    — {currentCard.definition_vi}
+                  </p>
+                  {currentCard.example_sentence && (
+                    <p className="italic opacity-90">
+                      “{currentCard.example_sentence.split("\n\n— ")[0]}”
+                    </p>
+                  )}
+                  <div className="flex justify-end pt-1">
+                    <Button type="button" size="sm" onClick={advanceToNextCard}>
+                      {sessionIdx + 1 < sessionQueue.length
+                        ? isEn
+                          ? "Next Card →"
+                          : "Thẻ tiếp theo →"
+                        : isEn
+                        ? "Finish Session"
+                        : "Hoàn thành phiên sạc"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Keyword Method Rescue Strip (always accessible + auto-opens on wrong answer) */}
+              <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setKeywordOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-800 dark:text-amber-400 cursor-pointer"
+                >
+                  <Lightbulb className="h-4 w-4" />
+                  {keywordOpen
+                    ? isEn
+                      ? "Hide Keyword Rescue"
+                      : "Thu gọn Mẹo nhớ Keyword"
+                    : isEn
+                    ? "Keyword Memory Rescue"
+                    : "Mẹo nhớ Keyword"}
+                  {currentCardLeech && (
+                    <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                      {isEn ? "Leech" : "Từ cứng đầu"}
+                    </span>
+                  )}
+                </button>
+
+                {keywordOpen && (
+                  <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3 text-xs dark:border-amber-900/60 dark:bg-amber-950/25">
+                    {currentCard.keyword_cue || currentCard.keyword_story ? (
+                      <div className="space-y-1.5">
+                        <p className="font-extrabold text-amber-900 dark:text-amber-200">
+                          {isEn ? "Onie Keyword Cue:" : "Từ khóa âm thanh từ Onie:"}{" "}
+                          <span className="text-emerald-800 dark:text-emerald-300">
+                            {currentCard.keyword_cue}
+                          </span>
+                        </p>
+                        <p className="leading-relaxed text-slate-700 dark:text-slate-300">
+                          {currentCard.keyword_story}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-slate-600 dark:text-slate-300">
+                          {isEn
+                            ? "Let Onie create a vivid sound-alike story (cached free forever after first run)."
+                            : "Nhờ Onie tạo câu chuyện liên tưởng âm thanh tiếng Việt (tự lưu để lần sau xem miễn phí)."}
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={loadingKeyword}
+                          onClick={() => void handleRequestKeywordAi()}
+                        >
+                          {loadingKeyword ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                          )}
+                          {isEn ? "Ask Onie for Keyword Cue" : "Nhờ Onie gợi ý Keyword"}
+                        </Button>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSaveUserMnemonic} className="space-y-2 pt-2 border-t border-amber-200/70 dark:border-amber-900/50">
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                        {isEn ? "Your personal mnemonic note" : "Mẹo nhớ tự ghi của riêng bạn"}
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          maxLength={400}
+                          value={mnemonicDraft}
+                          onChange={(e) => {
+                            setMnemonicDraft(e.target.value);
+                            if (mnemonicSavedMsg) setMnemonicSavedMsg("");
+                          }}
+                          placeholder={
+                            isEn
+                              ? "Write your own funny image or hook..."
+                              : "Ghi câu liên tưởng theo cách riêng của bạn..."
+                          }
+                          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                        />
+                        <Button type="submit" size="sm" variant="outline" disabled={savingMnemonic}>
+                          {savingMnemonic ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : isEn ? (
+                            "Save"
+                          ) : (
+                            "Lưu mẹo"
+                          )}
+                        </Button>
+                      </div>
+                      {mnemonicSavedMsg && (
+                        <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          {mnemonicSavedMsg}
+                        </p>
+                      )}
+                    </form>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
         </div>
       )}
 
-      {/* SM-2 SPACED REPETITION FLIP CARD ARENA */}
-      {reviewMode && currentReviewCard ? (
-        <Card className="mx-auto max-w-2xl p-6 sm:p-8 text-center space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <Badge>
-              SM-2 · {reviewIdx + 1} / {reviewQueue.length}
-            </Badge>
-            <span>
-              {isPublicCard(currentReviewCard)
-                ? isEn
-                  ? "Public deck · local practice"
-                  : "Bộ mẫu · luyện tập tại chỗ"
-                : `${isEn ? "Interval" : "Chu kỳ"}: ${currentReviewCard.interval_days}d · EF ${currentReviewCard.ease_factor}`}
-            </span>
+      {/* ================================================================= */}
+      {/* TAB 2: KHO TỪ & NĂNG LƯỢNG                                         */}
+      {/* ================================================================= */}
+      {activeTab === "vault" && (
+        <div className="space-y-5">
+          {/* 3 Energy Stat Cards */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() =>
+                setEnergyFilter((prev) => (prev === "critical" ? "all" : "critical"))
+              }
+              className={`rounded-2xl border p-4 text-left transition cursor-pointer ${
+                energyFilter === "critical"
+                  ? "border-rose-500 bg-rose-50 ring-1 ring-rose-500/30 dark:bg-rose-950/50"
+                  : "border-slate-200 bg-white hover:border-rose-300 dark:border-slate-800 dark:bg-slate-900"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
+                  <BatteryLow className="h-4 w-4" />
+                  {isEn ? "Forgetting Alert (<40%)" : "Báo động quên (<40%)"}
+                </span>
+                <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  {energyStats.critical}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? "Needs urgent recharge today" : "Cần giải cứu sạc lại ngay hôm nay"}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setEnergyFilter((prev) => (prev === "fading" ? "all" : "fading"))
+              }
+              className={`rounded-2xl border p-4 text-left transition cursor-pointer ${
+                energyFilter === "fading"
+                  ? "border-amber-500 bg-amber-50 ring-1 ring-amber-500/30 dark:bg-amber-950/50"
+                  : "border-slate-200 bg-white hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+                  <BatteryMedium className="h-4 w-4" />
+                  {isEn ? "Fading Soon (40–74%)" : "Sắp phai (40–74%)"}
+                </span>
+                <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  {energyStats.fading}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? "Ideal window for FSRS consolidation" : "Đúng điểm vàng để ôn củng cố trí nhớ"}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setEnergyFilter((prev) => (prev === "fresh" ? "all" : "fresh"))
+              }
+              className={`rounded-2xl border p-4 text-left transition cursor-pointer ${
+                energyFilter === "fresh"
+                  ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500/30 dark:bg-emerald-950/50"
+                  : "border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-800 dark:bg-slate-900"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <BatteryCharging className="h-4 w-4" />
+                  {isEn ? "Fresh Memory (>=75%)" : "Đang tươi (>=75%)"}
+                </span>
+                <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  {energyStats.fresh}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? "Locked safely in long-term memory" : "Đang ghi nhớ chắc trong trí nhớ dài hạn"}
+              </p>
+            </button>
           </div>
 
-          <div
-            onClick={() => setFlipped((f) => !f)}
-            className="min-h-[220px] flex flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50/40 p-6 transition hover:bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30 cursor-pointer"
-          >
-            <p className="break-words text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-              {currentReviewCard.term}
-            </p>
-            <p className="mt-1 text-sm font-mono text-emerald-700 dark:text-emerald-400">
-              {currentReviewCard.phonetic}{" "}
-              {currentReviewCard.part_of_speech && `(${currentReviewCard.part_of_speech})`}
-            </p>
+          {/* Rescue Banner + Deck Management Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {energyStats.critical + energyStats.fading > 0
+                  ? isEn
+                    ? `${energyStats.critical + energyStats.fading} words need recharging!`
+                    : `Có ${energyStats.critical + energyStats.fading} từ đang tụt năng lượng cần sạc lại!`
+                  : isEn
+                  ? "All words look fresh — keep practicing to lock in Level 3!"
+                  : "Toàn bộ từ đang khá tươi — sạc thêm để đẩy lên Cấp 3 nhé!"}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {isEn
+                  ? "VocabLoop prioritizes your lowest-energy and stubborn words automatically."
+                  : "VocabLoop tự ưu tiên các từ báo động quên và từ cứng đầu lên đầu phiên sạc."}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              disabled={deckScopedCards.length === 0}
+              onClick={() =>
+                startSession(
+                  buildMicroSessionQueue(deckScopedCards, true, SESSION_TARGET_SIZE)
+                )
+              }
+            >
+              <Zap className="h-4 w-4" />
+              {isEn ? "Rescue Fading Words" : "Giải cứu từ sắp quên"}
+            </Button>
+          </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          {/* Deck Pills + Leech Filter + Search + New Deck */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speakEnglish(currentReviewCard.term, "en-GB");
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 shadow-xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                onClick={() => setSelectedSetId("all")}
+                className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer ${
+                  selectedSetId === "all"
+                    ? "bg-emerald-600 text-white"
+                    : "border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                }`}
               >
-                <Volume2 className="h-3.5 w-3.5" />
-                UK
+                {isEn ? `All Decks (${cards.length})` : `Tất cả bộ (${cards.length})`}
               </button>
+              {sets.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSelectedSetId(s.id)}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer ${
+                    selectedSetId === s.id
+                      ? "bg-emerald-600 text-white"
+                      : "border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                  }`}
+                >
+                  {s.title}
+                </button>
+              ))}
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  speakEnglish(currentReviewCard.term, "en-US");
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-sky-700 shadow-xs hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300 cursor-pointer"
+                onClick={() =>
+                  setEnergyFilter((prev) => (prev === "leech" ? "all" : "leech"))
+                }
+                className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer ${
+                  energyFilter === "leech"
+                    ? "bg-rose-600 text-white"
+                    : "border border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                }`}
               >
-                <Volume2 className="h-3.5 w-3.5" />
-                US
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {isEn
+                  ? `Stubborn (${energyStats.leech})`
+                  : `Từ cứng đầu (${energyStats.leech})`}
               </button>
             </div>
 
-            {flipped ? (
-              <div className="mt-5 border-t border-emerald-200 pt-4 text-sm space-y-2 dark:border-emerald-800">
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {currentReviewCard.definition_vi}
-                </p>
-                {currentReviewCard.example_sentence && (
-                  <p className="text-xs italic text-slate-600 dark:text-slate-300">
-                    “{currentReviewCard.example_sentence}”
-                  </p>
-                )}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isEn ? "Search word..." : "Tìm từ vựng..."}
+                  className="h-9 rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
               </div>
-            ) : (
-              <p className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <RotateCw className="h-3.5 w-3.5" />
-                {isEn ? "Tap card to reveal Vietnamese meaning & example" : "Nhấn vào thẻ để lật xem nghĩa tiếng Việt & ví dụ"}
-              </p>
-            )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setActionError("");
+                  setSetTitleDraft("");
+                  setSetModalMode("create");
+                }}
+              >
+                <FolderPlus className="h-4 w-4 text-emerald-600" />
+                {isEn ? "New Deck" : "Tạo bộ thẻ"}
+              </Button>
+            </div>
           </div>
 
-          {flipped && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Button variant="destructive" size="sm" disabled={isGrading} onClick={() => handleGrade(1)}>
-                <span>{isEn ? "Again (1d)" : "Quên (1 ngày)"}</span>
-                <kbd className="hidden sm:inline rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-mono">1</kbd>
-              </Button>
-              <Button variant="outline" size="sm" disabled={isGrading} onClick={() => handleGrade(3)}>
-                <span>{isEn ? "Hard" : "Khó"}</span>
-                <kbd className="hidden sm:inline rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-mono dark:bg-slate-800">2</kbd>
-              </Button>
-              <Button variant="secondary" size="sm" disabled={isGrading} onClick={() => handleGrade(4)}>
-                <span>{isEn ? "Good" : "Nhớ tốt"}</span>
-                <kbd className="hidden sm:inline rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-mono dark:bg-slate-800">3</kbd>
-              </Button>
-              <Button size="sm" disabled={isGrading} onClick={() => handleGrade(5)}>
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>{isEn ? "Easy" : "Rất dễ"}</span>
-                <kbd className="hidden sm:inline rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-mono">4</kbd>
-              </Button>
+          {/* Selected Deck Rename / Delete Strip */}
+          {activeSet && activeSetIsEditable && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-slate-900 dark:text-white">
+                  {activeSet.title}
+                </span>
+                <Badge variant="secondary">
+                  {deckScopedCards.length} {isEn ? "cards" : "thẻ"}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionError("");
+                    setSetTitleDraft(activeSet.title);
+                    setSetModalMode("rename");
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  {isEn ? "Rename Deck" : "Đổi tên bộ"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteSet(activeSet)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/40 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {isEn ? "Delete Deck" : "Xóa bộ"}
+                </button>
+              </div>
             </div>
           )}
 
-          <p className="hidden sm:block text-[11px] text-slate-400">
-            {isEn
-              ? "Shortcuts: Space to flip · A to play audio · 1–4 to rate"
-              : "Phím tắt: Space lật thẻ · A nghe phát âm · 1–4 đánh giá độ nhớ"}
-          </p>
-        </Card>
-      ) : clozeMode && currentReviewCard ? (
-        (() => {
-          const cloze = buildClozeQuestion(currentReviewCard);
-          return (
-            <Card className="mx-auto max-w-2xl p-6 sm:p-8 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <Badge className="gap-1">
-                  <Sparkles className="h-3 w-3" />
-                  {isEn ? "Cloze Quiz" : "Quiz điền từ"} · {reviewIdx + 1} / {reviewQueue.length}
-                </Badge>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                  {isEn ? "Score" : "Đúng"}: {clozeScore.correct}/{clozeScore.total}
-                </span>
-              </div>
+          {/* Cards Grid with Live Energy Bars */}
+          {filteredVaultCards.length === 0 ? (
+            <Card className="p-8 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                {deckScopedCards.length === 0
+                  ? isEn
+                    ? "No flashcards in this deck yet."
+                    : "Chưa có thẻ từ vựng nào trong bộ này."
+                  : isEn
+                  ? "No cards match this filter."
+                  : "Không có từ vựng nào khớp với bộ lọc hiện tại."}
+              </p>
+              {energyFilter !== "all" || searchQuery ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEnergyFilter("all");
+                    setSearchQuery("");
+                  }}
+                >
+                  {isEn ? "Clear Filters" : "Xóa bộ lọc"}
+                </Button>
+              ) : (
+                <Button type="button" size="sm" onClick={() => openAddFlashcardModal("")}>
+                  <BookmarkPlus className="h-4 w-4" />
+                  {isEn ? "Add Card" : "Thêm thẻ mới"}
+                </Button>
+              )}
+            </Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredVaultCards.map(({ card, energy, status, leech }) => {
+                const cardIsPublic = isPublicCard(card);
+                const level = normalizeCardMasteryLevel(card);
+                return (
+                  <Card key={card.id} className="flex flex-col justify-between p-5">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <h2 className="truncate text-lg font-bold text-slate-900 dark:text-white">
+                              {card.term}
+                            </h2>
+                            <Badge variant="secondary" className="text-[10px]">
+                              {isEn ? `Lv ${level}` : `Cấp ${level}`}
+                            </Badge>
+                            {leech && (
+                              <Badge
+                                variant="amber"
+                                className="bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 text-[10px]"
+                              >
+                                {isEn ? "Stubborn" : "Cứng đầu"}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
+                            {card.phonetic} {card.part_of_speech && `· ${card.part_of_speech}`}
+                          </p>
+                        </div>
 
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3 dark:border-emerald-900 dark:bg-emerald-950/30">
-                {cloze.maskedSentence ? (
-                  <p className="text-base font-bold leading-relaxed text-slate-900 dark:text-white">
-                    “{cloze.maskedSentence}”
-                  </p>
-                ) : (
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    {isEn
-                      ? "Type the English vocabulary word matching this meaning:"
-                      : "Gõ từ tiếng Anh tương ứng với nghĩa bên dưới:"}
-                  </p>
-                )}
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              playCardPronunciation(card.term, card.audio_url, "en-GB")
+                            }
+                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 cursor-pointer"
+                            aria-label={isEn ? "Listen" : "Nghe phát âm"}
+                          >
+                            <Volume2 className="h-4 w-4" />
+                          </button>
+                          {!cardIsPublic && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(card)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/30 cursor-pointer"
+                                aria-label={isEn ? "Edit card" : "Sửa thẻ"}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteCard(card.id)}
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 cursor-pointer"
+                                aria-label={isEn ? "Delete" : "Xóa thẻ"}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-bold text-emerald-800 dark:text-emerald-300">
-                    {cloze.definitionVi}
-                  </span>
-                  {cloze.partOfSpeech && (
-                    <Badge variant="secondary">{cloze.partOfSpeech}</Badge>
-                  )}
-                  {cloze.phonetic && (
-                    <span className="font-mono text-slate-500">{cloze.phonetic}</span>
-                  )}
-                </div>
+                      {/* Live Memory Energy Bar */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-bold">
+                          <span className="text-slate-500 dark:text-slate-400">
+                            {status === "critical"
+                              ? isEn
+                                ? "Forgetting Alert"
+                                : "Báo động quên"
+                              : status === "fading"
+                              ? isEn
+                                ? "Fading"
+                                : "Sắp phai"
+                              : isEn
+                              ? "Fresh"
+                              : "Đang tươi"}
+                          </span>
+                          <span className="tabular-nums text-slate-700 dark:text-slate-200">
+                            {energy}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div
+                            className={`h-full rounded-full transition-all ${energyBarTone(
+                              status
+                            )}`}
+                            style={{ width: `${Math.max(6, energy)}%` }}
+                          />
+                        </div>
+                      </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(currentReviewCard.term, "en-GB")}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-2xs hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    UK
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => speakEnglish(currentReviewCard.term, "en-US")}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-sky-700 shadow-2xs hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-300 cursor-pointer"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" />
-                    US
-                  </button>
-                  {!clozeHintShown && !clozeChecked && (
-                    <button
-                      type="button"
-                      onClick={() => setClozeHintShown(true)}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200 cursor-pointer"
-                    >
-                      <HelpCircle className="h-3.5 w-3.5" />
-                      {isEn ? "Letter hint" : "Gợi ý chữ cái"}
-                    </button>
-                  )}
-                </div>
-
-                {clozeHintShown && !clozeChecked && (
-                  <p className="font-mono text-sm font-bold tracking-wider text-amber-700 dark:text-amber-300">
-                    {cloze.maskHint}
-                  </p>
-                )}
-              </div>
-
-              <form onSubmit={handleCheckCloze} className="space-y-3">
-                <input
-                  type="text"
-                  value={clozeInput}
-                  disabled={Boolean(clozeChecked)}
-                  onChange={(e) => setClozeInput(e.target.value)}
-                  placeholder={
-                    isEn ? "Type the missing English word..." : "Gõ từ tiếng Anh còn thiếu..."
-                  }
-                  className="h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-
-                {!clozeChecked ? (
-                  <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={advanceReview}>
-                      {isEn ? "Skip" : "Bỏ qua"}
-                    </Button>
-                    <Button type="submit" size="sm" disabled={!clozeInput.trim() || isGrading}>
-                      {isEn ? "Check & update SRS" : "Kiểm tra & lưu SRS"}
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div
-                      className={`rounded-xl border p-3.5 text-xs ${
-                        clozeChecked.isCorrect
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
-                          : "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
-                      }`}
-                    >
-                      <p className="font-bold">
-                        {clozeChecked.isCorrect
-                          ? isEn
-                            ? "Correct! SRS review interval updated."
-                            : "Chính xác! Đã tự động cập nhật lịch ôn SRS."
-                          : isEn
-                          ? `Not quite — correct word: "${currentReviewCard.term}"`
-                          : `Chưa đúng — đáp án là "${currentReviewCard.term}" (đặt lại nhắc ôn sau 1 ngày).`}
+                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                        {card.definition_vi}
                       </p>
-                      {currentReviewCard.example_sentence && (
-                        <p className="mt-1 italic opacity-90">
-                          “{currentReviewCard.example_sentence}”
+
+                      {card.example_sentence && (
+                        <p className="rounded-xl bg-slate-50 p-2.5 text-xs italic text-slate-600 dark:bg-slate-950 dark:text-slate-400">
+                          “{card.example_sentence.split("\n\n— ")[0]}”
+                        </p>
+                      )}
+
+                      {(card.user_mnemonic || card.keyword_cue) && (
+                        <p className="flex items-start gap-1.5 rounded-xl bg-amber-50/70 px-2.5 py-2 text-[11px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                          <span>{card.user_mnemonic || card.keyword_cue}</span>
+                        </p>
+                      )}
+
+                      {card.source_ref && (
+                        <p className="truncate text-[11px] text-slate-400">
+                          {isEn ? "Source:" : "Nguồn:"} {card.source_ref}
                         </p>
                       )}
                     </div>
-                    <div className="flex justify-end">
-                      <Button type="button" size="sm" onClick={advanceReview}>
-                        {reviewIdx + 1 < reviewQueue.length
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-500">
+                        {cardIsPublic
                           ? isEn
-                            ? "Next card →"
-                            : "Thẻ tiếp theo →"
+                            ? "Sample deck"
+                            : "Bộ thẻ mẫu"
                           : isEn
-                          ? "Finish Quiz"
-                          : "Hoàn thành Quiz"}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </form>
-            </Card>
-          );
-        })()
-      ) : visibleCards.length === 0 ? (
-        <Card className="p-8 text-center space-y-3">
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-            {isEn
-              ? "No flashcards in this deck yet."
-              : "Chưa có thẻ từ vựng nào trong bộ này."}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isEn
-              ? "Add your first IELTS vocabulary card or highlight any English word while practicing."
-              : "Hãy thêm thẻ từ vựng đầu tiên hoặc bôi đen bất kỳ từ tiếng Anh nào trong lúc làm bài."}
-          </p>
-          <div className="pt-1">
-            <Button type="button" size="sm" onClick={() => openAddFlashcardModal("")}>
-              <BookmarkPlus className="h-4 w-4" />
-              {isEn ? "Add Card" : "Thêm thẻ mới"}
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        /* Card Grid */
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleCards.map((card) => {
-            const cardIsPublic = isPublicCard(card);
-            return (
-              <Card key={card.id} className="flex flex-col justify-between p-5">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                        {card.term}
-                      </h2>
-                      <p className="text-xs font-mono text-emerald-700 dark:text-emerald-400">
-                        {card.phonetic} {card.part_of_speech && `· ${card.part_of_speech}`}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1">
+                          ? `Reps: ${card.repetitions} · Next: ${card.interval_days}d`
+                          : `Lặp: ${card.repetitions} · Chu kỳ: ${card.interval_days}d`}
+                      </span>
                       <button
                         type="button"
-                        onClick={() => speakEnglish(card.term)}
-                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-slate-800 cursor-pointer"
-                        aria-label={isEn ? "Listen" : "Nghe phát âm"}
+                        onClick={() => startSession([{ cardId: card.id }])}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
                       >
-                        <Volume2 className="h-4 w-4" />
+                        <Play className="h-3 w-3" />
+                        {isEn ? "Study This Word" : "Ôn riêng từ này"}
                       </button>
-                      {!cardIsPublic && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(card)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/30 cursor-pointer"
-                            aria-label={isEn ? "Edit card" : "Sửa thẻ"}
-                            title={isEn ? "Edit card" : "Sửa thẻ"}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(card.id)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 cursor-pointer"
-                            aria-label={isEn ? "Delete" : "Xóa thẻ"}
-                            title={isEn ? "Delete" : "Xóa thẻ"}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </>
-                      )}
                     </div>
-                  </div>
-                  <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">
-                    {card.definition_vi}
-                  </p>
-                  {card.example_sentence && (
-                    <p className="mt-2 rounded-xl bg-slate-50 p-2.5 text-xs italic text-slate-600 dark:bg-slate-950 dark:text-slate-400">
-                      “{card.example_sentence}”
-                    </p>
-                  )}
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-800">
-                  <span>
-                    {cardIsPublic
-                      ? isEn
-                        ? "Sample deck"
-                        : "Bộ thẻ mẫu"
-                      : isEn
-                      ? `Next review: ${card.interval_days}d`
-                      : `Ôn lại sau: ${card.interval_days} ngày`}
-                  </span>
-                  <span>
-                    {isEn ? `Reps: ${card.repetitions}` : `Lần lặp: ${card.repetitions}`}
-                  </span>
-                </div>
-              </Card>
-            );
-          })}
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Edit Flashcard Modal */}
+      {/* ================================================================= */}
+      {/* MODALS: EDIT CARD / CREATE & RENAME DECK / DELETE DECK            */}
+      {/* ================================================================= */}
       {editingCard && (
         <div
           role="dialog"
@@ -1071,7 +2404,10 @@ export function FlashcardsClient({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <h2 id="edit-flashcard-title" className="text-base font-bold text-slate-900 dark:text-white">
+              <h2
+                id="edit-flashcard-title"
+                className="text-base font-bold text-slate-900 dark:text-white"
+              >
                 {isEn ? "Edit Flashcard" : "Chỉnh sửa thẻ Flashcard"}
               </h2>
               <button
@@ -1086,7 +2422,7 @@ export function FlashcardsClient({
             <form onSubmit={handleSaveCardEdit} className="mt-4 space-y-3.5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {isEn ? "Term *" : "Từ vựng *"}
+                  {isEn ? "Term" : "Từ vựng"}
                 </label>
                 <input
                   type="text"
@@ -1127,7 +2463,7 @@ export function FlashcardsClient({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {isEn ? "Vietnamese meaning *" : "Nghĩa tiếng Việt *"}
+                  {isEn ? "Vietnamese meaning" : "Nghĩa tiếng Việt"}
                 </label>
                 <input
                   type="text"
@@ -1182,7 +2518,6 @@ export function FlashcardsClient({
         </div>
       )}
 
-      {/* Create / Rename Deck Modal */}
       {setModalMode && (
         <div
           role="dialog"
@@ -1196,7 +2531,10 @@ export function FlashcardsClient({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h2 id="deck-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+              <h2
+                id="deck-modal-title"
+                className="text-base font-bold text-slate-900 dark:text-white"
+              >
                 {setModalMode === "create"
                   ? isEn
                     ? "Create Flashcard Deck"
@@ -1217,7 +2555,7 @@ export function FlashcardsClient({
             <form onSubmit={handleSubmitSetModal} className="mt-4 space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {isEn ? "Deck name *" : "Tên bộ thẻ *"}
+                  {isEn ? "Deck name" : "Tên bộ thẻ"}
                 </label>
                 <input
                   type="text"
@@ -1225,7 +2563,11 @@ export function FlashcardsClient({
                   maxLength={120}
                   value={setTitleDraft}
                   onChange={(e) => setSetTitleDraft(e.target.value)}
-                  placeholder={isEn ? "e.g., Reading Passage 1 Vocabulary" : "VD: Từ vựng IELTS Reading Cam 21"}
+                  placeholder={
+                    isEn
+                      ? "e.g., Reading Passage 1 Vocabulary"
+                      : "VD: Từ vựng IELTS Reading Cam 21"
+                  }
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
@@ -1249,7 +2591,6 @@ export function FlashcardsClient({
         </div>
       )}
 
-      {/* Confirm Delete Deck Modal */}
       {confirmDeleteSet && (
         <div
           role="dialog"
@@ -1262,7 +2603,10 @@ export function FlashcardsClient({
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="delete-deck-title" className="text-base font-bold text-slate-900 dark:text-white">
+            <h2
+              id="delete-deck-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
               {isEn ? "Delete this flashcard deck?" : "Xóa bộ thẻ Flashcard này?"}
             </h2>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -1271,7 +2615,11 @@ export function FlashcardsClient({
                 : `Bộ thẻ "${confirmDeleteSet.title}" cùng toàn bộ ${cards.filter((c) => c.set_id === confirmDeleteSet.id).length} thẻ bên trong sẽ bị xóa vĩnh viễn.`}
             </p>
             <div className="flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setConfirmDeleteSet(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmDeleteSet(null)}
+              >
                 {isEn ? "Cancel" : "Hủy"}
               </Button>
               <Button

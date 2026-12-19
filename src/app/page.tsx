@@ -778,6 +778,51 @@ export default async function HomePage() {
                     />
                   </div>
                 </div>
+
+                {/* U25 Viral Discovery Strip: 90s Persona Quiz + Monthly IELTS Wrapped */}
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <Link
+                    href="/he-ielts"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-emerald-400 hover:bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-slate-900 dark:hover:border-emerald-700"
+                  >
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                        {isEn ? "90s Free Quiz" : "Mini-test 90 giây · Miễn phí"}
+                      </span>
+                      <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                        {isEn
+                          ? "Which IELTS Learner Archetype Are You?"
+                          : "Bạn thuộc hệ người ôn IELTS nào?"}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? "No sign-in · 6 fun traps · Shareable 9:16 Story card"
+                          : "Không cần đăng nhập · 6 câu cực vui · Tải thẻ Story 9:16"}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-emerald-600 transition-transform group-hover:translate-x-0.5 dark:text-emerald-400" />
+                  </Link>
+
+                  <Link
+                    href="/wrapped"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-amber-900/60 dark:bg-slate-900 dark:hover:border-amber-700"
+                  >
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        {isEn ? "Monthly Story Recap" : "Tổng kết tháng · Story 9:16"}
+                      </span>
+                      <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                        {isEn ? "Your Monthly IELTS Wrapped" : "IELTS Wrapped tháng này của bạn"}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? "Peak study hours, best skill, stubborn vocab & share card"
+                          : "Khung giờ vàng, kỹ năng cày mạnh nhất & từ cứng đầu nhất"}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-amber-600 transition-transform group-hover:translate-x-0.5 dark:text-amber-400" />
+                  </Link>
+                </div>
               </div>
             </section>
           )}

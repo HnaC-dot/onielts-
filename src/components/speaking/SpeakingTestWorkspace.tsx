@@ -1297,6 +1297,7 @@ export function SpeakingTestWorkspace({
               <SpeakingBandScoreCard
                 key={`band-${currentQuestion.questionNumber}`}
                 result={currentResult}
+                promptText={currentQuestion.promptParagraphs.join('\n')}
                 onExportDocx={() =>
                   exportSpeakingResultDocx(test, currentQuestion, currentResult)
                 }

@@ -15,6 +15,7 @@ const NOINDEX_PATH_PREFIXES = [
   "/progress",
   "/referral",
   "/flashcards",
+  "/wrapped",
   "/demo",
   "/api",
 ] as const;
