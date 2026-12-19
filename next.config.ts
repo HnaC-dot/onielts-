@@ -93,6 +93,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
+        // Versioned focus ambient loops (v1) are immutable; bump version folder on replacement.
+        source: "/audio/ambient/v1/:file",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/og-default.png",
         headers: [
           {

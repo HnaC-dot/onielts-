@@ -5,17 +5,33 @@ import {
   CloudRain,
   Coffee,
   Headphones,
+  Music,
   Pause,
   Play,
   RotateCcw,
+  SkipForward,
   Users,
   Volume2,
   VolumeX,
-  Waves,
   X,
 } from "lucide-react";
 import { useAuthOwnerId } from "@/components/auth-hint-context";
 import { playVocabSound } from "@/lib/vocabloop-sound";
+import {
+  AMBIENT_PRESETS,
+  applyAmbientPreset,
+  clampLevel,
+  getAmbientPreset,
+  getCollapsedAmbientBadge,
+  getLofiTrackById,
+  getNextLofiTrackId,
+  hasActiveAudioChannel,
+  loadStoredAmbientState,
+  saveStoredAmbientState,
+  type AmbientPresetId,
+  type StudyAmbientState,
+} from "@/lib/study-ambient";
+import { StudyAmbientEngine } from "@/lib/study-ambient-engine";
 
 const POMODORO_STORAGE_KEY = "onielts_study_pomodoro_v1";
 const PRESENCE_KEY_STORAGE = "onielts_study_presence_id_v1";
@@ -23,7 +39,6 @@ const FOCUS_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
 
 type PomodoroPhase = "focus" | "break";
-type AmbientKind = "off" | "rain" | "brown";
 
 interface StoredPomodoroState {
   phase: PomodoroPhase;
@@ -100,92 +115,10 @@ function getPresenceClientId(): string {
   }
 }
 
-interface AmbientNodes {
-  ctx: AudioContext;
-  gain: GainNode;
-  source: AudioBufferSourceNode;
-  lfo?: OscillatorNode;
-}
-
-function startAmbientAudio(kind: Exclude<AmbientKind, "off">, volume: number): AmbientNodes | null {
-  if (typeof window === "undefined") return null;
-  const Ctor =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-
-  try {
-    const ctx = new Ctor();
-    const bufferSize = ctx.sampleRate * 4;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const output = buffer.getChannelData(0);
-
-    if (kind === "brown") {
-      // Smooth Brown noise (integrated white noise)
-      let lastOut = 0;
-      for (let i = 0; i < bufferSize; i += 1) {
-        const white = Math.random() * 2 - 1;
-        lastOut = (lastOut + 0.02 * white) / 1.02;
-        output[i] = lastOut * 3.2;
-      }
-    } else {
-      // Soft Rain noise (pink-like noise with gentle micro-droplet shimmer)
-      let b0 = 0;
-      let b1 = 0;
-      let b2 = 0;
-      for (let i = 0; i < bufferSize; i += 1) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99765 * b0 + white * 0.099046;
-        b1 = 0.963 * b1 + white * 0.2965164;
-        b2 = 0.57 * b2 + white * 1.0526913;
-        output[i] = (b0 + b1 + b2 + white * 0.1848) * 0.14;
-      }
-    }
-
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = kind === "rain" ? "bandpass" : "lowpass";
-    filter.frequency.value = kind === "rain" ? 1150 : 340;
-    filter.Q.value = kind === "rain" ? 0.55 : 0.7;
-
-    const gain = ctx.createGain();
-    gain.gain.value = Math.max(0.02, Math.min(0.45, volume));
-
-    let lfo: OscillatorNode | undefined;
-    if (kind === "rain") {
-      // Subtle slow swell so rain feels organic
-      lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      lfo.frequency.value = 0.12;
-      lfoGain.gain.value = 0.03;
-      lfo.connect(lfoGain);
-      lfoGain.connect(gain.gain);
-      lfo.start();
-    }
-
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    source.start();
-
-    return { ctx, gain, source, lfo };
-  } catch {
-    return null;
-  }
-}
-
-function stopAmbientAudio(nodes: AmbientNodes | null) {
-  if (!nodes) return;
-  try {
-    nodes.lfo?.stop();
-    nodes.source.stop();
-    void nodes.ctx.close().catch(() => {});
-  } catch {
-    // ignore cleanup failures
-  }
+function sliderTrackBackground(level: number, active: boolean): string {
+  const pct = clampLevel(level);
+  const fill = active ? "#f59e0b" : "rgba(245, 158, 11, 0.45)";
+  return `linear-gradient(to right, ${fill} 0%, ${fill} ${pct}%, rgba(148, 163, 184, 0.28) ${pct}%, rgba(148, 163, 184, 0.28) 100%)`;
 }
 
 export default function StudyWithMeWidget({
@@ -199,9 +132,152 @@ export default function StudyWithMeWidget({
   const [expanded, setExpanded] = useState(false);
   const [onlineCount, setOnlineCount] = useState(1);
   const [pomodoro, setPomodoro] = useState<StoredPomodoroState>(() => loadPomodoroState());
-  const [ambient, setAmbient] = useState<AmbientKind>("off");
-  const [volume, setVolume] = useState(0.22);
-  const ambientNodesRef = useRef<AmbientNodes | null>(null);
+
+  // Persisted mixer settings; never auto-plays until user interacts (`audioSessionActive`).
+  const [ambient, setAmbient] = useState<StudyAmbientState>(() => loadStoredAmbientState());
+  const [audioSessionActive, setAudioSessionActive] = useState(false);
+  const lastRainLevelRef = useRef<number>(Math.max(30, ambient.rainLevel));
+  const lastMusicLevelRef = useRef<number>(Math.max(65, ambient.musicLevel));
+  const ambientRef = useRef<StudyAmbientState>(ambient);
+  const audioActiveRef = useRef<boolean>(audioSessionActive);
+  const engineRef = useRef<StudyAmbientEngine | null>(null);
+
+  useEffect(() => {
+    ambientRef.current = ambient;
+  }, [ambient]);
+
+  useEffect(() => {
+    audioActiveRef.current = audioSessionActive;
+  }, [audioSessionActive]);
+
+  const getOrCreateEngine = (): StudyAmbientEngine => {
+    if (!engineRef.current) {
+      engineRef.current = new StudyAmbientEngine({
+        onMusicTrackEnded: () => {
+          setAmbient((prev) => {
+            const next: StudyAmbientState = {
+              ...prev,
+              trackId: getNextLofiTrackId(prev.trackId),
+            };
+            saveStoredAmbientState(next);
+            engineRef.current?.sync({
+              active: audioActiveRef.current,
+              muted: next.muted,
+              rainLevel: next.rainLevel,
+              musicLevel: next.musicLevel,
+              trackId: next.trackId,
+            });
+            return next;
+          });
+        },
+        onPlaybackBlocked: () => {
+          setAudioSessionActive(false);
+        },
+      });
+    }
+    return engineRef.current;
+  };
+
+  // Dispose audio cleanly on unmount (e.g. when entering any exam room).
+  useEffect(() => {
+    return () => {
+      engineRef.current?.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const commitAmbient = (next: StudyAmbientState, nextActive: boolean) => {
+    if (next.rainLevel > 0) lastRainLevelRef.current = next.rainLevel;
+    if (next.musicLevel > 0) lastMusicLevelRef.current = next.musicLevel;
+    ambientRef.current = next;
+    audioActiveRef.current = nextActive;
+    setAmbient(next);
+    setAudioSessionActive(nextActive);
+    saveStoredAmbientState(next);
+    // Sync inside the user-gesture turn so Safari/iOS unlocks AudioContext immediately.
+    getOrCreateEngine().sync({
+      active: nextActive,
+      muted: next.muted,
+      rainLevel: next.rainLevel,
+      musicLevel: next.musicLevel,
+      trackId: next.trackId,
+    });
+  };
+
+  const handleSelectPreset = (presetId: AmbientPresetId) => {
+    const next = applyAmbientPreset(presetId);
+    commitAmbient(next, true);
+  };
+
+  const handleToggleMasterAudio = () => {
+    const currentlyAudible = audioSessionActive && hasActiveAudioChannel(ambient);
+    if (currentlyAudible) {
+      commitAmbient({ ...ambient, muted: true }, true);
+      return;
+    }
+    const needRestoreLevels = ambient.rainLevel === 0 && ambient.musicLevel === 0;
+    const presetDefaults = getAmbientPreset(ambient.preset);
+    const next: StudyAmbientState = {
+      ...ambient,
+      muted: false,
+      rainLevel: needRestoreLevels ? presetDefaults.rainLevel : ambient.rainLevel,
+      musicLevel: needRestoreLevels ? presetDefaults.musicLevel : ambient.musicLevel,
+    };
+    commitAmbient(next, true);
+  };
+
+  const handleRainSliderChange = (value: number) => {
+    const level = clampLevel(value);
+    const next: StudyAmbientState = {
+      ...ambient,
+      rainLevel: level,
+      muted: level > 0 ? false : ambient.muted,
+    };
+    const nextActive = level > 0 ? true : audioSessionActive && next.musicLevel > 0;
+    commitAmbient(next, nextActive);
+  };
+
+  const handleMusicSliderChange = (value: number) => {
+    const level = clampLevel(value);
+    const next: StudyAmbientState = {
+      ...ambient,
+      musicLevel: level,
+      muted: level > 0 ? false : ambient.muted,
+    };
+    const nextActive = level > 0 ? true : audioSessionActive && next.rainLevel > 0;
+    commitAmbient(next, nextActive);
+  };
+
+  const handleToggleRainChannel = () => {
+    const isRainAudible = audioSessionActive && !ambient.muted && ambient.rainLevel > 0;
+    if (isRainAudible) {
+      handleRainSliderChange(0);
+    } else {
+      handleRainSliderChange(Math.max(25, lastRainLevelRef.current));
+    }
+  };
+
+  const handleToggleMusicChannel = () => {
+    const isMusicAudible = audioSessionActive && !ambient.muted && ambient.musicLevel > 0;
+    if (isMusicAudible) {
+      handleMusicSliderChange(0);
+    } else {
+      handleMusicSliderChange(Math.max(55, lastMusicLevelRef.current));
+    }
+  };
+
+  const handleNextTrack = () => {
+    const nextTrackId = getNextLofiTrackId(ambient.trackId);
+    const ensuredMusicLevel =
+      ambient.musicLevel > 0 ? ambient.musicLevel : Math.max(65, lastMusicLevelRef.current);
+    const next: StudyAmbientState = {
+      ...ambient,
+      trackId: nextTrackId,
+      musicLevel: ensuredMusicLevel,
+      muted: false,
+    };
+    commitAmbient(next, true);
+  };
 
   // MASTER-042: Lazy-load @supabase/supabase-js and open Realtime Presence socket
   // ONLY while the user explicitly opens the Study With Me panel. Disconnect cleanly
@@ -295,26 +371,6 @@ export default function StudyWithMeWidget({
     return () => window.clearInterval(interval);
   }, [pomodoro.running, pomodoro.endsAtMs]);
 
-  // Ambient sound lifecycle
-  useEffect(() => {
-    stopAmbientAudio(ambientNodesRef.current);
-    ambientNodesRef.current = null;
-    if (ambient !== "off") {
-      ambientNodesRef.current = startAmbientAudio(ambient, volume);
-    }
-    return () => {
-      stopAmbientAudio(ambientNodesRef.current);
-      ambientNodesRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ambient]);
-
-  useEffect(() => {
-    if (ambientNodesRef.current) {
-      ambientNodesRef.current.gain.gain.value = Math.max(0.02, Math.min(0.45, volume));
-    }
-  }, [volume]);
-
   const togglePomodoro = () => {
     setPomodoro((prev) => {
       const next: StoredPomodoroState = prev.running
@@ -354,15 +410,23 @@ export default function StudyWithMeWidget({
     ? "left-3 sm:left-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-28"
     : "left-3 sm:left-4 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] sm:bottom-4";
 
+  const isAudible = audioSessionActive && hasActiveAudioChannel(ambient);
+  const rainAudible = isAudible && ambient.rainLevel > 0;
+  const musicAudible = isAudible && ambient.musicLevel > 0;
   const collapsedTimerLabel = formatClock(pomodoro.remainingSec);
-  const ambientShortLabel =
-    ambient === "rain"
-      ? en
-        ? "Rain"
-        : "Mưa"
-      : ambient === "brown"
-      ? "Brown"
-      : null;
+  const ambientShortLabel = getCollapsedAmbientBadge(ambient, audioSessionActive, en);
+  const activePreset = getAmbientPreset(ambient.preset);
+  const currentTrack = getLofiTrackById(ambient.trackId);
+  const isCustomMix =
+    ambient.rainLevel !== activePreset.rainLevel ||
+    ambient.musicLevel !== activePreset.musicLevel;
+  const moodCaption = isCustomMix
+    ? en
+      ? "Custom blend of rain and Lofi beats tuned to your focus."
+      : "Bản phối riêng của bạn — tự do cân chỉnh mưa và nhạc Lofi."
+    : en
+    ? activePreset.descEn
+    : activePreset.descVi;
 
   if (!expanded) {
     return (
@@ -410,12 +474,12 @@ export default function StudyWithMeWidget({
   return (
     <aside
       aria-label={en ? "Study With Me" : "Góc Ngồi học chung"}
-      className={`fixed ${positionClass} z-40 w-[308px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-emerald-200 bg-white/95 shadow-2xl backdrop-blur-md dark:border-emerald-900/70 dark:bg-slate-900/95 print:hidden`}
+      className={`fixed ${positionClass} z-40 w-[324px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100svh-6rem)] overflow-y-auto rounded-3xl border border-slate-200/90 bg-white/96 shadow-2xl backdrop-blur-xl dark:border-slate-800/90 dark:bg-[#14171d]/96 print:hidden`}
     >
       {/* Header with Onie */}
-      <div className="flex items-center justify-between gap-2 border-b border-emerald-100 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+      <div className="flex items-center justify-between gap-2 border-b border-emerald-100/90 bg-emerald-50/75 px-4 py-3 dark:border-slate-800/90 dark:bg-emerald-950/25">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-emerald-200 bg-white p-0.5 dark:border-emerald-800 dark:bg-slate-950">
+          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-emerald-200 bg-white p-0.5 dark:border-emerald-800/80 dark:bg-slate-950">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={
@@ -428,7 +492,7 @@ export default function StudyWithMeWidget({
             />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
+            <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
               {en ? "Study With Me · Onie" : "Ngồi học chung cùng Onie"}
             </p>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
@@ -448,133 +512,268 @@ export default function StudyWithMeWidget({
           type="button"
           onClick={() => setExpanded(false)}
           aria-label={en ? "Minimize" : "Thu gọn"}
-          className="rounded-xl p-1.5 text-slate-500 hover:bg-white/70 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
+          className="rounded-xl p-1.5 text-slate-500 transition hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Body: Pomodoro 25/5 + Web Audio Ambient */}
+      {/* Body: Pomodoro 25/5 + Rain & Lofi Mixer */}
       <div className="p-4 space-y-4">
-        {/* Phase switcher */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold dark:bg-slate-800">
-          <button
-            type="button"
-            onClick={() => resetPomodoro("focus")}
-            className={`rounded-lg py-1.5 transition cursor-pointer ${
-              pomodoro.phase === "focus"
-                ? "bg-emerald-600 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            {en ? "Focus 25m" : "Tập trung 25p"}
-          </button>
-          <button
-            type="button"
-            onClick={() => resetPomodoro("break")}
-            className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition cursor-pointer ${
-              pomodoro.phase === "break"
-                ? "bg-amber-500 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <Coffee className="h-3.5 w-3.5" />
-            {en ? "Break 5m" : "Nghỉ 5p"}
-          </button>
-        </div>
-
-        {/* Clock + Controls */}
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
-          <span className="font-mono text-3xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
-            {formatClock(pomodoro.remainingSec)}
-          </span>
-          <div className="flex items-center gap-1.5">
+        {/* Pomodoro block */}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold dark:bg-slate-900/90">
             <button
               type="button"
-              onClick={togglePomodoro}
-              aria-label={pomodoro.running ? (en ? "Pause" : "Tạm dừng") : (en ? "Start" : "Bắt đầu")}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+              onClick={() => resetPomodoro("focus")}
+              className={`rounded-lg py-1.5 transition cursor-pointer ${
+                pomodoro.phase === "focus"
+                  ? "bg-emerald-600 text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
             >
-              {pomodoro.running ? (
-                <Pause className="h-4 w-4" />
-              ) : (
-                <Play className="h-4 w-4" />
-              )}
+              {en ? "Focus 25m" : "Tập trung 25p"}
             </button>
             <button
               type="button"
-              onClick={() => resetPomodoro()}
-              aria-label={en ? "Reset timer" : "Đặt lại"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              onClick={() => resetPomodoro("break")}
+              className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 transition cursor-pointer ${
+                pomodoro.phase === "break"
+                  ? "bg-amber-500 text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
             >
-              <RotateCcw className="h-4 w-4" />
+              <Coffee className="h-3.5 w-3.5" />
+              {en ? "Break 5m" : "Nghỉ 5p"}
             </button>
           </div>
-        </div>
 
-        {/* Ambient Noise Selector (100% Web Audio API) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1">
-              {ambient === "off" ? (
-                <VolumeX className="h-3.5 w-3.5" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
-              )}
-              {en ? "Focus Sound (Web Audio)" : "Âm thanh tập trung"}
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-2.5 dark:border-slate-800/90 dark:bg-slate-900/70">
+            <span className="font-mono text-2xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
+              {formatClock(pomodoro.remainingSec)}
             </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={togglePomodoro}
+                aria-label={pomodoro.running ? (en ? "Pause" : "Tạm dừng") : (en ? "Start" : "Bắt đầu")}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer"
+              >
+                {pomodoro.running ? (
+                  <Pause className="h-3.5 w-3.5" />
+                ) : (
+                  <Play className="h-3.5 w-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => resetPomodoro()}
+                aria-label={en ? "Reset timer" : "Đặt lại"}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Rain & Lofi Mixer (tailored from reference Sounds UI) */}
+        <div className="space-y-3 border-t border-slate-200/80 pt-3.5 dark:border-slate-800/80">
+          {/* Sounds Header + Master Mute/Play toggle */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                {en ? "Sounds" : "Âm thanh"}
+              </h3>
+              {isAudible && (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-2 w-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.75)]"
+                />
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleMasterAudio}
+              aria-label={
+                isAudible
+                  ? en
+                    ? "Mute sounds"
+                    : "Tắt âm thanh"
+                  : en
+                  ? "Play sounds"
+                  : "Bật âm thanh"
+              }
+              title={
+                isAudible
+                  ? en
+                    ? "Mute sounds"
+                    : "Tắt âm thanh"
+                  : en
+                  ? "Play sounds"
+                  : "Bật âm thanh"
+              }
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                isAudible
+                  ? "bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              }`}
+            >
+              {isAudible ? (
+                <Volume2 className="h-4 w-4" />
+              ) : (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" />
+                  <span>{en ? "Play" : "Phát"}</span>
+                </>
+              )}
+            </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setAmbient("off")}
-              className={`rounded-xl border px-2 py-2 transition cursor-pointer ${
-                ambient === "off"
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300"
-              }`}
+          {/* Soundtrack preset switcher */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {en ? "Your soundtrack" : "Nhạc nền của bạn"}
+            </p>
+            <div
+              role="group"
+              aria-label={en ? "Soundtrack presets" : "Chế độ nhạc nền"}
+              className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/90 p-1 dark:border-slate-800/90 dark:bg-[#0b0d11]"
             >
-              {en ? "Off" : "Tắt"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAmbient("rain")}
-              className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 transition cursor-pointer ${
-                ambient === "rain"
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300"
-              }`}
-            >
-              <CloudRain className="h-3.5 w-3.5" />
-              {en ? "Rain" : "Mưa nhẹ"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAmbient("brown")}
-              className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 transition cursor-pointer ${
-                ambient === "brown"
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300"
-              }`}
-            >
-              <Waves className="h-3.5 w-3.5" />
-              Brown
-            </button>
+              {AMBIENT_PRESETS.map((preset) => {
+                const selected = ambient.preset === preset.id && !isCustomMix;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => handleSelectPreset(preset.id)}
+                    className={`rounded-xl px-2 py-2 text-[11px] font-bold leading-tight transition cursor-pointer ${
+                      selected
+                        ? "bg-white text-amber-700 shadow-xs ring-1 ring-amber-200/90 dark:bg-[#19202a] dark:text-amber-300 dark:ring-amber-400/20"
+                        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                    }`}
+                  >
+                    {en ? preset.labelEn : preset.labelVi}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              {moodCaption}
+            </p>
           </div>
 
-          {ambient !== "off" && (
-            <input
-              type="range"
-              min={0.04}
-              max={0.45}
-              step={0.01}
-              value={volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-              aria-label={en ? "Ambient volume" : "Âm lượng nền"}
-              className="w-full accent-emerald-600 cursor-pointer"
-            />
-          )}
+          {/* 2-channel Mixer Sliders: Rain + Lofi */}
+          <div className="space-y-3.5 pt-1">
+            {/* Channel 1: Rain */}
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleToggleRainChannel}
+                aria-label={en ? "Toggle rain sound" : "Bật hoặc tắt tiếng mưa"}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                  rainAudible
+                    ? "bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-amber-400"
+                    : "text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/80 dark:hover:text-slate-300"
+                }`}
+              >
+                <CloudRain className="h-[18px] w-[18px]" />
+              </button>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <label
+                    htmlFor="study-ambient-rain-slider"
+                    className={`font-semibold ${
+                      rainAudible
+                        ? "text-slate-800 dark:text-slate-200"
+                        : "text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
+                    {en ? "Rain" : "Mưa"}
+                  </label>
+                  <span className="font-mono text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                    {ambient.rainLevel}
+                  </span>
+                </div>
+                <input
+                  id="study-ambient-rain-slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={ambient.rainLevel}
+                  onChange={(e) => handleRainSliderChange(Number(e.target.value))}
+                  aria-label={en ? "Rain volume" : "Âm lượng mưa"}
+                  style={{
+                    background: sliderTrackBackground(ambient.rainLevel, rainAudible),
+                  }}
+                  className="study-ambient-slider w-full cursor-pointer"
+                />
+              </div>
+            </div>
+
+            {/* Channel 2: Lofi Music + Now Playing & Next Track */}
+            <div className="flex items-start gap-3">
+              <button
+                type="button"
+                onClick={handleToggleMusicChannel}
+                aria-label={en ? "Toggle Lofi music" : "Bật hoặc tắt nhạc Lofi"}
+                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition cursor-pointer ${
+                  musicAudible
+                    ? "bg-amber-500/12 text-amber-600 dark:bg-amber-400/12 dark:text-amber-400"
+                    : "text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-slate-500 dark:hover:bg-slate-800/80 dark:hover:text-slate-300"
+                }`}
+              >
+                <Music className="h-[18px] w-[18px]" />
+              </button>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <label
+                    htmlFor="study-ambient-lofi-slider"
+                    className={`font-semibold ${
+                      musicAudible
+                        ? "text-slate-800 dark:text-slate-200"
+                        : "text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
+                    {en ? "Lofi" : "Nhạc Lofi"}
+                  </label>
+                  <span className="font-mono text-[11px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                    {ambient.musicLevel}
+                  </span>
+                </div>
+                <input
+                  id="study-ambient-lofi-slider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={ambient.musicLevel}
+                  onChange={(e) => handleMusicSliderChange(Number(e.target.value))}
+                  aria-label={en ? "Lofi volume" : "Âm lượng nhạc Lofi"}
+                  style={{
+                    background: sliderTrackBackground(ambient.musicLevel, musicAudible),
+                  }}
+                  className="study-ambient-slider w-full cursor-pointer"
+                />
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="truncate text-[11px] italic text-slate-500 dark:text-slate-400">
+                    ♪ {currentTrack.title}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleNextTrack}
+                    aria-label={en ? "Next Lofi track" : "Chuyển bài Lofi"}
+                    title={en ? "Next Lofi track" : "Chuyển bài Lofi"}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-amber-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-amber-300 cursor-pointer"
+                  >
+                    <SkipForward className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </aside>
