@@ -57,7 +57,6 @@ const SESSION_TARGET_SIZE = 12;
 
 type MainTab = "charge" | "vault";
 type EnergyFilter = "all" | CardEnergyStatus | "leech";
-type Level3SubMode = "speed" | "sentence";
 
 interface AnswerFeedback {
   isCorrect: boolean;
@@ -259,7 +258,6 @@ export function FlashcardsClient({
 
   // Per-card exercise state
   const [levelOverride, setLevelOverride] = useState<VocabExerciseLevel | null>(null);
-  const [level3SubMode, setLevel3SubMode] = useState<Level3SubMode>("speed");
   const [clozeInput, setClozeInput] = useState("");
   const [clozeHintShown, setClozeHintShown] = useState(false);
   const [speedInput, setSpeedInput] = useState("");
@@ -268,8 +266,9 @@ export function FlashcardsClient({
   const [sentenceAiFeedback, setSentenceAiFeedback] = useState<SentenceAiFeedback | null>(null);
   const [loadingSentenceAi, setLoadingSentenceAi] = useState(false);
   const [feedback, setFeedback] = useState<AnswerFeedback | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const cardShownAtRef = useRef<number>(serverNowMs);
+  const cardSyncSeqRef = useRef<Record<string, number>>({});
+  const statsSyncSeqRef = useRef<number>(0);
 
   // Keyword Method Rescue drawer state
   const [keywordOpen, setKeywordOpen] = useState(false);
@@ -484,8 +483,8 @@ export function FlashcardsClient({
 
   const clozePrompt = currentCard ? buildClozeQuestion(currentCard) : null;
 
-  // Core review submission (persists FSRS via /api/flashcards/review or locally for sample decks)
-  const submitReviewOutcome = async (params: {
+  // Core review submission: instant 0ms optimistic UI + non-blocking FSRS sync via /api/flashcards/review
+  const submitReviewOutcome = (params: {
     isCorrect: boolean;
     usedHint?: boolean;
     speedRecallBonus?: boolean;
@@ -493,7 +492,9 @@ export function FlashcardsClient({
     timedOut?: boolean;
     customMessage?: string;
   }) => {
-      if (!currentCard || feedback || isSubmitting) return;
+      if (!currentCard || feedback) return;
+      const cardSnapshot = currentCard;
+      const cardId = cardSnapshot.id;
       const submittedLevel = activeLevel;
       const responseMs = computeElapsedMs(cardShownAtRef.current);
       const rating = mapBehaviorToFsrsRating({
@@ -524,14 +525,14 @@ export function FlashcardsClient({
         setKeywordOpen(true);
         // Push missed card to end of current micro-session for immediate rescue (cap at 1 extra retry per miss)
         if (!currentEntry?.isRescueRetry) {
-          setSessionQueue((prev) => [...prev, { cardId: currentCard.id, isRescueRetry: true }]);
+          setSessionQueue((prev) => [...prev, { cardId, isRescueRetry: true }]);
         }
       }
 
       const defaultMsg = params.timedOut
         ? isEn
-          ? `Time's up! Answer: "${currentCard.term}"`
-          : `Hết 8 giây! Đáp án là "${currentCard.term}" — Onie đã xếp lại cuối phiên để giải cứu.`
+          ? `Time's up! Answer: "${cardSnapshot.term}"`
+          : `Hết 8 giây! Đáp án là "${cardSnapshot.term}" — Onie đã xếp lại cuối phiên để giải cứu.`
         : params.isCorrect
         ? speedBonus
           ? isEn
@@ -541,100 +542,89 @@ export function FlashcardsClient({
           ? "Great job! FSRS interval & memory energy updated."
           : "Chính xác! Đã sạc lại năng lượng ghi nhớ theo lịch FSRS."
         : isEn
-        ? `Not quite — answer is "${currentCard.term}". Check Keyword rescue below!`
-        : `Chưa đúng rồi — đáp án là "${currentCard.term}". Xem mẹo Keyword bên dưới và lát cuối phiên mình gỡ lại nhé!`;
+        ? `Not quite — answer is "${cardSnapshot.term}". Check Keyword rescue below!`
+        : `Chưa đúng rồi — đáp án là "${cardSnapshot.term}". Xem mẹo Keyword bên dưới và lát cuối phiên mình gỡ lại nhé!`;
 
-      // Public sample card -> local FSRS simulation
-      if (isPublicCard(currentCard)) {
-        const scheduled = scheduleVocabLoopCard(currentCard, {
-          rating,
-          exerciseLevel: submittedLevel,
-          responseMs,
-          speedRecallBonus: speedBonus,
-        });
-        setCards((prev) =>
-          prev.map((c) => (c.id === currentCard.id ? { ...c, ...scheduled } : c))
-        );
-        setSessionXp((prev) => prev + scheduled.xp_delta);
-        setStats((prev) => ({ ...prev, total_xp: prev.total_xp + scheduled.xp_delta }));
-        setFeedback({
-          isCorrect: params.isCorrect,
-          rating,
-          exerciseLevel: submittedLevel,
-          nextMasteryLevel: scheduled.mastery_level,
-          xpAwarded: scheduled.xp_delta,
-          speedBonus,
-          responseMs,
-          selectedOptionId: params.selectedOptionId,
-          timedOut: params.timedOut,
-          message: params.customMessage || defaultMsg,
-        });
+      // Optimistic client-side ts-fsrs calculation -> 0ms instant UI response (zero network wait)
+      const scheduled = scheduleVocabLoopCard(cardSnapshot, {
+        rating,
+        exerciseLevel: submittedLevel,
+        responseMs,
+        speedRecallBonus: speedBonus,
+      });
+      setCards((prev) =>
+        prev.map((c) => (c.id === cardId ? { ...c, ...scheduled } : c))
+      );
+      setSessionXp((prev) => prev + scheduled.xp_delta);
+      setStats((prev) => ({ ...prev, total_xp: prev.total_xp + scheduled.xp_delta }));
+      setActionError("");
+      setFeedback({
+        isCorrect: params.isCorrect,
+        rating,
+        exerciseLevel: submittedLevel,
+        nextMasteryLevel: scheduled.mastery_level,
+        xpAwarded: scheduled.xp_delta,
+        speedBonus,
+        responseMs,
+        selectedOptionId: params.selectedOptionId,
+        timedOut: params.timedOut,
+        message: params.customMessage || defaultMsg,
+      });
+
+      // Public sample cards stay local; learner cards persist asynchronously in the background
+      if (isPublicCard(cardSnapshot)) {
         return;
       }
 
-      setIsSubmitting(true);
-      setActionError("");
-      try {
-        const res = await fetch("/api/flashcards/review", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            cardId: currentCard.id,
-            rating,
-            exerciseLevel: submittedLevel,
-            responseMs,
-            usedHint: Boolean(params.usedHint),
-            speedRecallBonus: speedBonus,
-          }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
+      const cardSeq = (cardSyncSeqRef.current[cardId] ?? 0) + 1;
+      cardSyncSeqRef.current[cardId] = cardSeq;
+      const statsSeq = ++statsSyncSeqRef.current;
+
+      void (async () => {
+        try {
+          const res = await fetch("/api/flashcards/review", {
+            method: "POST",
+            keepalive: true,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              cardId,
+              rating,
+              exerciseLevel: submittedLevel,
+              responseMs,
+              usedHint: Boolean(params.usedHint),
+              speedRecallBonus: speedBonus,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setActionError(
+              data.error ||
+                (isEn ? "Could not save review progress." : "Không thể lưu tiến độ ôn tập.")
+            );
+            return;
+          }
+          if (data.card && cardSyncSeqRef.current[cardId] === cardSeq) {
+            setCards((prev) => prev.map((c) => (c.id === cardId ? data.card : c)));
+          }
+          if (data.stats && statsSyncSeqRef.current === statsSeq) {
+            setStats(data.stats);
+          }
+          if (data.shieldUsed) {
+            setShieldNotice(true);
+          }
+        } catch {
           setActionError(
-            data.error ||
-              (isEn ? "Could not save review progress." : "Không thể lưu tiến độ ôn tập.")
+            isEn
+              ? "Network error while saving review."
+              : "Lỗi kết nối máy chủ khi lưu tiến độ sạc từ."
           );
-          return;
         }
-        if (data.card) {
-          setCards((prev) => prev.map((c) => (c.id === currentCard.id ? data.card : c)));
-        }
-        if (data.stats) {
-          setStats(data.stats);
-        }
-        if (data.shieldUsed) {
-          setShieldNotice(true);
-        }
-        const xpAwarded = Number(data.xpAwarded ?? 10);
-        const nextLevel = data.card
-          ? normalizeCardMasteryLevel(data.card as FlashcardItem)
-          : undefined;
-        setSessionXp((prev) => prev + xpAwarded);
-        setFeedback({
-          isCorrect: params.isCorrect,
-          rating,
-          exerciseLevel: submittedLevel,
-          nextMasteryLevel: nextLevel,
-          xpAwarded,
-          speedBonus,
-          responseMs,
-          selectedOptionId: params.selectedOptionId,
-          timedOut: params.timedOut,
-          message: params.customMessage || defaultMsg,
-        });
-      } catch {
-        setActionError(
-          isEn
-            ? "Network error while saving review."
-            : "Lỗi kết nối máy chủ khi lưu tiến độ sạc từ."
-        );
-      } finally {
-        setIsSubmitting(false);
-      }
+      })();
   };
 
-  // Speed Recall 8-second live timer for Level 3 Speed mode
+  // Speed Recall 8-second live timer for Level 3
   const onSpeedTimeout = useEffectEvent(() => {
-    void submitReviewOutcome({
+    submitReviewOutcome({
       isCorrect: false,
       timedOut: true,
     });
@@ -646,7 +636,6 @@ export function FlashcardsClient({
       sessionDone ||
       !currentCard ||
       activeLevel !== 3 ||
-      level3SubMode !== "speed" ||
       Boolean(feedback)
     ) {
       return;
@@ -666,7 +655,7 @@ export function FlashcardsClient({
     }, 100);
 
     return () => window.clearInterval(interval);
-  }, [activeTab, sessionDone, currentCard, sessionIdx, activeLevel, level3SubMode, feedback]);
+  }, [activeTab, sessionDone, currentCard, sessionIdx, activeLevel, feedback]);
 
   const advanceToNextCard = useCallback(() => {
     if (sessionIdx + 1 < sessionQueue.length) {
@@ -1402,13 +1391,12 @@ export function FlashcardsClient({
                     )}
                   </div>
 
-                  {/* 3-Level Switcher Pills */}
+                  {/* 4-Level Switcher Pills */}
                   <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
-                    {([1, 2, 3] as const).map((lvl) => (
+                    {([1, 2, 3, 4] as const).map((lvl) => (
                       <button
                         key={lvl}
                         type="button"
-                        disabled={isSubmitting}
                         onClick={() => {
                           if (lvl === activeLevel) return;
                           setLevelOverride(lvl);
@@ -1422,7 +1410,7 @@ export function FlashcardsClient({
                           setActionError("");
                           cardShownAtRef.current = Date.now();
                         }}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer disabled:opacity-60 ${
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
                           activeLevel === lvl
                             ? "bg-emerald-600 text-white shadow-2xs"
                             : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -1496,9 +1484,9 @@ export function FlashcardsClient({
                         <button
                           key={opt.id}
                           type="button"
-                          disabled={Boolean(feedback) || isSubmitting}
+                          disabled={Boolean(feedback)}
                           onClick={() =>
-                            void submitReviewOutcome({
+                            submitReviewOutcome({
                               isCorrect: opt.isCorrect,
                               selectedOptionId: opt.id,
                             })
@@ -1615,7 +1603,7 @@ export function FlashcardsClient({
                         <Button
                           type="submit"
                           size="sm"
-                          disabled={!clozeInput.trim() || isSubmitting}
+                          disabled={!clozeInput.trim()}
                         >
                           {isEn ? "Check Answer" : "Kiểm tra"}
                         </Button>
@@ -1625,229 +1613,206 @@ export function FlashcardsClient({
                 </div>
               )}
 
-              {/* LEVEL 3: SPEED RECALL 8s OR SHORT SENTENCE */}
+              {/* LEVEL 3: SPEED RECALL 8s */}
               {activeLevel === 3 && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      <Timer className="h-3.5 w-3.5" />
                       {isEn
-                        ? "Level 3 · Active Recall & Production"
-                        : "Cấp 3 · Phản xạ & Vận dụng"}
+                        ? "Level 3 · Speed Recall (8s)"
+                        : "Cấp 3 · Phản xạ nhanh 8 giây"}
                     </p>
-                    <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-bold dark:bg-slate-800">
-                      <button
-                        type="button"
-                        disabled={Boolean(feedback)}
-                        onClick={() => {
-                          setLevel3SubMode("speed");
-                          setSpeedInput("");
-                          setSpeedElapsedMs(0);
-                          cardShownAtRef.current = Date.now();
-                        }}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 cursor-pointer ${
-                          level3SubMode === "speed"
-                            ? "bg-amber-500 text-white"
-                            : "text-slate-600 dark:text-slate-300"
-                        }`}
-                      >
-                        <Timer className="h-3 w-3" />
-                        {isEn ? "Speed Recall 8s" : "Speed Recall 8s"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(feedback)}
-                        onClick={() => {
-                          setLevel3SubMode("sentence");
-                          setSentenceInput("");
-                          cardShownAtRef.current = Date.now();
-                        }}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 cursor-pointer ${
-                          level3SubMode === "sentence"
-                            ? "bg-emerald-600 text-white"
-                            : "text-slate-600 dark:text-slate-300"
-                        }`}
-                      >
-                        <Pencil className="h-3 w-3" />
-                        {isEn ? "Write a Sentence" : "Tự đặt câu ngắn"}
-                      </button>
-                    </div>
                   </div>
 
-                  {level3SubMode === "speed" ? (
-                    <div className="space-y-4">
-                      <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/40 p-5 space-y-3 dark:border-amber-900/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-emerald-950/20">
-                        <div className="flex items-center justify-between text-xs font-bold">
-                          <span className="text-amber-700 dark:text-amber-300">
-                            {isEn
-                              ? "Answer within 4.5s for +10 XP bonus!"
-                              : "Trả lời trong 4.5s để nhận thưởng +10 XP!"}
-                          </span>
-                          <span className="font-mono text-sm tabular-nums text-slate-900 dark:text-white">
-                            {speedRemainingSec.toFixed(1)}s
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                          <div
-                            className={`h-full rounded-full transition-all duration-100 ${
-                              speedElapsedMs <= SPEED_BONUS_MS
-                                ? "bg-emerald-500"
-                                : speedRemainingSec > 2
-                                ? "bg-amber-500"
-                                : "bg-rose-500"
-                            }`}
-                            style={{ width: `${speedProgressPercent}%` }}
-                          />
-                        </div>
-                        <p className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                          {currentCard.definition_vi}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          {currentCard.part_of_speech && (
-                            <Badge variant="secondary">{currentCard.part_of_speech}</Badge>
-                          )}
-                          <span>
-                            {currentCard.term.replace(/\s+/g, "").length}{" "}
-                            {isEn ? "letters" : "ký tự"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <form onSubmit={handleSpeedSubmit} className="space-y-3">
-                        <input
-                          type="text"
-                          autoFocus
-                          value={speedInput}
-                          disabled={Boolean(feedback)}
-                          onChange={(e) => setSpeedInput(e.target.value)}
-                          placeholder={
-                            isEn ? "Type the English word fast..." : "Gõ thật nhanh từ tiếng Anh..."
-                          }
-                          className="h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                        />
-                        {!feedback && (
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void submitReviewOutcome({ isCorrect: false })}
-                            >
-                              {isEn ? "Show answer" : "Xem đáp án"}
-                            </Button>
-                            <Button
-                              type="submit"
-                              size="sm"
-                              disabled={!speedInput.trim() || isSubmitting}
-                            >
-                              <Zap className="h-3.5 w-3.5" />
-                              {isEn ? "Submit Fast" : "Chốt ngay"}
-                            </Button>
-                          </div>
-                        )}
-                      </form>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-2 dark:border-emerald-900/70 dark:bg-emerald-950/30">
-                        <div className="flex items-center justify-between gap-2">
-                          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-                            {currentCard.term}
-                          </h2>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              playCardPronunciation(
-                                currentCard.term,
-                                currentCard.audio_url,
-                                "en-GB"
-                              )
-                            }
-                            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 shadow-2xs dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-                          >
-                            <Volume2 className="h-3.5 w-3.5" />
-                            UK
-                          </button>
-                        </div>
-                        <p className="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-                          {currentCard.definition_vi}
-                        </p>
-                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-emerald-50/40 p-5 space-y-3 dark:border-amber-900/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-emerald-950/20">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-amber-700 dark:text-amber-300">
                           {isEn
-                            ? `Write 1 short English sentence (>= 5 words) using "${currentCard.term}".`
-                            : `Đặt 1 câu tiếng Anh ngắn (tối thiểu 5 từ) có chứa "${currentCard.term}".`}
-                        </p>
+                            ? "Answer within 4.5s for +10 XP bonus!"
+                            : "Trả lời trong 4.5s để nhận thưởng +10 XP!"}
+                        </span>
+                        <span className="font-mono text-sm tabular-nums text-slate-900 dark:text-white">
+                          {speedRemainingSec.toFixed(1)}s
+                        </span>
                       </div>
-
-                      <form onSubmit={handleSentenceSubmit} className="space-y-3">
-                        <textarea
-                          rows={2}
-                          value={sentenceInput}
-                          disabled={Boolean(feedback)}
-                          onChange={(e) => setSentenceInput(e.target.value)}
-                          placeholder={
-                            isEn
-                              ? `e.g. Cities can ${currentCard.term} traffic delays by expanding metro lines.`
-                              : `VD: Cities can ${currentCard.term} traffic delays by expanding metro lines.`
-                          }
-                          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                        <div
+                          className={`h-full rounded-full transition-all duration-100 ${
+                            speedElapsedMs <= SPEED_BONUS_MS
+                              ? "bg-emerald-500"
+                              : speedRemainingSec > 2
+                              ? "bg-amber-500"
+                              : "bg-rose-500"
+                          }`}
+                          style={{ width: `${speedProgressPercent}%` }}
                         />
-                        {!feedback && (
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void submitReviewOutcome({ isCorrect: false })}
-                            >
-                              {isEn ? "Skip & review later" : "Chưa đặt được"}
-                            </Button>
-                            <Button
-                              type="submit"
-                              size="sm"
-                              disabled={!sentenceInput.trim() || isSubmitting}
-                            >
-                              {isEn ? "Check Sentence" : "Kiểm tra câu"}
-                            </Button>
-                          </div>
+                      </div>
+                      <p className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                        {currentCard.definition_vi}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        {currentCard.part_of_speech && (
+                          <Badge variant="secondary">{currentCard.part_of_speech}</Badge>
                         )}
-                      </form>
+                        <span>
+                          {currentCard.term.replace(/\s+/g, "").length}{" "}
+                          {isEn ? "letters" : "ký tự"}
+                        </span>
+                      </div>
+                    </div>
 
-                      {feedback && feedback.isCorrect && (
-                        <div className="space-y-2">
-                          {!sentenceAiFeedback ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={loadingSentenceAi}
-                              onClick={() => void handleAskOnieSentenceFeedback()}
-                            >
-                              {loadingSentenceAi ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                              )}
-                              {isEn
-                                ? "Ask Onie for Band 7.5+ feedback"
-                                : "Nhờ Onie góp ý câu này (Band 7.5+)"}
-                            </Button>
-                          ) : (
-                            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1.5 dark:border-emerald-900 dark:bg-emerald-950/40">
-                              <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                                {isEn ? "Onie's Sentence Tip" : "Góp ý từ Onie"}
-                              </p>
-                              <p className="text-slate-800 dark:text-slate-200">
-                                {sentenceAiFeedback.feedbackVi}
-                              </p>
-                              <p className="rounded-lg bg-white/80 p-2 font-semibold italic text-slate-900 dark:bg-slate-900 dark:text-white">
-                                “{sentenceAiFeedback.upgradeSentence}”
-                              </p>
-                            </div>
-                          )}
+                    <form onSubmit={handleSpeedSubmit} className="space-y-3">
+                      <input
+                        type="text"
+                        autoFocus
+                        value={speedInput}
+                        disabled={Boolean(feedback)}
+                        onChange={(e) => setSpeedInput(e.target.value)}
+                        placeholder={
+                          isEn ? "Type the English word fast..." : "Gõ thật nhanh từ tiếng Anh..."
+                        }
+                        className="h-11 w-full rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      />
+                      {!feedback && (
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => submitReviewOutcome({ isCorrect: false })}
+                          >
+                            {isEn ? "Show answer" : "Xem đáp án"}
+                          </Button>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={!speedInput.trim()}
+                          >
+                            <Zap className="h-3.5 w-3.5" />
+                            {isEn ? "Submit Fast" : "Chốt ngay"}
+                          </Button>
                         </div>
                       )}
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* LEVEL 4: SHORT SENTENCE PRODUCTION */}
+              {activeLevel === 4 && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                      <Pencil className="h-3.5 w-3.5" />
+                      {isEn
+                        ? "Level 4 · Short Sentence Production"
+                        : "Cấp 4 · Tự đặt câu ngắn"}
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-2 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                          {currentCard.term}
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            playCardPronunciation(
+                              currentCard.term,
+                              currentCard.audio_url,
+                              "en-GB"
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 shadow-2xs dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                          UK
+                        </button>
+                      </div>
+                      <p className="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                        {currentCard.definition_vi}
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        {isEn
+                          ? `Write 1 short English sentence (>= 5 words) using "${currentCard.term}".`
+                          : `Đặt 1 câu tiếng Anh ngắn (tối thiểu 5 từ) có chứa "${currentCard.term}".`}
+                      </p>
                     </div>
-                  )}
+
+                    <form onSubmit={handleSentenceSubmit} className="space-y-3">
+                      <textarea
+                        rows={2}
+                        autoFocus
+                        value={sentenceInput}
+                        disabled={Boolean(feedback)}
+                        onChange={(e) => setSentenceInput(e.target.value)}
+                        placeholder={
+                          isEn
+                            ? `e.g. Cities can ${currentCard.term} traffic delays by expanding metro lines.`
+                            : `VD: Cities can ${currentCard.term} traffic delays by expanding metro lines.`
+                        }
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      />
+                      {!feedback && (
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => submitReviewOutcome({ isCorrect: false })}
+                          >
+                            {isEn ? "Skip & review later" : "Chưa đặt được"}
+                          </Button>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={!sentenceInput.trim()}
+                          >
+                            {isEn ? "Check Sentence" : "Kiểm tra câu"}
+                          </Button>
+                        </div>
+                      )}
+                    </form>
+
+                    {feedback && feedback.isCorrect && (
+                      <div className="space-y-2">
+                        {!sentenceAiFeedback ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={loadingSentenceAi}
+                            onClick={() => void handleAskOnieSentenceFeedback()}
+                          >
+                            {loadingSentenceAi ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                            )}
+                            {isEn
+                              ? "Ask Onie for Band 7.5+ feedback"
+                              : "Nhờ Onie góp ý câu này (Band 7.5+)"}
+                          </Button>
+                        ) : (
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs space-y-1.5 dark:border-emerald-900 dark:bg-emerald-950/40">
+                            <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                              {isEn ? "Onie's Sentence Tip" : "Góp ý từ Onie"}
+                            </p>
+                            <p className="text-slate-800 dark:text-slate-200">
+                              {sentenceAiFeedback.feedbackVi}
+                            </p>
+                            <p className="rounded-lg bg-white/80 p-2 font-semibold italic text-slate-900 dark:bg-slate-900 dark:text-white">
+                              “{sentenceAiFeedback.upgradeSentence}”
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -2109,7 +2074,7 @@ export function FlashcardsClient({
                     : `Có ${energyStats.critical + energyStats.fading} từ đang tụt năng lượng cần sạc lại!`
                   : isEn
                   ? "All words look fresh — keep practicing to lock in Level 3!"
-                  : "Toàn bộ từ đang khá tươi — sạc thêm để đẩy lên Cấp 3 nhé!"}
+                  : "Toàn bộ từ đang khá tươi — sạc thêm để đẩy lên Cấp 4 nhé!"}
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 {isEn

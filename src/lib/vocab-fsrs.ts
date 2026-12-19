@@ -10,7 +10,7 @@ import {
 import type { FlashcardItem, UserVocabStats } from "./types";
 
 export type VocabFsrsRating = 1 | 2 | 3 | 4;
-export type VocabExerciseLevel = 1 | 2 | 3;
+export type VocabExerciseLevel = 1 | 2 | 3 | 4;
 export type CardEnergyStatus = "critical" | "fading" | "fresh";
 
 export interface VocabBehaviorInput {
@@ -29,7 +29,7 @@ export interface VocabScheduleResult {
   fsrs_lapses: number;
   last_review_at: string;
   next_review_at: string;
-  mastery_level: 1 | 2 | 3;
+  mastery_level: 1 | 2 | 3 | 4;
   is_leech: boolean;
   // Legacy SM-2 mirrored fields for 100% backward compatibility
   ease_factor: number;
@@ -90,11 +90,17 @@ function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
-export function normalizeCardMasteryLevel(card: Pick<FlashcardItem, "mastery_level" | "repetitions">): 1 | 2 | 3 {
-  if (card.mastery_level === 1 || card.mastery_level === 2 || card.mastery_level === 3) {
+export function normalizeCardMasteryLevel(card: Pick<FlashcardItem, "mastery_level" | "repetitions">): 1 | 2 | 3 | 4 {
+  if (
+    card.mastery_level === 1 ||
+    card.mastery_level === 2 ||
+    card.mastery_level === 3 ||
+    card.mastery_level === 4
+  ) {
     return card.mastery_level;
   }
   const reps = card.repetitions ?? 0;
+  if (reps >= 4) return 4;
   if (reps >= 3) return 3;
   if (reps >= 1) return 2;
   return 1;
@@ -189,9 +195,16 @@ export function mapBehaviorToFsrsRating(input: VocabBehaviorInput): VocabFsrsRat
     return 3;
   }
 
-  // Level 3: Speed Recall (8s) or Short Sentence Production
-  if (responseMs > 0 && responseMs <= 4500) return 4;
-  if (responseMs > 18000) return 2;
+  // Level 3: Speed Recall (8s)
+  if (input.exerciseLevel === 3) {
+    if (responseMs > 0 && responseMs <= 4500) return 4;
+    if (responseMs > 7000) return 2;
+    return 3;
+  }
+
+  // Level 4: Short Sentence Production
+  if (responseMs > 0 && responseMs <= 20000) return 4;
+  if (responseMs > 60000) return 2;
   return 3;
 }
 
@@ -307,12 +320,12 @@ export function scheduleVocabLoopCard(
       : Math.max(prevLapses, nextCard.lapses);
 
   const currentMastery = normalizeCardMasteryLevel(card);
-  let nextMastery: 1 | 2 | 3 = currentMastery;
+  let nextMastery: 1 | 2 | 3 | 4 = currentMastery;
   if (params.rating === 1) {
-    nextMastery = Math.max(1, currentMastery - 1) as 1 | 2 | 3;
+    nextMastery = Math.max(1, currentMastery - 1) as 1 | 2 | 3 | 4;
   } else if (params.rating >= 3) {
-    if (exerciseLevel >= currentMastery && currentMastery < 3) {
-      nextMastery = (currentMastery + 1) as 1 | 2 | 3;
+    if (exerciseLevel >= currentMastery && currentMastery < 4) {
+      nextMastery = (currentMastery + 1) as 1 | 2 | 3 | 4;
     }
   }
 

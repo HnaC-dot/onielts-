@@ -113,7 +113,7 @@ describe("VocabLoop FSRS Engine (src/lib/vocab-fsrs.ts)", () => {
     expect(mapLegacySm2QualityToFsrsRating(5)).toBe(4);
   });
 
-  it("schedules via ts-fsrs, promotes mastery_level 1->2->3, flags leeches, and awards Speed Recall bonus", () => {
+  it("schedules via ts-fsrs, promotes mastery_level 1->2->3->4, flags leeches, and awards Speed Recall bonus", () => {
     const t0 = new Date("2026-12-19T08:00:00.000Z");
     const card = makeCard({ mastery_level: 1 });
 
@@ -139,7 +139,7 @@ describe("VocabLoop FSRS Engine (src/lib/vocab-fsrs.ts)", () => {
     });
     expect(step2.mastery_level).toBe(3);
 
-    // Speed Recall Level 3 within 4.5s -> +10 bonus XP (15 + 10 = 25)
+    // Speed Recall Level 3 within 4.5s -> +10 bonus XP (15 + 10 = 25) and advances to Level 4
     const cardL3 = makeCard({ ...cardL2, ...step2 });
     const step3 = scheduleVocabLoopCard(cardL3, {
       rating: 4,
@@ -149,24 +149,34 @@ describe("VocabLoop FSRS Engine (src/lib/vocab-fsrs.ts)", () => {
       now: new Date("2026-12-23T08:00:00.000Z"),
     });
     expect(step3.xp_delta).toBe(25);
-    expect(step3.mastery_level).toBe(3);
+    expect(step3.mastery_level).toBe(4);
+
+    // Pass Level 4 (Short Sentence Production) -> stays capped at Level 4
+    const cardL4 = makeCard({ ...cardL3, ...step3 });
+    const step4 = scheduleVocabLoopCard(cardL4, {
+      rating: 3,
+      exerciseLevel: 4,
+      responseMs: 18000,
+      now: new Date("2026-12-26T08:00:00.000Z"),
+    });
+    expect(step4.mastery_level).toBe(4);
 
     // Missing a previously lapsed card (2 lapses -> 3rd lapse) flips is_leech = true & drops mastery
     const struggling = makeCard({
-      ...cardL3,
+      ...cardL4,
       fsrs_state: 2,
       fsrs_lapses: 2,
-      mastery_level: 3,
+      mastery_level: 4,
     });
     const lapsed = scheduleVocabLoopCard(struggling, {
       rating: 1,
-      exerciseLevel: 3,
+      exerciseLevel: 4,
       responseMs: 8000,
-      now: new Date("2026-12-25T08:00:00.000Z"),
+      now: new Date("2026-12-28T08:00:00.000Z"),
     });
     expect(lapsed.fsrs_lapses).toBeGreaterThanOrEqual(3);
     expect(lapsed.is_leech).toBe(true);
-    expect(lapsed.mastery_level).toBe(2);
+    expect(lapsed.mastery_level).toBe(3);
     expect(lapsed.repetitions).toBe(0);
   });
 
@@ -179,7 +189,7 @@ describe("VocabLoop FSRS Engine (src/lib/vocab-fsrs.ts)", () => {
     expect(uniqueLabels.size).toBe(4);
   });
 
-  it("validates Level 3 short sentences locally (>= 5 words + target word/inflection)", () => {
+  it("validates Level 4 short sentences locally (>= 5 words + target word/inflection)", () => {
     expect(evaluateShortSentence("mitigate", "Short sentence mitigate")).toMatchObject({
       valid: false,
       reason: "too_short",

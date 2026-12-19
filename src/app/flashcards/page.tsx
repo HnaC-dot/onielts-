@@ -9,9 +9,9 @@ import { FlashcardsClient } from "@/components/flashcards-client";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
-    title: "VocabLoop — Trạm Sạc Từ IELTS (FSRS 3 cấp độ)",
+    title: "VocabLoop — Trạm Sạc Từ IELTS (FSRS 4 cấp độ)",
     description:
-      "Ôn từ vựng IELTS thông minh với thuật toán FSRS 3 cấp độ, thanh năng lượng ghi nhớ, cứu trợ Keyword Method cùng Onie và xuất Anki CSV.",
+      "Ôn từ vựng IELTS thông minh với thuật toán FSRS 4 cấp độ, thanh năng lượng ghi nhớ, cứu trợ Keyword Method cùng Onie và xuất Anki CSV.",
     pathname: "/flashcards",
     type: "website",
     noindex: true,
@@ -40,8 +40,8 @@ export default async function FlashcardsPage() {
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "3-level FSRS spaced repetition with live memory energy bars, Keyword rescue cues from Onie, and instant capture from any IELTS passage."
-            : "Sạc nhanh 10–15 từ trong 3 phút theo thuật toán FSRS 3 cấp độ, theo dõi năng lượng ghi nhớ và giải cứu từ cứng đầu cùng Onie."}
+            ? "4-level FSRS spaced repetition with live memory energy bars, Keyword rescue cues from Onie, and instant capture from any IELTS passage."
+            : "Sạc nhanh 10–15 từ trong 3 phút theo thuật toán FSRS 4 cấp độ, theo dõi năng lượng ghi nhớ và giải cứu từ cứng đầu cùng Onie."}
         </p>
       </div>
 

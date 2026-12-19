@@ -15,7 +15,7 @@ const legacyReviewSchema = z.object({
 const vocabLoopReviewSchema = z.object({
   cardId: z.string().min(1).max(100),
   rating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
-  exerciseLevel: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1),
+  exerciseLevel: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).default(1),
   responseMs: z.number().int().min(0).max(300_000).optional().default(0),
   usedHint: z.boolean().optional().default(false),
   speedRecallBonus: z.boolean().optional().default(false),

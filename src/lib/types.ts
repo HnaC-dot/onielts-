@@ -613,7 +613,7 @@ export interface FlashcardItem {
   repetitions: number;
   next_review_at: string;
   created_at: string;
-  // VocabLoop FSRS & 3-level Mastery fields (migration 0029)
+  // VocabLoop FSRS & 4-level Mastery fields (migrations 0029 & 0030)
   fsrs_state?: 0 | 1 | 2 | 3;
   fsrs_stability?: number;
   fsrs_difficulty?: number;
@@ -621,7 +621,7 @@ export interface FlashcardItem {
   fsrs_scheduled_days?: number;
   fsrs_lapses?: number;
   last_review_at?: string | null;
-  mastery_level?: 1 | 2 | 3;
+  mastery_level?: 1 | 2 | 3 | 4;
   distractors?: string[];
   audio_url?: string;
   keyword_cue?: string;
@@ -636,7 +636,7 @@ export interface FlashcardReviewLog {
   user_id: string;
   card_id: string;
   rating: 1 | 2 | 3 | 4;
-  exercise_level: 1 | 2 | 3;
+  exercise_level: 1 | 2 | 3 | 4;
   response_ms: number;
   used_hint: boolean;
   reviewed_at: string;

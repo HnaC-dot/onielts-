@@ -36,9 +36,9 @@ function mapFlashcardRow(c: Record<string, unknown>): FlashcardItem {
   const rawState = Number(c.fsrs_state ?? (repetitions > 0 ? 2 : 0));
   const fsrsState = (rawState >= 0 && rawState <= 3 ? rawState : 0) as 0 | 1 | 2 | 3;
   const rawMastery = Number(
-    c.mastery_level ?? (repetitions >= 3 ? 3 : repetitions >= 1 ? 2 : 1)
+    c.mastery_level ?? (repetitions >= 4 ? 4 : repetitions >= 3 ? 3 : repetitions >= 1 ? 2 : 1)
   );
-  const masteryLevel = (rawMastery >= 1 && rawMastery <= 3 ? rawMastery : 1) as 1 | 2 | 3;
+  const masteryLevel = (rawMastery >= 1 && rawMastery <= 4 ? rawMastery : 1) as 1 | 2 | 3 | 4;
   const lapses = Number(c.fsrs_lapses ?? 0);
   const distractors = Array.isArray(c.distractors)
     ? c.distractors.filter((d): d is string => typeof d === "string" && d.trim().length > 0)
