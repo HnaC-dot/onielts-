@@ -647,14 +647,55 @@ function htmlFragmentToPlainText(fragment: string): string {
     .trim();
 }
 
-function detectParagraphLabel(text: string): string | undefined {
+function detectParagraphLabelInfo(
+  text: string
+): { label: string; strong: boolean } | undefined {
   const stripped = text.replace(/^\*{1,2}|\*{1,2}$/g, "").trim();
-  const labelMatch =
+  const strongMatch =
     text.match(/^(?:\*{1,2})?(?:Paragraph|Section)\s+([A-Z])(?:\*{1,2})?(?:\b|[.:)\-—]|$)/i) ??
     stripped.match(/^([A-Z])[.:)\-—]?$/) ??
     text.match(/^\*{1,2}([A-Z])[.:)\-—]?\*{1,2}[.:)\-—]?(?:\s+|$)/) ??
-    text.match(/^([A-Z])(?:\s{1,2}|[.:)\-—]\s+|\n)/);
-  return labelMatch ? labelMatch[1].toUpperCase() : undefined;
+    text.match(/^([A-Z])(?:[.:)\-—]\s+|\n)/);
+  if (strongMatch) {
+    return { label: strongMatch[1].toUpperCase(), strong: true };
+  }
+  const weakMatch = text.match(/^([A-Z])\s{1,2}(?=[A-Z0-9"“‘'(])/);
+  if (weakMatch) {
+    return { label: weakMatch[1].toUpperCase(), strong: false };
+  }
+  return undefined;
+}
+
+function finalizePassageLabels(
+  items: Array<PassageParagraph & { _strongLabel?: boolean }>
+): PassageParagraph[] {
+  const strongLetters = new Set(
+    items.filter((p) => p.label && p._strongLabel).map((p) => p.label!)
+  );
+  const allLetters = new Set(
+    items.filter((p) => p.label).map((p) => p.label!)
+  );
+  const seenWeak = new Set<string>();
+
+  return items.map(({ _strongLabel, ...para }) => {
+    if (!para.label) return para;
+    if (_strongLabel) return para;
+    // Weak bare-space labels (e.g. "G Everyone..." or "A Ten years ago...") are accepted only when
+    // they do not collide with a strong or prior weak label AND are alphabetically adjacent to
+    // another label in the passage (rejects standalone prose openings like "A Shelterwood Cut...",
+    // "A Cambridge professor...", or "A 2014 study...").
+    const code = para.label.charCodeAt(0);
+    const prevLetter = code > 65 ? String.fromCharCode(code - 1) : "";
+    const nextLetter = code < 90 ? String.fromCharCode(code + 1) : "";
+    const hasAdjacent =
+      (prevLetter !== "" && allLetters.has(prevLetter)) ||
+      (nextLetter !== "" && allLetters.has(nextLetter));
+    if (strongLetters.has(para.label) || seenWeak.has(para.label) || !hasAdjacent) {
+      return { ...para, label: undefined };
+    }
+    seenWeak.add(para.label);
+    return para;
+  });
 }
 
 /**
@@ -670,18 +711,23 @@ export function splitPassageParagraphs(passage?: string): PassageParagraph[] {
   if (!passage) return [];
 
   if (!PASSAGE_HTML_TAG_REGEX.test(passage)) {
-    return passage
+    const rawItems = passage
       .split(/\n\n+/)
       .map((p) => p.trim())
       .filter(Boolean)
-      .map((text, index) => ({
-        index,
-        label: detectParagraphLabel(text),
-        text,
-      }));
+      .map((text, index) => {
+        const info = detectParagraphLabelInfo(text);
+        return {
+          index,
+          label: info?.label,
+          _strongLabel: info?.strong,
+          text,
+        };
+      });
+    return finalizePassageLabels(rawItems);
   }
 
-  const results: PassageParagraph[] = [];
+  const results: Array<PassageParagraph & { _strongLabel?: boolean }> = [];
   const blockRegex =
     /<(h[1-6]|p|div|blockquote|li)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
   let match: RegExpExecArray | null;
@@ -691,9 +737,11 @@ export function splitPassageParagraphs(passage?: string): PassageParagraph[] {
     const cleaned = htmlFragmentToPlainText(raw);
     if (!cleaned) return;
     for (const part of cleaned.split(/\n\n+/).map((s) => s.trim()).filter(Boolean)) {
+      const info = detectParagraphLabelInfo(part);
       results.push({
         index: results.length,
-        label: detectParagraphLabel(part),
+        label: info?.label,
+        _strongLabel: info?.strong,
         text: part,
         kind: "paragraph",
       });
@@ -718,9 +766,11 @@ export function splitPassageParagraphs(passage?: string): PassageParagraph[] {
         : isHeading
         ? "heading"
         : "paragraph";
+      const info = kind === "paragraph" ? detectParagraphLabelInfo(text) : undefined;
       results.push({
         index: results.length,
-        label: kind === "paragraph" ? detectParagraphLabel(text) : undefined,
+        label: info?.label,
+        _strongLabel: info?.strong,
         text,
         kind,
       });
@@ -735,18 +785,20 @@ export function splitPassageParagraphs(passage?: string): PassageParagraph[] {
   if (results.length === 0) {
     const fallback = htmlFragmentToPlainText(passage);
     if (fallback) {
-      return [
+      const info = detectParagraphLabelInfo(fallback);
+      return finalizePassageLabels([
         {
           index: 0,
-          label: detectParagraphLabel(fallback),
+          label: info?.label,
+          _strongLabel: info?.strong,
           text: fallback,
           kind: "paragraph",
         },
-      ];
+      ]);
     }
   }
 
-  return results;
+  return finalizePassageLabels(results);
 }
 
 /**

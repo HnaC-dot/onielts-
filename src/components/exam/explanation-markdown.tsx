@@ -3,14 +3,30 @@
 import React from "react";
 
 /**
+ * Formats internal blank template tokens (such as `{{1}}`, `Label {{8}}`,
+ * `Nhãn {{18}}`) in bilingual review explanations into readable text without
+ * altering surrounding content, numbers, or Markdown structure.
+ */
+export function formatExplanationBlankTokens(text: string): string {
+  if (!text || !text.includes("{{")) return text;
+  return text
+    .replace(
+      /(^|[^\p{L}])(Label|Nhãn)(\s*(?:\*\*|`)?\s*)\{\{\s*(\d+)\s*\}\}/giu,
+      "$1$2$3$4"
+    )
+    .replace(/\{\{\s*(\d+)\s*\}\}/g, "… ($1)");
+}
+
+/**
  * Renders inline Markdown used in Reading/Listening explanations:
- * - `inline code` -> subtle highlighted chip
+ * - `inline code` -> subtle highlighted chip (supports nested emphasis cleanly)
  * - **bold** -> <strong>
  * - *italic* -> <em>
  * - \* -> literal *
  */
 export function renderExplanationInline(text: string): React.ReactNode {
   if (!text) return null;
+  const formatted = formatExplanationBlankTokens(text);
   const nodes: React.ReactNode[] = [];
   const regex =
     /\\\*|`([^`\n]+)`|\*\*\*((?:\\\*|[^*\n])+?)\*\*\*|\*\*((?:\\\*|[^*\n]|\*(?!\*))+?)\*\*|\*(?!\*)((?:\\\*|[^*\n]|\*\*[^*\n]+?\*\*)+?)\*(?!\*)/g;
@@ -18,9 +34,9 @@ export function renderExplanationInline(text: string): React.ReactNode {
   let match: RegExpExecArray | null;
   let key = 0;
 
-  while ((match = regex.exec(text)) !== null) {
+  while ((match = regex.exec(formatted)) !== null) {
     if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index));
+      nodes.push(formatted.slice(lastIndex, match.index));
     }
     if (match[0] === "\\*") {
       nodes.push("*");
@@ -30,7 +46,7 @@ export function renderExplanationInline(text: string): React.ReactNode {
           key={key++}
           className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[0.92em] font-semibold text-slate-900 dark:bg-slate-800 dark:text-slate-100"
         >
-          {match[1]}
+          {renderExplanationInline(match[1])}
         </code>
       );
     } else if (match[2] !== undefined) {
@@ -55,8 +71,8 @@ export function renderExplanationInline(text: string): React.ReactNode {
     lastIndex = regex.lastIndex;
   }
 
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
+  if (lastIndex < formatted.length) {
+    nodes.push(formatted.slice(lastIndex));
   }
   return nodes;
 }

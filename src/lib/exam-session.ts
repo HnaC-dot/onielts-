@@ -155,6 +155,34 @@ export function getScopedExamAnswers(
   }));
 }
 
+/** Updates one answer while deleting cleared empty keys so unanswered state stays clean. */
+export function applyExamAnswerChange(
+  prev: Record<string, string>,
+  questionId: string,
+  value: string
+): Record<string, string> {
+  if (!value) {
+    if (!Object.hasOwn(prev, questionId)) return prev;
+    const next = { ...prev };
+    delete next[questionId];
+    return next;
+  }
+  return { ...prev, [questionId]: value };
+}
+
+/** Applies a multi-question patch while deleting any cleared empty keys. */
+export function applyExamAnswersPatch(
+  prev: Record<string, string>,
+  patch: Record<string, string>
+): Record<string, string> {
+  const next = { ...prev };
+  for (const [key, val] of Object.entries(patch)) {
+    if (!val) delete next[key];
+    else next[key] = val;
+  }
+  return next;
+}
+
 type ExamAttemptStorage = Pick<Storage, "getItem" | "setItem">;
 
 export function buildAttemptModeKey(modeKey: string, attemptId: string): string {

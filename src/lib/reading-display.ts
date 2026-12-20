@@ -65,6 +65,60 @@ export function cleanCompletionText(text: string): string {
     .replace(/([^\n])\n(?!\n)(?=[^\n])/g, "$1 ").trim();
 }
 
+/**
+ * Synchronizes a Reading passage's displayed question-range instruction
+ * (e.g. "Read the passage and answer questions 1-15.") with the section's
+ * actual question numbers (e.g. Q1–13) without mutating stored data or
+ * altering question count/scoring weights.
+ */
+export function syncSectionInstructionRange(
+  instruction: string,
+  questions: ReadonlyArray<{ number: number }>
+): string {
+  if (!instruction || questions.length === 0) return instruction;
+  const nums = questions
+    .map((q) => q.number)
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (nums.length === 0) return instruction;
+  const lo = Math.min(...nums);
+  const hi = Math.max(...nums);
+  return instruction.replace(
+    /\b(questions?\s+)(\d+)(\s*[-–—]\s*)(\d+)\b/gi,
+    (full, prefix: string, rawStart: string, sep: string, rawEnd: string) => {
+      const start = Number.parseInt(rawStart, 10);
+      const end = Number.parseInt(rawEnd, 10);
+      if (start === lo && end === hi) return full;
+      return lo === hi ? `${prefix}${lo}` : `${prefix}${lo}${sep}${hi}`;
+    }
+  );
+}
+
+const RAW_SHORT_ANSWER_LABEL_RE =
+  /^(?:(?:Answer|Label|Blank|Item|Response|Đáp án|Nhãn)\s*)?\{\{\s*\d+\s*\}\}\s*[:.-]?$/i;
+
+/**
+ * Cleans raw template placeholder labels (such as "Answer {{11}}") rendered
+ * in standalone Short Answer cards while leaving legitimate prompts, footnote
+ * asterisks, and inline template syntax for other renderers untouched.
+ */
+export function cleanShortAnswerPrompt(
+  prompt: string,
+  questionNumber: number,
+  isEn: boolean
+): string {
+  const trimmed = prompt.trim();
+  if (!trimmed || RAW_SHORT_ANSWER_LABEL_RE.test(trimmed)) {
+    return isEn ? `Answer ${questionNumber}` : `Đáp án câu ${questionNumber}`;
+  }
+  if (/\{\{\s*\d+\s*\}\}/.test(trimmed)) {
+    return trimmed
+      .replace(/\{\{\s*\d+\s*\}\}/g, "…")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  return trimmed;
+}
+
 export function readingPassageTitle(title: string, index: number): string {
   const name = title.trim()
     .replace(/^\s*(?:reading\s+)?passage\s*[-–—]?\s*\d+\s*[:–—-]?\s*/i, "")

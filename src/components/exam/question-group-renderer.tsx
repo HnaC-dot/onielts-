@@ -29,6 +29,7 @@ import { resolveGroupAllowReuse } from "@/lib/exam-navigation";
 import {
   cleanMatchingPrompt,
   cleanReadingBankText,
+  cleanShortAnswerPrompt,
   instructionWithoutReuseNote,
   normalizeInstructionSpacing,
 } from "@/lib/reading-display";
@@ -58,6 +59,7 @@ export interface QuestionGroupRendererProps {
   answers: Record<string, string>;
   flagged: Record<string, boolean>;
   graded: GradedTestResult | null;
+  disabled?: boolean;
   fontSize?: "sm" | "base" | "lg";
   isEn: boolean;
   onAnswerChange: (questionId: string, value: string) => void;
@@ -165,6 +167,7 @@ export function QuestionGroupRenderer({
   answers,
   flagged,
   graded,
+  disabled = false,
   isEn,
   onAnswerChange,
   onAnswersPatch,
@@ -229,7 +232,8 @@ export function QuestionGroupRenderer({
     return map;
   }, [graded]);
 
-  const isLocked = Boolean(graded);
+  const isGraded = Boolean(graded);
+  const isLocked = isGraded || disabled;
   const rangeLabel =
     group.questionRange.start === group.questionRange.end
       ? isEn
@@ -298,20 +302,37 @@ export function QuestionGroupRenderer({
   };
 
   const renderFlagButton = (q: TestQuestion) => {
-    if (isLocked) return null;
+    if (isGraded) return null;
     const isFlagged = Boolean(flagged[q.id]);
     return (
       <button
         type="button"
-        onClick={() => onToggleFlag(q.id)}
+        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        onClick={() => {
+          if (disabled) return;
+          onToggleFlag(q.id);
+        }}
         aria-pressed={isFlagged}
         aria-label={
           isEn
             ? `Flag question ${q.number} for review`
             : `Đánh dấu câu ${q.number} để xem lại`
         }
-        title={isEn ? "Flag for review" : "Đánh dấu xem lại"}
-        className={`inline-flex h-11 w-11 lg:h-8 lg:w-8 shrink-0 items-center justify-center rounded-lg transition cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+        title={
+          disabled
+            ? isEn
+              ? "Loading saved draft..."
+              : "Đang tải bản nháp..."
+            : isEn
+            ? "Flag for review"
+            : "Đánh dấu xem lại"
+        }
+        className={`inline-flex h-11 w-11 lg:h-8 lg:w-8 shrink-0 items-center justify-center rounded-lg transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
+          disabled
+            ? "cursor-not-allowed opacity-45"
+            : "cursor-pointer"
+        } ${
           isFlagged
             ? "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
             : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
@@ -825,7 +846,13 @@ export function QuestionGroupRenderer({
               ? `Blank for question ${q.number}. Drop an option or select an option below then click here.`
               : `Ô trống câu ${q.number}. Kéo đáp án vào đây hoặc chọn đáp án bên dưới rồi bấm.`
           }
-          className={`inline-flex ${isLocked ? "min-h-[34px]" : "min-h-[44px] cursor-pointer"} items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
+          className={`inline-flex ${
+            isGraded
+              ? "min-h-[34px]"
+              : disabled
+              ? "min-h-[44px] cursor-not-allowed opacity-60"
+              : "min-h-[44px] cursor-pointer"
+          } items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${slotCls}`}
         >
           {!hasExternalBadge && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 text-[11px] font-bold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
@@ -841,7 +868,7 @@ export function QuestionGroupRenderer({
             </span>
           ) : (
             <span className="italic opacity-75">
-              {isLocked
+              {isGraded
                 ? isEn
                   ? "(blank)"
                   : "(bỏ trống)"
@@ -1159,9 +1186,23 @@ export function QuestionGroupRenderer({
                         role="radio"
                         aria-checked={isSelected}
                         disabled={isLocked}
-                        onClick={() => { if (!hasOptionTextSelection()) onAnswerChange(q.id, parts.value); }}
+                        title={
+                          !isLocked && isSelected
+                            ? isEn
+                              ? "Click again to clear"
+                              : "Bấm lại để bỏ chọn"
+                            : undefined
+                        }
+                        onClick={() => {
+                          if (isLocked || hasOptionTextSelection()) return;
+                          onAnswerChange(q.id, isSelected ? "" : parts.value);
+                        }}
                         className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-left font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${optionSizeCls} ${
-                          isLocked ? "cursor-default" : "cursor-pointer"
+                          isGraded
+                            ? "cursor-default"
+                            : disabled
+                            ? "cursor-not-allowed opacity-60"
+                            : "cursor-pointer"
                         } ${
                           isWrongSelected
                             ? "border-red-500 bg-red-50 text-red-950 dark:border-red-500/80 dark:bg-red-950/50 dark:text-red-100"
@@ -1322,7 +1363,7 @@ export function QuestionGroupRenderer({
           >
             {(() => {
               const expectedLetters = new Set<string>();
-              if (isLocked) {
+              if (isGraded) {
                 for (const q of questions) {
                   const d = detailById.get(q.id);
                   for (const acc of d?.acceptedAnswers ?? []) {
@@ -1339,11 +1380,11 @@ export function QuestionGroupRenderer({
                 const optLetter = parts.letter.toUpperCase();
                 const isSelected = selectedValues.includes(optLetter);
                 const isDisabled = isLocked || (!isSelected && atLimit);
-                const isExpectedKey = isLocked && expectedLetters.has(optLetter);
+                const isExpectedKey = isGraded && expectedLetters.has(optLetter);
 
                 let btnCls =
                   "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 cursor-pointer";
-                if (isLocked) {
+                if (isGraded) {
                   if (isSelected && isExpectedKey) {
                     btnCls =
                       "border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-100";
@@ -1378,7 +1419,7 @@ export function QuestionGroupRenderer({
                   >
                     <span
                       className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                        isLocked && isSelected && !isExpectedKey
+                        isGraded && isSelected && !isExpectedKey
                           ? "bg-red-500 text-white"
                           : isSelected || isExpectedKey
                           ? "bg-emerald-600 text-white"
@@ -1390,7 +1431,7 @@ export function QuestionGroupRenderer({
                     <span
                       aria-hidden="true"
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                        isLocked && isSelected && !isExpectedKey
+                        isGraded && isSelected && !isExpectedKey
                           ? "border-red-500 bg-red-500 text-white"
                           : isSelected
                           ? "border-emerald-600 bg-emerald-600 text-white"
@@ -1402,7 +1443,7 @@ export function QuestionGroupRenderer({
                     <span data-annotatable data-annotation-choice className="flex-1 select-text leading-snug">
                       {renderFormattedText(cleanReadingBankText(parts.label))}
                     </span>
-                    {isLocked && isExpectedKey && (
+                    {isGraded && isExpectedKey && (
                       <span
                         data-pen-ignore-text="true"
                         className="shrink-0 rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
@@ -1596,7 +1637,7 @@ export function QuestionGroupRenderer({
                                   ? isEn
                                     ? `Already used in Q${usedByOtherQuestion.number}`
                                     : `Đã dùng ở câu ${usedByOtherQuestion.number}`
-                                  : !isLocked && !allowReuse && isSelected
+                                  : !isLocked && isSelected
                                   ? isEn
                                     ? "Click again to clear"
                                     : "Bấm lại để bỏ chọn"
@@ -1605,16 +1646,16 @@ export function QuestionGroupRenderer({
                               disabled={isCellDisabled}
                               onClick={() => {
                                 if (isCellDisabled) return;
-                                if (!allowReuse && isSelected) {
+                                if (isSelected) {
                                   onAnswerChange(q.id, "");
                                   return;
                                 }
                                 onAnswerChange(q.id, col.id);
                               }}
                               className={`flex h-11 w-full min-w-[44px] items-center justify-center transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${
-                                isLocked
+                                isGraded
                                   ? "cursor-default"
-                                  : isUsedElsewhere
+                                  : disabled || isUsedElsewhere
                                   ? "cursor-not-allowed bg-slate-50/75 opacity-45 dark:bg-slate-900/60"
                                   : "cursor-pointer"
                               } ${
@@ -1900,15 +1941,29 @@ export function QuestionGroupRenderer({
             ))}
           </div>
 
-          {!isLocked && (
+          {!isGraded && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
               <span>{isEn ? "Flag:" : "Đánh dấu:"}</span>
               {questions.map((q) => (
                 <button
                   key={q.id}
                   type="button"
-                  onClick={() => onToggleFlag(q.id)}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                  data-compact-flag="true"
+                  disabled={disabled}
+                  aria-disabled={disabled || undefined}
+                  aria-pressed={Boolean(flagged[q.id])}
+                  aria-label={
+                    isEn
+                      ? `Flag question ${q.number} for review`
+                      : `Đánh dấu câu ${q.number} để xem lại`
+                  }
+                  onClick={() => {
+                    if (disabled) return;
+                    onToggleFlag(q.id);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                    disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer"
+                  } ${
                     flagged[q.id]
                       ? "border-amber-400 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
                       : "border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700"
@@ -1933,7 +1988,7 @@ export function QuestionGroupRenderer({
     const completionMode: "bank" | "input" = bankItems.length > 0 ? "bank" : "input";
 
     const renderCompactFlagRow = () => {
-      if (isLocked) return null;
+      if (isGraded) return null;
       return (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
           <span>{isEn ? "Flag for review:" : "Đánh dấu xem lại:"}</span>
@@ -1941,9 +1996,22 @@ export function QuestionGroupRenderer({
             <button
               key={q.id}
               type="button"
-              onClick={() => onToggleFlag(q.id)}
+              data-compact-flag="true"
+              disabled={disabled}
+              aria-disabled={disabled || undefined}
+              onClick={() => {
+                if (disabled) return;
+                onToggleFlag(q.id);
+              }}
               aria-pressed={Boolean(flagged[q.id])}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold cursor-pointer ${
+              aria-label={
+                isEn
+                  ? `Flag question ${q.number} for review`
+                  : `Đánh dấu câu ${q.number} để xem lại`
+              }
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer"
+              } ${
                 flagged[q.id]
                   ? "border-amber-400 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
                   : "border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700"
@@ -2272,7 +2340,13 @@ export function QuestionGroupRenderer({
                     {renderQuestionNumberBadge(q)}
                   </span>
                   <label htmlFor={`input-${q.id}`} data-annotatable>
-                    {renderFormattedText(stripLegacyPromptPrefix(q.prompt))}
+                    {renderFormattedText(
+                      cleanShortAnswerPrompt(
+                        stripLegacyPromptPrefix(q.prompt),
+                        q.number,
+                        isEn
+                      )
+                    )}
                   </label>
                 </div>
                 {renderFlagButton(q)}
@@ -2285,6 +2359,11 @@ export function QuestionGroupRenderer({
                   disabled={isLocked}
                   value={val}
                   onChange={(e) => onAnswerChange(q.id, e.target.value)}
+                  aria-label={
+                    isEn
+                      ? `Answer for question ${q.number}`
+                      : `Đáp án câu ${q.number}`
+                  }
                   aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
                   placeholder={isLocked ? "" : isEn ? "Type your answer..." : "Nhập câu trả lời..."}
                   className={`min-h-[44px] w-full max-w-md rounded-xl border px-3.5 py-2 font-medium transition focus:outline-none ${

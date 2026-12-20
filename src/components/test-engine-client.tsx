@@ -6,6 +6,7 @@ import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
 import { GradedResultSummary } from "./exam/graded-result-summary";
 import { ExamBottomNavigator } from "./exam/exam-bottom-navigator";
+import { DraftLoadingBadge, DraftLoadingBanner } from "./exam/draft-loading-notice";
 import { ExamSubmitDialog } from "./exam/exam-submit-dialog";
 import { LegacySectionAudioCard } from "./exam/legacy-section-audio-card";
 import { ChallengeIncomingBanner } from "./exam/challenge-banner";
@@ -45,7 +46,7 @@ import {
 } from "lucide-react";
 import type { IeltsTest, QuestionType } from "@/lib/types";
 import type { GradedTestResult, QuestionGradeDetail } from "@/lib/test-grader";
-import { normalizeInstructionSpacing, readingPassageTitle } from "@/lib/reading-display";
+import { normalizeInstructionSpacing, readingPassageTitle, syncSectionInstructionRange } from "@/lib/reading-display";
 import { findListeningAnswerEvidence } from "@/lib/listening/playback";
 import { locateEvidenceParagraph, resolvePassageEvidenceSpans } from "@/lib/exam-evidence";
 import { sanitizeSingleUseDraftAnswers } from "@/lib/exam-navigation";
@@ -56,6 +57,8 @@ import {
   splitPassageParagraphs,
 } from "@/lib/test-groups";
 import {
+  applyExamAnswerChange,
+  applyExamAnswersPatch,
   buildAttemptModeKey,
   buildDraftStorageKey,
   EXAM_DRAFT_OWNER_HEADER,
@@ -2295,6 +2298,7 @@ function ExamSession({
                 )}
               </span>
             )}
+            {!draftReady && !graded && <DraftLoadingBadge isEn={isEn} />}
           </div>
         </div>
 
@@ -3101,8 +3105,8 @@ function ExamSession({
                 {test.skill === "reading" ? readingPassageTitle(currentSection.title, effectiveSectionIdx + 1) : currentSection.title}
               </h2>
               {currentSection.instruction && (
-                <p className="mt-1 text-xs text-slate-500">
-                  {normalizeInstructionSpacing(currentSection.instruction)}
+                <p data-section-instruction="true" className="mt-1 text-xs text-slate-500">
+                  {normalizeInstructionSpacing(test.skill === "reading" ? syncSectionInstructionRange(currentSection.instruction, currentSection.questions) : currentSection.instruction)}
                 </p>
               )}
             </div>
@@ -3341,7 +3345,8 @@ function ExamSession({
               isEn={isEn}
               persist={!isPreview}
             >
-              <div className="space-y-3.5">
+              <div className="space-y-3.5" aria-busy={!draftReady && !graded}>
+            {!draftReady && !graded && <DraftLoadingBanner isEn={isEn} />}
             {isListeningReview && <h2 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isEn ? "Answer review" : "Chữa bài"}</h2>}
             {visibleGroupEntries.map((entry) => (
               <AnnotationSurface key={entry.group.id} contextId={`${currentSection.id}::questions:${entry.group.id}`}
@@ -3355,17 +3360,12 @@ function ExamSession({
                 answers={scopedAnswers}
                 flagged={flagged}
                 graded={graded}
+                disabled={!draftReady || submitting}
                 fontSize={fontSize}
                 isEn={isEn}
-                onAnswerChange={(qId, value) =>
-                  draftReady && !submitting && setAnswers((prev) => ({ ...prev, [qId]: value }))
-                }
-                onAnswersPatch={(patch) =>
-                  draftReady && !submitting && setAnswers((prev) => ({ ...prev, ...patch }))
-                }
-                onToggleFlag={(qId) =>
-                  draftReady && setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))
-                }
+                onAnswerChange={(qId, value) => draftReady && !submitting && setAnswers((prev) => applyExamAnswerChange(prev, qId, value))}
+                onAnswersPatch={(patch) => draftReady && !submitting && setAnswers((prev) => applyExamAnswersPatch(prev, patch))}
+                onToggleFlag={(qId) => draftReady && !submitting && setFlagged((prev) => ({ ...prev, [qId]: !prev[qId] }))}
                 onLocateEvidence={handleLocateEvidence}
                 onOpenExplanation={(detail) => setActiveExplanationQuestionId(detail.questionId)}
                 onJumpToTranscript={isListeningReview && reviewAudio?.transcript?.length ? detail => {

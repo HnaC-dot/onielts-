@@ -79,6 +79,47 @@ export function stripPassageInlineMarkdown(raw: string): string {
   return plain;
 }
 
+function isStandaloneLabelLine(plainText: string): boolean {
+  return PARA_LABEL_LINE_RE.test(plainText.trim());
+}
+
+function isLeadingNonBodyParagraph(
+  paragraphs: PassageParagraph[],
+  arrayIdx: number
+): boolean {
+  const para = paragraphs[arrayIdx];
+  if (!para) return false;
+  if (para.kind === "passage-title" || para.kind === "heading") return true;
+  const plain = stripPassageInlineMarkdown(para.text).trim();
+  if (!plain || isStandaloneLabelLine(plain)) return true;
+
+  // Only inspect leading title/subtitle/byline/deck lines at the start of a passage
+  if (arrayIdx > 1) return false;
+  if (arrayIdx === 1 && !isLeadingNonBodyParagraph(paragraphs, 0)) return false;
+  if (para.label) return false;
+  if (paragraphs.length <= arrayIdx + 1) return false;
+
+  const raw = para.text.trim();
+  const isAllItalicOrBold =
+    (/^\*[^*\n]+\*$/.test(raw) || /^\*\*[^*\n]+\*\*$/.test(raw)) &&
+    plain.length <= 260;
+  if (isAllItalicOrBold) return true;
+
+  // Short lead/subtitle/byline without terminal sentence punctuation
+  if (plain.length <= 220 && !/[.!?]["”’')]*$/.test(plain)) {
+    return true;
+  }
+
+  return false;
+}
+
+function getBodyParagraphs(paragraphs: PassageParagraph[]): PassageParagraph[] {
+  const body = paragraphs.filter(
+    (_, idx) => !isLeadingNonBodyParagraph(paragraphs, idx)
+  );
+  return body.length > 0 ? body : paragraphs;
+}
+
 /**
  * Resolves a graded question's `sectionRef` (e.g. "Paragraph B", "Section C",
  * "Notice 1", "Guide 2", "Text 1 — Pass A") — or falls back to matching
@@ -93,6 +134,18 @@ export function locateEvidenceParagraph(
   if (paragraphs.length === 0) return null;
 
   const ref = normalizeSpacing(sectionRef ?? "");
+  const advancePastLabelOnly = (idx: number): PassageParagraph => {
+    const pos = paragraphs.findIndex((p) => p.index === idx);
+    if (
+      pos >= 0 &&
+      isStandaloneLabelLine(stripPassageInlineMarkdown(paragraphs[pos].text)) &&
+      pos + 1 < paragraphs.length &&
+      !paragraphs[pos + 1].label
+    ) {
+      return paragraphs[pos + 1];
+    }
+    return paragraphs[pos] ?? paragraphs[0];
+  };
 
   if (ref) {
     const refRegex = new RegExp(`\\b${escapeRegex(ref)}\\b`, "i");
@@ -101,8 +154,9 @@ export function locateEvidenceParagraph(
     for (const para of paragraphs) {
       const firstLine = para.text.split("\n")[0]?.trim() ?? "";
       if (refRegex.test(firstLine)) {
+        const target = advancePastLabelOnly(para.index);
         return {
-          paragraphIndex: para.index,
+          paragraphIndex: target.index,
           matchedBy: "heading",
           label: ref,
         };
@@ -121,16 +175,18 @@ export function locateEvidenceParagraph(
       );
       const bySubHeading = paragraphs.find((p) => subHeadingRegex.test(p.text));
       if (bySubHeading) {
+        const target = advancePastLabelOnly(bySubHeading.index);
         return {
-          paragraphIndex: bySubHeading.index,
+          paragraphIndex: target.index,
           matchedBy: "heading",
           label: ref,
         };
       }
       const bySubLabel = paragraphs.find((p) => p.label === subLabel);
       if (bySubLabel) {
+        const target = advancePastLabelOnly(bySubLabel.index);
         return {
-          paragraphIndex: bySubLabel.index,
+          paragraphIndex: target.index,
           matchedBy: "label",
           label: ref,
         };
@@ -145,20 +201,22 @@ export function locateEvidenceParagraph(
       const targetLetter = letterMatch[1].toUpperCase();
       const byLabel = paragraphs.find((p) => p.label === targetLetter);
       if (byLabel) {
+        const target = advancePastLabelOnly(byLabel.index);
         return {
-          paragraphIndex: byLabel.index,
+          paragraphIndex: target.index,
           matchedBy: "label",
           label: ref,
         };
       }
       const bodyStartRegex = new RegExp(
-        `^(?:Paragraph|Section)?\\s*${targetLetter}(?:[.:)\\-—\\s]|$)`,
+        `^(?:\\*{1,2})?(?:(?:Paragraph|Section)\\s+${targetLetter}\\b|${targetLetter}(?:[.:)\\-—]\\s|\\n|\\s+(?=[A-Z0-9"“‘'(])))`,
         "i"
       );
       const byBody = paragraphs.find((p) => bodyStartRegex.test(p.text.trim()));
       if (byBody) {
+        const target = advancePastLabelOnly(byBody.index);
         return {
-          paragraphIndex: byBody.index,
+          paragraphIndex: target.index,
           matchedBy: "label",
           label: ref,
         };
@@ -168,8 +226,9 @@ export function locateEvidenceParagraph(
     // 4. Anywhere in paragraph text for multi-word titles like "Notice 2", "Guide 1"
     const byContains = paragraphs.find((p) => refRegex.test(p.text));
     if (byContains) {
+      const target = advancePastLabelOnly(byContains.index);
       return {
-        paragraphIndex: byContains.index,
+        paragraphIndex: target.index,
         matchedBy: "heading",
         label: ref,
       };
@@ -179,9 +238,7 @@ export function locateEvidenceParagraph(
     const numMatch = ref.match(/^(?:Paragraph|Para|Section)\s+(\d+)\b/i);
     if (numMatch) {
       const num = Number.parseInt(numMatch[1], 10);
-      const bodyParas = paragraphs.filter(
-        (p) => p.kind !== "passage-title" && p.kind !== "heading"
-      );
+      const bodyParas = getBodyParagraphs(paragraphs);
       const byBodyIdx = bodyParas[num - 1];
       if (byBodyIdx) {
         return {
@@ -430,28 +487,104 @@ export function snapOffsetsToWordBoundaries(
   return { startOffset: start, endOffset: end };
 }
 
-function extractQuotedPassages(expEn?: string, expVi?: string): string[] {
+const EVIDENCE_LINE_RE = /(?:Found|Located)\s+in\s+|Tìm\s+trong\s+/i;
+const STRUCTURED_NON_EVIDENCE_LINE_RE =
+  /^\s*[-*•]?\s*\*{0,2}(?:Statement\s*\/\s*Question|Mệnh đề\s*\/\s*Câu hỏi|Keywords?|Từ khóa|Prediction\s*\/\s*Focus|Dự đoán\s*\/\s*Trọng tâm|Strategic\s+Analysis|Phân tích chiến lược|Answer|Đáp án)\b/i;
+
+function splitExplanationIntoSections(exp?: string): {
+  isStructured: boolean;
+  evidenceLines: string[];
+  evidenceBodies: string[];
+  secondaryLines: string[];
+} {
+  if (!exp) {
+    return { isStructured: false, evidenceLines: [], evidenceBodies: [], secondaryLines: [] };
+  }
+  const lines = exp.replace(/\r\n/g, "\n").split("\n");
+  const evidenceLines: string[] = [];
+  const evidenceBodies: string[] = [];
+  const secondaryLines: string[] = [];
+  let hasStructuredMarker = false;
+  let insideEvidenceBlock = false;
+  let evidenceIndent = 0;
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const indent = rawLine.length - rawLine.trimStart().length;
+
+    if (EVIDENCE_LINE_RE.test(trimmed)) {
+      hasStructuredMarker = true;
+      insideEvidenceBlock = true;
+      evidenceIndent = indent;
+      evidenceLines.push(trimmed);
+      const colonIdx = trimmed.indexOf(":");
+      if (colonIdx >= 0) {
+        const afterColon = trimmed.slice(colonIdx + 1).trim();
+        if (afterColon) evidenceBodies.push(afterColon);
+      }
+      continue;
+    }
+
+    if (insideEvidenceBlock) {
+      const isComparisonHeader =
+        /^\s*[-*•]?\s*\*{0,2}(?:Comparison|Phân tích đối chiếu|Answer|Đáp án)\b/i.test(trimmed);
+      if (!isComparisonHeader && indent > evidenceIndent && /^\s*[-*•]/.test(rawLine)) {
+        evidenceLines.push(trimmed);
+        const colonIdx = trimmed.indexOf(":");
+        evidenceBodies.push(colonIdx >= 0 ? trimmed.slice(colonIdx + 1).trim() : trimmed);
+        continue;
+      }
+      insideEvidenceBlock = false;
+    }
+
+    if (STRUCTURED_NON_EVIDENCE_LINE_RE.test(trimmed)) {
+      hasStructuredMarker = true;
+      continue;
+    }
+
+    if (/^\s*[-*•]?\s*\*{0,2}(?:Locate\s*&\s*Match|Định vị\s*&\s*Đối chiếu)\b/i.test(trimmed)) {
+      hasStructuredMarker = true;
+      continue;
+    }
+
+    secondaryLines.push(trimmed);
+  }
+
+  return {
+    isStructured: hasStructuredMarker,
+    evidenceLines,
+    evidenceBodies,
+    secondaryLines,
+  };
+}
+
+function extractQuotesFromLines(lines: string[], includeBackticks: boolean): string[] {
   const quotes: string[] = [];
   const seen = new Set<string>();
   // Single-quote matcher allows intra-word apostrophes (e.g. `don't`, `it's`) without terminating early
   const singleQuoteRe =
     /(?<![A-Za-z0-9])[‘']((?:[^’'\n]|(?<=[A-Za-z0-9])[’'](?=[A-Za-z0-9])){16,})[’'](?![A-Za-z0-9])/g;
-  for (const exp of [expEn, expVi]) {
-    if (!exp) continue;
-    for (const m of exp.matchAll(/[“"]([^”"]{10,})[”"]/g)) {
-      const q = m[1].trim();
-      const key = normAlnum(q);
-      if (key.length >= 10 && !seen.has(key)) {
-        seen.add(key);
-        quotes.push(q);
-      }
+  const push = (raw: string, minLen: number) => {
+    const q = raw.trim();
+    const key = normAlnum(q);
+    if (key.length >= minLen && !seen.has(key)) {
+      seen.add(key);
+      quotes.push(q);
     }
-    for (const m of exp.matchAll(singleQuoteRe)) {
-      const q = m[1].trim();
-      const key = normAlnum(q);
-      if (key.length >= 16 && !seen.has(key)) {
-        seen.add(key);
-        quotes.push(q);
+  };
+
+  for (const line of lines) {
+    if (!line) continue;
+    for (const m of line.matchAll(/[“"]([^”"]{10,})[”"]/g)) {
+      push(m[1], 10);
+    }
+    for (const m of line.matchAll(singleQuoteRe)) {
+      push(m[1], 16);
+    }
+    if (includeBackticks) {
+      for (const m of line.matchAll(/`([^`\n]{10,})`/g)) {
+        push(m[1], 10);
       }
     }
   }
@@ -459,97 +592,264 @@ function extractQuotedPassages(expEn?: string, expVi?: string): string[] {
   return quotes.sort((a, b) => b.length - a.length);
 }
 
-interface ParagraphHint {
-  paragraphIndex: number;
+function extractTieredQuotes(
+  expEn?: string,
+  expVi?: string
+): { primary: string[]; secondary: string[]; evidenceText: string } {
+  const enSec = splitExplanationIntoSections(expEn);
+  const viSec = splitExplanationIntoSections(expVi);
+  const hasAnyStructured = enSec.isStructured || viSec.isStructured;
+
+  if (!hasAnyStructured) {
+    // Legacy unstructured explanations (e.g. "In paragraph 2, the passage says “...”")
+    const rawLines = [expEn ?? "", expVi ?? ""].filter(Boolean);
+    return {
+      primary: extractQuotesFromLines(rawLines, false),
+      secondary: [],
+      evidenceText: rawLines.join(" "),
+    };
+  }
+
+  const primarySources = [...enSec.evidenceBodies, ...viSec.evidenceBodies];
+  const secondarySources = [...enSec.secondaryLines, ...viSec.secondaryLines];
+  return {
+    primary: extractQuotesFromLines(primarySources, true),
+    secondary: extractQuotesFromLines(secondarySources, false),
+    evidenceText: [...enSec.evidenceLines, ...viSec.evidenceLines].join(" "),
+  };
+}
+
+interface ParagraphHints {
+  targets: IndexedParagraph[];
   label: string;
 }
 
-function extractParagraphHint(
+function collectSectionRangeForLetter(
+  indexed: IndexedParagraph[],
+  letter: string
+): IndexedParagraph[] {
+  const upper = letter.toUpperCase();
+  const headingRe = new RegExp(`^(?:Paragraph|Section)\\s+${upper}\\b`, "i");
+  const startIdx = indexed.findIndex(
+    (item) => item.para.label === upper || headingRe.test(item.plainText.trim())
+  );
+  if (startIdx < 0) return [];
+
+  const collected: IndexedParagraph[] = [];
+  for (let i = startIdx; i < indexed.length; i++) {
+    const item = indexed[i];
+    if (i > startIdx && item.para.label && item.para.label !== upper) {
+      break;
+    }
+    if (item.sentences.length > 0) {
+      collected.push(item);
+    }
+  }
+  return collected;
+}
+
+function parseRefsFromText(
+  text: string,
   paragraphs: PassageParagraph[],
-  detail: EvidenceQuestionInput
-): ParagraphHint | null {
-  if (detail.sectionRef) {
-    const loc = locateEvidenceParagraph(paragraphs, detail.sectionRef);
-    if (loc) return { paragraphIndex: loc.paragraphIndex, label: loc.label };
+  indexed: IndexedParagraph[],
+  bodyIndexed: IndexedParagraph[]
+): { targets: IndexedParagraph[]; label?: string } {
+  const targets: IndexedParagraph[] = [];
+  const seen = new Set<number>();
+  let firstLabel: string | undefined;
+
+  const addItem = (item: IndexedParagraph | undefined, label?: string) => {
+    if (!item || item.sentences.length === 0) return;
+    if (!seen.has(item.para.index)) {
+      seen.add(item.para.index);
+      targets.push(item);
+      if (!firstLabel && label) firstLabel = label;
+    }
+  };
+
+  const cleaned = text.replace(/\*/g, "");
+
+  // Match lettered paragraph/section references including lists & ranges:
+  // "Section H", "Paragraph D", "Paragraphs A, D, E, and G", "Đoạn A, D, E và G", "Paragraphs B–N"
+  const letterRefRe =
+    /\b(?:Paragraphs?|Sections?|Đoạn(?:\s+văn)?)\s+([A-Z](?:\s*(?:,|&|and|và|[–—-])\s*(?:(?:Paragraphs?|Sections?|Đoạn(?:\s+văn)?)\s+)?[A-Z])*)\b/gi;
+  for (const m of cleaned.matchAll(letterRefRe)) {
+    const chunk = m[1];
+    const letters: string[] = [];
+    for (const rm of chunk.matchAll(/\b([A-Z])\s*[–—-]\s*([A-Z])\b/g)) {
+      const lo = rm[1].charCodeAt(0);
+      const hi = rm[2].charCodeAt(0);
+      if (hi >= lo && hi - lo <= 16) {
+        for (let c = lo; c <= hi; c++) letters.push(String.fromCharCode(c));
+      }
+    }
+    for (const lm of chunk.matchAll(/\b([A-Z])\b/g)) {
+      if (!letters.includes(lm[1])) letters.push(lm[1]);
+    }
+    for (const letter of letters) {
+      const range = collectSectionRangeForLetter(indexed, letter);
+      for (const item of range) {
+        addItem(item, `Paragraph ${letter}`);
+      }
+    }
   }
 
-  const bodyParas = paragraphs.filter(
-    (p) => p.kind !== "passage-title" && p.kind !== "heading"
-  );
+  // Match numeric paragraph references including lists & ranges:
+  // "Paragraph 3", "Paragraphs 2, 3 & 5", "Paragraphs 7 & 8", "Paragraph 1 and Paragraph 2", "Đoạn 2 và Đoạn 6"
+  const numRefRe =
+    /(?:\b(?:Paragraphs?|Sections?|Paras?)|(?:^|[^\p{L}])Đoạn(?:\s+văn)?)\s+(\d+(?:\s*(?:,|&|and|và|[–—-])\s*(?:(?:Paragraphs?|Sections?|Paras?|Đoạn(?:\s+văn)?)\s+)?\d+)*)\b/giu;
+  for (const m of cleaned.matchAll(numRefRe)) {
+    const chunk = m[1];
+    const nums: number[] = [];
+    for (const rm of chunk.matchAll(/\b(\d+)\s*[–—-]\s*(\d+)\b/g)) {
+      const lo = Number.parseInt(rm[1], 10);
+      const hi = Number.parseInt(rm[2], 10);
+      if (hi >= lo && hi - lo <= 15) {
+        for (let k = lo; k <= hi; k++) nums.push(k);
+      }
+    }
+    for (const nm of chunk.matchAll(/\b(\d+)\b/g)) {
+      const n = Number.parseInt(nm[1], 10);
+      if (Number.isFinite(n) && n > 0 && !nums.includes(n)) nums.push(n);
+    }
+    for (const num of nums) {
+      const target = bodyIndexed[num - 1] ?? indexed[num - 1];
+      addItem(target, `Đoạn ${num}`);
+    }
+  }
 
+  if (targets.length === 0) {
+    if (
+      /\b(?:first|opening)\s+paragraph\b/i.test(cleaned) ||
+      /đoạn\s+(?:đầu(?:\s+tiên)?|mở\s+đầu)/i.test(cleaned)
+    ) {
+      const first = bodyIndexed[0] ?? indexed[0];
+      addItem(first, "Paragraph 1");
+    } else if (
+      /\b(?:final|last|concluding)\s+paragraph\b/i.test(cleaned) ||
+      /đoạn\s+cuối(?:\s+cùng)?/i.test(cleaned)
+    ) {
+      const last = bodyIndexed[bodyIndexed.length - 1] ?? indexed[indexed.length - 1];
+      addItem(last, `Paragraph ${bodyIndexed.length || paragraphs.length}`);
+    }
+  }
+
+  return { targets, label: firstLabel };
+}
+
+function extractParagraphHints(
+  paragraphs: PassageParagraph[],
+  indexed: IndexedParagraph[],
+  bodyIndexed: IndexedParagraph[],
+  detail: EvidenceQuestionInput
+): ParagraphHints | null {
+  const byParagraphIndex = new Map(indexed.map((item) => [item.para.index, item]));
+
+  if (detail.sectionRef) {
+    const refLetter = detail.sectionRef.trim().match(/^(?:(?:Paragraph|Section|Part|Passage)\s+)?([A-Z])$/i);
+    if (refLetter) {
+      const range = collectSectionRangeForLetter(indexed, refLetter[1]);
+      if (range.length > 0) {
+        return { targets: range, label: detail.sectionRef.trim() };
+      }
+    }
+    const loc = locateEvidenceParagraph(paragraphs, detail.sectionRef);
+    const item = loc ? byParagraphIndex.get(loc.paragraphIndex) : undefined;
+    if (loc && item && item.sentences.length > 0) {
+      return { targets: [item], label: loc.label };
+    }
+  }
+
+  // Prefer explicit refs in `Found in ...:` / `Tìm trong ...:` lines before scanning the full explanation
+  const enSec = splitExplanationIntoSections(detail.explanation_en);
+  const viSec = splitExplanationIntoSections(detail.explanation_vi);
+  const evidenceRefHeaders = [...enSec.evidenceLines, ...viSec.evidenceLines].map((line) => {
+    const colonIdx = line.indexOf(":");
+    return colonIdx >= 0 ? line.slice(0, colonIdx) : line;
+  });
+
+  if (evidenceRefHeaders.length > 0) {
+    const fromHeaders = parseRefsFromText(
+      evidenceRefHeaders.join("\n"),
+      paragraphs,
+      indexed,
+      bodyIndexed
+    );
+    if (fromHeaders.targets.length > 0) {
+      return {
+        targets: fromHeaders.targets,
+        label: fromHeaders.label ?? "",
+      };
+    }
+  }
+
+  // Fallback for explanations without `Found in ...:` headers (e.g. legacy prose explanations)
   for (const exp of [detail.explanation_en, detail.explanation_vi]) {
     if (!exp) continue;
-    const explicitMatch =
-      exp.match(/\b(?:in\s+)?(paragraph|section|para)\s+([A-Z]|\d+)\b/i) ??
-      exp.match(/(?:ở\s+)?đoạn(?:\s+văn)?\s+([A-Z]|\d+)\b/i);
-    if (explicitMatch) {
-      const token = (explicitMatch[2] ?? explicitMatch[1]).toUpperCase();
-      const refStr = `Paragraph ${token}`;
-      const loc = locateEvidenceParagraph(paragraphs, refStr);
-      if (loc) {
-        return {
-          paragraphIndex: loc.paragraphIndex,
-          label: /^\d+$/.test(token) ? `Đoạn ${token}` : `Paragraph ${token}`,
-        };
-      }
-    }
-
-    if (
-      /\b(?:first|opening)\s+paragraph\b/i.test(exp) ||
-      /đoạn\s+(?:đầu(?:\s+tiên)?|mở\s+đầu)/i.test(exp)
-    ) {
-      const first = bodyParas[0] ?? paragraphs[0];
-      if (first) return { paragraphIndex: first.index, label: "Paragraph 1" };
-    }
-
-    if (
-      /\b(?:final|last|concluding)\s+paragraph\b/i.test(exp) ||
-      /đoạn\s+cuối(?:\s+cùng)?/i.test(exp)
-    ) {
-      const last = bodyParas[bodyParas.length - 1] ?? paragraphs[paragraphs.length - 1];
-      if (last) {
-        return {
-          paragraphIndex: last.index,
-          label: `Paragraph ${bodyParas.length || paragraphs.length}`,
-        };
-      }
+    const fromFull = parseRefsFromText(exp, paragraphs, indexed, bodyIndexed);
+    if (fromFull.targets.length > 0) {
+      return {
+        targets: fromFull.targets,
+        label: fromFull.label ?? "",
+      };
     }
   }
 
   return null;
 }
 
+function stripEditorialBrackets(quote: string): string {
+  return quote.replace(/\[[^\]]{1,80}\]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function findExactNormalizedSpan(
+  indexed: IndexedParagraph,
+  candidateQuote: string
+): { startOffset: number; endOffset: number } | null {
+  const qNorm = normAlnum(candidateQuote);
+  if (qNorm.length < 10) return null;
+  const pos = indexed.index.norm.indexOf(qNorm);
+  if (pos < 0) return null;
+  const rawStart = indexed.index.toOrig[pos];
+  const rawEnd = indexed.index.toOrig[pos + qNorm.length - 1] + 1;
+  const { startOffset, endOffset } = snapOffsetsToWordBoundaries(
+    indexed.plainText,
+    rawStart,
+    rawEnd
+  );
+  return endOffset > startOffset ? { startOffset, endOffset } : null;
+}
+
 function findQuoteInIndexedParagraph(
   indexed: IndexedParagraph,
-  quote: string
+  quote: string,
+  options?: { allowFuzzy?: boolean; minExactNormLen?: number }
 ): { startOffset: number; endOffset: number; matchedBy: "quote" | "quote_fuzzy" } | null {
-  const qNorm = normAlnum(quote);
-  if (qNorm.length < 10) return null;
+  const minExactNormLen = options?.minExactNormLen ?? 10;
+  const variants = quote.includes("[")
+    ? [quote, stripEditorialBrackets(quote)]
+    : [quote];
 
   // 1a. Exact normalized substring match
-  const pos = indexed.index.norm.indexOf(qNorm);
-  if (pos >= 0) {
-    const rawStart = indexed.index.toOrig[pos];
-    const rawEnd = indexed.index.toOrig[pos + qNorm.length - 1] + 1;
-    const { startOffset, endOffset } = snapOffsetsToWordBoundaries(
-      indexed.plainText,
-      rawStart,
-      rawEnd
-    );
-    if (endOffset > startOffset) {
-      return { startOffset, endOffset, matchedBy: "quote" };
+  for (const variant of variants) {
+    if (normAlnum(variant).length < minExactNormLen) continue;
+    const exact = findExactNormalizedSpan(indexed, variant);
+    if (exact) {
+      return { ...exact, matchedBy: "quote" };
     }
   }
 
   // 1b. Ellipsis-split match ("part A ... part B")
   if (quote.includes("...") || quote.includes("…")) {
-    const parts = quote
+    const cleaned = quote.includes("[") ? stripEditorialBrackets(quote) : quote;
+    const parts = cleaned
       .split(/\.{3}|…/)
       .map(normAlnum)
-      .filter((p) => p.length >= 10);
+      .filter((p) => p.length >= Math.max(10, minExactNormLen));
     if (parts.length > 0) {
       let firstStart = -1;
       let lastEnd = -1;
+      let longestMatchedPart = "";
       for (const part of parts) {
         const pIdx = indexed.index.norm.indexOf(part);
         if (pIdx >= 0) {
@@ -557,6 +857,7 @@ function findQuoteInIndexedParagraph(
           const e = indexed.index.toOrig[pIdx + part.length - 1] + 1;
           if (firstStart < 0 || s < firstStart) firstStart = s;
           if (e > lastEnd) lastEnd = e;
+          if (part.length > longestMatchedPart.length) longestMatchedPart = part;
         }
       }
       if (firstStart >= 0 && lastEnd > firstStart) {
@@ -564,26 +865,50 @@ function findQuoteInIndexedParagraph(
           const snapped = snapOffsetsToWordBoundaries(indexed.plainText, firstStart, lastEnd);
           return { ...snapped, matchedBy: "quote" };
         }
-        // Too far apart — highlight the longest matching fragment
-        const longest = [...parts].sort((a, b) => b.length - a.length)[0];
-        const pIdx = indexed.index.norm.indexOf(longest);
-        if (pIdx >= 0) {
-          const snapped = snapOffsetsToWordBoundaries(
-            indexed.plainText,
-            indexed.index.toOrig[pIdx],
-            indexed.index.toOrig[pIdx + longest.length - 1] + 1
-          );
-          return {
-            ...snapped,
-            matchedBy: "quote",
-          };
+        if (longestMatchedPart) {
+          const pIdx = indexed.index.norm.indexOf(longestMatchedPart);
+          if (pIdx >= 0) {
+            const snapped = snapOffsetsToWordBoundaries(
+              indexed.plainText,
+              indexed.index.toOrig[pIdx],
+              indexed.index.toOrig[pIdx + longestMatchedPart.length - 1] + 1
+            );
+            return { ...snapped, matchedBy: "quote" };
+          }
         }
       }
     }
   }
 
+  // 1b2. Multi-sentence split match (handles quotes stitched across adjacent paragraphs)
+  const plainQuote = stripEditorialBrackets(stripPassageInlineMarkdown(quote));
+  const subSentences = plainQuote
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => normAlnum(s).length >= Math.max(24, minExactNormLen));
+  if (subSentences.length >= 2) {
+    let bestSpan: { startOffset: number; endOffset: number; len: number } | null = null;
+    for (const sub of subSentences) {
+      const hit = findExactNormalizedSpan(indexed, sub);
+      if (hit && hit.endOffset - hit.startOffset > (bestSpan?.len ?? 0)) {
+        bestSpan = { ...hit, len: hit.endOffset - hit.startOffset };
+      }
+    }
+    if (bestSpan) {
+      return {
+        startOffset: bestSpan.startOffset,
+        endOffset: bestSpan.endOffset,
+        matchedBy: "quote",
+      };
+    }
+  }
+
+  if (options?.allowFuzzy === false) {
+    return null;
+  }
+
   // 1c. Fuzzy quote-to-sentence match (handles minor 1–2 word typos/omissions in quotes)
-  const qWords = contentWords(quote);
+  const qWords = contentWords(plainQuote);
   if (qWords.size >= 4) {
     let bestScore = 0;
     let bestSpan: { startOffset: number; endOffset: number } | null = null;
@@ -684,9 +1009,14 @@ export function resolvePassageEvidenceSpans(
   const indexed = indexParagraphs(paragraphs);
   const byParagraphIndex = new Map(indexed.map((item) => [item.para.index, item]));
   const bodyIndexed = indexed.filter(
-    (item) => item.para.kind !== "passage-title" && item.para.kind !== "heading"
+    (item, idx) =>
+      !isLeadingNonBodyParagraph(paragraphs, idx) && item.sentences.length > 0
   );
-  const searchPool = bodyIndexed.length > 0 ? bodyIndexed : indexed;
+  const searchPool =
+    bodyIndexed.length > 0
+      ? bodyIndexed
+      : indexed.filter((item) => item.sentences.length > 0);
+  const fallbackPool = searchPool.length > 0 ? searchPool : indexed;
 
   const spans: PassageEvidenceSpan[] = [];
 
@@ -698,35 +1028,83 @@ export function resolvePassageEvidenceSpans(
       isCorrect: detail.isCorrect,
       isNotGiven: isNotGiven || undefined,
     };
-    const hint = extractParagraphHint(paragraphs, detail);
-    const orderedPool = hint && byParagraphIndex.has(hint.paragraphIndex)
-      ? [
-          byParagraphIndex.get(hint.paragraphIndex)!,
-          ...searchPool.filter((p) => p.para.index !== hint.paragraphIndex),
-        ]
-      : searchPool;
+    const hints = extractParagraphHints(paragraphs, indexed, bodyIndexed, detail);
+    const hintedTargets = hints?.targets ?? [];
+    const { primary: primaryQuotes, secondary: secondaryQuotes, evidenceText } =
+      extractTieredQuotes(detail.explanation_en, detail.explanation_vi);
 
-    // Tier 1: Direct or fuzzy match on quoted passage text inside explanation_en / explanation_vi
-    const quotes = extractQuotedPassages(detail.explanation_en, detail.explanation_vi);
     let resolved: PassageEvidenceSpan | null = null;
-    for (const quote of quotes) {
-      for (const candidate of orderedPool) {
-        const hit = findQuoteInIndexedParagraph(candidate, quote);
-        if (hit) {
-          resolved = {
-            questionId: detail.questionId,
-            questionNumber: detail.number,
-            paragraphIndex: candidate.para.index,
-            startOffset: hit.startOffset,
-            endOffset: hit.endOffset,
-            matchedBy: hit.matchedBy,
-            sectionLabel: hint?.label,
-            ...spanMeta,
-          };
-          break;
+
+    // Tier 1A: Search primary evidence-line quotes inside explicitly hinted paragraphs first
+    if (hintedTargets.length > 0) {
+      for (const quote of primaryQuotes) {
+        for (const candidate of hintedTargets) {
+          const hit = findQuoteInIndexedParagraph(candidate, quote, { allowFuzzy: true });
+          if (hit) {
+            resolved = {
+              questionId: detail.questionId,
+              questionNumber: detail.number,
+              paragraphIndex: candidate.para.index,
+              startOffset: hit.startOffset,
+              endOffset: hit.endOffset,
+              matchedBy: hit.matchedBy,
+              sectionLabel: hints?.label || undefined,
+              ...spanMeta,
+            };
+            break;
+          }
+        }
+        if (resolved) break;
+      }
+
+      // If a long verbatim primary quote appears in another body paragraph (e.g. slight author para miscount),
+      // accept exact verbatim matches only — never let short phrases or fuzzy matches escape hinted paragraphs.
+      if (!resolved) {
+        const hintedIds = new Set(hintedTargets.map((item) => item.para.index));
+        const otherBody = fallbackPool.filter((item) => !hintedIds.has(item.para.index));
+        for (const quote of primaryQuotes) {
+          for (const candidate of otherBody) {
+            const hit = findQuoteInIndexedParagraph(candidate, quote, {
+              allowFuzzy: false,
+              minExactNormLen: 22,
+            });
+            if (hit) {
+              resolved = {
+                questionId: detail.questionId,
+                questionNumber: detail.number,
+                paragraphIndex: candidate.para.index,
+                startOffset: hit.startOffset,
+                endOffset: hit.endOffset,
+                matchedBy: hit.matchedBy,
+                sectionLabel: hints?.label || undefined,
+                ...spanMeta,
+              };
+              break;
+            }
+          }
+          if (resolved) break;
         }
       }
-      if (resolved) break;
+    } else {
+      // No explicit paragraph hints: search primary quotes, then secondary non-question quotes
+      for (const quote of [...primaryQuotes, ...secondaryQuotes]) {
+        for (const candidate of fallbackPool) {
+          const hit = findQuoteInIndexedParagraph(candidate, quote, { allowFuzzy: true });
+          if (hit) {
+            resolved = {
+              questionId: detail.questionId,
+              questionNumber: detail.number,
+              paragraphIndex: candidate.para.index,
+              startOffset: hit.startOffset,
+              endOffset: hit.endOffset,
+              matchedBy: hit.matchedBy,
+              ...spanMeta,
+            };
+            break;
+          }
+        }
+        if (resolved) break;
+      }
     }
 
     if (resolved) {
@@ -735,17 +1113,20 @@ export function resolvePassageEvidenceSpans(
     }
 
     const answerPhrases = significantAnswerPhrases(detail.acceptedAnswers);
-    const expText = `${detail.explanation_en ?? ""} ${detail.explanation_vi ?? ""}`;
+    const expText = evidenceText || `${detail.explanation_en ?? ""} ${detail.explanation_vi ?? ""}`;
     const expWords = contentWords(expText);
     const promptWords = contentWords(detail.prompt ?? "");
     const properTokens = extractProperOrNumericTokens(`${expText} ${detail.prompt ?? ""}`);
 
-    // Tier 2: Referenced paragraph + highest-scoring key sentence(s)
-    if (hint && byParagraphIndex.has(hint.paragraphIndex)) {
-      const targetPara = byParagraphIndex.get(hint.paragraphIndex)!;
-      if (targetPara.sentences.length > 0) {
-        let bestIdx = 0;
-        let bestScore = -1;
+    // Tier 2: Score sentences across all hinted paragraphs
+    if (hintedTargets.length > 0) {
+      let bestPara: IndexedParagraph | null = null;
+      let bestIdx = 0;
+      let bestScore = -1;
+      let bestScores: number[] = [];
+
+      for (const targetPara of hintedTargets) {
+        if (targetPara.sentences.length === 0) continue;
         const scores = targetPara.sentences.map((s) =>
           scoreSentenceForQuestion(s, expWords, promptWords, answerPhrases, properTokens)
         );
@@ -753,28 +1134,32 @@ export function resolvePassageEvidenceSpans(
           if (scores[i] > bestScore) {
             bestScore = scores[i];
             bestIdx = i;
+            bestPara = targetPara;
+            bestScores = scores;
           }
         }
-        const bestSent = targetPara.sentences[bestIdx];
+      }
+
+      if (bestPara && bestPara.sentences[bestIdx]) {
+        const bestSent = bestPara.sentences[bestIdx];
         const startOffset = bestSent.start;
         let endOffset = bestSent.end;
-        // Include an immediately adjacent sentence only if it also carries strong evidence
         if (
           bestScore >= 3 &&
-          bestIdx + 1 < targetPara.sentences.length &&
-          scores[bestIdx + 1] >= bestScore * 0.65 &&
-          targetPara.sentences[bestIdx + 1].end - startOffset <= 450
+          bestIdx + 1 < bestPara.sentences.length &&
+          bestScores[bestIdx + 1] >= bestScore * 0.65 &&
+          bestPara.sentences[bestIdx + 1].end - startOffset <= 450
         ) {
-          endOffset = targetPara.sentences[bestIdx + 1].end;
+          endOffset = bestPara.sentences[bestIdx + 1].end;
         }
         spans.push({
           questionId: detail.questionId,
           questionNumber: detail.number,
-          paragraphIndex: targetPara.para.index,
+          paragraphIndex: bestPara.para.index,
           startOffset,
           endOffset,
           matchedBy: bestScore > 0 ? "sentence_score" : "paragraph_fallback",
-          sectionLabel: hint.label,
+          sectionLabel: hints?.label || undefined,
           ...spanMeta,
         });
         continue;
@@ -783,7 +1168,7 @@ export function resolvePassageEvidenceSpans(
 
     // Tier 3: Global sentence scoring across body paragraphs (or answer text match)
     let globalBest: { paraIndex: number; sent: SentenceSpan; score: number } | null = null;
-    for (const candidate of searchPool) {
+    for (const candidate of fallbackPool) {
       for (const sent of candidate.sentences) {
         const sc = scoreSentenceForQuestion(
           sent,
@@ -808,7 +1193,7 @@ export function resolvePassageEvidenceSpans(
         matchedBy: answerPhrases.some((a) => globalBest!.sent.norm.includes(a))
           ? "answer_text"
           : "sentence_score",
-        sectionLabel: hint?.label,
+        sectionLabel: hints?.label || undefined,
         ...spanMeta,
       });
       continue;
