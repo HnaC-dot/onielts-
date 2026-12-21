@@ -18,6 +18,8 @@ function CatalogLinkButton({ href, label, active, count }: CatalogLink) {
   return (
     <Link
       href={href}
+      rel={href.includes("?") ? "nofollow" : undefined}
+      prefetch={false}
       aria-current={active ? "page" : undefined}
       className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-700 ${
         active

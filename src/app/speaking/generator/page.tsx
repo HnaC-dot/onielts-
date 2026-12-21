@@ -141,6 +141,8 @@ export default function SpeakingGeneratorPage() {
           {loginRequired && (
             <Link
               href="/auth?next=%2Fspeaking%2Fgenerator"
+              rel="nofollow"
+              prefetch={false}
               className="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
             >
               {isEn ? "Sign in now" : "Đăng nhập ngay"}

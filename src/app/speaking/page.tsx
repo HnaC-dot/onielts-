@@ -132,6 +132,8 @@ export default async function SpeakingCatalogPage({
                 <Link
                   key={source}
                   href={`/speaking?source=${encodeURIComponent(source)}`}
+                  rel="nofollow"
+                  prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={collectionLinkClass(active)}
                 >

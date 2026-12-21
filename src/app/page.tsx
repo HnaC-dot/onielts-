@@ -236,6 +236,7 @@ export default async function HomePage() {
                     </Link>
                     <Link
                       href="/flashcards"
+                      rel="nofollow"
                       prefetch={false}
                       className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700"
                     >
@@ -243,6 +244,7 @@ export default async function HomePage() {
                     </Link>
                     <Link
                       href="/wrapped"
+                      rel="nofollow"
                       prefetch={false}
                       className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:border-amber-400 hover:bg-amber-100/80 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
                     >
@@ -838,6 +840,7 @@ export default async function HomePage() {
 
                   <Link
                     href="/flashcards"
+                    rel="nofollow"
                     prefetch={false}
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-teal-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-teal-400 hover:bg-teal-50/40 dark:border-teal-900/60 dark:bg-slate-900 dark:hover:border-teal-700"
                   >
@@ -859,6 +862,7 @@ export default async function HomePage() {
 
                   <Link
                     href="/wrapped"
+                    rel="nofollow"
                     prefetch={false}
                     className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white px-4 py-3.5 shadow-2xs transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-amber-900/60 dark:bg-slate-900 dark:hover:border-amber-700 sm:col-span-2 lg:col-span-1"
                   >

@@ -177,6 +177,8 @@ export function OnieCompanionCard({
         </span>
         <Link
           href={isAuthenticated ? "/progress" : "/auth?next=/progress"}
+          rel="nofollow"
+          prefetch={false}
           className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-700 hover:underline dark:text-emerald-400"
         >
           {isAuthenticated

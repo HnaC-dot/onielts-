@@ -406,6 +406,8 @@ export function DailyExamClient({
           ) : !isLoggedIn ? (
             <Link
               href="/auth?next=/daily-exam"
+              rel="nofollow"
+              prefetch={false}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "h-auto min-h-12 w-full sm:w-auto max-w-full whitespace-normal bg-white px-5 py-3 text-center text-emerald-900 hover:bg-emerald-50"

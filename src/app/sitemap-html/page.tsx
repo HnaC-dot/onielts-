@@ -108,7 +108,12 @@ export default async function HtmlSitemapPage() {
             <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
               {g.links.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="hover:text-emerald-600 hover:underline">
+                  <Link
+                    href={item.href}
+                    rel={item.href.includes("?") ? "nofollow" : undefined}
+                    prefetch={false}
+                    className="hover:text-emerald-600 hover:underline"
+                  >
                     {item.label}
                   </Link>
                 </li>

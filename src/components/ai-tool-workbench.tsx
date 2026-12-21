@@ -242,6 +242,8 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
                 {loginRequired && (
                   <Link
                     href={`/auth?next=${encodeURIComponent(`/tools/${tool.slug}`)}`}
+                    rel="nofollow"
+                    prefetch={false}
                     className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                   >
                     {isEn ? "Sign in now" : "Đăng nhập ngay"}

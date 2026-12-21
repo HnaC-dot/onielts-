@@ -93,6 +93,7 @@ export default async function BlogIndexPage({
               <Link
                 key={cat}
                 href={`/blog?category=${encodeURIComponent(cat)}`}
+                rel="nofollow"
                 prefetch={false}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   activeCategory === cat

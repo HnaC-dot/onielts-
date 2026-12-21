@@ -1094,6 +1094,8 @@ export function YouTubeDictationPlayer({
             </span>
             <Link
               href={`/auth?next=${encodeURIComponent(authNextPath || `/dictation/${videoId}`)}`}
+              rel="nofollow"
+              prefetch={false}
               className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
             >
               <LogIn className="h-3 w-3" />

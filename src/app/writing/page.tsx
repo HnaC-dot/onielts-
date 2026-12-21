@@ -136,6 +136,8 @@ export default async function WritingCatalogPage({
                 <Link
                   key={source}
                   href={`/writing?source=${encodeURIComponent(source)}`}
+                  rel="nofollow"
+                  prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={collectionLinkClass(active)}
                 >
@@ -208,6 +210,7 @@ export default async function WritingCatalogPage({
                   <Link
                     href={`/writing/${test.slug}?part=1`}
                     rel="nofollow"
+                    prefetch={false}
                     className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                   >
                     {isEn ? "By Part" : "Luyện từng phần"}

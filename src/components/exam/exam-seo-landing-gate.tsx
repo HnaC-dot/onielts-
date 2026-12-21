@@ -429,6 +429,8 @@ export function ExamSeoLandingGate({
           <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row md:w-auto">
             <Link
               href={part1TrialHref}
+              rel="nofollow"
+              prefetch={false}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "min-h-12 h-auto w-full shrink-0 gap-1.5 whitespace-normal px-3 py-3 text-center text-sm sm:gap-2 sm:px-5 sm:text-base md:w-auto",
@@ -440,6 +442,8 @@ export function ExamSeoLandingGate({
             </Link>
             <Link
               href={loginHref}
+              rel="nofollow"
+              prefetch={false}
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
                 "min-h-12 h-auto w-full shrink-0 gap-1.5 whitespace-normal px-3 py-3 text-center text-sm sm:px-4 md:w-auto",
@@ -542,6 +546,8 @@ export function ExamSeoLandingGate({
                         ? `${pathname}?mode=part&part=1`
                         : `/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${idx + 1}`)}`
                     }
+                    rel="nofollow"
+                    prefetch={false}
                     className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                   >
                     {idx > 0 && <Lock className="h-3 w-3 shrink-0" />}
@@ -617,6 +623,8 @@ export function ExamSeoLandingGate({
                       ? `${pathname}?part=1`
                       : `/auth?next=${encodeURIComponent(`${pathname}?part=${task.partNumber}`)}`
                   }
+                  rel="nofollow"
+                  prefetch={false}
                   className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
                   {task.partNumber > 1 && <Lock className="h-3 w-3 shrink-0" />}
@@ -667,6 +675,8 @@ export function ExamSeoLandingGate({
                       ? `${pathname}?mode=part&part=1`
                       : `/auth?next=${encodeURIComponent(`${pathname}?mode=part&part=${part.partNumber}`)}`
                   }
+                  rel="nofollow"
+                  prefetch={false}
                   className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
                   {part.partNumber > 1 && <Lock className="h-3 w-3 shrink-0" />}

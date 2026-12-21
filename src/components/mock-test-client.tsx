@@ -151,6 +151,8 @@ export function MockTestClient({
               </p>
               <Link
                 href="/auth?next=/mock-test"
+                rel="nofollow"
+                prefetch={false}
                 className={buttonVariants({ size: "sm" })}
               >
                 {isEn ? "Sign in" : "Đăng nhập ngay"}

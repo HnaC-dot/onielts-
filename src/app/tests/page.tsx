@@ -231,20 +231,25 @@ export default async function TestsCatalogPage({
       <div className="space-y-2 sm:space-y-4">
         <CatalogDisclosure label={isEn ? "Skill" : "Kỹ năng"} value={tabs.find(tab => tab.id === selectedSkill)?.label}>
           <nav aria-label={isEn ? "Skill" : "Kỹ năng"} className="flex flex-wrap gap-2">
-            {tabs.map((tab) => (
-              <Link
-                key={tab.id}
-                href={catalogLink(tab.id)}
-                aria-current={selectedSkill === tab.id ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-bold transition sm:min-h-0 sm:px-4 ${
-                  selectedSkill === tab.id
-                    ? "bg-emerald-600 text-white"
-                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                }`}
-              >
-                {tab.label}
-              </Link>
-            ))}
+            {tabs.map((tab) => {
+              const tabHref = catalogLink(tab.id);
+              return (
+                <Link
+                  key={tab.id}
+                  href={tabHref}
+                  rel={tabHref.includes("?") ? "nofollow" : undefined}
+                  prefetch={false}
+                  aria-current={selectedSkill === tab.id ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-bold transition sm:min-h-0 sm:px-4 ${
+                    selectedSkill === tab.id
+                      ? "bg-emerald-600 text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
           </nav>
         </CatalogDisclosure>
 
@@ -276,6 +281,8 @@ export default async function TestsCatalogPage({
                 const active = selectedSource === source && selectedModule === module;
                 return (
                   <Link key={`${source}:${module}`} href={catalogLink(selectedSkill, source, module)}
+                    rel="nofollow"
+                    prefetch={false}
                     aria-current={active ? "page" : undefined}
                     className={collectionLinkClass(active)}>
                     {label}
@@ -291,7 +298,7 @@ export default async function TestsCatalogPage({
             value={bookFilter ? "Cambridge " + bookFilter : (isEn ? "All books" : "Tất cả các cuốn")}>
             <nav className="flex flex-wrap gap-2" aria-label="Cambridge books">
               <Link className={collectionLinkClass(!bookFilter)} href={catalogLink("listening")}>{isEn ? "All books" : "Tất cả các cuốn"}</Link>
-              {books.map(book => <Link key={book} className={collectionLinkClass(bookFilter === book)} href={`${catalogLink("listening")}&book=${book}`}>Cambridge {book}</Link>)}
+              {books.map(book => <Link key={book} rel="nofollow" prefetch={false} className={collectionLinkClass(bookFilter === book)} href={`${catalogLink("listening")}&book=${book}`}>Cambridge {book}</Link>)}
             </nav>
           </CatalogDisclosure>
         )}
@@ -352,6 +359,7 @@ export default async function TestsCatalogPage({
                     <Link
                       href={`/tests/${test.slug}?mode=${test.skill === "listening" ? "group" : "part"}&part=1`}
                       rel="nofollow"
+                      prefetch={false}
                       className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {test.skill === "listening" ? (isEn ? "By Question Type" : "Luyện theo dạng") : (isEn ? "By Part" : "Luyện từng phần")}
@@ -361,6 +369,7 @@ export default async function TestsCatalogPage({
                     <Link
                       href={`/writing/${test.slug}?part=1`}
                       rel="nofollow"
+                      prefetch={false}
                       className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}
@@ -370,6 +379,7 @@ export default async function TestsCatalogPage({
                     <Link
                       href={`/speaking/${test.slug}?mode=part&part=1`}
                       rel="nofollow"
+                      prefetch={false}
                       className="max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-slate-200 max-sm:px-2 max-sm:text-center max-sm:dark:border-slate-700 text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 dark:hover:text-emerald-400"
                     >
                       {isEn ? "By Part" : "Luyện từng phần"}

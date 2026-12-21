@@ -205,6 +205,8 @@ export default async function BandCalculatorPage() {
               </div>
               <Link
                 href={table.href}
+                rel={table.href.includes("?") ? "nofollow" : undefined}
+                prefetch={false}
                 className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
               >
                 {table.cta}

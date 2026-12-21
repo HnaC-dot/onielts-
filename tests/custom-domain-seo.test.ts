@@ -326,4 +326,62 @@ describe("Custom Domain Readiness & Technical SEO", () => {
     const pngs = fs.readdirSync(coverDir).filter((f) => f.endsWith(".png"));
     expect(pngs.length).toBeGreaterThanOrEqual(16);
   });
+
+  it("7. prevents Googlebot from discovering /auth?next= and disallowed links on public exam/video/home pages", () => {
+    // /wrapped uses X-Robots-Tag noindex instead of robots.txt Disallow so GSC clears it cleanly
+    expect(PROTECTED_ROBOTS_DISALLOW).not.toContain("/wrapped");
+
+    const gateSrc = fs.readFileSync(
+      path.join(root, "src/components/exam/exam-seo-landing-gate.tsx"),
+      "utf8"
+    );
+    const gateLinkBlocks = gateSrc.match(/<Link[\s\S]*?>/g) ?? [];
+    const gateAuthOrPartLinks = gateLinkBlocks.filter(
+      (tag) =>
+        tag.includes("loginHref") ||
+        tag.includes("part1TrialHref") ||
+        tag.includes("/auth?next=")
+    );
+    expect(gateAuthOrPartLinks.length).toBeGreaterThanOrEqual(5);
+    for (const tag of gateAuthOrPartLinks) {
+      expect(tag).toContain('rel="nofollow"');
+      expect(tag).toContain("prefetch={false}");
+    }
+
+    const ytSrc = fs.readFileSync(
+      path.join(root, "src/components/dictation/youtube-dictation-player.tsx"),
+      "utf8"
+    );
+    const ytAuthLinks = (ytSrc.match(/<Link[\s\S]*?>/g) ?? []).filter((tag) =>
+      tag.includes("/auth?next=")
+    );
+    expect(ytAuthLinks.length).toBeGreaterThanOrEqual(1);
+    for (const tag of ytAuthLinks) {
+      expect(tag).toContain('rel="nofollow"');
+      expect(tag).toContain("prefetch={false}");
+    }
+
+    const headerSrc = fs.readFileSync(
+      path.join(root, "src/components/site-header.tsx"),
+      "utf8"
+    );
+    const headerAuthLinks = (headerSrc.match(/<Link[\s\S]*?>/g) ?? []).filter((tag) =>
+      tag.includes('href="/auth"')
+    );
+    expect(headerAuthLinks.length).toBeGreaterThanOrEqual(2);
+    for (const tag of headerAuthLinks) {
+      expect(tag).toContain('rel="nofollow"');
+      expect(tag).toContain("prefetch={false}");
+    }
+
+    const blogSrc = fs.readFileSync(path.join(root, "src/app/blog/page.tsx"), "utf8");
+    const blogCatLinks = (blogSrc.match(/<Link[\s\S]*?>/g) ?? []).filter((tag) =>
+      tag.includes("/blog?category=")
+    );
+    expect(blogCatLinks.length).toBeGreaterThanOrEqual(1);
+    for (const tag of blogCatLinks) {
+      expect(tag).toContain('rel="nofollow"');
+      expect(tag).toContain("prefetch={false}");
+    }
+  });
 });

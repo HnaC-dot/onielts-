@@ -786,7 +786,7 @@ export function SiteHeader({
             </Link>
           ) : (
             <div className="hidden sm:flex items-center gap-1.5">
-              <Link href="/auth" prefetch={false} className={buttonVariants({ size: "sm" })}>
+              <Link href="/auth" rel="nofollow" prefetch={false} className={buttonVariants({ size: "sm" })}>
                 {t("login")}
               </Link>
             </div>
@@ -1044,7 +1044,7 @@ export function SiteHeader({
           ) : (
             !user && (
               <div className="mt-3 flex gap-2">
-                <Link href="/auth" onClick={() => setMobileOpen(false)}
+                <Link href="/auth" rel="nofollow" prefetch={false} onClick={() => setMobileOpen(false)}
                   className={buttonVariants({ className: "min-h-11 flex-1" })}>
                   {t("login")}
                 </Link>
