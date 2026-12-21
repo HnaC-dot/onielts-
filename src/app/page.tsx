@@ -32,7 +32,7 @@ import { dictationLessonHref, hideFromPublicNavigation, listeningHubHref } from 
 import { cn, getVietnamDateString, formatDuration } from "@/lib/utils";
 import { getSiteSeoSettings } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
-import { computeTestCounts, getPlatformCounts } from "@/lib/platform-stats";
+import { computeTestCounts } from "@/lib/platform-stats";
 import { demoEnabled } from "@/content/demo/writing";
 import { WritingPreview } from "@/components/demo/writing-preview";
 import { HomeActions } from "@/components/home-actions";
@@ -47,19 +47,13 @@ import { HorizontalCarouselSection } from "@/components/horizontal-carousel";
 import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 
 export async function generateMetadata() {
-  const [seo, counts] = await Promise.all([
-    getSiteSeoSettings(),
-    getPlatformCounts(),
-  ]);
-  const ipaClause =
-    counts.ipaSoundCount > 0
-      ? `${counts.ipaSoundCount} âm IPA, chấm Writing & Speaking với Onie`
-      : "chấm Writing & Speaking với Onie theo 4 tiêu chí";
-  const dynamicSummary = `${counts.publishedTestCount} đề thi IELTS chuẩn máy tính (${counts.totalObjectiveQuestions} câu hỏi tự chấm), ${ipaClause} cùng bài luyện nghe và video IELTS — nền tảng ôn thi IELTS thông minh cho người Việt.`;
+  const seo = await getSiteSeoSettings();
+  const homeDescription =
+    "Luyện thi IELTS miễn phí trên Ôn IELTS: đề Cambridge 10–21 & Forecast 2026 chuẩn máy tính, đáp án giải thích Việt–Anh, chấm Writing & Speaking cùng Onie.";
 
   return buildPublicPageMetadata({
     title: onieLabel(seo.defaultMetaTitle),
-    description: dynamicSummary,
+    description: homeDescription,
     pathname: "/",
     keywords: seo.defaultKeywords.map(onieLabel),
     type: "website",

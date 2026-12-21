@@ -79,6 +79,7 @@ export async function SiteFooter() {
   return (
     <footer
       data-site-footer="true"
+      data-nosnippet=""
       className="print:hidden mt-20 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
     >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">

@@ -81,6 +81,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(baseUrl),
+    applicationName: siteName,
     title: {
       default: onieLabel(seo.defaultMetaTitle),
       template: seo.titleTemplate.includes("%s")
