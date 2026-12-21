@@ -37,7 +37,7 @@ export function HorizontalCarouselSection({
           >
             {title}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             {subtitle}
           </p>
         </div>
@@ -46,7 +46,7 @@ export function HorizontalCarouselSection({
             type="button"
             aria-label="Scroll left"
             onClick={() => scrollByAmount(-340)}
-            className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -54,13 +54,13 @@ export function HorizontalCarouselSection({
             type="button"
             aria-label="Scroll right"
             onClick={() => scrollByAmount(340)}
-            className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
           <Link
             href={viewAllHref}
-            className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+            className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
           >
             {viewAllLabel}
             <ArrowRight className="h-4 w-4" />

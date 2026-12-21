@@ -181,11 +181,11 @@ export default function HomeMascot({ en }: { en: boolean }) {
   return (
     <div className="group fixed right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-4 sm:bottom-3">
       {invite && (
-        <div className="absolute right-0 bottom-full mb-2 w-48 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
+        <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
           <button
             type="button"
             onClick={launch}
-            className="block w-full cursor-pointer p-2.5 pr-7 text-left text-xs font-semibold leading-relaxed text-emerald-900 dark:text-emerald-200"
+            className="block w-full cursor-pointer p-3 pr-8 text-left text-sm font-semibold leading-relaxed text-emerald-900 dark:text-emerald-200"
           >
             {en ? "How’s Ôn IELTS? Share your thoughts with me!" : "Ôn IELTS có thể làm gì tốt hơn? Góp ý cho mình nhé!"}
           </button>
@@ -196,9 +196,9 @@ export default function HomeMascot({ en }: { en: boolean }) {
               e.stopPropagation();
               setInvite(false);
             }}
-            className="absolute top-1.5 right-1.5 grid size-5 cursor-pointer place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
           >
-            <X aria-hidden className="size-3" />
+            <X aria-hidden className="size-3.5" />
           </button>
         </div>
       )}

@@ -256,13 +256,21 @@ export default async function RootLayout({
               locale={locale}
               serverNowMs={serverNowMs}
             >
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-lg"
+              >
+                {locale === "en" ? "Skip to main content" : "Chuyển tới nội dung chính"}
+              </a>
               <SiteHeader
                 user={authState.user}
                 authStatus={authState.status}
                 branding={appearance.branding}
                 headerMenu={publicHeaderNavigation(appearance.menus.publicHeader)}
               />
-              <main className="flex-1 min-h-[calc(100svh-4rem)]">{children}</main>
+              <main id="main-content" tabIndex={-1} className="flex-1 min-h-[calc(100svh-4rem)] focus:outline-none">
+                {children}
+              </main>
               <SiteFooter />
               <GlobalFlashcardModal authenticated={Boolean(authState.user)} />
             </SiteWidgets>

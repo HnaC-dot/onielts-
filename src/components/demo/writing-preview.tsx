@@ -15,26 +15,26 @@ export function WritingPreview({ en }: { en: boolean }) {
             <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
               <BookOpenCheck aria-hidden className="size-5 text-emerald-600" />Writing Task 2
             </span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
               {en ? "Sample · No credits used" : "Bài mẫu · Không trừ lượt"}
             </span>
           </div>
           <div className="mt-4 hidden items-center gap-5 sm:flex">
-            <div className="grid size-24 shrink-0 place-items-center rounded-full p-1.5"
-              style={{ background: `conic-gradient(#148563 ${band / 9 * 100}%, #e0eee8 0)` }}>
+            <div className="grid size-28 shrink-0 place-items-center rounded-full p-1.5"
+              style={{ background: `conic-gradient(#047857 ${band / 9 * 100}%, #e0eee8 0)` }}>
               <div className="flex size-full flex-col items-center justify-center rounded-full bg-white dark:bg-slate-900">
-                <span className="text-xs text-slate-500 dark:text-slate-300">{en ? "Estimate" : "Tham khảo"}</span>
+                <span className="text-sm text-slate-600 dark:text-slate-300">{en ? "Estimate" : "Tham khảo"}</span>
                 <strong className="text-3xl tabular-nums text-emerald-800 dark:text-emerald-300">{band.toFixed(1)}</strong>
               </div>
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               {criteria.map(c => (
                 <div key={c.label}>
-                  <div className="flex justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="flex justify-between gap-2 text-sm text-slate-700 dark:text-slate-200">
                     <span>{c.label}</span><b className="tabular-nums">{c.score.toFixed(1)}</b>
                   </div>
-                  <div className="mt-1 h-1 rounded-full bg-slate-100 dark:bg-slate-700">
-                    <div className="h-full rounded-full bg-emerald-600" style={{ width: `${c.score / 9 * 100}%` }} />
+                  <div className="mt-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-700">
+                    <div className="h-full rounded-full bg-emerald-700 dark:bg-emerald-400" style={{ width: `${c.score / 9 * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -42,8 +42,8 @@ export function WritingPreview({ en }: { en: boolean }) {
           </div>
           {example && (
             <div className="my-4 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <Sparkles aria-hidden className="size-4 text-emerald-600" />
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <Sparkles aria-hidden className="size-4 text-emerald-700 dark:text-emerald-400" />
                 {en ? "Word choice changes the meaning" : "Chọn sai từ làm đảo nghĩa"}
               </p>
               <p lang="en" className="text-sm leading-relaxed">

@@ -176,21 +176,21 @@ export function DailyWarmupCard({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="gap-1 bg-emerald-600 text-white">
-                <Zap className="h-3 w-3" />
+              <Badge className="gap-1 bg-emerald-700 text-white border-emerald-700">
+                <Zap className="h-3.5 w-3.5" />
                 {isEn
                   ? `2-Min IELTS Bite #${puzzleNumber}`
                   : `Khởi động 2 phút #${puzzleNumber}`}
               </Badge>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                 {vnDate}
               </span>
             </div>
-            <h2 className="mt-2 text-base font-bold text-slate-900 sm:text-lg dark:text-white">
+            <h3 className="mt-2 text-base font-bold text-slate-900 sm:text-lg dark:text-white">
               {isEn
                 ? "3 quick IELTS traps to keep today's streak alive"
                 : "3 câu bẫy IELTS siêu nhanh — giữ chuỗi Streak hôm nay"}
-            </h2>
+            </h3>
           </div>
 
           {!saved && (
@@ -204,12 +204,12 @@ export function DailyWarmupCard({
                     type="button"
                     onClick={() => setStepIdx(idx)}
                     aria-label={`${isEn ? "Question" : "Câu"} ${idx + 1}`}
-                    className={`h-7 w-7 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    className={`h-8 w-8 rounded-lg text-sm font-bold transition cursor-pointer ${
                       isCurrent
-                        ? "bg-emerald-600 text-white ring-2 ring-emerald-500/30"
+                        ? "bg-emerald-700 text-white ring-2 ring-emerald-600/30"
                         : isDone
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                        ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
                     }`}
                   >
                     {idx + 1}
@@ -223,7 +223,7 @@ export function DailyWarmupCard({
         {error && (
           <p
             role="alert"
-            className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300"
+            className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300"
           >
             {error}
           </p>
@@ -233,15 +233,15 @@ export function DailyWarmupCard({
         {!saved && currentQuestion && (
           <div className="space-y-3">
             <div className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 space-y-2 dark:border-slate-800 dark:bg-slate-900/70">
-              <span className="inline-flex rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-700 shadow-2xs dark:bg-slate-950 dark:text-emerald-400">
+              <span className="inline-flex rounded-md bg-white px-2.5 py-0.5 text-sm font-bold text-emerald-800 shadow-2xs dark:bg-slate-950 dark:text-emerald-300">
                 {isEn ? currentQuestion.badgeEn : currentQuestion.badgeVi}
               </span>
               {currentQuestion.context && (
-                <p className="text-xs leading-relaxed text-slate-600 italic dark:text-slate-300">
+                <p className="text-sm leading-relaxed text-slate-700 italic dark:text-slate-300">
                   {currentQuestion.context}
                 </p>
               )}
-              <p className="text-sm font-bold leading-snug text-slate-900 dark:text-white">
+              <p className="text-base font-bold leading-snug text-slate-900 dark:text-white">
                 {isEn ? currentQuestion.promptEn : currentQuestion.promptVi}
               </p>
             </div>
@@ -255,15 +255,15 @@ export function DailyWarmupCard({
                     type="button"
                     onClick={() => handleSelectOption(currentQuestion.id, opt.id)}
                     aria-pressed={selected}
-                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm font-medium transition cursor-pointer ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition cursor-pointer ${
                       selected
-                        ? "border-emerald-600 bg-emerald-50 font-semibold text-emerald-950 ring-1 ring-emerald-500/30 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-100"
-                        : "border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-200"
+                        ? "border-emerald-700 bg-emerald-50 font-semibold text-emerald-950 ring-1 ring-emerald-600/30 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-100"
+                        : "border-slate-200 bg-white text-slate-800 hover:border-emerald-400 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-200"
                     }`}
                   >
                     <span>{opt.label}</span>
                     {selected && (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
                     )}
                   </button>
                 );
@@ -271,7 +271,7 @@ export function DailyWarmupCard({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-sm text-slate-600 dark:text-slate-300">
                 {isEn
                   ? `${answeredCount}/${questions.length} answered`
                   : `Đã chọn ${answeredCount}/${questions.length} câu`}
@@ -327,7 +327,7 @@ export function DailyWarmupCard({
                     {isEn ? "correct" : "câu đúng"}
                   </span>
                 </div>
-                <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
                   {saved.streakSaved && saved.streakCount
                     ? isEn
                       ? `Streak protected: ${saved.streakCount} days in a row!`
@@ -368,7 +368,7 @@ export function DailyWarmupCard({
                 return (
                   <div
                     key={item.questionId}
-                    className={`rounded-xl border p-3 text-xs space-y-1 ${
+                    className={`rounded-xl border p-3 text-sm space-y-1 ${
                       item.isCorrect
                         ? "border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20"
                         : "border-rose-200/80 bg-rose-50/40 dark:border-rose-900/60 dark:bg-rose-950/20"
@@ -377,18 +377,18 @@ export function DailyWarmupCard({
                     <div className="flex flex-wrap items-center justify-between gap-1.5 font-bold">
                       <span className="inline-flex items-center gap-1 text-slate-900 dark:text-white">
                         {item.isCorrect ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                         ) : (
-                          <XCircle className="h-3.5 w-3.5 text-rose-600" />
+                          <XCircle className="h-4 w-4 text-rose-700 dark:text-rose-400" />
                         )}
                         {isEn ? `Q${idx + 1}` : `Câu ${idx + 1}`} ·{" "}
                         {q ? (isEn ? q.badgeEn : q.badgeVi) : ""}
                       </span>
-                      <span className="text-emerald-700 dark:text-emerald-400">
+                      <span className="text-emerald-800 dark:text-emerald-300">
                         {isEn ? "Key:" : "Đáp án:"} {item.correctOptionId}
                       </span>
                     </div>
-                    <p className="leading-relaxed text-slate-600 dark:text-slate-300">
+                    <p className="leading-relaxed text-slate-700 dark:text-slate-300">
                       {isEn ? item.explanationEn : item.explanationVi}
                     </p>
                   </div>
@@ -402,22 +402,22 @@ export function DailyWarmupCard({
                   href="/auth?next=/progress"
                   rel="nofollow"
                   prefetch={false}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-800"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="h-4 w-4" />
                   {isEn ? "Sign in to save Streak" : "Đăng nhập lưu chuỗi Streak"}
                 </Link>
               ) : (
                 <Link
                   href="/tests/reading"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-800"
                 >
                   {isEn ? "Keep momentum: Practice Reading →" : "Đang vào guồng: Làm tiếp Reading →"}
                 </Link>
               )}
               <Link
                 href="/daily-exam"
-                className="text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                className="text-sm font-bold text-emerald-700 hover:underline dark:text-emerald-300"
               >
                 {isEn ? "Try Daily Exam →" : "Làm Đề thi mỗi ngày →"}
               </Link>

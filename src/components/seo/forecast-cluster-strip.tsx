@@ -30,8 +30,8 @@ export function ForecastClusterStrip({
       <div className="space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-              <Flame className="h-3.5 w-3.5" />
+            <p className="inline-flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+              <Flame className="h-4 w-4" />
               {isEn
                 ? "IELTS Forecast 2026 (Q3 & Q2) — 4 Skills"
                 : "Trọn bộ IELTS Forecast Quý 3 & Q2 2026 — 4 kỹ năng"}
@@ -46,7 +46,7 @@ export function ForecastClusterStrip({
                 : "Khám phá đủ 4 bài tổng hợp đề thi IELTS Forecast Quý 3 2026"}
             </h2>
             {primary && variant === "hub" && (
-              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {isEn ? primary.descriptionEn : primary.descriptionVi}
               </p>
             )}
@@ -55,10 +55,10 @@ export function ForecastClusterStrip({
             <Link
               href={primary.href}
               prefetch={false}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
             >
               <span>{isEn ? "Open Forecast Guide" : "Xem trọn bộ & bài mẫu"}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-4 w-4" />
             </Link>
           )}
         </div>
@@ -72,17 +72,17 @@ export function ForecastClusterStrip({
                 key={item.slug}
                 href={item.href}
                 prefetch={false}
-                className={`group flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                className={`group flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
                   isActive
-                    ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-200"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-400"
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-200"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
                 }`}
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <Icon className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   <span className="truncate">{isEn ? item.shortEn : item.shortVi}</span>
                 </span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                <ArrowRight className="h-4 w-4 shrink-0 opacity-75 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
               </Link>
             );
           })}

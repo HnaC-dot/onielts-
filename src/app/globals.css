@@ -25,7 +25,7 @@
   --surface: #111827;
   --surface-muted: #1e293b;
   --border: #1f2937;
-  --muted-foreground: #94a3b8;
+  --muted-foreground: #cbd5e1;
   --primary: #047857;
   --primary-hover: #059669;
   --primary-soft: #064e3b;
@@ -57,6 +57,13 @@ body {
   color: var(--foreground);
   font-family: var(--cms-font-sans), var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Smooth horizontal carousel utility */
@@ -101,7 +108,7 @@ body {
   font-style: italic;
 }
 .cms-richtext a {
-  color: #059669;
+  color: #047857;
   text-decoration: underline;
   font-weight: 600;
 }
@@ -112,7 +119,7 @@ body {
   width: 100%;
   border-collapse: collapse;
   margin: 1.1rem 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   overflow-x: auto;
   display: block;
 }
@@ -137,7 +144,7 @@ body {
 }
 .cms-richtext figcaption {
   margin-top: 0.4rem;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: var(--muted-foreground);
   text-align: center;
 }

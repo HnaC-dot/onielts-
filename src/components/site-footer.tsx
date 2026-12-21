@@ -95,7 +95,7 @@ export async function SiteFooter() {
               </p>
             )}
             {(email || phone || address) && (
-              <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <div className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
                 {(email || phone) && (
                   <p>
                     {email && (
@@ -103,7 +103,7 @@ export async function SiteFooter() {
                         Email:{" "}
                         <a
                           href={`mailto:${email}`}
-                          className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                          className="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
                         >
                           {email}
                         </a>
@@ -115,7 +115,7 @@ export async function SiteFooter() {
                         Hotline:{" "}
                         <a
                           href={`tel:${phone.replace(/[^\d+]/g, "")}`}
-                          className="font-semibold text-slate-700 hover:underline dark:text-slate-300"
+                          className="font-semibold text-slate-700 hover:underline dark:text-slate-200"
                         >
                           {phone}
                         </a>
@@ -127,19 +127,19 @@ export async function SiteFooter() {
               </div>
             )}
             {disclaimer && (
-              <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+              <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                 {onieLabel(disclaimer)}
               </p>
             )}
             {socials.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-slate-500">
+              <div className="flex flex-wrap items-center gap-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {socials.map((s) => (
                   <a
                     key={s.label}
                     href={s.href.trim()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 hover:border-emerald-500 hover:text-emerald-600 dark:border-slate-800"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:hover:text-emerald-300"
                   >
                     {s.label}
                   </a>
@@ -178,10 +178,10 @@ export async function SiteFooter() {
                     : visibleLinks;
                 return (
                   <div key={col.id} className="min-w-0">
-                    <h2 className="text-[13px] font-bold leading-snug text-slate-900 sm:text-sm dark:text-white">
+                    <h2 className="text-sm font-bold leading-snug text-slate-900 dark:text-white">
                       {isEn ? col.labelEn || col.labelVi : col.labelVi}
                     </h2>
-                    <ul className="mt-2.5 space-y-2 text-xs leading-snug text-slate-600 sm:mt-3 sm:space-y-2.5 sm:text-sm dark:text-slate-400">
+                    <ul className="mt-2.5 space-y-2 text-sm leading-snug text-slate-700 sm:mt-3 sm:space-y-2.5 dark:text-slate-300">
                       {displayLinks.map((link) => {
                         const text = isEn
                           ? link.labelEn || link.labelVi
@@ -193,12 +193,12 @@ export async function SiteFooter() {
                                 href={link.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="hover:text-emerald-600"
+                                className="hover:text-emerald-700 dark:hover:text-emerald-300"
                               >
                                 {text}
                               </a>
                             ) : (
-                              <Link href={link.href} prefetch={false} className="hover:text-emerald-600">
+                              <Link href={link.href} prefetch={false} className="hover:text-emerald-700 dark:hover:text-emerald-300">
                                 {text}
                               </Link>
                             )}
@@ -213,7 +213,7 @@ export async function SiteFooter() {
           )}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-200 pt-6 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-200 pt-6 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
           <span>{copyrightText}</span>
           <span aria-hidden="true">·</span>
           <CookieSettingsButton isEn={isEn} />

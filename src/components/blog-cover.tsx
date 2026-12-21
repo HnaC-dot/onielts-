@@ -212,19 +212,15 @@ export function BlogCover({
 
       <div className="relative flex min-w-0 items-center justify-between gap-2">
         <span
-          className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-bold backdrop-blur-xs ${theme.badgeClass} ${
-            isCompact ? "text-[10px]" : "text-[11px]"
-          }`}
+          className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-bold backdrop-blur-xs ${theme.badgeClass}`}
         >
-          <ThemeIcon themeKey={theme.key} className="h-3 w-3 shrink-0" />
+          <ThemeIcon themeKey={theme.key} className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{displayCategory}</span>
         </span>
         <span
-          className={`hidden @[250px]/cover:inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold opacity-90 ${theme.accentClass} ${
-            isCompact ? "text-[10px]" : "text-[11px]"
-          }`}
+          className={`hidden @[250px]/cover:inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-sm font-semibold opacity-95 ${theme.accentClass}`}
         >
-          <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
+          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {isEn ? "Ôn IELTS · Onie" : "Ôn IELTS · Onie"}
         </span>
       </div>
@@ -235,14 +231,14 @@ export function BlogCover({
             isHero
               ? "text-xl sm:text-3xl leading-tight max-w-2xl"
               : isCompact
-              ? "text-xs leading-snug"
+              ? "text-sm leading-snug"
               : "text-sm @[300px]/cover:text-base leading-snug"
           }`}
         >
           {title}
         </p>
         {!isCompact && (
-          <p className={`hidden @[260px]/cover:block truncate text-[11px] font-medium opacity-85 ${theme.accentClass}`}>
+          <p className={`hidden @[260px]/cover:block truncate text-sm font-medium opacity-90 ${theme.accentClass}`}>
             {isEn
               ? "Smart IELTS practice with Onie"
               : "Tự học IELTS chuẩn bài thi cùng Onie"}

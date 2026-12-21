@@ -406,10 +406,10 @@ export function SiteHeader({
   };
 
   const getNavLinkCls = (active: boolean) =>
-    `inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg px-2 2xl:px-2.5 py-1.5 text-[12.5px] 2xl:text-[13px] font-medium transition whitespace-nowrap ${
+    `inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg px-2 2xl:px-2.5 py-1.5 text-sm font-medium transition whitespace-nowrap ${
       active
-        ? "bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300"
-        : "text-slate-700 hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400"
+        ? "bg-emerald-50 text-emerald-800 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300"
+        : "text-slate-700 hover:bg-slate-100 hover:text-emerald-800 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
     }`;
 
   return (
@@ -534,7 +534,7 @@ export function SiteHeader({
                                   {cLabel}
                                 </p>
                                 {cDesc && (
-                                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                  <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
                                     {cDesc}
                                   </p>
                                 )}
@@ -584,13 +584,13 @@ export function SiteHeader({
           <Link
             href="/he-ielts"
             prefetch={false}
-            className={`hidden xl:inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition shrink-0 ${
+            className={`hidden xl:inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition shrink-0 ${
               isNavHrefActive("/he-ielts")
-                ? "border-emerald-500 bg-emerald-600 text-white"
-                : "border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100/80 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300"
+                ? "border-emerald-700 bg-emerald-700 text-white"
+                : "border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700 dark:hover:text-emerald-300"
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
             <span>{isEn ? "90s Quiz" : "Hệ IELTS 90s"}</span>
           </Link>
 
@@ -605,7 +605,7 @@ export function SiteHeader({
               setSearchOpen(true);
             }}
             aria-label={t("searchPlaceholder")}
-            className="inline-flex h-11 w-11 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500 transition hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 cursor-pointer shrink-0"
+            className="inline-flex h-11 w-11 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer shrink-0"
           >
             <Search className="h-4 w-4" />
             <span className="hidden 2xl:inline max-w-[96px] truncate">
@@ -619,9 +619,9 @@ export function SiteHeader({
             id="header-locale-btn"
             onClick={toggleLocale}
             title="Switch Vietnamese / English"
-            className="inline-flex h-11 sm:h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-11 sm:h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <Globe className="hidden h-3.5 w-3.5 text-emerald-600 min-[400px]:inline" />
+            <Globe className="hidden h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 min-[400px]:inline" />
             {locale.toUpperCase()}
           </button>
 
@@ -649,9 +649,9 @@ export function SiteHeader({
                 aria-label={isEn ? "Account menu" : "Menu tài khoản"}
                 aria-expanded={avatarOpen}
                 onClick={() => setAvatarOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:gap-2 sm:py-1 sm:pl-1.5 sm:pr-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold text-slate-800 hover:bg-slate-50 sm:gap-2 sm:py-1 sm:pl-1.5 sm:pr-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
                   {user.full_name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="hidden sm:inline max-w-[90px] truncate">
@@ -666,8 +666,8 @@ export function SiteHeader({
                     <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
                       {user.full_name}
                     </p>
-                    <p className="truncate text-xs text-slate-500">{user.email}</p>
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    <p className="truncate text-sm text-slate-600 dark:text-slate-300">{user.email}</p>
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       {user.role === "admin"
                         ? "Admin"
                         : user.role === "editor"
@@ -778,7 +778,7 @@ export function SiteHeader({
           ) : authStatus === "profile_error" ? (
             <Link
               href="/profile"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-sm font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">
@@ -865,7 +865,7 @@ export function SiteHeader({
                             key={child.id}
                             href={child.href}
                             onClick={() => setMobileOpen(false)}
-                            className="min-w-0 break-words rounded-lg bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:text-emerald-700 dark:bg-slate-950 dark:text-slate-300"
+                            className="min-w-0 break-words rounded-lg bg-white px-2.5 py-2 text-sm font-medium text-slate-700 hover:text-emerald-800 dark:bg-slate-950 dark:text-slate-200"
                           >
                             {isEn ? child.labelEn || child.labelVi : child.labelVi}
                           </Link>
@@ -1005,13 +1005,13 @@ export function SiteHeader({
 
           {/* Mobile quick theme toggle inside drawer */}
           <div className="mt-3 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:hidden dark:border-slate-800 dark:bg-slate-900">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               {isEn ? "Appearance" : "Giao diện sáng / tối"}
             </span>
             <button
               type="button"
               onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
             >
               {mounted && resolvedTheme === "dark" ? (
                 <>
@@ -1128,7 +1128,7 @@ export function SiteHeader({
             </div>
             <div className="mt-3 max-h-80 overflow-y-auto space-y-1">
               {isShowingQuickCommands && (
-                <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                <p className="px-3 pb-1 text-sm font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   {isEn ? "Quick Jump" : "Đi nhanh tới"}
                 </p>
               )}
@@ -1136,19 +1136,19 @@ export function SiteHeader({
                 <p
                   role="status"
                   aria-live="polite"
-                  className="py-6 text-center text-sm text-slate-500 dark:text-slate-400"
+                  className="py-6 text-center text-sm text-slate-600 dark:text-slate-300"
                 >
                   {isEn ? "Searching..." : "Đang tìm kiếm..."}
                 </p>
               ) : searchError ? (
                 <p
                   role="alert"
-                  className="py-6 text-center text-sm font-medium text-red-600 dark:text-red-400"
+                  className="py-6 text-center text-sm font-medium text-red-700 dark:text-red-300"
                 >
                   {searchError}
                 </p>
               ) : displayedPaletteItems.length === 0 ? (
-                <p className="py-6 text-center text-sm text-slate-500">
+                <p className="py-6 text-center text-sm text-slate-600 dark:text-slate-300">
                   {locale === "vi"
                     ? "Không tìm thấy kết quả phù hợp."
                     : "No matching results found."}
@@ -1173,14 +1173,14 @@ export function SiteHeader({
                     <span className="min-w-0 font-medium text-slate-800 dark:text-slate-100">
                       {item.title}
                     </span>
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                       {item.category}
                     </span>
                   </Link>
                 ))
               )}
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-400 dark:border-slate-800">
+            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
               <span>
                 {isEn
                   ? "Use ↑ ↓ to navigate · Enter to open · Esc to close"

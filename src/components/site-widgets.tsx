@@ -230,7 +230,7 @@ export function SiteWidgets({
             </p>
           </div>
           {widgets.maintenance.expectedReturnText && (
-            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
               <span>
                 {isEn ? "Expected return:" : "Dự kiến hoạt động lại:"}{" "}
                 {widgets.maintenance.expectedReturnText}
@@ -240,7 +240,7 @@ export function SiteWidgets({
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
             <Link
               href="/auth?next=/admin"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-300"
             >
               <Shield className="h-3.5 w-3.5" />
               {isEn ? "Administrator Sign In" : "Đăng nhập Quản trị viên"}
@@ -364,7 +364,7 @@ export function SiteWidgets({
       {bannerActive && bannerText && (
         <div
           style={{ backgroundColor: bannerBg }}
-          className="relative px-10 py-2 text-center text-xs font-semibold text-white"
+          className="relative px-10 py-2 text-center text-sm font-semibold text-white"
         >
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2">
             <span>{bannerText}</span>
@@ -374,18 +374,18 @@ export function SiteWidgets({
                   href={bannerHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold hover:bg-white/30"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-sm font-bold hover:bg-white/30"
                 >
                   {bannerCtaLabel}
-                  <ExternalLink className="h-3 w-3" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               ) : (
                 <Link
                   href={bannerHref}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold hover:bg-white/30"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-sm font-bold hover:bg-white/30"
                 >
                   {bannerCtaLabel}
-                  <ArrowRight className="h-3 w-3" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               ))}
           </div>
@@ -460,7 +460,7 @@ export function SiteWidgets({
                 <button
                   type="button"
                   onClick={dismissPopup}
-                  className="rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                  className="rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   {isEn ? "Later" : "Để sau"}
                 </button>
@@ -471,7 +471,7 @@ export function SiteWidgets({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={dismissPopup}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
                     >
                       {popupCtaLabel}
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -480,7 +480,7 @@ export function SiteWidgets({
                     <Link
                       href={popupCtaHref}
                       onClick={dismissPopup}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
                     >
                       {popupCtaLabel}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -514,7 +514,7 @@ export function SiteWidgets({
                   ? `Messenger — ${widgets.floatingChat.tooltipEn || "Chat with Support"}`
                   : `Messenger — ${widgets.floatingChat.tooltipVi || "Nhắn tin hỗ trợ"}`
               }
-              className="group inline-flex items-center gap-2 rounded-full bg-blue-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-blue-700"
+              className="group inline-flex items-center gap-2 rounded-full bg-blue-600 px-3.5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:scale-105 hover:bg-blue-700"
             >
               <MessageCircle className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Messenger</span>
@@ -530,9 +530,9 @@ export function SiteWidgets({
                   ? `Zalo — ${widgets.floatingChat.tooltipEn || "Chat with Support"}`
                   : `Zalo — ${widgets.floatingChat.tooltipVi || "Nhắn tin hỗ trợ"}`
               }
-              className="group inline-flex items-center gap-2 rounded-full bg-sky-500 px-3.5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-sky-600"
+              className="group inline-flex items-center gap-2 rounded-full bg-sky-700 px-3.5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:scale-105 hover:bg-sky-800"
             >
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-black text-sky-600">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-sky-800">
                 Z
               </span>
               <span className="hidden sm:inline">Zalo</span>
@@ -549,13 +549,13 @@ export function SiteWidgets({
           className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+              <Cookie className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
               <p>
                 {cookieText}{" "}
                 <Link
                   href={cookiePolicyHref}
-                  className="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-400"
+                  className="font-semibold text-emerald-700 underline hover:text-emerald-800 dark:text-emerald-300"
                 >
                   {isEn ? "Privacy Policy" : "Chính sách bảo mật"}
                 </Link>
@@ -565,14 +565,14 @@ export function SiteWidgets({
               <button
                 type="button"
                 onClick={denyCookies}
-                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               >
                 {isEn ? "Essential only" : "Chỉ dùng thiết yếu"}
               </button>
               <button
                 type="button"
                 onClick={acceptCookies}
-                className="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                className="rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-bold text-white hover:bg-emerald-800 cursor-pointer"
               >
                 {cookieAcceptLabel || (isEn ? "Accept analytics" : "Đồng ý phân tích")}
               </button>
