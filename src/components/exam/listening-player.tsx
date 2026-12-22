@@ -443,36 +443,32 @@ export function ListeningPlayer({
             <Play className="size-4" aria-hidden />
           )}
         </Button>
-        {!exam && (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
-              aria-label={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
-              title={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
-              disabled={status === "error"}
-              onClick={() => seek(Math.max(0, time - 5))}
-            >
-              <RotateCcw className="size-3" aria-hidden />
-              <span>-5s</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
-              aria-label={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
-              title={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
-              disabled={status === "error"}
-              onClick={() => seek(duration ? Math.min(duration, time + 5) : time + 5)}
-            >
-              <RotateCw className="size-3" aria-hidden />
-              <span>+5s</span>
-            </Button>
-          </>
-        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
+          aria-label={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
+          title={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
+          disabled={status === "error"}
+          onClick={() => seek(Math.max(0, time - 5))}
+        >
+          <RotateCcw className="size-3" aria-hidden />
+          <span>-5s</span>
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
+          aria-label={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
+          title={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
+          disabled={status === "error"}
+          onClick={() => seek(duration ? Math.min(duration, time + 5) : time + 5)}
+        >
+          <RotateCw className="size-3" aria-hidden />
+          <span>+5s</span>
+        </Button>
         {canSkipIntro && (
           <Button
             type="button"
@@ -545,29 +541,27 @@ export function ListeningPlayer({
           }}
         />
       </label>
-      {!exam && (
-        <label className="inline-flex shrink-0 items-center gap-1 text-xs max-sm:ml-auto">
-          <Gauge className="hidden size-4 text-slate-600 sm:inline dark:text-slate-300" aria-hidden />
-          <select
-            aria-label={isEn ? "Playback speed" : "Tốc độ phát"}
-            title={isEn ? "Playback speed" : "Tốc độ phát"}
-            value={speed}
-            onChange={(e) => {
-              const next = Number(e.target.value);
-              setInternalSpeed(next);
-              onPlaybackRateChange?.(next);
-              if (audio.current) audio.current.playbackRate = next;
-            }}
-            className="h-11 sm:h-9 cursor-pointer rounded-lg border border-emerald-200 bg-white px-2 text-base font-semibold text-slate-800 outline-none focus:border-emerald-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          >
-            {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
-              <option key={rate} value={rate}>
-                {rate}×
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <label className="inline-flex shrink-0 items-center gap-1 text-xs max-sm:ml-auto">
+        <Gauge className="hidden size-4 text-slate-600 sm:inline dark:text-slate-300" aria-hidden />
+        <select
+          aria-label={isEn ? "Playback speed" : "Tốc độ phát"}
+          title={isEn ? "Playback speed" : "Tốc độ phát"}
+          value={speed}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            setInternalSpeed(next);
+            onPlaybackRateChange?.(next);
+            if (audio.current) audio.current.playbackRate = next;
+          }}
+          className="h-11 sm:h-9 cursor-pointer rounded-lg border border-emerald-200 bg-white px-2 text-base font-semibold text-slate-800 outline-none focus:border-emerald-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+            <option key={rate} value={rate}>
+              {rate}×
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
     {status === "loading" && (
       <p role="status" className="sr-only">

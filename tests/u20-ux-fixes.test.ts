@@ -321,5 +321,24 @@ describe("U20 UX/UI audit fixes & P0 guest submit policy", () => {
       );
       expect(reviewHtml).not.toContain("<details");
     });
+
+    it("renders -5s/+5s quick seek and playback speed in full exam mode while keeping transcript hidden", () => {
+      const examHtml = renderToStaticMarkup(
+        createElement(ListeningPlayer, {
+          section: sampleSection,
+          exam: true,
+          autoplay: false,
+          initialTime: 0,
+          hideTranscript: false,
+          onEnded: () => {},
+          onProgress: () => {},
+        })
+      );
+      expect(examHtml).toContain("-5s");
+      expect(examHtml).toContain("+5s");
+      expect(examHtml).toContain('aria-label="Tốc độ phát"');
+      expect(examHtml).toContain("1.25×");
+      expect(examHtml).not.toContain("<details");
+    });
   });
 });

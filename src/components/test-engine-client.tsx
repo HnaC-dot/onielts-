@@ -26,7 +26,6 @@ import {
   CloudCheck,
   Eye,
   FileText,
-  Gauge,
   HardDrive,
   Headphones,
   Layers,
@@ -419,7 +418,6 @@ function ExamSession({
   const [resultSummaryCollapsed, setResultSummaryCollapsed] = useState(true);
   const [showScript, setShowScript] = useState(false);
   const [listeningStarted, setListeningStarted] = useState(false);
-  const [listeningPracticeControls, setListeningPracticeControls] = useState(false);
   const sectionDurationsRef = useRef<Record<string, number>>({});
   const activeSectionIdRef = useRef<string>(test.sections[0]?.id ?? "");
 
@@ -2600,38 +2598,12 @@ function ExamSession({
                 <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
                   Audio · {listeningSection.title}
                 </p>
-                <button
-                  type="button"
-                  aria-pressed={listeningPracticeControls}
-                  onClick={() => setListeningPracticeControls((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                    listeningPracticeControls
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                  }`}
-                  title={
-                    isEn
-                      ? "Toggle -5s/+5s seek and playback speed without interrupting audio"
-                      : "Bật/tắt nút tua ±5 giây và tốc độ phát mà không làm gián đoạn audio"
-                  }
-                >
-                  <Gauge className="h-3 w-3 shrink-0" aria-hidden />
-                  <span>
-                    {listeningPracticeControls
-                      ? isEn
-                        ? "Seek & speed: On"
-                        : "Tua & tốc độ: Mở"
-                      : isEn
-                        ? "Unlock seek & speed"
-                        : "Mở tua & tốc độ"}
-                  </span>
-                </button>
               </div>
             )}
             <ListeningPlayer
               key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
               section={listeningSection}
-              exam={listeningExam && !listeningPracticeControls}
+              exam={listeningExam}
               hideTranscript={isListeningReview}
               isEn={isEn}
               autoplay={advancePlayback && draftReady && !graded && dialog !== "restore"}

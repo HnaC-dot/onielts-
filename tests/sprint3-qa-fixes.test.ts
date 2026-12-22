@@ -12,6 +12,7 @@ import {
 } from "@/lib/youtube-dictation";
 import { formatExamClockDisplay } from "@/lib/exam-clock";
 import { ExplanationDrawer } from "@/components/exam/explanation-drawer";
+import { ListeningPlayer } from "@/components/exam/listening-player";
 import { ListeningReviewTranscript } from "@/components/exam/listening-review-transcript";
 import { TopBar as WritingTopBar } from "@/components/writing/TopBar";
 import { SpeakingTopBar } from "@/components/speaking/SpeakingTopBar";
@@ -333,11 +334,38 @@ describe("Sprint 3 QA fixes (BUG-18..BUG-22 & UX-1..UX-5)", () => {
       expect(html).toContain("Today we examine coral reefs.");
     });
 
-    it("provides a non-remounting seek & speed unlock toggle in Listening Full Test mode", () => {
+    it("always renders -5s/+5s seek and playback speed directly in Listening Full Test mode without hiding transcript protection", () => {
       const engineSrc = readSource("src/components/test-engine-client.tsx");
-      expect(engineSrc).toContain("listeningPracticeControls");
-      expect(engineSrc).toContain("exam={listeningExam && !listeningPracticeControls}");
-      expect(engineSrc).toContain("Mở tua &amp; tốc độ".replace("&amp;", "&"));
+      expect(engineSrc).toContain("exam={listeningExam}");
+      expect(engineSrc).not.toContain("listeningPracticeControls");
+
+      const html = renderToStaticMarkup(
+        createElement(ListeningPlayer, {
+          section: {
+            id: "part-4",
+            title: "Part 4",
+            audioUrl: "https://example.com/part4.mp3",
+            audioDuration: 436,
+            transcript: [
+              { id: "c1", speaker: "Lecturer", text: "Good morning everyone.", startTime: 0, endTime: 4 },
+            ],
+            questions: [],
+          },
+          exam: true,
+          autoplay: false,
+          initialTime: 0,
+          isEn: false,
+          onEnded: () => {},
+          onProgress: () => {},
+        })
+      );
+
+      expect(html).toContain("-5s");
+      expect(html).toContain("+5s");
+      expect(html).toContain('aria-label="Lùi 5 giây"');
+      expect(html).toContain('aria-label="Tua tới 5 giây"');
+      expect(html).toContain('aria-label="Tốc độ phát"');
+      expect(html).not.toContain("<details");
     });
   });
 
