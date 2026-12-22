@@ -809,4 +809,42 @@ describe("Reading Cross-Fix Regressions (All 8 Issue Codes)", () => {
     expect(lRadios).toHaveLength(3);
     expect(lRadios.every((tag) => tag.includes('disabled=""'))).toBe(true);
   });
+
+  it("EVIDENCE: preserves full curly-quoted passage excerpts containing inner straight double quotes", () => {
+    const passage = [
+      'In the wider world, Palladio’s reputation has been nurtured by a text he wrote and illustrated, "Quattro Libri dell’Architettura".',
+      'I. Over the years, the main debate in the field of biogeography has shifted. The discussion now concerns "dispersalism" versus "vicarianism".',
+    ].join("\n\n");
+    const paras = splitPassageParagraphs(passage);
+    const spans = resolvePassageEvidenceSpans(paras, [
+      {
+        questionId: "q12",
+        number: 12,
+        type: "short_answer",
+        acceptedAnswers: ["Quattro Libri dell’Architettura"],
+        explanation_en:
+          '- **Locate & Match:**\n  - Found in **Paragraph 1**: “In the wider world, Palladio’s reputation has been nurtured by a text he wrote and illustrated, **"Quattro Libri dell’Architettura"**.”',
+        explanation_vi:
+          '- **Định vị & Đối chiếu:**\n  - Tìm trong **Đoạn 1**: “In the wider world, Palladio’s reputation has been nurtured by a text he wrote and illustrated, **"Quattro Libri dell’Architettura"**.”',
+      },
+      {
+        questionId: "q13",
+        number: 13,
+        type: "summary_completion",
+        acceptedAnswers: ["dispersalism"],
+        explanation_en:
+          '- **Locate & Match:**\n  - Found in **Paragraph I**: “The discussion now concerns **"dispersalism"** versus **"vicarianism"**.”',
+        explanation_vi:
+          '- **Định vị & Đối chiếu:**\n  - Tìm trong **Đoạn I**: “The discussion now concerns **"dispersalism"** versus **"vicarianism"**.”',
+      },
+    ]);
+
+    const s12 = spans.find((s) => s.questionId === "q12");
+    const s13 = spans.find((s) => s.questionId === "q13");
+    expect(s12?.matchedBy).toBe("quote");
+    expect(paras[0].text.slice(s12!.startOffset, s12!.endOffset)).toContain("Quattro Libri dell’Architettura");
+    expect(s13?.matchedBy).toBe("quote");
+    expect(paras[1].text.slice(s13!.startOffset, s13!.endOffset)).toContain("dispersalism");
+    expect(paras[1].text.slice(s13!.startOffset, s13!.endOffset)).toContain("vicarianism");
+  });
 });

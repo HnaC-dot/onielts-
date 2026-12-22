@@ -576,8 +576,19 @@ function extractQuotesFromLines(lines: string[], includeBackticks: boolean): str
 
   for (const line of lines) {
     if (!line) continue;
-    for (const m of line.matchAll(/[“"]([^”"]{10,})[”"]/g)) {
+    // Match curly double quotes separately from straight double quotes so inner
+    // straight quotes (e.g. “... "Quattro Libri dell’Architettura".”) do not truncate the outer quote.
+    for (const m of line.matchAll(/“([^”\n]{10,})”/g)) {
       push(m[1], 10);
+    }
+    for (const m of line.matchAll(/"([^"\n]{10,})"/g)) {
+      push(m[1], 10);
+    }
+    // Fallback for mismatched curly/straight pairs only when neither balanced form matched
+    if (quotes.length === 0) {
+      for (const m of line.matchAll(/[“"]([^”"\n]{10,})[”"]/g)) {
+        push(m[1], 10);
+      }
     }
     for (const m of line.matchAll(singleQuoteRe)) {
       push(m[1], 16);
