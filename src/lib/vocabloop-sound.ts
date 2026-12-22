@@ -1,8 +1,8 @@
 /**
  * Zero-dependency Web Audio API synthesized sound cues for VocabLoop
- * + safe audio_url -> speechSynthesis pronunciation playback.
+ * + Google Translate TTS proxy & browser fallback pronunciation playback.
  */
-import { speakEnglish } from "./audio-recorder";
+import { playVocabAudio, type VocabAudioAccent, type VocabAudioRate } from "./vocab-audio";
 
 export type VocabSoundEffect = "correct" | "combo" | "wrong" | "finish";
 
@@ -78,20 +78,14 @@ export function playVocabSound(effect: VocabSoundEffect, enabled: boolean): void
 export function playCardPronunciation(
   term: string,
   audioUrl?: string,
-  accent: "en-GB" | "en-US" = "en-GB"
+  accent?: VocabAudioAccent,
+  options?: { rate?: VocabAudioRate; isAutoPlay?: boolean }
 ): void {
   if (typeof window === "undefined") return;
-  const trimmedUrl = (audioUrl ?? "").trim();
-  if (trimmedUrl && /^https?:\/\//i.test(trimmedUrl)) {
-    try {
-      const audio = new Audio(trimmedUrl);
-      void audio.play().catch(() => {
-        speakEnglish(term, accent);
-      });
-      return;
-    } catch {
-      // Fallback to browser TTS below
-    }
-  }
-  speakEnglish(term, accent);
+  void playVocabAudio(term, {
+    audioUrl,
+    accent,
+    rate: options?.rate,
+    isAutoPlay: options?.isAutoPlay,
+  });
 }

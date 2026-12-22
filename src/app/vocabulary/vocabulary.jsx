@@ -37,6 +37,14 @@ import {
   Compass,
 } from "lucide-react";
 import {
+  DEFAULT_VOCAB_AUDIO_SETTINGS,
+  loadVocabAudioSettings,
+  playVocabAudio,
+  saveVocabAudioSettings,
+  stopVocabAudio,
+  subscribeVocabAudioSettings,
+} from "@/lib/vocab-audio";
+import {
   words,
   get,
   labels,
@@ -86,7 +94,8 @@ export default function Vocabulary({
     [toast, setToast] = useState(""),
     [tab, setTab] = useState(0),
     [query, setQuery] = useState(""),
-    [syncingLoop, setSyncingLoop] = useState(false);
+    [syncingLoop, setSyncingLoop] = useState(false),
+    [audioSettings, setAudioSettings] = useState(DEFAULT_VOCAB_AUDIO_SETTINGS);
   const timeout = useRef();
   const profile = snapshot ?? init;
   function alert(msg) {
@@ -111,18 +120,28 @@ export default function Vocabulary({
     const sync = () => {
       const saved = load();
       setProfile(p ? { ...saved, recent: p } : saved);
+      setAudioSettings(loadVocabAudioSettings());
     };
     const frame = requestAnimationFrame(sync);
     const onStorage = (e) => {
       if (e.key === storeKey) setProfile(load());
     };
+    const unsubscribeAudio = subscribeVocabAudioSettings(setAudioSettings);
     window.addEventListener("storage", onStorage);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timeout.current);
+      unsubscribeAudio();
       window.removeEventListener("storage", onStorage);
     };
   }, [p]);
+  function updateAudioSettings(patch) {
+    setAudioSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveVocabAudioSettings(next);
+      return next;
+    });
+  }
   useEffect(() => {
     if (!snapshot) return;
     try {
@@ -216,18 +235,12 @@ export default function Vocabulary({
             : "Đã lưu “" + get(id).word + "” vào Sổ tay",
       );
   }
-  function speak(w) {
-    if (!("speechSynthesis" in window))
-      return alert("Trình duyệt chưa hỗ trợ đọc thành tiếng.");
-    window.speechSynthesis.cancel();
-    const a = new SpeechSynthesisUtterance(w);
-    a.lang = "en-GB";
-    a.rate = 0.85;
-    a.onerror = (e) => {
-      if (!["interrupted", "canceled"].includes(e.error))
-        alert("Hãy kiểm tra giọng đọc tiếng Anh trên thiết bị.");
-    };
-    window.speechSynthesis.speak(a);
+  function speak(w, opts = {}) {
+    void playVocabAudio(w, {
+      accent: opts.accent ?? audioSettings.accent,
+      rate: opts.rate ?? audioSettings.rate,
+      isAutoPlay: Boolean(opts.isAutoPlay),
+    });
   }
   const present = (name, list = [], title = "", opt = {}) => {
     setModal({ name, list, title, ...opt });
@@ -254,6 +267,8 @@ export default function Vocabulary({
     authenticated,
     syncingLoop,
     syncToVocabLoop,
+    audioSettings,
+    updateAudioSettings,
     tab,
     setTab,
     query,
@@ -1562,14 +1577,29 @@ function Progress() {
   );
 }
 function Cards({ d }) {
-  const { profile, set, toggle, close, speak, syncingLoop, syncToVocabLoop } =
-    useStudy();
+  const {
+    profile,
+    set,
+    toggle,
+    close,
+    speak,
+    syncingLoop,
+    syncToVocabLoop,
+    audioSettings,
+    updateAudioSettings,
+  } = useStudy();
   const [list, update] = useState(d.list),
     [i, at] = useState(0),
     [flip, turn] = useState(false),
     [end, finish] = useState(false);
   const w = list[i],
     remaining = list.filter((r) => !profile.known.includes(r.id));
+  useEffect(() => {
+    if (end || !w || !audioSettings.autoPlay) return;
+    speak(w.word, { isAutoPlay: true });
+    return () => stopVocabAudio();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, end, w?.id, audioSettings.autoPlay, audioSettings.accent, audioSettings.rate]);
   function reset(a) {
     update(a);
     at(0);
@@ -1685,6 +1715,51 @@ function Cards({ d }) {
           Trộn thẻ
         </button>
       </div>
+      <div className="audio-bar" role="group" aria-label="Cài đặt âm thanh">
+        <button
+          type="button"
+          className={"audio-pill" + (audioSettings.autoPlay ? " active" : "")}
+          aria-pressed={audioSettings.autoPlay}
+          onClick={() =>
+            updateAudioSettings({ autoPlay: !audioSettings.autoPlay })
+          }
+        >
+          <Volume2 size={14} />
+          Tự động đọc: {audioSettings.autoPlay ? "Bật" : "Tắt"}
+        </button>
+        <div className="audio-seg" role="group" aria-label="Chọn giọng">
+          <button
+            type="button"
+            className={audioSettings.accent === "en-GB" ? "active" : ""}
+            onClick={() => updateAudioSettings({ accent: "en-GB" })}
+          >
+            UK
+          </button>
+          <button
+            type="button"
+            className={audioSettings.accent === "en-US" ? "active" : ""}
+            onClick={() => updateAudioSettings({ accent: "en-US" })}
+          >
+            US
+          </button>
+        </div>
+        <div className="audio-seg" role="group" aria-label="Tốc độ đọc">
+          <button
+            type="button"
+            className={audioSettings.rate === 0.8 ? "active" : ""}
+            onClick={() => updateAudioSettings({ rate: 0.8 })}
+          >
+            0.8x
+          </button>
+          <button
+            type="button"
+            className={audioSettings.rate === 1 ? "active" : ""}
+            onClick={() => updateAudioSettings({ rate: 1 })}
+          >
+            1x
+          </button>
+        </div>
+      </div>
       <div className="flip-scene">
         <div
           className={"flip-card" + (flip ? " is-flipped" : "")}
@@ -1731,7 +1806,18 @@ function Cards({ d }) {
               <p className="answerTitle">{w.meaning}</p>
               <Synonyms w={w} />
               {w.source && (
-                <div className="flip-context">
+                <div className="flip-context" onClick={(e) => e.stopPropagation()}>
+                  <div className="flip-context-head">
+                    <span>Câu gốc trong bài</span>
+                    <button
+                      type="button"
+                      className="flip-listen-btn"
+                      onClick={() => speak(w.source)}
+                    >
+                      <Volume2 size={14} />
+                      Nghe câu ví dụ
+                    </button>
+                  </div>
                   <p lang="en">{highlight(w.source, w.asRead)}</p>
                   {w.translation && <small>{w.translation}</small>}
                 </div>

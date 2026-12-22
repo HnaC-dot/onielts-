@@ -1582,6 +1582,83 @@
   color: var(--muted);
   font-size: 12px;
 }
+#vocabulary-app .flip-context-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+#vocabulary-app .flip-listen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--gd);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#vocabulary-app .flip-listen-btn:hover {
+  background: var(--g);
+  color: #fff;
+}
+#vocabulary-app .audio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f6fbf8;
+}
+#vocabulary-app .audio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #d1e3dc;
+  background: #fff;
+  color: #465567;
+  font-size: 12px;
+  font-weight: 600;
+}
+#vocabulary-app .audio-pill.active {
+  border-color: var(--g);
+  background: var(--mint);
+  color: var(--gd);
+}
+#vocabulary-app .audio-seg {
+  display: inline-flex;
+  border-radius: 999px;
+  border: 1px solid #d1e3dc;
+  background: #fff;
+  padding: 2px;
+  gap: 2px;
+}
+#vocabulary-app .audio-seg button {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #566679;
+}
+#vocabulary-app .audio-seg button.active {
+  background: var(--g);
+  color: #fff;
+}
 #vocabulary-app .flip-prompt {
   display: inline-flex;
   align-items: center;

@@ -56,6 +56,15 @@ import {
   type VocabFsrsRating,
 } from "@/lib/vocab-fsrs";
 import { playCardPronunciation, playVocabSound } from "@/lib/vocabloop-sound";
+import {
+  DEFAULT_VOCAB_AUDIO_SETTINGS,
+  loadVocabAudioSettings,
+  playVocabAudio,
+  saveVocabAudioSettings,
+  stopVocabAudio,
+  subscribeVocabAudioSettings,
+  type VocabAudioSettings,
+} from "@/lib/vocab-audio";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import { Card } from "./ui/card";
 import { Button, buttonVariants } from "./ui/button";
@@ -259,8 +268,11 @@ export function FlashcardsClient({
     setId: string;
   } | null>(null);
 
-  // Sound toggle persisted in localStorage
+  // Sound & pronunciation settings persisted in localStorage
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [audioSettings, setAudioSettings] = useState<VocabAudioSettings>(
+    DEFAULT_VOCAB_AUDIO_SETTINGS
+  );
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       try {
@@ -271,8 +283,21 @@ export function FlashcardsClient({
       } catch {
         // ignore storage errors
       }
+      setAudioSettings(loadVocabAudioSettings());
     });
-    return () => window.cancelAnimationFrame(id);
+    const unsubscribeAudio = subscribeVocabAudioSettings(setAudioSettings);
+    return () => {
+      window.cancelAnimationFrame(id);
+      unsubscribeAudio();
+    };
+  }, []);
+
+  const updateAudioSettings = useCallback((patch: Partial<VocabAudioSettings>) => {
+    setAudioSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveVocabAudioSettings(next);
+      return next;
+    });
   }, []);
 
   const toggleSound = () => {
@@ -890,7 +915,7 @@ export function FlashcardsClient({
 
     if (e.key.toLowerCase() === "a") {
       e.preventDefault();
-      playCardPronunciation(currentCard.term, currentCard.audio_url, "en-GB");
+      playCardPronunciation(currentCard.term, currentCard.audio_url);
       return;
     }
 
@@ -939,6 +964,30 @@ export function FlashcardsClient({
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+
+  // Auto-play pronunciation when moving to a new card in 3D Flip or Level 1 MCQ
+  useEffect(() => {
+    if (sessionDone || !currentCard || !audioSettings.autoPlay) return;
+    const shouldAutoSpeak =
+      activeTab === "flip" || (activeTab === "charge" && activeLevel === 1 && !feedback);
+    if (!shouldAutoSpeak) return;
+
+    playCardPronunciation(currentCard.term, currentCard.audio_url, audioSettings.accent, {
+      rate: audioSettings.rate,
+      isAutoPlay: true,
+    });
+    return () => stopVocabAudio();
+  }, [
+    activeTab,
+    activeLevel,
+    sessionDone,
+    sessionIdx,
+    currentCard,
+    feedback,
+    audioSettings.autoPlay,
+    audioSettings.accent,
+    audioSettings.rate,
+  ]);
 
   const handleClozeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1489,7 +1538,69 @@ export function FlashcardsClient({
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => updateAudioSettings({ autoPlay: !audioSettings.autoPlay })}
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                  audioSettings.autoPlay
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                }`}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {isEn
+                  ? `Auto: ${audioSettings.autoPlay ? "On" : "Off"}`
+                  : `Tự đọc: ${audioSettings.autoPlay ? "Bật" : "Tắt"}`}
+              </button>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ accent: "en-GB" })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.accent === "en-GB"
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  UK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ accent: "en-US" })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.accent === "en-US"
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  US
+                </button>
+              </div>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ rate: 0.8 })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.rate === 0.8
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  0.8x
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ rate: 1 })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.rate === 1
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  1x
+                </button>
+              </div>
               {sessionQueue.length > 0 && !sessionDone && (
                 <span className="text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400">
                   {Math.min(sessionIdx + 1, sessionQueue.length)} / {sessionQueue.length}
@@ -2320,7 +2431,69 @@ export function FlashcardsClient({
                 </select>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => updateAudioSettings({ autoPlay: !audioSettings.autoPlay })}
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                  audioSettings.autoPlay
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                }`}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                {isEn
+                  ? `Auto: ${audioSettings.autoPlay ? "On" : "Off"}`
+                  : `Tự đọc: ${audioSettings.autoPlay ? "Bật" : "Tắt"}`}
+              </button>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ accent: "en-GB" })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.accent === "en-GB"
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  UK
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ accent: "en-US" })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.accent === "en-US"
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  US
+                </button>
+              </div>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ rate: 0.8 })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.rate === 0.8
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  0.8x
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateAudioSettings({ rate: 1 })}
+                  className={`rounded-lg px-2 py-0.5 cursor-pointer ${
+                    audioSettings.rate === 1
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  1x
+                </button>
+              </div>
               {sessionQueue.length > 0 && !sessionDone && (
                 <span className="text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400">
                   {Math.min(sessionIdx + 1, sessionQueue.length)} / {sessionQueue.length}
@@ -2486,8 +2659,7 @@ export function FlashcardsClient({
                           onClick={() =>
                             playCardPronunciation(
                               currentCard.term,
-                              currentCard.audio_url,
-                              "en-GB"
+                              currentCard.audio_url
                             )
                           }
                           aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
@@ -2536,8 +2708,7 @@ export function FlashcardsClient({
                         onClick={() =>
                           playCardPronunciation(
                             currentCard.term,
-                            currentCard.audio_url,
-                            "en-GB"
+                            currentCard.audio_url
                           )
                         }
                         aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
@@ -2559,9 +2730,31 @@ export function FlashcardsClient({
                         </p>
                       )}
                       {currentCard.example_sentence && (
-                        <p className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-2.5 text-left text-xs sm:text-sm italic leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-300">
-                          “{currentCard.example_sentence.split("\n\n— ")[0]}”
-                        </p>
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-2.5 text-left space-y-1.5 dark:border-slate-800 dark:bg-slate-950/70"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                              {isEn ? "Example" : "Câu ví dụ"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void playVocabAudio(
+                                  currentCard.example_sentence.split("\n\n— ")[0]
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
+                            >
+                              <Volume2 className="h-3 w-3" />
+                              {isEn ? "Listen sentence" : "Nghe câu ví dụ"}
+                            </button>
+                          </div>
+                          <p className="text-xs sm:text-sm italic leading-relaxed text-slate-700 dark:text-slate-300">
+                            “{currentCard.example_sentence.split("\n\n— ")[0]}”
+                          </p>
+                        </div>
                       )}
                       {(currentCard.user_mnemonic || currentCard.keyword_story) && (
                         <p className="mx-auto max-w-lg rounded-xl bg-amber-50 px-3 py-2 text-left text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
