@@ -99,6 +99,9 @@ export const DEFAULT_VOCAB_AUDIO_SETTINGS: VocabAudioSettings = {
 };
 
 const audioBlobCache = new Map<string, string>();
+const dictionaryAudioCache = new Map<string, string | null>();
+const MAX_DICTIONARY_CACHE = 200;
+const DICTIONARY_CLIENT_TIMEOUT_MS = 2500;
 let activeAudioEl: HTMLAudioElement | null = null;
 let activePlaySeq = 0;
 
@@ -213,6 +216,59 @@ function speakBrowserFallback(
   }
 }
 
+export function clearVocabAudioCachesForTest(): void {
+  dictionaryAudioCache.clear();
+  for (const url of audioBlobCache.values()) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  }
+  audioBlobCache.clear();
+}
+
+export async function resolveDictionaryAudioUrl(
+  word: string,
+  accent: VocabAudioAccent
+): Promise<string | null> {
+  if (!isSingleDictionaryWord(word)) return null;
+  const normalizedWord = word.trim().toLowerCase();
+  const cacheKey = `${accent}|${normalizedWord}`;
+  if (dictionaryAudioCache.has(cacheKey)) {
+    return dictionaryAudioCache.get(cacheKey) ?? null;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DICTIONARY_CLIENT_TIMEOUT_MS);
+  let resolved: string | null = null;
+
+  try {
+    const res = await fetch(
+      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(normalizedWord)}`,
+      { signal: controller.signal }
+    );
+    if (res.ok) {
+      const payload: unknown = await res.json();
+      resolved = pickDictionaryAudioUrl(payload, accent);
+    }
+  } catch {
+    // Do not cache transient network/abort failures
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (dictionaryAudioCache.size >= MAX_DICTIONARY_CACHE) {
+    const oldestKey = dictionaryAudioCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      dictionaryAudioCache.delete(oldestKey);
+    }
+  }
+  dictionaryAudioCache.set(cacheKey, resolved);
+  return resolved;
+}
+
 async function resolveTtsBlobUrl(
   text: string,
   accent: VocabAudioAccent
@@ -293,7 +349,18 @@ export async function playVocabAudio(
     if (ok) return;
   }
 
-  // 2. Google Translate TTS proxy (/api/vocabulary/tts) with CDN + memory cache
+  // 2. Client-side Free Dictionary API (human MP3 directly in browser) for single words
+  // (Called from the browser because api.dictionaryapi.dev blocks datacenter server MP3 fetches.)
+  if (isSingleDictionaryWord(cleaned)) {
+    const dictUrl = await resolveDictionaryAudioUrl(cleaned, accent);
+    if (seq !== activePlaySeq) return;
+    if (dictUrl) {
+      const ok = await playUrl(dictUrl);
+      if (ok) return;
+    }
+  }
+
+  // 3. Google Translate TTS proxy (/api/vocabulary/tts) for phrases, sentences & missing dictionary words
   const blobUrl = await resolveTtsBlobUrl(cleaned, accent);
   if (seq !== activePlaySeq) return;
   if (blobUrl) {
@@ -301,11 +368,7 @@ export async function playVocabAudio(
     if (ok) return;
   }
 
-  // 3. Smart browser TTS fallback (only if not blocked autoplay)
+  // 4. Smart browser TTS fallback
   if (seq !== activePlaySeq) return;
-  if (!options?.isAutoPlay) {
-    speakBrowserFallback(cleaned, accent, rate);
-  } else {
-    speakBrowserFallback(cleaned, accent, rate);
-  }
+  speakBrowserFallback(cleaned, accent, rate);
 }

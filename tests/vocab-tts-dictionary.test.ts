@@ -1,11 +1,20 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-vi.mock("server-only", () => ({}));
-import { GET } from "../src/app/api/vocabulary/tts/route";
-import { isSingleDictionaryWord, pickDictionaryAudioUrl } from "../src/lib/vocab-audio";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  clearVocabAudioCachesForTest,
+  isSingleDictionaryWord,
+  pickDictionaryAudioUrl,
+  playVocabAudio,
+  resolveDictionaryAudioUrl,
+} from "../src/lib/vocab-audio";
 
-describe("vocabulary TTS: Free Dictionary API priority for single words", () => {
+describe("vocabulary audio: client-side Free Dictionary API priority for single words", () => {
+  beforeEach(() => {
+    clearVocabAudioCachesForTest();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("identifies single vocabulary words vs multi-word phrases and sentences", () => {
@@ -34,7 +43,6 @@ describe("vocabulary TTS: Free Dictionary API priority for single words", () => 
       "https://api.dictionaryapi.dev/media/pronunciations/en/ubiquitous-us.mp3"
     );
 
-    // Falls back to available US human recording when UK is absent
     const usOnly = [
       { phonetics: [{ audio: "//api.dictionaryapi.dev/media/pronunciations/en/region-us.mp3" }] },
     ];
@@ -42,15 +50,54 @@ describe("vocabulary TTS: Free Dictionary API priority for single words", () => 
       "https://api.dictionaryapi.dev/media/pronunciations/en/region-us.mp3"
     );
 
-    // Blocks untrusted/non-https audio hosts
     const untrusted = [
       { phonetics: [{ audio: "http://127.0.0.1/evil.mp3" }, { audio: "https://evil.example/x.mp3" }] },
     ];
     expect(pickDictionaryAudioUrl(untrusted, "en-GB")).toBeNull();
   });
 
-  it("serves Free Dictionary API MP3 for single words with X-Vocab-Audio-Source=dictionary-api", async () => {
-    const fakeMp3 = new Uint8Array(256).fill(0x55);
+  it("caches resolved Dictionary API URLs per word & accent", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          {
+            phonetics: [
+              { audio: "https://api.dictionaryapi.dev/media/pronunciations/en/process-1-uk.mp3" },
+            ],
+          },
+        ]),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+
+    const first = await resolveDictionaryAudioUrl("Process", "en-GB");
+    const second = await resolveDictionaryAudioUrl("process", "en-GB");
+    expect(first).toBe("https://api.dictionaryapi.dev/media/pronunciations/en/process-1-uk.mp3");
+    expect(second).toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays Free Dictionary API audio directly in browser for single words without calling /api/vocabulary/tts", async () => {
+    const playedSrcs: string[] = [];
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: () => {} },
+    });
+    vi.stubGlobal(
+      "Audio",
+      class FakeAudio {
+        src: string;
+        playbackRate = 1;
+        currentTime = 0;
+        constructor(src: string) {
+          this.src = src;
+        }
+        pause() {}
+        async play() {
+          playedSrcs.push(this.src);
+        }
+      }
+    );
+
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("api.dictionaryapi.dev/api/v2/entries/en/process")) {
@@ -59,68 +106,63 @@ describe("vocabulary TTS: Free Dictionary API priority for single words", () => 
             {
               phonetics: [
                 { audio: "https://api.dictionaryapi.dev/media/pronunciations/en/process-1-uk.mp3" },
-                { audio: "https://api.dictionaryapi.dev/media/pronunciations/en/process-1-us.mp3" },
               ],
             },
           ]),
           { status: 200, headers: { "content-type": "application/json" } }
         );
       }
-      if (url === "https://api.dictionaryapi.dev/media/pronunciations/en/process-1-uk.mp3") {
-        return new Response(fakeMp3, { status: 200, headers: { "content-type": "audio/mpeg" } });
-      }
-      throw new Error(`Unexpected fetch URL: ${url}`);
+      throw new Error(`Should not have fetched ${url}`);
     });
 
-    const req = new Request("https://onielts.vn/api/vocabulary/tts?lang=en-GB&text=process");
-    const res = await GET(req);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("X-Vocab-Audio-Source")).toBe("dictionary-api");
-    expect(res.headers.get("Content-Type")).toBe("audio/mpeg");
-    expect((await res.arrayBuffer()).byteLength).toBe(256);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await playVocabAudio("process", { accent: "en-GB", rate: 1 });
+    expect(playedSrcs).toEqual([
+      "https://api.dictionaryapi.dev/media/pronunciations/en/process-1-uk.mp3",
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to Google TTS when Dictionary API has no audio for a single word", async () => {
-    const fakeTts = new Uint8Array(220).fill(0x66);
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes("api.dictionaryapi.dev/api/v2/entries/en/visual")) {
-        return new Response(JSON.stringify([{ phonetics: [{ text: "/ˈvɪʒuəl/", audio: "" }] }]), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
-      }
-      if (url.includes("translate.googleapis.com/translate_tts")) {
-        return new Response(fakeTts, { status: 200, headers: { "content-type": "audio/mpeg" } });
-      }
-      throw new Error(`Unexpected fetch URL: ${url}`);
+  it("falls back to /api/vocabulary/tts for multi-word phrases and words without Dictionary audio", async () => {
+    const playedSrcs: string[] = [];
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: () => {} },
     });
+    vi.stubGlobal(
+      "Audio",
+      class FakeAudio {
+        src: string;
+        playbackRate = 1;
+        currentTime = 0;
+        constructor(src: string) {
+          this.src = src;
+        }
+        pause() {}
+        async play() {
+          playedSrcs.push(this.src);
+        }
+      }
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock-tts");
 
-    const req = new Request("https://onielts.vn/api/vocabulary/tts?lang=en-GB&text=visual");
-    const res = await GET(req);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("X-Vocab-Audio-Source")).toBe("google-tts");
-    expect((await res.arrayBuffer()).byteLength).toBe(220);
-  });
-
-  it("skips Dictionary API and uses Google TTS directly for multi-word phrases", async () => {
-    const fakeTts = new Uint8Array(240).fill(0x77);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes("api.dictionaryapi.dev")) {
-        throw new Error("Should not call Dictionary API for multi-word phrase");
+      if (url.includes("api.dictionaryapi.dev/api/v2/entries/en/visual")) {
+        return new Response(JSON.stringify([{ phonetics: [{ audio: "" }] }]), { status: 200 });
       }
-      if (url.includes("translate.googleapis.com/translate_tts")) {
-        return new Response(fakeTts, { status: 200, headers: { "content-type": "audio/mpeg" } });
+      if (url.startsWith("/api/vocabulary/tts?")) {
+        return new Response(new Uint8Array(200).fill(0x55), {
+          status: 200,
+          headers: { "content-type": "audio/mpeg" },
+        });
       }
-      throw new Error(`Unexpected fetch URL: ${url}`);
+      throw new Error(`Unexpected URL ${url}`);
     });
 
-    const req = new Request("https://onielts.vn/api/vocabulary/tts?lang=en-GB&text=related%20to");
-    const res = await GET(req);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("X-Vocab-Audio-Source")).toBe("google-tts");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await playVocabAudio("related to", { accent: "en-GB", rate: 1 });
+    await playVocabAudio("visual", { accent: "en-GB", rate: 1 });
+
+    expect(playedSrcs).toEqual(["blob:mock-tts", "blob:mock-tts"]);
+    // 1 call for "related to" (TTS only) + 2 calls for "visual" (Dictionary API + TTS fallback)
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
