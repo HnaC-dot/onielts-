@@ -1757,9 +1757,14 @@ export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHea
     }
     if (isListening(item)) {
       if (!listeningAdded) {
+        const configuredLabelVi = configuredListening?.labelVi?.trim();
+        const normalizedListeningLabelVi =
+          !configuredLabelVi || configuredLabelVi === "Video chép chính tả"
+            ? DEFAULT_LISTENING_HEADER_ITEM.labelVi
+            : configuredListening!.labelVi;
         result.push({
           ...DEFAULT_LISTENING_HEADER_ITEM,
-          labelVi: configuredListening?.labelVi || DEFAULT_LISTENING_HEADER_ITEM.labelVi,
+          labelVi: normalizedListeningLabelVi,
           labelEn: configuredListening?.labelEn || DEFAULT_LISTENING_HEADER_ITEM.labelEn,
           visible: configuredListening?.visible ?? true,
         });

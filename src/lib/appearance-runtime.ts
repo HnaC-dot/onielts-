@@ -16,7 +16,7 @@ export const DEFAULT_BRANDING_CONFIG: BrandingConfig = {
 
 export const DEFAULT_LISTENING_HEADER_ITEM: PublicHeaderMenuItem = {
   id: "hdr-listening",
-  labelVi: "Video chép chính tả",
+  labelVi: "Chép chính tả",
   labelEn: "Video Dictation",
   href: LISTENING_HUB,
   icon: "Video",

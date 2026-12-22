@@ -43,8 +43,22 @@ describe("Feature visibility and navigation", () => {
     const copy = structuredClone(legacy);
     const header = publicHeaderNavigation(legacy);
     expect(header.map(({ href }) => href)).toEqual(["/tests/reading", "/luyen-nghe"]);
+    expect(header[1].labelVi).toBe("Chép chính tả");
     expect(header[0].children?.some(({ id }) => id === "cta")).toBe(false);
     expect(legacy).toEqual(copy);
+
+    const legacyVerboseListening = publicHeaderNavigation([
+      {
+        id: "hdr-listening",
+        labelVi: "Video chép chính tả",
+        labelEn: "Video Dictation",
+        href: "/luyen-nghe",
+        icon: "Video",
+        visible: true,
+        children: [],
+      },
+    ]);
+    expect(legacyVerboseListening[0].labelVi).toBe("Chép chính tả");
     const footer = publicFooterNavigation(base.publicFooter);
     expect(footer.flatMap(({ links }) => links).some(({ href }) => href === "/band-calculator")).toBe(true);
     expect(hideFromPublicNavigation("https://other.example/tools")).toBe(false);
