@@ -53,7 +53,12 @@ function isExternalHref(href: string): boolean {
 }
 
 function isVocabularyRoute(pathname: string) {
-  return pathname === "/vocabulary" || pathname.startsWith("/vocabulary/");
+  return (
+    pathname === "/vocabulary" ||
+    pathname.startsWith("/vocabulary/") ||
+    pathname === "/flashcards" ||
+    pathname.startsWith("/flashcards/")
+  );
 }
 
 export function SiteWidgets({

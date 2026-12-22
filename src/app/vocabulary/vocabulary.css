@@ -1515,9 +1515,10 @@
   width: 100%;
 }
 #vocabulary-app .flip-card {
+  display: grid;
   position: relative;
   width: 100%;
-  min-height: 330px;
+  min-height: 310px;
   transform-style: preserve-3d;
   transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
@@ -1532,8 +1533,8 @@
   }
 }
 #vocabulary-app .flip-face {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   border-radius: 18px;
@@ -1559,11 +1560,11 @@
   align-items: center;
   justify-content: center;
   flex: 1;
-  padding: 8px 0;
+  padding: 10px 0;
 }
 #vocabulary-app .flip-back-body {
+  justify-content: flex-start;
   gap: 10px;
-  overflow-y: auto;
 }
 #vocabulary-app .flip-context {
   background: #fff;
@@ -2979,6 +2980,87 @@
   }
   #vocabulary-app .inModal {
     padding-inline: 12px;
+  }
+}
+#vocabulary-app .act,
+#vocabulary-app .set-actions,
+#vocabulary-app .shelf .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  #vocabulary-app .header.subheader {
+    position: relative;
+    top: 0;
+    height: auto;
+    padding: 8px 0;
+  }
+  #vocabulary-app .header.subheader .nav {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0;
+  }
+  #vocabulary-app .header.subheader .nav nav {
+    width: auto;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  #vocabulary-app .header.subheader .nav nav::-webkit-scrollbar {
+    display: none;
+  }
+  #vocabulary-app .header.subheader .nav nav button {
+    height: 36px;
+    font-size: 13px;
+  }
+  #vocabulary-app .header.subheader .nav nav a.vocabloop-link {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #vocabulary-app .header.subheader .vocabloop-tag {
+    display: none;
+  }
+  #vocabulary-app .header.subheader .account {
+    width: auto;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #vocabulary-app .header.subheader .sub-action {
+    display: none;
+  }
+  #vocabulary-app .header.subheader .streak {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 640px) {
+  #vocabulary-app .flip-face {
+    padding: 14px 14px;
+  }
+  #vocabulary-app .flip-kbd-hints,
+  #vocabulary-app .rating kbd {
+    display: none;
+  }
+  #vocabulary-app .audio-bar {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  #vocabulary-app .audio-pill {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  #vocabulary-app .storyTitle .act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #vocabulary-app .storyTitle .act .btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }
 @media (max-width: 352px) {

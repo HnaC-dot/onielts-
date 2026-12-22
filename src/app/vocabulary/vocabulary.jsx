@@ -313,8 +313,9 @@ function Header() {
           </button>
           <Link href="/flashcards" prefetch={false} className="vocabloop-link">
             <Zap />
-            VocabLoop (FSRS)
-            <ArrowUpRight size={14} />
+            VocabLoop
+            <span className="vocabloop-tag"> (FSRS)</span>
+            <ArrowUpRight size={14} className="vocabloop-tag" />
           </Link>
         </nav>
         <div className="account">

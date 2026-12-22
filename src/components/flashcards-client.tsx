@@ -1671,19 +1671,19 @@ export function FlashcardsClient({
       )}
 
       {/* Top Tabs + Quick Utility Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900">
           <button
             type="button"
             onClick={() => setActiveTab("charge")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
               activeTab === "charge"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Zap className="h-3.5 w-3.5" />
-            {isEn ? "Charging Room" : "Phòng Sạc 4 Cấp"}
+            <Zap className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{isEn ? "Charge" : "Sạc 4 Cấp"}</span>
           </button>
           <button
             type="button"
@@ -1692,32 +1692,39 @@ export function FlashcardsClient({
               setFeedback(null);
               setActiveTab("flip");
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
               activeTab === "flip"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Layers className="h-3.5 w-3.5" />
-            {isEn ? "3D Flip (Space)" : "Lật thẻ 3D (Space)"}
+            <Layers className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              <span className="sm:hidden">{isEn ? "3D Flip" : "Lật 3D"}</span>
+              <span className="hidden sm:inline">{isEn ? "3D Flip (Space)" : "Lật thẻ 3D (Space)"}</span>
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("vault")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
               activeTab === "vault"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <BatteryCharging className="h-3.5 w-3.5" />
-            {isEn
-              ? `Vocab Vault (${cards.length})`
-              : `Kho từ (${cards.length})`}
+            <BatteryCharging className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {isEn ? `Vault (${cards.length})` : `Kho (${cards.length})`}
+            </span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          className={`${
+            activeTab === "vault" ? "flex" : "hidden sm:flex"
+          } flex-wrap items-center gap-2`}
+        >
           <Button
             type="button"
             variant="outline"
@@ -3048,15 +3055,16 @@ export function FlashcardsClient({
                     transition: "transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)",
                     transform: cardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
                   }}
-                  className="relative min-h-[340px] sm:min-h-[360px] w-full cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-3xl"
+                  className="grid relative min-h-[300px] sm:min-h-[350px] w-full cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-3xl"
                 >
                   {/* FRONT FACE */}
                   <div
                     style={{
+                      gridArea: "1 / 1",
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                     }}
-                    className="absolute inset-0 flex flex-col justify-between rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-7 shadow-lg dark:border-emerald-900/70 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900"
+                    className="relative flex flex-col justify-between rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-white p-4 sm:p-7 shadow-lg dark:border-emerald-900/70 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900"
                   >
                     <div
                       className="flex items-center justify-between gap-2"
@@ -3178,11 +3186,12 @@ export function FlashcardsClient({
                   {/* BACK FACE */}
                   <div
                     style={{
+                      gridArea: "1 / 1",
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                       transform: "rotateY(180deg)",
                     }}
-                    className="absolute inset-0 flex flex-col justify-between rounded-3xl border border-emerald-400/70 bg-gradient-to-br from-white via-emerald-50/40 to-emerald-50/80 p-5 sm:p-7 shadow-lg dark:border-emerald-700/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35"
+                    className="relative flex flex-col justify-between rounded-3xl border border-emerald-400/70 bg-gradient-to-br from-white via-emerald-50/40 to-emerald-50/80 p-4 sm:p-7 shadow-lg dark:border-emerald-700/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35"
                   >
                     <div
                       className="flex items-center justify-between gap-2"
@@ -3425,8 +3434,13 @@ export function FlashcardsClient({
                 </div>
               )}
 
-              {/* Keyboard Shortcuts Footer */}
-              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+              {/* Keyboard Shortcuts Footer (desktop) & Touch Hint (mobile) */}
+              <p className="flex sm:hidden items-center justify-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {isEn
+                  ? "Tap card to flip · Swipe left/right to navigate"
+                  : "Chạm thẻ để lật · Vuốt trái/phải để chuyển thẻ"}
+              </p>
+              <div className="hidden sm:flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>
                   <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
                     Space
