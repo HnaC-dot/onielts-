@@ -3,15 +3,6 @@ import { useState, useRef, useEffect, useContext, createContext } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  MoonStar,
-  Landmark,
-  BrainCircuit,
-  Rabbit,
-  BusFront,
-  History,
-  Flower2,
-  School,
-  Globe,
   BookOpen,
   Bookmark,
   ArrowUpRight,
@@ -453,46 +444,26 @@ function Save({ id, set = false }) {
     </button>
   );
 }
-const covers = {
-  "p2-1": [MoonStar, "#142b56", "#5666a8", "#fde9bf"],
-  "p2-2": [Landmark, "#874f37", "#cd8350", "#ffe2ae"],
-  "p2-3": [BrainCircuit, "#005759", "#188a88", "#b5f7df"],
-  "p3-1": [Rabbit, "#6b502d", "#b39659", "#fff6ba"],
-  "p3-2": [BusFront, "#7d382d", "#db7554", "#ffe5ae"],
-  "p3-3": [History, "#413754", "#967392", "#fce0c0"],
-  "p4-1": [Flower2, "#24584b", "#55937c", "#eaf7b0"],
-  "p4-2": [School, "#294671", "#5487b0", "#ffe7b4"],
-  "p4-3": [Globe, "#6f3f32", "#b67a4b", "#ffecb6"],
+const coverDescriptions = {
+  p1: "Hai chị em ngắm tranh trong phòng trưng bày",
+  p2: "Chiếc thuyền trên mặt hồ dưới trăng",
+  p3: "Cánh đồng mía và bát đường",
+  "p2-1": "Chú chó ngủ bên cửa sổ, ngoài kia thỏ trắng chạy trên đồng cỏ dưới trăng",
+  "p2-2": "Tượng tê giác vàng và chuỗi hạt thủy tinh trước đồi Mapungubwe",
+  "p2-3": "Bác sĩ quan sát mô hình não bộ trên màn hình",
+  "p3-1": "Linh dương saiga chạy trên thảo nguyên lúc bình minh",
+  "p3-2": "Xe buýt nhanh trên đại lộ ven biển Dar es Salaam",
+  "p3-3": "Nhà nghiên cứu soi đèn vào những vết khắc trên vách hang",
+  "p4-1": "Ngư dân chèo thuyền qua những đám bèo tây nở hoa trên hồ Victoria",
+  "p4-2": "Hai học sinh đọc sách cùng cô giáo trong lớp học ở Ấn Độ",
+  "p4-3": "Nghệ nhân ghép bản đồ lên quả địa cầu trong xưởng ở London",
 };
 function Art({ lesson }) {
-  const { id, short, p } = lesson;
-  if (covers[id]) {
-    const [Icon, deep, mid, ink] = covers[id];
-    return (
-      <div
-        className="symbol"
-        aria-label={short}
-        role="img"
-        style={{ "--deep": deep, "--mid": mid, "--cover-ink": ink }}
-      >
-        <div className="circle" />
-        <div className="focusicon"><Icon /></div>
-        <div className="letter">{short}</div>
-        <i>✦</i><em>✦</em>
-      </div>
-    );
-  }
   return (
     <div
       role="img"
-      aria-label={
-        [
-          "Hai chị em ngắm tranh trong phòng trưng bày",
-          "Chiếc thuyền trên mặt hồ dưới trăng",
-          "Cánh đồng mía và bát đường",
-        ][p - 1]
-      }
-      className={"art scene" + p}
+      aria-label={coverDescriptions[lesson.id]}
+      className={`art painting${lesson.testNumber} scene${lesson.p}`}
     />
   );
 }
