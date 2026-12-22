@@ -1591,15 +1591,18 @@ function Cards({ d }) {
   const [list, update] = useState(d.list),
     [i, at] = useState(0),
     [flip, turn] = useState(false),
+    [reverseMode, setReverseMode] = useState(false),
     [end, finish] = useState(false);
+  const swipeStartRef = useRef(null);
   const w = list[i],
     remaining = list.filter((r) => !profile.known.includes(r.id));
   useEffect(() => {
     if (end || !w || !audioSettings.autoPlay) return;
+    if (reverseMode && !flip) return;
     speak(w.word, { isAutoPlay: true });
     return () => stopVocabAudio();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i, end, w?.id, audioSettings.autoPlay, audioSettings.accent, audioSettings.rate]);
+  }, [i, end, w?.id, reverseMode, flip, audioSettings.autoPlay, audioSettings.accent, audioSettings.rate]);
   function reset(a) {
     update(a);
     at(0);
@@ -1648,6 +1651,22 @@ function Cards({ d }) {
       if (e.key.toLowerCase() === "a" && w) {
         e.preventDefault();
         speak(w.word);
+        return;
+      }
+      if (e.key.toLowerCase() === "e" && w?.source) {
+        e.preventDefault();
+        speak(w.source);
+        return;
+      }
+      if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        turn(false);
+        setReverseMode((prev) => !prev);
+        return;
+      }
+      if (e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        reset(mix(list));
         return;
       }
       if (flip && e.key === "1") {
@@ -1727,6 +1746,18 @@ function Cards({ d }) {
           <Volume2 size={14} />
           Tự động đọc: {audioSettings.autoPlay ? "Bật" : "Tắt"}
         </button>
+        <button
+          type="button"
+          className={"audio-pill" + (reverseMode ? " active" : "")}
+          aria-pressed={reverseMode}
+          onClick={() => {
+            turn(false);
+            setReverseMode((v) => !v);
+          }}
+        >
+          <ArrowLeftRight size={14} />
+          {reverseMode ? "Việt → Anh" : "Anh → Việt"}
+        </button>
         <div className="audio-seg" role="group" aria-label="Chọn giọng">
           <button
             type="button"
@@ -1768,6 +1799,22 @@ function Cards({ d }) {
           aria-pressed={flip}
           aria-label={flip ? "Đang xem mặt sau — nhấn Space để lật về mặt trước" : "Nhấn Space hoặc bấm vào thẻ để lật xem nghĩa"}
           onClick={reverse}
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            if (t) swipeStartRef.current = { x: t.clientX, y: t.clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = swipeStartRef.current;
+            swipeStartRef.current = null;
+            const t = e.changedTouches[0];
+            if (!start || !t) return;
+            const dx = t.clientX - start.x;
+            const dy = t.clientY - start.y;
+            if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              if (dx < 0) move(i + 1);
+              else move(i - 1);
+            }
+          }}
         >
           <div className="flip-face flip-front">
             <div className="split" onClick={(e) => e.stopPropagation()}>
@@ -1777,18 +1824,33 @@ function Cards({ d }) {
               <Save id={w.id} />
             </div>
             <div className="flip-body">
-              <div className="flip-target">
-                <b>{w.word}</b>
-              </div>
-              <div className="row center" onClick={(e) => e.stopPropagation()}>
-                <span className="ipa">/{w.ipa}/</span>
-                <Speak word={w.word} />
-              </div>
-              <div className="example">{highlight(w.phrase, w.asRead)}</div>
+              {reverseMode ? (
+                <>
+                  <p className="answerTitle" style={{ marginBottom: 10 }}>
+                    {w.meaning}
+                  </p>
+                  <Synonyms w={w} />
+                </>
+              ) : (
+                <>
+                  <div className="flip-target">
+                    <b>{w.word}</b>
+                  </div>
+                  <div className="row center" onClick={(e) => e.stopPropagation()}>
+                    <span className="ipa">/{w.ipa}/</span>
+                    <Speak word={w.word} />
+                  </div>
+                  <div className="example">{highlight(w.phrase, w.asRead)}</div>
+                </>
+              )}
             </div>
             <div className="flip-prompt">
               <RotateCcw size={15} />
-              Bấm thẻ hoặc nhấn <kbd>Space</kbd> để lật xem nghĩa
+              {reverseMode
+                ? "Bấm thẻ hoặc nhấn "
+                : "Bấm thẻ hoặc nhấn "}
+              <kbd>Space</kbd>{" "}
+              {reverseMode ? "để xem từ tiếng Anh" : "để lật xem nghĩa"}
             </div>
           </div>
 
@@ -1803,8 +1865,19 @@ function Cards({ d }) {
               </div>
             </div>
             <div className="flip-body flip-back-body">
-              <p className="answerTitle">{w.meaning}</p>
-              <Synonyms w={w} />
+              {reverseMode ? (
+                <>
+                  <div className="flip-target" style={{ margin: "4px auto 2px" }}>
+                    <b>{w.word}</b>
+                  </div>
+                  <p className="answerTitle">{w.meaning}</p>
+                </>
+              ) : (
+                <>
+                  <p className="answerTitle">{w.meaning}</p>
+                  <Synonyms w={w} />
+                </>
+              )}
               {w.source && (
                 <div className="flip-context" onClick={(e) => e.stopPropagation()}>
                   <div className="flip-context-head">
@@ -1870,9 +1943,11 @@ function Cards({ d }) {
       </div>
       <div className="flip-kbd-hints">
         <span><kbd>Space</kbd> Lật thẻ</span>
-        <span><kbd>A</kbd> Nghe</span>
-        <span><kbd>1</kbd>/<kbd>2</kbd> Chấm nhớ</span>
         <span><kbd>←</kbd><kbd>→</kbd> Chuyển thẻ</span>
+        <span><kbd>A</kbd> Đọc từ</span>
+        <span><kbd>E</kbd> Đọc ví dụ</span>
+        <span><kbd>R</kbd> Đảo mặt</span>
+        <span><kbd>1</kbd>/<kbd>2</kbd> Chấm nhớ</span>
       </div>
     </div>
   );

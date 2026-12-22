@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowUpRight,
   BatteryCharging,
   BatteryLow,
@@ -19,6 +20,8 @@ import {
   BookmarkPlus,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Flame,
   FolderPlus,
@@ -31,6 +34,7 @@ import {
   RotateCw,
   Search,
   Shield,
+  Shuffle,
   Sparkles,
   Timer,
   Trash2,
@@ -262,6 +266,8 @@ export function FlashcardsClient({
   const [energyFilter, setEnergyFilter] = useState<EnergyFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [reverseSides, setReverseSides] = useState(false);
+  const flipTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [importingDeckId, setImportingDeckId] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<{
     message: string;
@@ -890,7 +896,29 @@ export function FlashcardsClient({
     }
   }, [sessionIdx, sessionQueue, cardsById, resetCardInteractionState, soundEnabled]);
 
-  // Keyboard shortcuts for 3D Flip (Space + 1-4), Level 1 MCQ (1-4), and Enter/Space to advance after feedback
+  const goToPrevCard = useCallback(() => {
+    if (sessionIdx <= 0) return;
+    const prevIdx = sessionIdx - 1;
+    setSessionIdx(prevIdx);
+    setNowMs(Date.now());
+    resetCardInteractionState(cardsById.get(sessionQueue[prevIdx].cardId));
+  }, [sessionIdx, sessionQueue, cardsById, resetCardInteractionState]);
+
+  const shuffleCurrentQueue = useCallback(() => {
+    if (sessionQueue.length <= 1) return;
+    const shuffled = [...sessionQueue];
+    for (let idx = shuffled.length - 1; idx > 0; idx--) {
+      const swap = Math.floor(Math.random() * (idx + 1));
+      [shuffled[idx], shuffled[swap]] = [shuffled[swap], shuffled[idx]];
+    }
+    setSessionQueue(shuffled);
+    setSessionIdx(0);
+    setSessionDone(false);
+    setNowMs(Date.now());
+    resetCardInteractionState(cardsById.get(shuffled[0].cardId));
+  }, [sessionQueue, cardsById, resetCardInteractionState]);
+
+  // Keyboard shortcuts for 3D Flip (Space + Arrows + A/E/R/S + 1-4), Level 1 MCQ (1-4), and Enter/Space to advance after feedback
   const onChargeKey = useEffectEvent((e: KeyboardEvent) => {
     if (
       (activeTab !== "charge" && activeTab !== "flip") ||
@@ -913,7 +941,8 @@ export function FlashcardsClient({
 
     if (isTyping) return;
 
-    if (e.key.toLowerCase() === "a") {
+    const lowerKey = e.key.toLowerCase();
+    if (lowerKey === "a") {
       e.preventDefault();
       playCardPronunciation(currentCard.term, currentCard.audio_url);
       return;
@@ -923,6 +952,32 @@ export function FlashcardsClient({
       if (e.code === "Space") {
         e.preventDefault();
         setCardFlipped((prev) => !prev);
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        advanceToNextCard();
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToPrevCard();
+        return;
+      }
+      if (lowerKey === "e" && currentCard.example_sentence) {
+        e.preventDefault();
+        void playVocabAudio(currentCard.example_sentence.split("\n\n— ")[0]);
+        return;
+      }
+      if (lowerKey === "r") {
+        e.preventDefault();
+        setCardFlipped(false);
+        setReverseSides((prev) => !prev);
+        return;
+      }
+      if (lowerKey === "s") {
+        e.preventDefault();
+        shuffleCurrentQueue();
         return;
       }
       if (cardFlipped && ["1", "2", "3", "4"].includes(e.key)) {
@@ -965,11 +1020,13 @@ export function FlashcardsClient({
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  // Auto-play pronunciation when moving to a new card in 3D Flip or Level 1 MCQ
+  // Auto-play pronunciation when moving to a new card in 3D Flip or Level 1 MCQ.
+  // In Reverse mode (VI -> EN), wait until the learner flips to reveal the English term.
   useEffect(() => {
     if (sessionDone || !currentCard || !audioSettings.autoPlay) return;
     const shouldAutoSpeak =
-      activeTab === "flip" || (activeTab === "charge" && activeLevel === 1 && !feedback);
+      (activeTab === "flip" && (!reverseSides || cardFlipped)) ||
+      (activeTab === "charge" && activeLevel === 1 && !feedback);
     if (!shouldAutoSpeak) return;
 
     playCardPronunciation(currentCard.term, currentCard.audio_url, audioSettings.accent, {
@@ -984,6 +1041,8 @@ export function FlashcardsClient({
     sessionIdx,
     currentCard,
     feedback,
+    reverseSides,
+    cardFlipped,
     audioSettings.autoPlay,
     audioSettings.accent,
     audioSettings.rate,
@@ -2583,7 +2642,59 @@ export function FlashcardsClient({
             </Card>
           ) : (
             <div className="mx-auto max-w-2xl space-y-4">
-              {/* 3D Flip Card Stage */}
+              {/* Flip Toolbar: Progress Bar + Reverse Mode + Shuffle */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardFlipped(false);
+                        setReverseSides((v) => !v);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 font-bold transition cursor-pointer ${
+                        reverseSides
+                          ? "border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      }`}
+                    >
+                      <ArrowLeftRight className="h-3.5 w-3.5" />
+                      {reverseSides
+                        ? isEn
+                          ? "VI → EN (Active Recall)"
+                          : "Đảo mặt: Việt → Anh"
+                        : isEn
+                        ? "EN → VI"
+                        : "Mặt trước: Anh → Việt"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={shuffleCurrentQueue}
+                      disabled={sessionQueue.length <= 1}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    >
+                      <Shuffle className="h-3.5 w-3.5" />
+                      {isEn ? "Shuffle (S)" : "Trộn thẻ (S)"}
+                    </button>
+                  </div>
+                  <span className="font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                    {Math.round(((sessionIdx + 1) / Math.max(1, sessionQueue.length)) * 100)}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        ((sessionIdx + 1) / Math.max(1, sessionQueue.length)) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* 3D Flip Card Stage (supports click, Spacebar, and mobile swipe left/right) */}
               <div style={{ perspective: "1200px" }} className="w-full">
                 <div
                   role="button"
@@ -2599,6 +2710,24 @@ export function FlashcardsClient({
                       : "Mặt trước thẻ — nhấn Space hoặc bấm vào thẻ để lật"
                   }
                   onClick={() => setCardFlipped((v) => !v)}
+                  onTouchStart={(e) => {
+                    const touch = e.touches[0];
+                    if (touch) {
+                      flipTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = flipTouchStartRef.current;
+                    flipTouchStartRef.current = null;
+                    const touch = e.changedTouches[0];
+                    if (!start || !touch) return;
+                    const dx = touch.clientX - start.x;
+                    const dy = touch.clientY - start.y;
+                    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                      if (dx < 0) advanceToNextCard();
+                      else goToPrevCard();
+                    }
+                  }}
                   style={{
                     transformStyle: "preserve-3d",
                     transition: "transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)",
@@ -2642,32 +2771,50 @@ export function FlashcardsClient({
                     </div>
 
                     <div className="my-auto flex flex-col items-center justify-center py-4 text-center space-y-3">
-                      <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                        {currentCard.term}
-                      </h2>
-                      <div
-                        className="flex items-center justify-center gap-2"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {currentCard.phonetic && (
-                          <span className="font-mono text-base text-emerald-700 dark:text-emerald-400">
-                            {currentCard.phonetic}
+                      {reverseSides ? (
+                        <>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                            {isEn ? "Recall the English word" : "Đoán từ tiếng Anh tương ứng"}
                           </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            playCardPronunciation(
-                              currentCard.term,
-                              currentCard.audio_url
-                            )
-                          }
-                          aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </button>
-                      </div>
+                          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                            {currentCard.definition_vi}
+                          </h2>
+                          {currentCard.definition_en && (
+                            <p className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 dark:border-emerald-800 dark:bg-slate-950 dark:text-slate-300">
+                              {currentCard.definition_en}
+                            </p>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                            {currentCard.term}
+                          </h2>
+                          <div
+                            className="flex items-center justify-center gap-2"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {currentCard.phonetic && (
+                              <span className="font-mono text-base text-emerald-700 dark:text-emerald-400">
+                                {currentCard.phonetic}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                playCardPronunciation(
+                                  currentCard.term,
+                                  currentCard.audio_url
+                                )
+                              }
+                              aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
+                            >
+                              <Volume2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-center gap-1.5 border-t border-dashed border-emerald-200/80 pt-3 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -2676,7 +2823,13 @@ export function FlashcardsClient({
                       <kbd className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         Space
                       </kbd>
-                      {isEn ? "to flip" : "để lật xem nghĩa"}
+                      {reverseSides
+                        ? isEn
+                          ? "to reveal answer"
+                          : "để xem đáp án tiếng Anh"
+                        : isEn
+                        ? "to flip"
+                        : "để lật xem nghĩa"}
                     </div>
                   </div>
 
@@ -2719,15 +2872,28 @@ export function FlashcardsClient({
                     </div>
 
                     <div className="my-auto space-y-3 overflow-y-auto py-3 text-center">
-                      <p className="text-xl sm:text-2xl font-extrabold text-emerald-800 dark:text-emerald-300">
-                        {currentCard.definition_vi}
-                      </p>
-                      {currentCard.definition_en && (
-                        <p className="inline-flex flex-wrap justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 dark:border-emerald-800 dark:bg-slate-950">
-                            {currentCard.definition_en}
-                          </span>
-                        </p>
+                      {reverseSides ? (
+                        <>
+                          <p className="text-2xl sm:text-3xl font-extrabold text-emerald-800 dark:text-emerald-300">
+                            {currentCard.term}
+                          </p>
+                          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            {currentCard.definition_vi}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xl sm:text-2xl font-extrabold text-emerald-800 dark:text-emerald-300">
+                            {currentCard.definition_vi}
+                          </p>
+                          {currentCard.definition_en && (
+                            <p className="inline-flex flex-wrap justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                              <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 dark:border-emerald-800 dark:bg-slate-950">
+                                {currentCard.definition_en}
+                              </span>
+                            </p>
+                          )}
+                        </>
                       )}
                       {currentCard.example_sentence && (
                         <div
@@ -2748,7 +2914,7 @@ export function FlashcardsClient({
                               className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-pointer"
                             >
                               <Volume2 className="h-3 w-3" />
-                              {isEn ? "Listen sentence" : "Nghe câu ví dụ"}
+                              {isEn ? "Listen (E)" : "Nghe câu (E)"}
                             </button>
                           </div>
                           <p className="text-xs sm:text-sm italic leading-relaxed text-slate-700 dark:text-slate-300">
@@ -2774,20 +2940,54 @@ export function FlashcardsClient({
                 </div>
               </div>
 
-              {/* Flip / FSRS 4-Level Rating Controls */}
-              {!cardFlipped ? (
-                <div className="flex justify-center">
+              {/* Quick Prev / Flip / Next Navigation Bar */}
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={sessionIdx <= 0}
+                  onClick={goToPrevCard}
+                  aria-label={isEn ? "Previous card" : "Thẻ trước"}
+                  className="inline-flex h-11 items-center gap-1 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-700 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span className="hidden sm:inline">{isEn ? "Prev" : "Trước"}</span>
+                  <kbd className="hidden sm:inline rounded border border-slate-300 bg-slate-50 px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    ←
+                  </kbd>
+                </button>
+
+                {!cardFlipped ? (
                   <Button
                     type="button"
                     size="lg"
                     onClick={() => setCardFlipped(true)}
-                    className="w-full sm:w-auto sm:min-w-[260px]"
+                    className="flex-1 sm:max-w-[280px]"
                   >
                     <RotateCw className="h-4 w-4" />
-                    {isEn ? "Flip Card (Space)" : "Lật thẻ xem nghĩa (Space)"}
+                    {isEn ? "Flip Card (Space)" : "Lật thẻ (Space)"}
                   </Button>
-                </div>
-              ) : (
+                ) : (
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                    {sessionIdx + 1} / {sessionQueue.length}
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={advanceToNextCard}
+                  aria-label={isEn ? "Next card" : "Thẻ tiếp theo"}
+                  className="inline-flex h-11 items-center gap-1 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <kbd className="hidden sm:inline rounded border border-slate-300 bg-slate-50 px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    →
+                  </kbd>
+                  <span className="hidden sm:inline">{isEn ? "Next" : "Tiếp"}</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* FSRS 4-Level Rating Controls (shown once flipped) */}
+              {cardFlipped && (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   {(
                     [
@@ -2861,19 +3061,40 @@ export function FlashcardsClient({
                   <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
                     Space
                   </kbd>{" "}
-                  {isEn ? "Flip card" : "Lật thẻ"}
+                  {isEn ? "Flip" : "Lật thẻ"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    ←
+                  </kbd>
+                  <kbd className="ml-0.5 rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    →
+                  </kbd>{" "}
+                  {isEn ? "Prev/Next" : "Chuyển thẻ"}
                 </span>
                 <span>
                   <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
                     A
                   </kbd>{" "}
-                  {isEn ? "Pronounce" : "Phát âm"}
+                  {isEn ? "Word" : "Đọc từ"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    E
+                  </kbd>{" "}
+                  {isEn ? "Sentence" : "Đọc ví dụ"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    R
+                  </kbd>{" "}
+                  {isEn ? "Reverse" : "Đảo mặt"}
                 </span>
                 <span>
                   <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
                     1–4
                   </kbd>{" "}
-                  {isEn ? "Rate FSRS" : "Chấm mức nhớ"}
+                  {isEn ? "Rate FSRS" : "Chấm nhớ"}
                 </span>
               </div>
             </div>
