@@ -293,6 +293,49 @@ export function computeReviewXpDelta(
   return clamp(xp, 0, 50);
 }
 
+function formatFsrsIntervalLabel(diffMs: number, isEn: boolean): string {
+  const safeMs = Math.max(0, diffMs);
+  if (safeMs < 60_000) return isEn ? "<1m" : "<1 phút";
+  if (safeMs < 3_600_000) {
+    const mins = Math.max(1, Math.round(safeMs / 60_000));
+    return isEn ? `${mins}m` : `${mins} phút`;
+  }
+  if (safeMs < DAY_MS) {
+    const hrs = Math.max(1, Math.round(safeMs / 3_600_000));
+    return isEn ? `${hrs}h` : `${hrs} giờ`;
+  }
+  if (safeMs < 30 * DAY_MS) {
+    const days = Math.max(1, Math.round(safeMs / DAY_MS));
+    return isEn ? `${days}d` : `${days} ngày`;
+  }
+  if (safeMs < 365 * DAY_MS) {
+    const months = (safeMs / (30 * DAY_MS)).toFixed(1).replace(/\.0$/, "");
+    return isEn ? `${months}mo` : `${months} tháng`;
+  }
+  const years = (safeMs / (365 * DAY_MS)).toFixed(1).replace(/\.0$/, "");
+  return isEn ? `${years}y` : `${years} năm`;
+}
+
+/**
+ * Previews Anki-style next review intervals for all 4 FSRS ratings (Again/Hard/Good/Easy).
+ */
+export function previewFsrsIntervalLabels(
+  card: FlashcardItem,
+  nowMs: number,
+  isEn: boolean
+): Record<VocabFsrsRating, string> {
+  const now = new Date(nowMs > 0 ? nowMs : Date.now());
+  const fsrsCard = toFsrsCard(card, now);
+  const preview = FSRS_SCHEDULER.repeat(fsrsCard, now);
+  const originMs = now.getTime();
+  return {
+    1: formatFsrsIntervalLabel(preview[Rating.Again].card.due.getTime() - originMs, isEn),
+    2: formatFsrsIntervalLabel(preview[Rating.Hard].card.due.getTime() - originMs, isEn),
+    3: formatFsrsIntervalLabel(preview[Rating.Good].card.due.getTime() - originMs, isEn),
+    4: formatFsrsIntervalLabel(preview[Rating.Easy].card.due.getTime() - originMs, isEn),
+  };
+}
+
 /**
  * Runs ts-fsrs scheduling and computes next FSRS state, 3-level mastery progression,
  * Leech status, XP delta, and backward-compatible SM-2 mirror fields.

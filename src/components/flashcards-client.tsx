@@ -25,10 +25,12 @@ import {
   Download,
   Flame,
   FolderPlus,
+  Headphones,
   HelpCircle,
   Layers,
   Lightbulb,
   Loader2,
+  Pause,
   Pencil,
   Play,
   RotateCw,
@@ -36,8 +38,10 @@ import {
   Shield,
   Shuffle,
   Sparkles,
+  Star,
   Timer,
   Trash2,
+  Undo2,
   Volume2,
   VolumeX,
   X,
@@ -54,6 +58,7 @@ import {
   isCardLeech,
   mapBehaviorToFsrsRating,
   normalizeCardMasteryLevel,
+  previewFsrsIntervalLabels,
   scheduleVocabLoopCard,
   type CardEnergyStatus,
   type VocabExerciseLevel,
@@ -76,12 +81,27 @@ import { Badge } from "./ui/badge";
 import { useDialogA11y } from "./ui/accessible-dialog";
 
 const SOUND_STORAGE_KEY = "onielts_vocabloop_sound_v1";
+const STARRED_STORAGE_KEY = "onielts:vocabloop:starred:v1";
 const SPEED_RECALL_LIMIT_MS = 8000;
 const SPEED_BONUS_MS = 4500;
 const SESSION_TARGET_SIZE = 12;
 
 type MainTab = "charge" | "flip" | "vault";
 type EnergyFilter = "all" | CardEnergyStatus | "leech";
+type FlipQuickFilter = "all" | "weak" | "starred";
+
+interface FlipUndoSnapshot {
+  card: FlashcardItem;
+  stats: UserVocabStats;
+  sessionIdx: number;
+  sessionQueue: QueueEntry[];
+  sessionXp: number;
+  combo: number;
+  maxCombo: number;
+  sessionCorrect: number;
+  sessionAnswered: number;
+  cardId: string;
+}
 
 const CAM21_TOPIC_DECKS = [
   { id: "t0", titleVi: "Nghệ thuật & sưu tầm", titleEn: "Art & Collecting", count: 15 },
@@ -267,6 +287,12 @@ export function FlashcardsClient({
   const [searchQuery, setSearchQuery] = useState("");
   const [cardFlipped, setCardFlipped] = useState(false);
   const [reverseSides, setReverseSides] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const [flipFilter, setFlipFilter] = useState<FlipQuickFilter>("all");
+  const [starredIds, setStarredIds] = useState<string[]>([]);
+  const [flipUndo, setFlipUndo] = useState<FlipUndoSnapshot | null>(null);
+  const [undoToast, setUndoToast] = useState("");
+  const pendingFlipSyncRef = useRef<{ timer: number; flush: () => void } | null>(null);
   const flipTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [importingDeckId, setImportingDeckId] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<{
@@ -286,6 +312,13 @@ export function FlashcardsClient({
         if (saved === "0") {
           setSoundEnabled(false);
         }
+        const rawStars = window.localStorage.getItem(STARRED_STORAGE_KEY);
+        if (rawStars) {
+          const parsed = JSON.parse(rawStars);
+          if (Array.isArray(parsed)) {
+            setStarredIds(parsed.filter((item): item is string => typeof item === "string"));
+          }
+        }
       } catch {
         // ignore storage errors
       }
@@ -296,6 +329,37 @@ export function FlashcardsClient({
       window.cancelAnimationFrame(id);
       unsubscribeAudio();
     };
+  }, []);
+
+  const flushPendingFlipSync = useCallback(() => {
+    const pending = pendingFlipSyncRef.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pendingFlipSyncRef.current = null;
+    pending.flush();
+  }, []);
+
+  useEffect(() => {
+    const onPageHide = () => flushPendingFlipSync();
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      flushPendingFlipSync();
+    };
+  }, [flushPendingFlipSync]);
+
+  const toggleStarCard = useCallback((cardId: string) => {
+    setStarredIds((prev) => {
+      const next = prev.includes(cardId)
+        ? prev.filter((id) => id !== cardId)
+        : [cardId, ...prev];
+      try {
+        window.localStorage.setItem(STARRED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
   }, []);
 
   const updateAudioSettings = useCallback((patch: Partial<VocabAudioSettings>) => {
@@ -658,6 +722,20 @@ export function FlashcardsClient({
   const currentCardEnergyStatus = classifyCardEnergy(currentCardEnergy);
   const currentCardLeech = currentCard ? isCardLeech(currentCard) : false;
 
+  const flipIntervalPreviews = currentCard
+    ? previewFsrsIntervalLabels(currentCard, nowMs || serverNowMs, isEn)
+    : null;
+
+  const starredSet = useMemo(() => new Set(starredIds), [starredIds]);
+  const weakFlipCards = useMemo(
+    () => deckScopedCards.filter((item) => item.energy < 50 || item.leech),
+    [deckScopedCards]
+  );
+  const starredFlipCards = useMemo(
+    () => deckScopedCards.filter((item) => starredSet.has(item.card.id)),
+    [deckScopedCards, starredSet]
+  );
+
   const mcqOptions = currentCard
     ? buildMcqChoices(
         currentCard,
@@ -753,6 +831,20 @@ export function FlashcardsClient({
       setStats((prev) => ({ ...prev, total_xp: prev.total_xp + xpDelta }));
       setActionError("");
       if (params.autoAdvance) {
+        flushPendingFlipSync();
+        setFlipUndo({
+          card: prevCard,
+          stats: prevStats,
+          sessionIdx,
+          sessionQueue,
+          sessionXp,
+          combo,
+          maxCombo,
+          sessionCorrect,
+          sessionAnswered,
+          cardId,
+        });
+        setUndoToast("");
         const nextQueue =
           !params.isCorrect && !currentEntry?.isRescueRetry
             ? [...sessionQueue, { cardId, isRescueRetry: true }]
@@ -765,6 +857,7 @@ export function FlashcardsClient({
           resetCardInteractionState(cardsById.get(nextQueue[nextIdx].cardId));
         } else {
           setSessionDone(true);
+          setHandsFree(false);
           setNowMs(nextNow);
           playVocabSound("finish", soundEnabled);
         }
@@ -803,49 +896,63 @@ export function FlashcardsClient({
         }
       };
 
-      void (async () => {
-        try {
-          const res = await fetch("/api/flashcards/review", {
-            method: "POST",
-            keepalive: true,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              cardId,
-              rating,
-              exerciseLevel: submittedLevel,
-              responseMs,
-              usedHint: Boolean(params.usedHint),
-              speedRecallBonus: speedBonus,
-              reviewEventId,
-            }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
+      const dispatchPersist = () => {
+        void (async () => {
+          try {
+            const res = await fetch("/api/flashcards/review", {
+              method: "POST",
+              keepalive: true,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                cardId,
+                rating,
+                exerciseLevel: submittedLevel,
+                responseMs,
+                usedHint: Boolean(params.usedHint),
+                speedRecallBonus: speedBonus,
+                reviewEventId,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              rollbackOptimistic();
+              setActionError(
+                data.error ||
+                  (isEn ? "Could not save review progress." : "Không thể lưu tiến độ ôn tập.")
+              );
+              return;
+            }
+            if (data.card && cardSyncSeqRef.current[cardId] === cardSeq) {
+              setCards((prev) => prev.map((c) => (c.id === cardId ? data.card : c)));
+            }
+            if (data.stats && statsSyncSeqRef.current === statsSeq) {
+              setStats(data.stats);
+            }
+            if (data.shieldUsed) {
+              setShieldNotice(true);
+            }
+          } catch {
             rollbackOptimistic();
             setActionError(
-              data.error ||
-                (isEn ? "Could not save review progress." : "Không thể lưu tiến độ ôn tập.")
+              isEn
+                ? "Network error while saving review."
+                : "Lỗi kết nối máy chủ khi lưu tiến độ sạc từ."
             );
-            return;
           }
-          if (data.card && cardSyncSeqRef.current[cardId] === cardSeq) {
-            setCards((prev) => prev.map((c) => (c.id === cardId ? data.card : c)));
+        })();
+      };
+
+      if (params.autoAdvance) {
+        const timer = window.setTimeout(() => {
+          if (pendingFlipSyncRef.current?.timer === timer) {
+            pendingFlipSyncRef.current = null;
           }
-          if (data.stats && statsSyncSeqRef.current === statsSeq) {
-            setStats(data.stats);
-          }
-          if (data.shieldUsed) {
-            setShieldNotice(true);
-          }
-        } catch {
-          rollbackOptimistic();
-          setActionError(
-            isEn
-              ? "Network error while saving review."
-              : "Lỗi kết nối máy chủ khi lưu tiến độ sạc từ."
-          );
-        }
-      })();
+          dispatchPersist();
+        }, 3500);
+        pendingFlipSyncRef.current = { timer, flush: dispatchPersist };
+      } else {
+        dispatchPersist();
+      }
   };
 
   // Speed Recall 8-second live timer for Level 3
@@ -918,19 +1025,66 @@ export function FlashcardsClient({
     resetCardInteractionState(cardsById.get(shuffled[0].cardId));
   }, [sessionQueue, cardsById, resetCardInteractionState]);
 
-  // Keyboard shortcuts for 3D Flip (Space + Arrows + A/E/R/S + 1-4), Level 1 MCQ (1-4), and Enter/Space to advance after feedback
+  const handleUndoFlipRating = useCallback(() => {
+    if (!flipUndo) return;
+    if (pendingFlipSyncRef.current) {
+      window.clearTimeout(pendingFlipSyncRef.current.timer);
+      pendingFlipSyncRef.current = null;
+    }
+    cardSyncSeqRef.current[flipUndo.cardId] = (cardSyncSeqRef.current[flipUndo.cardId] ?? 0) + 1;
+    statsSyncSeqRef.current++;
+    setCards((prev) =>
+      prev.map((c) => (c.id === flipUndo.cardId ? flipUndo.card : c))
+    );
+    setStats(flipUndo.stats);
+    setSessionQueue(flipUndo.sessionQueue);
+    setSessionIdx(flipUndo.sessionIdx);
+    setSessionDone(false);
+    setSessionXp(flipUndo.sessionXp);
+    setCombo(flipUndo.combo);
+    setMaxCombo(flipUndo.maxCombo);
+    setSessionCorrect(flipUndo.sessionCorrect);
+    setSessionAnswered(flipUndo.sessionAnswered);
+    setFlipUndo(null);
+    resetCardInteractionState(flipUndo.card);
+    setCardFlipped(true);
+    setUndoToast(isEn ? "Undid last rating." : "Đã hoàn tác thẻ vừa chấm.");
+  }, [flipUndo, resetCardInteractionState, isEn]);
+
+  const applyFlipFilter = useCallback(
+    (nextFilter: FlipQuickFilter) => {
+      setFlipFilter(nextFilter);
+      setHandsFree(false);
+      const pool =
+        nextFilter === "weak"
+          ? weakFlipCards
+          : nextFilter === "starred"
+          ? starredFlipCards
+          : deckScopedCards;
+      if (pool.length === 0) {
+        setSessionQueue([]);
+        setSessionIdx(0);
+        setSessionDone(false);
+        return;
+      }
+      startSession(
+        buildMicroSessionQueue(pool, false, SESSION_TARGET_SIZE),
+        "flip"
+      );
+    },
+    [weakFlipCards, starredFlipCards, deckScopedCards, startSession, buildMicroSessionQueue]
+  );
+
+  // Keyboard shortcuts for 3D Flip (Space + Arrows + A/E/R/S/F/H/Z + 1-4), Level 1 MCQ (1-4), and Enter/Space to advance after feedback
   const onChargeKey = useEffectEvent((e: KeyboardEvent) => {
     if (
       (activeTab !== "charge" && activeTab !== "flip") ||
-      sessionDone ||
-      !currentCard ||
       editingCard ||
       setModalMode ||
       confirmDeleteSet
     ) {
       return;
     }
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const activeEl = document.activeElement as HTMLElement | null;
     const isTyping =
       activeEl &&
@@ -942,6 +1096,14 @@ export function FlashcardsClient({
     if (isTyping) return;
 
     const lowerKey = e.key.toLowerCase();
+    if (activeTab === "flip" && lowerKey === "z" && !e.altKey && flipUndo) {
+      e.preventDefault();
+      handleUndoFlipRating();
+      return;
+    }
+
+    if (sessionDone || !currentCard || e.metaKey || e.ctrlKey || e.altKey) return;
+
     if (lowerKey === "a") {
       e.preventDefault();
       playCardPronunciation(currentCard.term, currentCard.audio_url);
@@ -978,6 +1140,16 @@ export function FlashcardsClient({
       if (lowerKey === "s") {
         e.preventDefault();
         shuffleCurrentQueue();
+        return;
+      }
+      if (lowerKey === "f") {
+        e.preventDefault();
+        toggleStarCard(currentCard.id);
+        return;
+      }
+      if (lowerKey === "h") {
+        e.preventDefault();
+        setHandsFree((prev) => !prev);
         return;
       }
       if (cardFlipped && ["1", "2", "3", "4"].includes(e.key)) {
@@ -1044,6 +1216,50 @@ export function FlashcardsClient({
     reverseSides,
     cardFlipped,
     audioSettings.autoPlay,
+    audioSettings.accent,
+    audioSettings.rate,
+  ]);
+
+  // Hands-free passive listening mode in 3D Flip:
+  // Front (3.2s) -> auto-flip + read example sentence -> wait (4.5s) -> next card
+  useEffect(() => {
+    if (!handsFree || activeTab !== "flip" || sessionDone || !currentCard) {
+      return;
+    }
+    if (!cardFlipped) {
+      const flipTimer = window.setTimeout(() => {
+        setCardFlipped(true);
+      }, 3200);
+      return () => window.clearTimeout(flipTimer);
+    }
+
+    const exampleText = currentCard.example_sentence?.split("\n\n— ")[0]?.trim();
+    if (!reverseSides && exampleText) {
+      void playVocabAudio(exampleText, {
+        accent: audioSettings.accent,
+        rate: audioSettings.rate,
+        isAutoPlay: true,
+      });
+    }
+    const nextTimer = window.setTimeout(() => {
+      if (sessionIdx + 1 < sessionQueue.length) {
+        advanceToNextCard();
+      } else {
+        setHandsFree(false);
+        advanceToNextCard();
+      }
+    }, exampleText ? 4600 : 3200);
+    return () => window.clearTimeout(nextTimer);
+  }, [
+    handsFree,
+    activeTab,
+    sessionDone,
+    currentCard,
+    cardFlipped,
+    reverseSides,
+    sessionIdx,
+    sessionQueue.length,
+    advanceToNextCard,
     audioSettings.accent,
     audioSettings.rate,
   ]);
@@ -2590,6 +2806,30 @@ export function FlashcardsClient({
                 </Button>
               </div>
             </Card>
+          ) : !currentCard && !sessionDone && flipFilter !== "all" ? (
+            <Card className="mx-auto max-w-2xl p-6 sm:p-8 text-center space-y-4 border-slate-200 dark:border-slate-800">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {flipFilter === "starred"
+                  ? isEn
+                    ? "No starred cards in this deck yet."
+                    : "Chưa có thẻ nào được gắn sao ⭐ trong bộ này."
+                  : isEn
+                  ? "Great! No weak cards (<50% energy) right now."
+                  : "Tuyệt vời! Hiện không có từ yếu (<50% pin nhớ) nào trong bộ này."}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {flipFilter === "starred"
+                  ? isEn
+                    ? "Press F or click the star icon on any card to pin priority IELTS words."
+                    : "Nhấn phím F hoặc bấm biểu tượng ⭐ trên thẻ bất kỳ để đánh dấu từ tủ cần ôn."
+                  : isEn
+                  ? "Switch back to All Cards to continue reviewing."
+                  : "Chuyển lại sang Tất cả thẻ để tiếp tục ôn tập."}
+              </p>
+              <Button type="button" size="sm" onClick={() => applyFlipFilter("all")}>
+                {isEn ? "Show All Cards" : "Xem tất cả thẻ"}
+              </Button>
+            </Card>
           ) : sessionDone || !currentCard ? (
             <Card className="mx-auto max-w-2xl p-6 sm:p-8 text-center space-y-5 border-emerald-200 dark:border-emerald-900">
               <div className="mx-auto h-20 w-20 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50/60 p-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
@@ -2642,10 +2882,48 @@ export function FlashcardsClient({
             </Card>
           ) : (
             <div className="mx-auto max-w-2xl space-y-4">
-              {/* Flip Toolbar: Progress Bar + Reverse Mode + Shuffle */}
+              {/* Flip Toolbar: Quick Filter + Reverse Mode + Shuffle + Hands-Free + Undo */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 font-bold dark:border-slate-700 dark:bg-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => applyFlipFilter("all")}
+                        className={`rounded-lg px-2.5 py-1 cursor-pointer ${
+                          flipFilter === "all"
+                            ? "bg-emerald-600 text-white"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        {isEn ? "All" : "Tất cả"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyFlipFilter("weak")}
+                        className={`rounded-lg px-2.5 py-1 cursor-pointer ${
+                          flipFilter === "weak"
+                            ? "bg-rose-600 text-white"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        {isEn
+                          ? `Weak (${weakFlipCards.length})`
+                          : `Từ yếu (${weakFlipCards.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyFlipFilter("starred")}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 cursor-pointer ${
+                          flipFilter === "starred"
+                            ? "bg-amber-500 text-white"
+                            : "text-slate-600 dark:text-slate-300"
+                        }`}
+                      >
+                        <Star className="h-3 w-3" />
+                        {starredFlipCards.length}
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -2661,11 +2939,33 @@ export function FlashcardsClient({
                       <ArrowLeftRight className="h-3.5 w-3.5" />
                       {reverseSides
                         ? isEn
-                          ? "VI → EN (Active Recall)"
-                          : "Đảo mặt: Việt → Anh"
+                          ? "VI → EN"
+                          : "Việt → Anh"
                         : isEn
                         ? "EN → VI"
-                        : "Mặt trước: Anh → Việt"}
+                        : "Anh → Việt"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHandsFree((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 font-bold transition cursor-pointer ${
+                        handsFree
+                          ? "border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-sky-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      }`}
+                    >
+                      {handsFree ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Headphones className="h-3.5 w-3.5" />
+                      )}
+                      {handsFree
+                        ? isEn
+                          ? "Hands-free ON"
+                          : "Đang chạy rảnh tay"
+                        : isEn
+                        ? "Hands-free (H)"
+                        : "Rảnh tay (H)"}
                     </button>
                     <button
                       type="button"
@@ -2674,13 +2974,28 @@ export function FlashcardsClient({
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
                     >
                       <Shuffle className="h-3.5 w-3.5" />
-                      {isEn ? "Shuffle (S)" : "Trộn thẻ (S)"}
+                      {isEn ? "Shuffle" : "Trộn"}
                     </button>
+                    {flipUndo && (
+                      <button
+                        type="button"
+                        onClick={handleUndoFlipRating}
+                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1 font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300 cursor-pointer"
+                      >
+                        <Undo2 className="h-3.5 w-3.5" />
+                        {isEn ? "Undo (Z)" : "Hoàn tác (Z)"}
+                      </button>
+                    )}
                   </div>
                   <span className="font-bold tabular-nums text-slate-500 dark:text-slate-400">
                     {Math.round(((sessionIdx + 1) / Math.max(1, sessionQueue.length)) * 100)}%
                   </span>
                 </div>
+                {undoToast && (
+                  <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                    {undoToast}
+                  </p>
+                )}
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                   <div
                     className="h-full rounded-full bg-emerald-500 transition-all duration-300"
@@ -2757,17 +3072,44 @@ export function FlashcardsClient({
                           </span>
                         )}
                       </div>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          currentCardEnergyStatus === "critical"
-                            ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                            : currentCardEnergyStatus === "fading"
-                            ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
-                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                        }`}
-                      >
-                        {Math.round(currentCardEnergy)}% {isEn ? "energy" : "pin nhớ"}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleStarCard(currentCard.id)}
+                          aria-label={
+                            starredSet.has(currentCard.id)
+                              ? isEn
+                                ? "Remove star"
+                                : "Bỏ gắn sao"
+                              : isEn
+                              ? "Star priority word"
+                              : "Gắn sao từ ưu tiên"
+                          }
+                          aria-pressed={starredSet.has(currentCard.id)}
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition cursor-pointer ${
+                            starredSet.has(currentCard.id)
+                              ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-700 dark:bg-amber-950/60"
+                              : "border-slate-200 bg-white text-slate-400 hover:text-amber-500 dark:border-slate-700 dark:bg-slate-900"
+                          }`}
+                        >
+                          <Star
+                            className={`h-3.5 w-3.5 ${
+                              starredSet.has(currentCard.id) ? "fill-amber-400" : ""
+                            }`}
+                          />
+                        </button>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            currentCardEnergyStatus === "critical"
+                              ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                              : currentCardEnergyStatus === "fading"
+                              ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                              : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          }`}
+                        >
+                          {Math.round(currentCardEnergy)}% {isEn ? "energy" : "pin nhớ"}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="my-auto flex flex-col items-center justify-center py-4 text-center space-y-3">
@@ -2856,19 +3198,46 @@ export function FlashcardsClient({
                           </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          playCardPronunciation(
-                            currentCard.term,
-                            currentCard.audio_url
-                          )
-                        }
-                        aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer shrink-0"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleStarCard(currentCard.id)}
+                          aria-label={
+                            starredSet.has(currentCard.id)
+                              ? isEn
+                                ? "Remove star"
+                                : "Bỏ gắn sao"
+                              : isEn
+                              ? "Star priority word"
+                              : "Gắn sao từ ưu tiên"
+                          }
+                          aria-pressed={starredSet.has(currentCard.id)}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition cursor-pointer ${
+                            starredSet.has(currentCard.id)
+                              ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-700 dark:bg-amber-950/60"
+                              : "border-slate-200 bg-white text-slate-400 hover:text-amber-500 dark:border-slate-700 dark:bg-slate-900"
+                          }`}
+                        >
+                          <Star
+                            className={`h-3.5 w-3.5 ${
+                              starredSet.has(currentCard.id) ? "fill-amber-400" : ""
+                            }`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            playCardPronunciation(
+                              currentCard.term,
+                              currentCard.audio_url
+                            )
+                          }
+                          aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
 
                     <div className="my-auto space-y-3 overflow-y-auto py-3 text-center">
@@ -3047,8 +3416,9 @@ export function FlashcardsClient({
                         </kbd>
                         {isEn ? opt.en : opt.vi}
                       </span>
-                      <span className="mt-0.5 text-[11px] opacity-80">
-                        {isEn ? opt.subEn : opt.subVi}
+                      <span className="mt-0.5 text-[11px] font-semibold opacity-85">
+                        {flipIntervalPreviews?.[opt.rating] ??
+                          (isEn ? opt.subEn : opt.subVi)}
                       </span>
                     </button>
                   ))}
@@ -3089,6 +3459,24 @@ export function FlashcardsClient({
                     R
                   </kbd>{" "}
                   {isEn ? "Reverse" : "Đảo mặt"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    F
+                  </kbd>{" "}
+                  {isEn ? "Star" : "Gắn sao"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    H
+                  </kbd>{" "}
+                  {isEn ? "Hands-free" : "Rảnh tay"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    Z
+                  </kbd>{" "}
+                  {isEn ? "Undo" : "Hoàn tác"}
                 </span>
                 <span>
                   <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
