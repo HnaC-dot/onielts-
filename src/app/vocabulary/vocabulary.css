@@ -3100,3 +3100,138 @@
     animation: none !important;
   }
 }
+
+#vocabulary-app .testnav {
+  display: flex;
+  gap: clamp(6px, 3vw, 20px);
+  border-bottom: 1px solid var(--line);
+  margin: -5px 0 22px;
+}
+#vocabulary-app .testnav button {
+  padding: 8px 3px;
+  color: #526377;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+#vocabulary-app .testnav button[aria-pressed="true"] {
+  color: var(--gd);
+  border-color: var(--g);
+}
+#vocabulary-app .symbol {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--cover-ink);
+  background:
+    radial-gradient(ellipse at 90% 110%, var(--mid), transparent 85%),
+    linear-gradient(152deg, var(--mid) -75%, var(--deep) 75%);
+}
+#vocabulary-app .symbol:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.24;
+  z-index: -1;
+  background: radial-gradient(#fff8 0.85px, transparent 1px) center/13px 13px;
+  mask-image: linear-gradient(110deg, #000, transparent 55%, #000);
+}
+#vocabulary-app .symbol .circle {
+  position: absolute;
+  width: 54%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff09;
+  box-shadow:
+    0 0 0 1px #fff4,
+    0 0 0 18px #ffffff0b,
+    0 0 0 19px #fff3,
+    0 0 0 42px #ffffff09,
+    0 0 0 43px #fff2,
+    0 0 0 76px #ffffff06;
+  top: 12%;
+  transform: translateX(-6%);
+}
+#vocabulary-app .symbol .focusicon {
+  position: absolute;
+  top: 16%;
+  transition: transform 0.3s ease;
+}
+#vocabulary-app .symbol svg.lucide {
+  width: min(53cqh, 61cqw);
+  height: min(53cqh, 61cqw);
+  stroke-width: 1.3;
+  filter: drop-shadow(0 4px 3px #1113);
+}
+#vocabulary-app .deck:hover .focusicon {
+  transform: translateY(-3px) rotate(-4deg);
+}
+#vocabulary-app .symbol .letter {
+  position: absolute;
+  bottom: 10%;
+  font-size: clamp(12px, min(8cqh, 5cqw), 23px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+#vocabulary-app .symbol i,
+#vocabulary-app .symbol em {
+  position: absolute;
+  font-size: 14cqh;
+  left: 22%;
+  bottom: 18%;
+  font-style: normal;
+}
+#vocabulary-app .symbol em {
+  left: 72%;
+  bottom: 59%;
+  font-size: 10cqh;
+}
+#vocabulary-app .storyTitle .longtitle {
+  font-size: clamp(26px, 3.25vw, 38px);
+}
+#vocabulary-app .testnav {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+#vocabulary-app .exercise .testnav {
+  margin: 12px 0;
+}
+#vocabulary-app .testnav button:hover {
+  color: var(--g);
+}
+#vocabulary-app .choices button small,
+#vocabulary-app .meter small {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#vocabulary-app .choices button small {
+  margin-left: auto;
+}
+#vocabulary-app .meter .split {
+  gap: 10px;
+}
+#vocabulary-app .exercise .choices button {
+  overflow-wrap: anywhere;
+}
+#vocabulary-app .next-lesson .link {
+  min-width: 0;
+  text-align: left;
+}
+@media (max-width: 420px) {
+  #vocabulary-app .testnav button {
+    font-size: 13px;
+    padding-inline: 0;
+  }
+  #vocabulary-app .testnav {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  #vocabulary-app .symbol .letter {
+    letter-spacing: 1px;
+  }
+}

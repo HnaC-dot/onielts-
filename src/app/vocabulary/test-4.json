@@ -1,0 +1,5589 @@
+{
+ "source": "cambridge-ielts-21-academic-reading-test-4",
+ "passageTitles": [
+  "The problems and benefits created by the spread of the water hyacinth in Kenya",
+  "How could multilingualism benefit India's poorest schoolchildren?",
+  "The Globemakers: The Curious Story of an Ancient Craft"
+ ],
+ "corpus": {
+  "tests": 262,
+  "passages": 786,
+  "frequency": "Số bài đọc có ít nhất một dạng ở forms. Không phân biệt hoa thường, từ loại hoặc nghĩa. Các từ ghép có gạch nối được giữ nguyên. literalPassageCount chỉ đếm nguyên dạng ghi ở cột en, không mở rộng biến thể."
+ },
+ "items": [
+  {
+   "id": 4101,
+   "passage": 1,
+   "number": 1,
+   "word": "aquatic",
+   "ipa": "əˈkwætɪk",
+   "pos": "adj",
+   "meaning": "sống dưới nước",
+   "paragraph": "1",
+   "asRead": "aquatic",
+   "phrase": "an aquatic plant",
+   "source": "Water hyacinth (Eichhornia crassipes), an aquatic plant native to South America, first appeared in countries in Africa in the early 1900s.",
+   "translation": "Bèo tây (Eichhornia crassipes), một loài thực vật thủy sinh có nguồn gốc ở Nam Mỹ, lần đầu xuất hiện tại các nước châu Phi vào đầu thế kỷ XX.",
+   "synonyms": [
+    {
+     "en": "water-dwelling",
+     "vi": "sống trong nước",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "water-based",
+     "vi": "trong nước",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "growing in water",
+     "vi": "mọc trong nước",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "aquatic"
+   ],
+   "note": "Phân biệt nơi xuất xứ sau native to với nơi loài cây này xuất hiện về sau."
+  },
+  {
+   "id": 4102,
+   "passage": 1,
+   "number": 2,
+   "word": "appear",
+   "ipa": "əˈpɪə",
+   "pos": "v",
+   "meaning": "xuất hiện",
+   "paragraph": "1",
+   "asRead": "appeared",
+   "phrase": "first appeared",
+   "source": "Water hyacinth (Eichhornia crassipes), an aquatic plant native to South America, first appeared in countries in Africa in the early 1900s.",
+   "translation": "Bèo tây (Eichhornia crassipes), một loài thực vật thủy sinh có nguồn gốc ở Nam Mỹ, lần đầu xuất hiện tại các nước châu Phi vào đầu thế kỷ XX.",
+   "synonyms": [
+    {
+     "en": "emerge",
+     "vi": "xuất hiện",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "show up",
+     "vi": "có mặt",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "become visible",
+     "vi": "hiện ra",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 198,
+   "forms": [
+    "appear",
+    "appears",
+    "appeared",
+    "appearing"
+   ],
+   "note": "Phân biệt nơi xuất xứ sau native to với nơi loài cây này xuất hiện về sau."
+  },
+  {
+   "id": 4103,
+   "passage": 1,
+   "number": 3,
+   "word": "spread",
+   "ipa": "spred",
+   "pos": "v",
+   "meaning": "lan rộng",
+   "paragraph": "1",
+   "asRead": "spread",
+   "phrase": "spread from the southernmost tip",
+   "source": "Scientists there called it the 'world's worst aquatic weed', after it spread from the southernmost tip of Africa in the early 1900s and started obstructing major dams and rivers.",
+   "translation": "Các nhà khoa học tại đó gọi nó là loài cỏ dại thủy sinh tệ nhất thế giới sau khi nó lan từ cực nam châu Phi vào đầu thế kỷ XX và bắt đầu làm tắc các đập và sông lớn.",
+   "synonyms": [
+    {
+     "en": "expand",
+     "vi": "mở rộng",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "proliferate",
+     "vi": "sinh sôi",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "extend",
+     "vi": "vươn rộng",
+     "literalPassageCount": 21
+    }
+   ],
+   "frequency": 124,
+   "forms": [
+    "spread",
+    "spreads",
+    "spreading"
+   ],
+   "note": "Tip ở đây chỉ phần đất nhô ra ở tận cùng. Obstruct diễn tả cản trở dòng chảy."
+  },
+  {
+   "id": 4104,
+   "passage": 1,
+   "number": 4,
+   "word": "tip",
+   "ipa": "tɪp",
+   "pos": "n",
+   "meaning": "mũi đất tận cùng",
+   "paragraph": "1",
+   "asRead": "tip",
+   "phrase": "the southernmost tip",
+   "source": "Scientists there called it the 'world's worst aquatic weed', after it spread from the southernmost tip of Africa in the early 1900s and started obstructing major dams and rivers.",
+   "translation": "Các nhà khoa học tại đó gọi nó là loài cỏ dại thủy sinh tệ nhất thế giới sau khi nó lan từ cực nam châu Phi vào đầu thế kỷ XX và bắt đầu làm tắc các đập và sông lớn.",
+   "synonyms": [
+    {
+     "en": "point",
+     "vi": "mũi đất",
+     "literalPassageCount": 181
+    },
+    {
+     "en": "extremity",
+     "vi": "đầu mút",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "end",
+     "vi": "điểm cuối",
+     "literalPassageCount": 214
+    }
+   ],
+   "frequency": 31,
+   "forms": [
+    "tip",
+    "tips"
+   ],
+   "note": "Tip ở đây chỉ phần đất nhô ra ở tận cùng. Obstruct diễn tả cản trở dòng chảy."
+  },
+  {
+   "id": 4105,
+   "passage": 1,
+   "number": 5,
+   "word": "obstruct",
+   "ipa": "əbˈstrʌkt",
+   "pos": "v",
+   "meaning": "làm tắc nghẽn",
+   "paragraph": "1",
+   "asRead": "obstructing",
+   "phrase": "obstructing major dams and rivers",
+   "source": "Scientists there called it the 'world's worst aquatic weed', after it spread from the southernmost tip of Africa in the early 1900s and started obstructing major dams and rivers.",
+   "translation": "Các nhà khoa học tại đó gọi nó là loài cỏ dại thủy sinh tệ nhất thế giới sau khi nó lan từ cực nam châu Phi vào đầu thế kỷ XX và bắt đầu làm tắc các đập và sông lớn.",
+   "synonyms": [
+    {
+     "en": "block",
+     "vi": "chặn",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "clog",
+     "vi": "làm nghẽn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "impede",
+     "vi": "cản trở",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "obstructed",
+    "obstructing"
+   ],
+   "note": "Tip ở đây chỉ phần đất nhô ra ở tận cùng. Obstruct diễn tả cản trở dòng chảy."
+  },
+  {
+   "id": 4106,
+   "passage": 1,
+   "number": 6,
+   "word": "major",
+   "ipa": "ˈmeɪdʒə",
+   "pos": "adj",
+   "meaning": "lớn, quan trọng",
+   "paragraph": "1",
+   "asRead": "major",
+   "phrase": "major dams and rivers",
+   "source": "Scientists there called it the 'world's worst aquatic weed', after it spread from the southernmost tip of Africa in the early 1900s and started obstructing major dams and rivers.",
+   "translation": "Các nhà khoa học tại đó gọi nó là loài cỏ dại thủy sinh tệ nhất thế giới sau khi nó lan từ cực nam châu Phi vào đầu thế kỷ XX và bắt đầu làm tắc các đập và sông lớn.",
+   "synonyms": [
+    {
+     "en": "main",
+     "vi": "chính",
+     "literalPassageCount": 114
+    },
+    {
+     "en": "important",
+     "vi": "quan trọng",
+     "literalPassageCount": 300
+    },
+    {
+     "en": "large",
+     "vi": "lớn",
+     "literalPassageCount": 296
+    }
+   ],
+   "frequency": 198,
+   "forms": [
+    "major"
+   ],
+   "note": "Tip ở đây chỉ phần đất nhô ra ở tận cùng. Obstruct diễn tả cản trở dòng chảy."
+  },
+  {
+   "id": 4107,
+   "passage": 1,
+   "number": 7,
+   "word": "glossy",
+   "ipa": "ˈɡlɒsi",
+   "pos": "adj",
+   "meaning": "bóng mượt",
+   "paragraph": "2",
+   "asRead": "glossy",
+   "phrase": "glossy leaves",
+   "source": "In east Africa the plant arrived with Belgian colonists in Rwanda, who liked the look of its glossy leaves and delicate purple flowers floating in their ponds.",
+   "translation": "Ở Đông Phi, bèo tây theo chân người Bỉ đến định cư tại Rwanda. Họ thích ngắm lá bóng và những bông hoa tím mỏng manh nổi trên mặt ao.",
+   "synonyms": [
+    {
+     "en": "shiny",
+     "vi": "sáng bóng",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "gleaming",
+     "vi": "lấp lánh",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "lustrous",
+     "vi": "bóng láng",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "glossy"
+   ],
+   "note": "Câu 1 • Liked the look of gợi mục đích trang trí của việc đem cây về trồng."
+  },
+  {
+   "id": 4108,
+   "passage": 1,
+   "number": 8,
+   "word": "delicate",
+   "ipa": "ˈdelɪkət",
+   "pos": "adj",
+   "meaning": "mỏng manh",
+   "paragraph": "2",
+   "asRead": "delicate",
+   "phrase": "delicate purple flowers",
+   "source": "In east Africa the plant arrived with Belgian colonists in Rwanda, who liked the look of its glossy leaves and delicate purple flowers floating in their ponds.",
+   "translation": "Ở Đông Phi, bèo tây theo chân người Bỉ đến định cư tại Rwanda. Họ thích ngắm lá bóng và những bông hoa tím mỏng manh nổi trên mặt ao.",
+   "synonyms": [
+    {
+     "en": "fragile",
+     "vi": "dễ tổn thương",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "fine",
+     "vi": "thanh mảnh",
+     "literalPassageCount": 49
+    },
+    {
+     "en": "dainty",
+     "vi": "nhỏ xinh",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "delicate"
+   ],
+   "note": "Câu 1 • Liked the look of gợi mục đích trang trí của việc đem cây về trồng."
+  },
+  {
+   "id": 4109,
+   "passage": 1,
+   "number": 9,
+   "word": "float",
+   "ipa": "fləʊt",
+   "pos": "v",
+   "meaning": "nổi trên nước",
+   "paragraph": "2",
+   "asRead": "floating",
+   "phrase": "floating in their ponds",
+   "source": "In east Africa the plant arrived with Belgian colonists in Rwanda, who liked the look of its glossy leaves and delicate purple flowers floating in their ponds.",
+   "translation": "Ở Đông Phi, bèo tây theo chân người Bỉ đến định cư tại Rwanda. Họ thích ngắm lá bóng và những bông hoa tím mỏng manh nổi trên mặt ao.",
+   "synonyms": [
+    {
+     "en": "drift",
+     "vi": "trôi",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "stay afloat",
+     "vi": "nổi trên mặt nước",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "bob",
+     "vi": "nhấp nhô",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "float",
+    "floats",
+    "floated",
+    "floating"
+   ],
+   "note": "Câu 1 • Liked the look of gợi mục đích trang trí của việc đem cây về trồng."
+  },
+  {
+   "id": 4110,
+   "passage": 1,
+   "number": 10,
+   "word": "via",
+   "ipa": "ˈvaɪə",
+   "pos": "prep",
+   "meaning": "thông qua",
+   "paragraph": "2",
+   "asRead": "via",
+   "phrase": "via the Kagera river",
+   "source": "But by the 1980s, it had 'escaped' out of the country via the Kagera river and made its way downstream to Lake Victoria.",
+   "translation": "Nhưng đến thập niên 1980, bèo tây đã thoát khỏi nước này qua sông Kagera và xuôi dòng tới hồ Victoria.",
+   "synonyms": [
+    {
+     "en": "through",
+     "vi": "qua",
+     "literalPassageCount": 410
+    },
+    {
+     "en": "by way of",
+     "vi": "theo đường",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "along",
+     "vi": "dọc theo",
+     "literalPassageCount": 146
+    }
+   ],
+   "frequency": 44,
+   "forms": [
+    "via"
+   ],
+   "note": "Câu 2 • Via giới thiệu tuyến đường. Downstream cho biết hướng di chuyển theo dòng nước."
+  },
+  {
+   "id": 4111,
+   "passage": 1,
+   "number": 11,
+   "word": "make its way",
+   "ipa": "meɪk ɪts weɪ",
+   "pos": "phr",
+   "meaning": "di chuyển tới",
+   "paragraph": "2",
+   "asRead": "made its way",
+   "phrase": "made its way downstream",
+   "source": "But by the 1980s, it had 'escaped' out of the country via the Kagera river and made its way downstream to Lake Victoria.",
+   "translation": "Nhưng đến thập niên 1980, bèo tây đã thoát khỏi nước này qua sông Kagera và xuôi dòng tới hồ Victoria.",
+   "synonyms": [
+    {
+     "en": "travel",
+     "vi": "di chuyển",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "move",
+     "vi": "đi",
+     "literalPassageCount": 83
+    },
+    {
+     "en": "progress",
+     "vi": "tiến tới",
+     "literalPassageCount": 58
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "make its way",
+    "makes its way",
+    "made its way"
+   ],
+   "note": "Câu 2 • Via giới thiệu tuyến đường. Downstream cho biết hướng di chuyển theo dòng nước."
+  },
+  {
+   "id": 4112,
+   "passage": 1,
+   "number": 12,
+   "word": "downstream",
+   "ipa": "ˌdaʊnˈstriːm",
+   "pos": "adv",
+   "meaning": "xuôi dòng",
+   "paragraph": "2",
+   "asRead": "downstream",
+   "phrase": "downstream to Lake Victoria",
+   "source": "But by the 1980s, it had 'escaped' out of the country via the Kagera river and made its way downstream to Lake Victoria.",
+   "translation": "Nhưng đến thập niên 1980, bèo tây đã thoát khỏi nước này qua sông Kagera và xuôi dòng tới hồ Victoria.",
+   "synonyms": [
+    {
+     "en": "downriver",
+     "vi": "xuôi sông",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "with the current",
+     "vi": "theo dòng nước",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "towards the mouth",
+     "vi": "về phía cửa sông",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "downstream"
+   ],
+   "note": "Câu 2 • Via giới thiệu tuyến đường. Downstream cho biết hướng di chuyển theo dòng nước."
+  },
+  {
+   "id": 4113,
+   "passage": 1,
+   "number": 13,
+   "word": "declining",
+   "ipa": "dɪˈklaɪnɪŋ",
+   "pos": "adj",
+   "meaning": "đang sụt giảm",
+   "paragraph": "3",
+   "asRead": "declining",
+   "phrase": "declining income",
+   "source": "For the women who smoke fish from the lake to sell it has meant declining income, as the boats that once brought the fish to shore by the hundreds struggle to navigate through the mass of plants.",
+   "translation": "Với những phụ nữ hun khói cá hồ để bán, điều này khiến thu nhập giảm vì hàng trăm thuyền từng đưa cá vào bờ nay phải chật vật luồn qua lớp bèo dày.",
+   "synonyms": [
+    {
+     "en": "falling",
+     "vi": "giảm",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "dwindling",
+     "vi": "vơi dần",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "decreasing",
+     "vi": "giảm dần",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 18,
+   "forms": [
+    "declining"
+   ],
+   "note": "Câu 3 • Struggle to làm rõ mức độ khó khăn. Câu này giải thích thu nhập giảm qua việc vận chuyển cá."
+  },
+  {
+   "id": 4114,
+   "passage": 1,
+   "number": 14,
+   "word": "income",
+   "ipa": "ˈɪnkʌm",
+   "pos": "n",
+   "meaning": "thu nhập",
+   "paragraph": "3",
+   "asRead": "income",
+   "phrase": "declining income",
+   "source": "For the women who smoke fish from the lake to sell it has meant declining income, as the boats that once brought the fish to shore by the hundreds struggle to navigate through the mass of plants.",
+   "translation": "Với những phụ nữ hun khói cá hồ để bán, điều này khiến thu nhập giảm vì hàng trăm thuyền từng đưa cá vào bờ nay phải chật vật luồn qua lớp bèo dày.",
+   "synonyms": [
+    {
+     "en": "earnings",
+     "vi": "tiền kiếm được",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "revenue",
+     "vi": "doanh thu",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "pay",
+     "vi": "tiền công",
+     "literalPassageCount": 60
+    }
+   ],
+   "frequency": 44,
+   "forms": [
+    "income",
+    "incomes"
+   ],
+   "note": "Câu 3 • Struggle to làm rõ mức độ khó khăn. Câu này giải thích thu nhập giảm qua việc vận chuyển cá."
+  },
+  {
+   "id": 4115,
+   "passage": 1,
+   "number": 15,
+   "word": "shore",
+   "ipa": "ʃɔː",
+   "pos": "n",
+   "meaning": "bờ hồ",
+   "paragraph": "3",
+   "asRead": "shore",
+   "phrase": "fish to shore",
+   "source": "For the women who smoke fish from the lake to sell it has meant declining income, as the boats that once brought the fish to shore by the hundreds struggle to navigate through the mass of plants.",
+   "translation": "Với những phụ nữ hun khói cá hồ để bán, điều này khiến thu nhập giảm vì hàng trăm thuyền từng đưa cá vào bờ nay phải chật vật luồn qua lớp bèo dày.",
+   "synonyms": [
+    {
+     "en": "waterside",
+     "vi": "mép nước",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "lakeside",
+     "vi": "ven hồ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "water's edge",
+     "vi": "bờ nước",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 26,
+   "forms": [
+    "shore",
+    "shores"
+   ],
+   "note": "Câu 3 • Struggle to làm rõ mức độ khó khăn. Câu này giải thích thu nhập giảm qua việc vận chuyển cá."
+  },
+  {
+   "id": 4116,
+   "passage": 1,
+   "number": 16,
+   "word": "struggle",
+   "ipa": "ˈstrʌɡl",
+   "pos": "v",
+   "meaning": "chật vật",
+   "paragraph": "3",
+   "asRead": "struggle",
+   "phrase": "struggle to navigate",
+   "source": "For the women who smoke fish from the lake to sell it has meant declining income, as the boats that once brought the fish to shore by the hundreds struggle to navigate through the mass of plants.",
+   "translation": "Với những phụ nữ hun khói cá hồ để bán, điều này khiến thu nhập giảm vì hàng trăm thuyền từng đưa cá vào bờ nay phải chật vật luồn qua lớp bèo dày.",
+   "synonyms": [
+    {
+     "en": "have difficulty",
+     "vi": "gặp khó khăn",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "find it hard",
+     "vi": "thấy khó khăn",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "have trouble",
+     "vi": "khó xoay xở",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 57,
+   "forms": [
+    "struggle",
+    "struggles",
+    "struggled",
+    "struggling"
+   ],
+   "note": "Câu 3 • Struggle to làm rõ mức độ khó khăn. Câu này giải thích thu nhập giảm qua việc vận chuyển cá."
+  },
+  {
+   "id": 4117,
+   "passage": 1,
+   "number": 17,
+   "word": "mass",
+   "ipa": "mæs",
+   "pos": "n",
+   "meaning": "khối dày đặc",
+   "paragraph": "3",
+   "asRead": "mass",
+   "phrase": "the mass of plants",
+   "source": "For the women who smoke fish from the lake to sell it has meant declining income, as the boats that once brought the fish to shore by the hundreds struggle to navigate through the mass of plants.",
+   "translation": "Với những phụ nữ hun khói cá hồ để bán, điều này khiến thu nhập giảm vì hàng trăm thuyền từng đưa cá vào bờ nay phải chật vật luồn qua lớp bèo dày.",
+   "synonyms": [
+    {
+     "en": "clump",
+     "vi": "bụi",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "cluster",
+     "vi": "cụm",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "dense growth",
+     "vi": "đám mọc dày",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 70,
+   "forms": [
+    "mass",
+    "masses"
+   ],
+   "note": "Câu 3 • Struggle to làm rõ mức độ khó khăn. Câu này giải thích thu nhập giảm qua việc vận chuyển cá."
+  },
+  {
+   "id": 4118,
+   "passage": 1,
+   "number": 18,
+   "word": "gather",
+   "ipa": "ˈɡæðə",
+   "pos": "v",
+   "meaning": "thu gom",
+   "paragraph": "3",
+   "asRead": "gather",
+   "phrase": "gather huge quantities",
+   "source": "In order to smoke the fish that they buy, they must gather huge quantities of firewood, sometimes walking as far as 10km each way to collect enough to complete their work.",
+   "translation": "Để hun khói cá đã mua, họ phải gom rất nhiều củi. Có khi họ đi bộ tới 10 km mỗi chiều mới kiếm đủ củi cho công việc.",
+   "synonyms": [
+    {
+     "en": "collect",
+     "vi": "thu thập",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "bring together",
+     "vi": "gom lại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "assemble",
+     "vi": "tập hợp",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 60,
+   "forms": [
+    "gather",
+    "gathers",
+    "gathered",
+    "gathering"
+   ],
+   "note": "Câu 11 • Each way chỉ một chiều của hành trình. Gather và collect cùng mô tả việc kiếm củi."
+  },
+  {
+   "id": 4119,
+   "passage": 1,
+   "number": 19,
+   "word": "quantity",
+   "ipa": "ˈkwɒntəti",
+   "pos": "n",
+   "meaning": "lượng",
+   "paragraph": "3",
+   "asRead": "quantities",
+   "phrase": "huge quantities of firewood",
+   "source": "In order to smoke the fish that they buy, they must gather huge quantities of firewood, sometimes walking as far as 10km each way to collect enough to complete their work.",
+   "translation": "Để hun khói cá đã mua, họ phải gom rất nhiều củi. Có khi họ đi bộ tới 10 km mỗi chiều mới kiếm đủ củi cho công việc.",
+   "synonyms": [
+    {
+     "en": "amount",
+     "vi": "lượng",
+     "literalPassageCount": 132
+    },
+    {
+     "en": "volume",
+     "vi": "khối lượng",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "supply",
+     "vi": "nguồn cung",
+     "literalPassageCount": 69
+    }
+   ],
+   "frequency": 56,
+   "forms": [
+    "quantity",
+    "quantities"
+   ],
+   "note": "Câu 11 • Each way chỉ một chiều của hành trình. Gather và collect cùng mô tả việc kiếm củi."
+  },
+  {
+   "id": 4120,
+   "passage": 1,
+   "number": 20,
+   "word": "complete",
+   "ipa": "kəmˈpliːt",
+   "pos": "v",
+   "meaning": "hoàn thành",
+   "paragraph": "3",
+   "asRead": "complete",
+   "phrase": "complete their work",
+   "source": "In order to smoke the fish that they buy, they must gather huge quantities of firewood, sometimes walking as far as 10km each way to collect enough to complete their work.",
+   "translation": "Để hun khói cá đã mua, họ phải gom rất nhiều củi. Có khi họ đi bộ tới 10 km mỗi chiều mới kiếm đủ củi cho công việc.",
+   "synonyms": [
+    {
+     "en": "finish",
+     "vi": "kết thúc",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "accomplish",
+     "vi": "hoàn thành",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "carry out",
+     "vi": "thực hiện",
+     "literalPassageCount": 15
+    }
+   ],
+   "frequency": 114,
+   "forms": [
+    "complete",
+    "completed",
+    "completing"
+   ],
+   "note": "Câu 11 • Each way chỉ một chiều của hành trình. Gather và collect cùng mô tả việc kiếm củi."
+  },
+  {
+   "id": 4121,
+   "passage": 1,
+   "number": 21,
+   "word": "rate",
+   "ipa": "reɪt",
+   "pos": "n",
+   "meaning": "tỷ lệ",
+   "paragraph": "3",
+   "asRead": "rate",
+   "phrase": "the rate is even higher",
+   "source": "About three out of four families in Kenya depend on wood or charcoal to cook their daily meals, and the rate is even higher in rural areas, Kenya's latest demographic and health survey shows.",
+   "translation": "Khảo sát dân số và sức khỏe mới nhất của Kenya cho thấy khoảng ba trong bốn gia đình sử dụng gỗ hoặc than củi để nấu ăn hằng ngày. Tỷ lệ này còn cao hơn ở nông thôn.",
+   "synonyms": [
+    {
+     "en": "proportion",
+     "vi": "tỷ lệ",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "percentage",
+     "vi": "phần trăm",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "share",
+     "vi": "tỷ phần",
+     "literalPassageCount": 69
+    }
+   ],
+   "frequency": 125,
+   "forms": [
+    "rate",
+    "rates"
+   ],
+   "note": "Câu 5 • Rate ở đây là tỷ lệ sử dụng nhiên liệu. Đoạn này chưa so sánh mức độ gây hại của từng loại."
+  },
+  {
+   "id": 4122,
+   "passage": 1,
+   "number": 22,
+   "word": "rural",
+   "ipa": "ˈrʊərəl",
+   "pos": "adj",
+   "meaning": "thuộc nông thôn",
+   "paragraph": "3",
+   "asRead": "rural",
+   "phrase": "rural areas",
+   "source": "About three out of four families in Kenya depend on wood or charcoal to cook their daily meals, and the rate is even higher in rural areas, Kenya's latest demographic and health survey shows.",
+   "translation": "Khảo sát dân số và sức khỏe mới nhất của Kenya cho thấy khoảng ba trong bốn gia đình sử dụng gỗ hoặc than củi để nấu ăn hằng ngày. Tỷ lệ này còn cao hơn ở nông thôn.",
+   "synonyms": [
+    {
+     "en": "countryside",
+     "vi": "thuộc vùng quê",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "non-urban",
+     "vi": "ngoài đô thị",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "country",
+     "vi": "thuộc miền quê",
+     "literalPassageCount": 125
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "rural"
+   ],
+   "note": "Câu 5 • Rate ở đây là tỷ lệ sử dụng nhiên liệu. Đoạn này chưa so sánh mức độ gây hại của từng loại."
+  },
+  {
+   "id": 4123,
+   "passage": 1,
+   "number": 23,
+   "word": "survey",
+   "ipa": "ˈsɜːveɪ",
+   "pos": "n",
+   "meaning": "cuộc khảo sát",
+   "paragraph": "3",
+   "asRead": "survey",
+   "phrase": "health survey",
+   "source": "About three out of four families in Kenya depend on wood or charcoal to cook their daily meals, and the rate is even higher in rural areas, Kenya's latest demographic and health survey shows.",
+   "translation": "Khảo sát dân số và sức khỏe mới nhất của Kenya cho thấy khoảng ba trong bốn gia đình sử dụng gỗ hoặc than củi để nấu ăn hằng ngày. Tỷ lệ này còn cao hơn ở nông thôn.",
+   "synonyms": [
+    {
+     "en": "study",
+     "vi": "nghiên cứu",
+     "literalPassageCount": 264
+    },
+    {
+     "en": "investigation",
+     "vi": "điều tra",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "assessment",
+     "vi": "đánh giá",
+     "literalPassageCount": 16
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "survey",
+    "surveys"
+   ],
+   "note": "Câu 5 • Rate ở đây là tỷ lệ sử dụng nhiên liệu. Đoạn này chưa so sánh mức độ gây hại của từng loại."
+  },
+  {
+   "id": 4124,
+   "passage": 1,
+   "number": 24,
+   "word": "annually",
+   "ipa": "ˈænjuəli",
+   "pos": "adv",
+   "meaning": "hằng năm",
+   "paragraph": "3",
+   "asRead": "annually",
+   "phrase": "die annually",
+   "source": "The World Health Organization estimates that about 14,300 Kenyans die annually as a result of indoor air pollution - most of which is caused by cooking and heating sources.",
+   "translation": "Tổ chức Y tế Thế giới ước tính mỗi năm khoảng 14.300 người Kenya tử vong do ô nhiễm không khí trong nhà, phần lớn bắt nguồn từ nấu nướng và sưởi ấm.",
+   "synonyms": [
+    {
+     "en": "yearly",
+     "vi": "hằng năm",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "every year",
+     "vi": "mỗi năm",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "per year",
+     "vi": "mỗi năm",
+     "literalPassageCount": 17
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "annually"
+   ],
+   "note": "Most of which bổ sung thông tin về nguồn gây ô nhiễm. Annually quy đổi số liệu theo năm."
+  },
+  {
+   "id": 4125,
+   "passage": 1,
+   "number": 25,
+   "word": "pollution",
+   "ipa": "pəˈluːʃn",
+   "pos": "n",
+   "meaning": "ô nhiễm",
+   "paragraph": "3",
+   "asRead": "pollution",
+   "phrase": "indoor air pollution",
+   "source": "The World Health Organization estimates that about 14,300 Kenyans die annually as a result of indoor air pollution - most of which is caused by cooking and heating sources.",
+   "translation": "Tổ chức Y tế Thế giới ước tính mỗi năm khoảng 14.300 người Kenya tử vong do ô nhiễm không khí trong nhà, phần lớn bắt nguồn từ nấu nướng và sưởi ấm.",
+   "synonyms": [
+    {
+     "en": "contamination",
+     "vi": "nhiễm bẩn",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "poor air quality",
+     "vi": "khí bẩn",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "harmful emissions",
+     "vi": "khí thải độc hại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "pollution"
+   ],
+   "note": "Most of which bổ sung thông tin về nguồn gây ô nhiễm. Annually quy đổi số liệu theo năm."
+  },
+  {
+   "id": 4126,
+   "passage": 1,
+   "number": 26,
+   "word": "source",
+   "ipa": "sɔːs",
+   "pos": "n",
+   "meaning": "nguồn phát sinh",
+   "paragraph": "3",
+   "asRead": "sources",
+   "phrase": "cooking and heating sources",
+   "source": "The World Health Organization estimates that about 14,300 Kenyans die annually as a result of indoor air pollution - most of which is caused by cooking and heating sources.",
+   "translation": "Tổ chức Y tế Thế giới ước tính mỗi năm khoảng 14.300 người Kenya tử vong do ô nhiễm không khí trong nhà, phần lớn bắt nguồn từ nấu nướng và sưởi ấm.",
+   "synonyms": [
+    {
+     "en": "origin",
+     "vi": "nguồn gốc",
+     "literalPassageCount": 35
+    },
+    {
+     "en": "cause",
+     "vi": "nguyên nhân",
+     "literalPassageCount": 118
+    },
+    {
+     "en": "contributor",
+     "vi": "tác nhân góp phần",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 174,
+   "forms": [
+    "source",
+    "sources"
+   ],
+   "note": "Most of which bổ sung thông tin về nguồn gây ô nhiễm. Annually quy đổi số liệu theo năm."
+  },
+  {
+   "id": 4127,
+   "passage": 1,
+   "number": 27,
+   "word": "attempt",
+   "ipa": "əˈtempt",
+   "pos": "n",
+   "meaning": "nỗ lực",
+   "paragraph": "4",
+   "asRead": "attempt",
+   "phrase": "in an attempt to clear it",
+   "source": "Some years ago, on the shores of Lake Victoria, huge piles of water hyacinth that villagers had taken out of the water in an attempt to clear it were a common sight.",
+   "translation": "Vài năm trước, trên bờ hồ Victoria thường xuất hiện những đống bèo tây khổng lồ mà người dân vớt lên để cố làm sạch mặt hồ.",
+   "synonyms": [
+    {
+     "en": "effort",
+     "vi": "cố gắng",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "try",
+     "vi": "lần thử",
+     "literalPassageCount": 82
+    },
+    {
+     "en": "bid",
+     "vi": "nỗ lực",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 94,
+   "forms": [
+    "attempt",
+    "attempts"
+   ],
+   "note": "Câu 6 • Huge piles là bằng chứng người dân đã vớt được nhiều bèo. In an attempt to chỉ mục đích."
+  },
+  {
+   "id": 4128,
+   "passage": 1,
+   "number": 28,
+   "word": "clear",
+   "ipa": "klɪə",
+   "pos": "v",
+   "meaning": "dọn sạch",
+   "paragraph": "4",
+   "asRead": "clear",
+   "phrase": "to clear it",
+   "source": "Some years ago, on the shores of Lake Victoria, huge piles of water hyacinth that villagers had taken out of the water in an attempt to clear it were a common sight.",
+   "translation": "Vài năm trước, trên bờ hồ Victoria thường xuất hiện những đống bèo tây khổng lồ mà người dân vớt lên để cố làm sạch mặt hồ.",
+   "synonyms": [
+    {
+     "en": "clean up",
+     "vi": "làm sạch",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "unblock",
+     "vi": "khơi thông",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "rid of weeds",
+     "vi": "loại bỏ cỏ dại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 184,
+   "forms": [
+    "clear",
+    "cleared",
+    "clearing"
+   ],
+   "note": "Câu 6 • Huge piles là bằng chứng người dân đã vớt được nhiều bèo. In an attempt to chỉ mục đích."
+  },
+  {
+   "id": 4129,
+   "passage": 1,
+   "number": 29,
+   "word": "common",
+   "ipa": "ˈkɒmən",
+   "pos": "adj",
+   "meaning": "thường thấy",
+   "paragraph": "4",
+   "asRead": "common",
+   "phrase": "a common sight",
+   "source": "Some years ago, on the shores of Lake Victoria, huge piles of water hyacinth that villagers had taken out of the water in an attempt to clear it were a common sight.",
+   "translation": "Vài năm trước, trên bờ hồ Victoria thường xuất hiện những đống bèo tây khổng lồ mà người dân vớt lên để cố làm sạch mặt hồ.",
+   "synonyms": [
+    {
+     "en": "frequent",
+     "vi": "thường xuyên",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "familiar",
+     "vi": "quen thuộc",
+     "literalPassageCount": 58
+    },
+    {
+     "en": "usual",
+     "vi": "thông thường",
+     "literalPassageCount": 25
+    }
+   ],
+   "frequency": 184,
+   "forms": [
+    "common"
+   ],
+   "note": "Câu 6 • Huge piles là bằng chứng người dân đã vớt được nhiều bèo. In an attempt to chỉ mục đích."
+  },
+  {
+   "id": 4130,
+   "passage": 1,
+   "number": 30,
+   "word": "decaying",
+   "ipa": "dɪˈkeɪɪŋ",
+   "pos": "adj",
+   "meaning": "đang phân hủy",
+   "paragraph": "4",
+   "asRead": "decaying",
+   "phrase": "decaying waxy leaves",
+   "source": "But buried in those decaying waxy leaves was a renewable energy gold mine.",
+   "translation": "Nhưng ẩn trong những chiếc lá phủ sáp đang phân hủy ấy là cả một kho năng lượng tái tạo dồi dào.",
+   "synonyms": [
+    {
+     "en": "rotting",
+     "vi": "đang thối rữa",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "decomposing",
+     "vi": "đang phân rã",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "breaking down",
+     "vi": "đang phân hủy",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "decaying"
+   ],
+   "note": "Gold mine được dùng theo nghĩa bóng để chỉ nguồn tài nguyên giàu giá trị."
+  },
+  {
+   "id": 4131,
+   "passage": 1,
+   "number": 31,
+   "word": "renewable",
+   "ipa": "rɪˈnjuːəbl",
+   "pos": "adj",
+   "meaning": "có thể tái tạo",
+   "paragraph": "4",
+   "asRead": "renewable",
+   "phrase": "renewable energy",
+   "source": "But buried in those decaying waxy leaves was a renewable energy gold mine.",
+   "translation": "Nhưng ẩn trong những chiếc lá phủ sáp đang phân hủy ấy là cả một kho năng lượng tái tạo dồi dào.",
+   "synonyms": [
+    {
+     "en": "replenishable",
+     "vi": "có thể bổ sung",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "regenerative",
+     "vi": "có thể phục hồi",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "self-renewing",
+     "vi": "tự tái tạo",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "renewable"
+   ],
+   "note": "Gold mine được dùng theo nghĩa bóng để chỉ nguồn tài nguyên giàu giá trị."
+  },
+  {
+   "id": 4132,
+   "passage": 1,
+   "number": 32,
+   "word": "gold mine",
+   "ipa": "ˈɡəʊld maɪn",
+   "pos": "n",
+   "meaning": "nguồn dồi dào",
+   "paragraph": "4",
+   "asRead": "gold mine",
+   "phrase": "a renewable energy gold mine",
+   "source": "But buried in those decaying waxy leaves was a renewable energy gold mine.",
+   "translation": "Nhưng ẩn trong những chiếc lá phủ sáp đang phân hủy ấy là cả một kho năng lượng tái tạo dồi dào.",
+   "synonyms": [
+    {
+     "en": "rich source",
+     "vi": "nguồn phong phú",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "treasure trove",
+     "vi": "kho quý",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "valuable resource",
+     "vi": "tài nguyên quý",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "gold mine"
+   ],
+   "note": "Gold mine được dùng theo nghĩa bóng để chỉ nguồn tài nguyên giàu giá trị."
+  },
+  {
+   "id": 4133,
+   "passage": 1,
+   "number": 33,
+   "word": "combination",
+   "ipa": "ˌkɒmbɪˈneɪʃn",
+   "pos": "n",
+   "meaning": "sự kết hợp",
+   "paragraph": "4",
+   "asRead": "combination",
+   "phrase": "a magic combination",
+   "source": "It's a magic combination that has captivated researchers' imaginations since as early as the 1980s when, across the world, they began to explore its potential as a biofuel.",
+   "translation": "Sự kết hợp kỳ diệu này cuốn hút các nhà nghiên cứu từ tận thập niên 1980, khi họ bắt đầu tìm hiểu tiềm năng làm nhiên liệu sinh học của bèo tây trên khắp thế giới.",
+   "synonyms": [
+    {
+     "en": "mix",
+     "vi": "hỗn hợp",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "blend",
+     "vi": "sự hòa trộn",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "pairing",
+     "vi": "sự kết đôi",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 63,
+   "forms": [
+    "combination",
+    "combinations"
+   ],
+   "note": "Câu 7 • Explore its potential tương ứng với investigate the possibility. As early as nhấn mạnh mốc bắt đầu."
+  },
+  {
+   "id": 4134,
+   "passage": 1,
+   "number": 34,
+   "word": "captivate",
+   "ipa": "ˈkæptɪveɪt",
+   "pos": "v",
+   "meaning": "cuốn hút",
+   "paragraph": "4",
+   "asRead": "captivated",
+   "phrase": "captivated researchers' imaginations",
+   "source": "It's a magic combination that has captivated researchers' imaginations since as early as the 1980s when, across the world, they began to explore its potential as a biofuel.",
+   "translation": "Sự kết hợp kỳ diệu này cuốn hút các nhà nghiên cứu từ tận thập niên 1980, khi họ bắt đầu tìm hiểu tiềm năng làm nhiên liệu sinh học của bèo tây trên khắp thế giới.",
+   "synonyms": [
+    {
+     "en": "fascinate",
+     "vi": "lôi cuốn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "intrigue",
+     "vi": "gây tò mò",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "engage",
+     "vi": "thu hút",
+     "literalPassageCount": 33
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "captivate",
+    "captivated",
+    "captivating"
+   ],
+   "note": "Câu 7 • Explore its potential tương ứng với investigate the possibility. As early as nhấn mạnh mốc bắt đầu."
+  },
+  {
+   "id": 4135,
+   "passage": 1,
+   "number": 35,
+   "word": "explore",
+   "ipa": "ɪkˈsplɔː",
+   "pos": "v",
+   "meaning": "tìm hiểu",
+   "paragraph": "4",
+   "asRead": "explore",
+   "phrase": "explore its potential",
+   "source": "It's a magic combination that has captivated researchers' imaginations since as early as the 1980s when, across the world, they began to explore its potential as a biofuel.",
+   "translation": "Sự kết hợp kỳ diệu này cuốn hút các nhà nghiên cứu từ tận thập niên 1980, khi họ bắt đầu tìm hiểu tiềm năng làm nhiên liệu sinh học của bèo tây trên khắp thế giới.",
+   "synonyms": [
+    {
+     "en": "investigate",
+     "vi": "khảo sát",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "examine",
+     "vi": "xem xét",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "study",
+     "vi": "nghiên cứu",
+     "literalPassageCount": 264
+    }
+   ],
+   "frequency": 96,
+   "forms": [
+    "explore",
+    "explores",
+    "explored",
+    "exploring"
+   ],
+   "note": "Câu 7 • Explore its potential tương ứng với investigate the possibility. As early as nhấn mạnh mốc bắt đầu."
+  },
+  {
+   "id": 4136,
+   "passage": 1,
+   "number": 36,
+   "word": "potential",
+   "ipa": "pəˈtenʃl",
+   "pos": "n",
+   "meaning": "tiềm năng",
+   "paragraph": "4",
+   "asRead": "potential",
+   "phrase": "potential as a biofuel",
+   "source": "It's a magic combination that has captivated researchers' imaginations since as early as the 1980s when, across the world, they began to explore its potential as a biofuel.",
+   "translation": "Sự kết hợp kỳ diệu này cuốn hút các nhà nghiên cứu từ tận thập niên 1980, khi họ bắt đầu tìm hiểu tiềm năng làm nhiên liệu sinh học của bèo tây trên khắp thế giới.",
+   "synonyms": [
+    {
+     "en": "promise",
+     "vi": "triển vọng",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "possibility",
+     "vi": "khả năng",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "capacity",
+     "vi": "năng lực",
+     "literalPassageCount": 53
+    }
+   ],
+   "frequency": 138,
+   "forms": [
+    "potential"
+   ],
+   "note": "Câu 7 • Explore its potential tương ứng với investigate the possibility. As early as nhấn mạnh mốc bắt đầu."
+  },
+  {
+   "id": 4137,
+   "passage": 1,
+   "number": 37,
+   "word": "confirm",
+   "ipa": "kənˈfɜːm",
+   "pos": "v",
+   "meaning": "xác nhận",
+   "paragraph": "5",
+   "asRead": "confirmed",
+   "phrase": "scientists confirmed",
+   "source": "A few years later, Kenyan scientists confirmed what their Nigerian peers and others had already found: manure worked to improve the process of converting the weed into gas.",
+   "translation": "Vài năm sau, các nhà khoa học Kenya xác nhận phát hiện trước đó của đồng nghiệp Nigeria và các nhóm khác rằng phân chuồng giúp quá trình chuyển bèo thành khí hiệu quả hơn.",
+   "synonyms": [
+    {
+     "en": "verify",
+     "vi": "kiểm chứng",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "corroborate",
+     "vi": "củng cố",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "validate",
+     "vi": "xác thực",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 49,
+   "forms": [
+    "confirm",
+    "confirms",
+    "confirmed",
+    "confirming"
+   ],
+   "note": "Câu 8 • Peers chỉ những người cùng lĩnh vực. Convert A into B diễn tả sự chuyển đổi."
+  },
+  {
+   "id": 4138,
+   "passage": 1,
+   "number": 38,
+   "word": "peer",
+   "ipa": "pɪə",
+   "pos": "n",
+   "meaning": "đồng nghiệp cùng ngành",
+   "paragraph": "5",
+   "asRead": "peers",
+   "phrase": "Nigerian peers",
+   "source": "A few years later, Kenyan scientists confirmed what their Nigerian peers and others had already found: manure worked to improve the process of converting the weed into gas.",
+   "translation": "Vài năm sau, các nhà khoa học Kenya xác nhận phát hiện trước đó của đồng nghiệp Nigeria và các nhóm khác rằng phân chuồng giúp quá trình chuyển bèo thành khí hiệu quả hơn.",
+   "synonyms": [
+    {
+     "en": "colleague",
+     "vi": "đồng nghiệp",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "counterpart",
+     "vi": "người đồng cấp",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "fellow researcher",
+     "vi": "nhà nghiên cứu khác",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 35,
+   "forms": [
+    "peer",
+    "peers"
+   ],
+   "note": "Câu 8 • Peers chỉ những người cùng lĩnh vực. Convert A into B diễn tả sự chuyển đổi."
+  },
+  {
+   "id": 4139,
+   "passage": 1,
+   "number": 39,
+   "word": "convert",
+   "ipa": "kənˈvɜːt",
+   "pos": "v",
+   "meaning": "chuyển đổi",
+   "paragraph": "5",
+   "asRead": "converting",
+   "phrase": "converting the weed into gas",
+   "source": "A few years later, Kenyan scientists confirmed what their Nigerian peers and others had already found: manure worked to improve the process of converting the weed into gas.",
+   "translation": "Vài năm sau, các nhà khoa học Kenya xác nhận phát hiện trước đó của đồng nghiệp Nigeria và các nhóm khác rằng phân chuồng giúp quá trình chuyển bèo thành khí hiệu quả hơn.",
+   "synonyms": [
+    {
+     "en": "transform",
+     "vi": "biến đổi",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "turn",
+     "vi": "biến",
+     "literalPassageCount": 159
+    },
+    {
+     "en": "change",
+     "vi": "thay đổi",
+     "literalPassageCount": 226
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "convert",
+    "converts",
+    "converted",
+    "converting"
+   ],
+   "note": "Câu 8 • Peers chỉ những người cùng lĩnh vực. Convert A into B diễn tả sự chuyển đổi."
+  },
+  {
+   "id": 4140,
+   "passage": 1,
+   "number": 40,
+   "word": "dual",
+   "ipa": "ˈdjuːəl",
+   "pos": "adj",
+   "meaning": "gồm hai mặt",
+   "paragraph": "6",
+   "asRead": "dual",
+   "phrase": "dual menaces",
+   "source": "The project promised a two-for-one solution to the dual menaces of the water hyacinth and dependence on firewood.",
+   "translation": "Dự án hứa hẹn một giải pháp cùng lúc xử lý hai mối lo là bèo tây và sự lệ thuộc vào củi.",
+   "synonyms": [
+    {
+     "en": "twofold",
+     "vi": "hai mặt",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "double",
+     "vi": "kép",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "twin",
+     "vi": "song đôi",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "dual"
+   ],
+   "note": "Two-for-one và dual cùng nhấn mạnh việc một giải pháp xử lý hai vấn đề."
+  },
+  {
+   "id": 4141,
+   "passage": 1,
+   "number": 41,
+   "word": "menace",
+   "ipa": "ˈmenəs",
+   "pos": "n",
+   "meaning": "mối đe dọa",
+   "paragraph": "6",
+   "asRead": "menaces",
+   "phrase": "dual menaces",
+   "source": "The project promised a two-for-one solution to the dual menaces of the water hyacinth and dependence on firewood.",
+   "translation": "Dự án hứa hẹn một giải pháp cùng lúc xử lý hai mối lo là bèo tây và sự lệ thuộc vào củi.",
+   "synonyms": [
+    {
+     "en": "threat",
+     "vi": "mối đe dọa",
+     "literalPassageCount": 54
+    },
+    {
+     "en": "danger",
+     "vi": "hiểm họa",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "hazard",
+     "vi": "mối nguy",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "menace",
+    "menaces"
+   ],
+   "note": "Two-for-one và dual cùng nhấn mạnh việc một giải pháp xử lý hai vấn đề."
+  },
+  {
+   "id": 4142,
+   "passage": 1,
+   "number": 42,
+   "word": "go through",
+   "ipa": "ɡəʊ θruː",
+   "pos": "v",
+   "meaning": "trải qua",
+   "paragraph": "7",
+   "asRead": "goes through",
+   "phrase": "goes through a fermentation process",
+   "source": "The mixture goes in one end - think of it as a mouth - and over the next 20 to 30 days, it goes through a fermentation process and breaks down, giving off gas that comes out the other end.",
+   "translation": "Hỗn hợp đi vào một đầu, có thể hình dung như miệng. Trong 20 đến 30 ngày tiếp theo, hỗn hợp lên men và phân hủy, giải phóng khí thoát ra ở đầu kia.",
+   "synonyms": [
+    {
+     "en": "undergo",
+     "vi": "trải qua",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "pass through",
+     "vi": "đi qua",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "experience",
+     "vi": "trải nghiệm",
+     "literalPassageCount": 145
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "go through",
+    "goes through",
+    "went through",
+    "going through",
+    "gone through"
+   ],
+   "note": "Câu 9–10 • Go through chỉ trải qua một quá trình. Give off tương ứng với emit."
+  },
+  {
+   "id": 4143,
+   "passage": 1,
+   "number": 43,
+   "word": "break down",
+   "ipa": "breɪk daʊn",
+   "pos": "v",
+   "meaning": "phân hủy",
+   "paragraph": "7",
+   "asRead": "breaks down",
+   "phrase": "breaks down",
+   "source": "The mixture goes in one end - think of it as a mouth - and over the next 20 to 30 days, it goes through a fermentation process and breaks down, giving off gas that comes out the other end.",
+   "translation": "Hỗn hợp đi vào một đầu, có thể hình dung như miệng. Trong 20 đến 30 ngày tiếp theo, hỗn hợp lên men và phân hủy, giải phóng khí thoát ra ở đầu kia.",
+   "synonyms": [
+    {
+     "en": "decompose",
+     "vi": "phân hủy",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "decay",
+     "vi": "phân rã",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "disintegrate",
+     "vi": "rã ra",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 24,
+   "forms": [
+    "break down",
+    "breaks down",
+    "broke down",
+    "broken down",
+    "breaking down"
+   ],
+   "note": "Câu 9–10 • Go through chỉ trải qua một quá trình. Give off tương ứng với emit."
+  },
+  {
+   "id": 4144,
+   "passage": 1,
+   "number": 44,
+   "word": "give off",
+   "ipa": "ɡɪv ɒf",
+   "pos": "v",
+   "meaning": "tỏa ra",
+   "paragraph": "7",
+   "asRead": "giving off",
+   "phrase": "giving off gas",
+   "source": "The mixture goes in one end - think of it as a mouth - and over the next 20 to 30 days, it goes through a fermentation process and breaks down, giving off gas that comes out the other end.",
+   "translation": "Hỗn hợp đi vào một đầu, có thể hình dung như miệng. Trong 20 đến 30 ngày tiếp theo, hỗn hợp lên men và phân hủy, giải phóng khí thoát ra ở đầu kia.",
+   "synonyms": [
+    {
+     "en": "emit",
+     "vi": "phát ra",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "release",
+     "vi": "giải phóng",
+     "literalPassageCount": 34
+    },
+    {
+     "en": "produce",
+     "vi": "tạo ra",
+     "literalPassageCount": 146
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "gave off",
+    "giving off"
+   ],
+   "note": "Câu 9–10 • Go through chỉ trải qua một quá trình. Give off tương ứng với emit."
+  },
+  {
+   "id": 4145,
+   "passage": 1,
+   "number": 45,
+   "word": "devote",
+   "ipa": "dɪˈvəʊt",
+   "pos": "v",
+   "meaning": "dành ra",
+   "paragraph": "8",
+   "asRead": "devote",
+   "phrase": "devote a lot of time",
+   "source": "Besides, they don't have to devote a lot of time every day to gathering firewood, which is a great relief.",
+   "translation": "Ngoài ra, họ không cần dành quá nhiều thời gian mỗi ngày để kiếm củi, một điều khiến họ rất nhẹ nhõm.",
+   "synonyms": [
+    {
+     "en": "spend",
+     "vi": "dành",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "allocate",
+     "vi": "phân bổ",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "dedicate",
+     "vi": "dành hẳn",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 35,
+   "forms": [
+    "devote",
+    "devotes",
+    "devoted",
+    "devoting"
+   ],
+   "note": "Câu 11 • Devote time to doing something tương đương spend time doing something."
+  },
+  {
+   "id": 4146,
+   "passage": 1,
+   "number": 46,
+   "word": "relief",
+   "ipa": "rɪˈliːf",
+   "pos": "n",
+   "meaning": "sự nhẹ nhõm",
+   "paragraph": "8",
+   "asRead": "relief",
+   "phrase": "a great relief",
+   "source": "Besides, they don't have to devote a lot of time every day to gathering firewood, which is a great relief.",
+   "translation": "Ngoài ra, họ không cần dành quá nhiều thời gian mỗi ngày để kiếm củi, một điều khiến họ rất nhẹ nhõm.",
+   "synonyms": [
+    {
+     "en": "comfort",
+     "vi": "niềm an ủi",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "easing of pressure",
+     "vi": "giảm áp lực",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "weight off one's mind",
+     "vi": "trút gánh lo",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "relief"
+   ],
+   "note": "Câu 11 • Devote time to doing something tương đương spend time doing something."
+  },
+  {
+   "id": 4147,
+   "passage": 1,
+   "number": 47,
+   "word": "enterprise",
+   "ipa": "ˈentəpraɪz",
+   "pos": "n",
+   "meaning": "hoạt động kinh doanh",
+   "paragraph": "8",
+   "asRead": "enterprises",
+   "phrase": "other enterprises",
+   "source": "As a result, they're able to make more money for their families from other enterprises.",
+   "translation": "Nhờ đó, họ có thể kiếm thêm tiền cho gia đình từ những hoạt động kinh doanh khác.",
+   "synonyms": [
+    {
+     "en": "business",
+     "vi": "việc kinh doanh",
+     "literalPassageCount": 133
+    },
+    {
+     "en": "venture",
+     "vi": "dự án kinh doanh",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "business activity",
+     "vi": "việc kinh doanh",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "enterprise",
+    "enterprises"
+   ],
+   "note": "Câu 12 • Bring in money là một cách khác để nói make money."
+  },
+  {
+   "id": 4148,
+   "passage": 1,
+   "number": 48,
+   "word": "drop",
+   "ipa": "drɒp",
+   "pos": "v",
+   "meaning": "giảm xuống",
+   "paragraph": "10",
+   "asRead": "drops",
+   "phrase": "the price of the machines drops",
+   "source": "But unless the price of the machines drops, it's pretty clear that most communities will never be able to afford any, since they sell for about $750.",
+   "translation": "Nhưng trừ khi giá máy giảm, rõ ràng hầu hết cộng đồng sẽ không bao giờ đủ tiền mua, vì mỗi máy có giá khoảng 750 đô la.",
+   "synonyms": [
+    {
+     "en": "fall",
+     "vi": "hạ",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "decline",
+     "vi": "giảm",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "go down",
+     "vi": "đi xuống",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 79,
+   "forms": [
+    "drop",
+    "drops",
+    "dropped",
+    "dropping"
+   ],
+   "note": "Câu 13 • Unless đặt ra điều kiện. Beyond the reach of nói đến khả năng chi trả khi đi cùng giá tiền."
+  },
+  {
+   "id": 4149,
+   "passage": 1,
+   "number": 49,
+   "word": "afford",
+   "ipa": "əˈfɔːd",
+   "pos": "v",
+   "meaning": "đủ tiền mua",
+   "paragraph": "10",
+   "asRead": "afford",
+   "phrase": "able to afford",
+   "source": "But unless the price of the machines drops, it's pretty clear that most communities will never be able to afford any, since they sell for about $750.",
+   "translation": "Nhưng trừ khi giá máy giảm, rõ ràng hầu hết cộng đồng sẽ không bao giờ đủ tiền mua, vì mỗi máy có giá khoảng 750 đô la.",
+   "synonyms": [
+    {
+     "en": "pay for",
+     "vi": "chi trả",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "bear the cost of",
+     "vi": "chịu chi phí",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "have enough for",
+     "vi": "có đủ tiền cho",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "afford",
+    "afforded",
+    "affording"
+   ],
+   "note": "Câu 13 • Unless đặt ra điều kiện. Beyond the reach of nói đến khả năng chi trả khi đi cùng giá tiền."
+  },
+  {
+   "id": 4150,
+   "passage": 1,
+   "number": 50,
+   "word": "address",
+   "ipa": "əˈdres",
+   "pos": "v",
+   "meaning": "giải quyết",
+   "paragraph": "11",
+   "asRead": "addressing",
+   "phrase": "a challenge worth addressing",
+   "source": "Kanyiva says affordability is a challenge worth addressing, given the huge health and environmental dangers posed by 'dirty' fuels such as wood, charcoal and kerosene.",
+   "translation": "Kanyiva cho rằng khả năng chi trả là vấn đề đáng giải quyết, xét đến những nguy cơ lớn về sức khỏe và môi trường do nhiên liệu bẩn như gỗ, than củi và dầu hỏa gây ra.",
+   "synonyms": [
+    {
+     "en": "tackle",
+     "vi": "đương đầu với",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "deal with",
+     "vi": "xử lý",
+     "literalPassageCount": 39
+    },
+    {
+     "en": "confront",
+     "vi": "đối mặt",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 49,
+   "forms": [
+    "address",
+    "addresses",
+    "addressed",
+    "addressing"
+   ],
+   "note": "Câu 13 • Worth đi với V-ing. Address a challenge nghĩa là tìm cách xử lý khó khăn."
+  },
+  {
+   "id": 4201,
+   "passage": 2,
+   "number": 1,
+   "word": "crowded",
+   "ipa": "ˈkraʊdɪd",
+   "pos": "adj",
+   "meaning": "đông đúc",
+   "paragraph": "1",
+   "asRead": "crowded",
+   "phrase": "crowded and bustling streets",
+   "source": "The crowded and bustling streets of Delhi teem with life.",
+   "translation": "Những con phố đông đúc, nhộn nhịp ở Delhi tràn đầy sức sống.",
+   "synonyms": [
+    {
+     "en": "packed",
+     "vi": "chật kín",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "full of people",
+     "vi": "đông người",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "congested",
+     "vi": "chen chúc",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 12,
+   "forms": [
+    "crowded"
+   ],
+   "note": "Câu 14 • Crowded nhấn mạnh mật độ người. Bustling gợi nhiều hoạt động."
+  },
+  {
+   "id": 4202,
+   "passage": 2,
+   "number": 2,
+   "word": "bustling",
+   "ipa": "ˈbʌslɪŋ",
+   "pos": "adj",
+   "meaning": "nhộn nhịp",
+   "paragraph": "1",
+   "asRead": "bustling",
+   "phrase": "bustling streets",
+   "source": "The crowded and bustling streets of Delhi teem with life.",
+   "translation": "Những con phố đông đúc, nhộn nhịp ở Delhi tràn đầy sức sống.",
+   "synonyms": [
+    {
+     "en": "busy",
+     "vi": "tấp nập",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "lively",
+     "vi": "sôi động",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "animated",
+     "vi": "náo nhiệt",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "bustling"
+   ],
+   "note": "Câu 14 • Crowded nhấn mạnh mật độ người. Bustling gợi nhiều hoạt động."
+  },
+  {
+   "id": 4203,
+   "passage": 2,
+   "number": 3,
+   "word": "teem with",
+   "ipa": "tiːm wɪð",
+   "pos": "v",
+   "meaning": "tràn đầy",
+   "paragraph": "1",
+   "asRead": "teem with",
+   "phrase": "teem with life",
+   "source": "The crowded and bustling streets of Delhi teem with life.",
+   "translation": "Những con phố đông đúc, nhộn nhịp ở Delhi tràn đầy sức sống.",
+   "synonyms": [
+    {
+     "en": "abound in",
+     "vi": "có rất nhiều",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "be full of",
+     "vi": "đầy",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "be alive with",
+     "vi": "tràn ngập",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "teem with",
+    "teems with",
+    "teeming with"
+   ],
+   "note": "Câu 14 • Crowded nhấn mạnh mật độ người. Bustling gợi nhiều hoạt động."
+  },
+  {
+   "id": 4204,
+   "passage": 2,
+   "number": 4,
+   "word": "din",
+   "ipa": "dɪn",
+   "pos": "n",
+   "meaning": "tiếng ồn ào",
+   "paragraph": "1",
+   "asRead": "din",
+   "phrase": "the din of rickshaws and buses",
+   "source": "Stop to listen and, above the din of rickshaws and buses, you'll hear a multitude of languages, as more than 20 million people go about their daily lives.",
+   "translation": "Dừng lại lắng nghe, bạn sẽ thấy giữa tiếng ồn của xe kéo và xe buýt có vô số ngôn ngữ vang lên khi hơn 20 triệu người sinh hoạt hằng ngày.",
+   "synonyms": [
+    {
+     "en": "noise",
+     "vi": "tiếng ồn",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "racket",
+     "vi": "tiếng huyên náo",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "clamour",
+     "vi": "tiếng ầm ĩ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "din"
+   ],
+   "note": "Câu 14–17 • A multitude of nhấn mạnh số lượng lớn. A variety of trong đề nhấn mạnh sự đa dạng."
+  },
+  {
+   "id": 4205,
+   "passage": 2,
+   "number": 5,
+   "word": "a multitude of",
+   "ipa": "ə ˈmʌltɪtjuːd əv",
+   "pos": "phr",
+   "meaning": "vô số",
+   "paragraph": "1",
+   "asRead": "a multitude of",
+   "phrase": "a multitude of languages",
+   "source": "Stop to listen and, above the din of rickshaws and buses, you'll hear a multitude of languages, as more than 20 million people go about their daily lives.",
+   "translation": "Dừng lại lắng nghe, bạn sẽ thấy giữa tiếng ồn của xe kéo và xe buýt có vô số ngôn ngữ vang lên khi hơn 20 triệu người sinh hoạt hằng ngày.",
+   "synonyms": [
+    {
+     "en": "numerous",
+     "vi": "nhiều",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "a large number of",
+     "vi": "rất nhiều",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "countless",
+     "vi": "vô số",
+     "literalPassageCount": 18
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "a multitude of"
+   ],
+   "note": "Câu 14–17 • A multitude of nhấn mạnh số lượng lớn. A variety of trong đề nhấn mạnh sự đa dạng."
+  },
+  {
+   "id": 4206,
+   "passage": 2,
+   "number": 6,
+   "word": "go about",
+   "ipa": "ɡəʊ əˈbaʊt",
+   "pos": "v",
+   "meaning": "tiến hành như thường lệ",
+   "paragraph": "1",
+   "asRead": "go about",
+   "phrase": "go about their daily lives",
+   "source": "Stop to listen and, above the din of rickshaws and buses, you'll hear a multitude of languages, as more than 20 million people go about their daily lives.",
+   "translation": "Dừng lại lắng nghe, bạn sẽ thấy giữa tiếng ồn của xe kéo và xe buýt có vô số ngôn ngữ vang lên khi hơn 20 triệu người sinh hoạt hằng ngày.",
+   "synonyms": [
+    {
+     "en": "carry on with",
+     "vi": "tiếp tục",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "attend to",
+     "vi": "lo liệu",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "get on with",
+     "vi": "tiếp tục làm",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "go about",
+    "went about",
+    "going about"
+   ],
+   "note": "Câu 14–17 • A multitude of nhấn mạnh số lượng lớn. A variety of trong đề nhấn mạnh sự đa dạng."
+  },
+  {
+   "id": 4207,
+   "passage": 2,
+   "number": 7,
+   "word": "raise",
+   "ipa": "reɪz",
+   "pos": "v",
+   "meaning": "nuôi dạy",
+   "paragraph": "1",
+   "asRead": "raised",
+   "phrase": "born and raised",
+   "source": "Many were born and raised here, and many millions more have recently made India's capital their home, having moved from surrounding neighbourhoods, cities and states or across the country, often in the hope of gaining better jobs and a better life.",
+   "translation": "Nhiều người sinh ra và lớn lên tại đây. Hàng triệu người khác gần đây chọn thủ đô Ấn Độ làm nhà sau khi chuyển đến từ các khu dân cư, thành phố và bang lân cận hoặc từ xa, thường với hy vọng tìm được công việc và cuộc sống tốt hơn.",
+   "synonyms": [
+    {
+     "en": "bring up",
+     "vi": "nuôi lớn",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "rear",
+     "vi": "nuôi dưỡng",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "nurture",
+     "vi": "chăm nuôi",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 95,
+   "forms": [
+    "raise",
+    "raised",
+    "raises",
+    "raising"
+   ],
+   "note": "Câu 15–17 • Recently đối lập với born and raised here. In the hope of gợi mục đích di cư."
+  },
+  {
+   "id": 4208,
+   "passage": 2,
+   "number": 8,
+   "word": "recently",
+   "ipa": "ˈriːsntli",
+   "pos": "adv",
+   "meaning": "gần đây",
+   "paragraph": "1",
+   "asRead": "recently",
+   "phrase": "have recently made",
+   "source": "Many were born and raised here, and many millions more have recently made India's capital their home, having moved from surrounding neighbourhoods, cities and states or across the country, often in the hope of gaining better jobs and a better life.",
+   "translation": "Nhiều người sinh ra và lớn lên tại đây. Hàng triệu người khác gần đây chọn thủ đô Ấn Độ làm nhà sau khi chuyển đến từ các khu dân cư, thành phố và bang lân cận hoặc từ xa, thường với hy vọng tìm được công việc và cuộc sống tốt hơn.",
+   "synonyms": [
+    {
+     "en": "lately",
+     "vi": "gần đây",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "not long ago",
+     "vi": "cách đây không lâu",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "in recent times",
+     "vi": "dạo gần đây",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 117,
+   "forms": [
+    "recently"
+   ],
+   "note": "Câu 15–17 • Recently đối lập với born and raised here. In the hope of gợi mục đích di cư."
+  },
+  {
+   "id": 4209,
+   "passage": 2,
+   "number": 9,
+   "word": "surrounding",
+   "ipa": "səˈraʊndɪŋ",
+   "pos": "adj",
+   "meaning": "xung quanh",
+   "paragraph": "1",
+   "asRead": "surrounding",
+   "phrase": "surrounding neighbourhoods",
+   "source": "Many were born and raised here, and many millions more have recently made India's capital their home, having moved from surrounding neighbourhoods, cities and states or across the country, often in the hope of gaining better jobs and a better life.",
+   "translation": "Nhiều người sinh ra và lớn lên tại đây. Hàng triệu người khác gần đây chọn thủ đô Ấn Độ làm nhà sau khi chuyển đến từ các khu dân cư, thành phố và bang lân cận hoặc từ xa, thường với hy vọng tìm được công việc và cuộc sống tốt hơn.",
+   "synonyms": [
+    {
+     "en": "nearby",
+     "vi": "gần đó",
+     "literalPassageCount": 47
+    },
+    {
+     "en": "neighbouring",
+     "vi": "lân cận",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "adjacent",
+     "vi": "liền kề",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 56,
+   "forms": [
+    "surrounding"
+   ],
+   "note": "Câu 15–17 • Recently đối lập với born and raised here. In the hope of gợi mục đích di cư."
+  },
+  {
+   "id": 4210,
+   "passage": 2,
+   "number": 10,
+   "word": "in the hope of",
+   "ipa": "ɪn ðə ˈhəʊp əv",
+   "pos": "phr",
+   "meaning": "với hy vọng",
+   "paragraph": "1",
+   "asRead": "in the hope of",
+   "phrase": "in the hope of gaining",
+   "source": "Many were born and raised here, and many millions more have recently made India's capital their home, having moved from surrounding neighbourhoods, cities and states or across the country, often in the hope of gaining better jobs and a better life.",
+   "translation": "Nhiều người sinh ra và lớn lên tại đây. Hàng triệu người khác gần đây chọn thủ đô Ấn Độ làm nhà sau khi chuyển đến từ các khu dân cư, thành phố và bang lân cận hoặc từ xa, thường với hy vọng tìm được công việc và cuộc sống tốt hơn.",
+   "synonyms": [
+    {
+     "en": "hoping for",
+     "vi": "mong có",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "with the aim of",
+     "vi": "nhằm",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "with a view to",
+     "vi": "với mục đích",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "in the hope of"
+   ],
+   "note": "Câu 15–17 • Recently đối lập với born and raised here. In the hope of gợi mục đích di cư."
+  },
+  {
+   "id": 4211,
+   "passage": 2,
+   "number": 11,
+   "word": "gain",
+   "ipa": "ɡeɪn",
+   "pos": "v",
+   "meaning": "có được",
+   "paragraph": "1",
+   "asRead": "gaining",
+   "phrase": "gaining better jobs",
+   "source": "Many were born and raised here, and many millions more have recently made India's capital their home, having moved from surrounding neighbourhoods, cities and states or across the country, often in the hope of gaining better jobs and a better life.",
+   "translation": "Nhiều người sinh ra và lớn lên tại đây. Hàng triệu người khác gần đây chọn thủ đô Ấn Độ làm nhà sau khi chuyển đến từ các khu dân cư, thành phố và bang lân cận hoặc từ xa, thường với hy vọng tìm được công việc và cuộc sống tốt hơn.",
+   "synonyms": [
+    {
+     "en": "obtain",
+     "vi": "đạt được",
+     "literalPassageCount": 28
+    },
+    {
+     "en": "secure",
+     "vi": "giành được",
+     "literalPassageCount": 20
+    },
+    {
+     "en": "get",
+     "vi": "có được",
+     "literalPassageCount": 241
+    }
+   ],
+   "frequency": 108,
+   "forms": [
+    "gain",
+    "gains",
+    "gained",
+    "gaining"
+   ],
+   "note": "Câu 15–17 • Recently đối lập với born and raised here. In the hope of gợi mục đích di cư."
+  },
+  {
+   "id": 4212,
+   "passage": 2,
+   "number": 12,
+   "word": "fluent",
+   "ipa": "ˈfluːənt",
+   "pos": "adj",
+   "meaning": "trôi chảy",
+   "paragraph": "1",
+   "asRead": "fluent",
+   "phrase": "fluent Hindi",
+   "source": "Some arrive speaking fluent Hindi, the dominant language in Delhi (and the official language of government), but many arrive speaking any number of India's 22 officially recognised languages, let alone the hundreds of regional languages in a country of more than 1.3 billion people.",
+   "translation": "Một số người đến đây đã nói thông thạo tiếng Hindi, ngôn ngữ chủ đạo tại Delhi và cũng là ngôn ngữ chính thức của chính phủ. Nhưng nhiều người nói các thứ tiếng khác trong số 22 ngôn ngữ được Ấn Độ công nhận, chưa kể hàng trăm tiếng địa phương tại đất nước hơn 1,3 tỷ dân này.",
+   "synonyms": [
+    {
+     "en": "proficient",
+     "vi": "thành thạo",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "articulate",
+     "vi": "diễn đạt tốt",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "natural",
+     "vi": "tự nhiên",
+     "literalPassageCount": 206
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "fluent"
+   ],
+   "note": "Let alone bổ sung điều còn vượt xa phạm vi vừa nêu. Phân biệt ngôn ngữ phổ biến với ngôn ngữ được công nhận chính thức."
+  },
+  {
+   "id": 4213,
+   "passage": 2,
+   "number": 13,
+   "word": "recognise",
+   "ipa": "ˈrekəɡnaɪz",
+   "pos": "v",
+   "meaning": "công nhận",
+   "paragraph": "1",
+   "asRead": "recognised",
+   "phrase": "officially recognised languages",
+   "source": "Some arrive speaking fluent Hindi, the dominant language in Delhi (and the official language of government), but many arrive speaking any number of India's 22 officially recognised languages, let alone the hundreds of regional languages in a country of more than 1.3 billion people.",
+   "translation": "Một số người đến đây đã nói thông thạo tiếng Hindi, ngôn ngữ chủ đạo tại Delhi và cũng là ngôn ngữ chính thức của chính phủ. Nhưng nhiều người nói các thứ tiếng khác trong số 22 ngôn ngữ được Ấn Độ công nhận, chưa kể hàng trăm tiếng địa phương tại đất nước hơn 1,3 tỷ dân này.",
+   "synonyms": [
+    {
+     "en": "acknowledge",
+     "vi": "thừa nhận",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "accept",
+     "vi": "chấp nhận",
+     "literalPassageCount": 38
+    },
+    {
+     "en": "grant status to",
+     "vi": "trao địa vị cho",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 136,
+   "forms": [
+    "recognise",
+    "recognises",
+    "recognised",
+    "recognising",
+    "recognize",
+    "recognizes",
+    "recognized"
+   ],
+   "note": "Let alone bổ sung điều còn vượt xa phạm vi vừa nêu. Phân biệt ngôn ngữ phổ biến với ngôn ngữ được công nhận chính thức."
+  },
+  {
+   "id": 4214,
+   "passage": 2,
+   "number": 14,
+   "word": "let alone",
+   "ipa": "let əˈləʊn",
+   "pos": "phr",
+   "meaning": "chưa kể",
+   "paragraph": "1",
+   "asRead": "let alone",
+   "phrase": "let alone the hundreds",
+   "source": "Some arrive speaking fluent Hindi, the dominant language in Delhi (and the official language of government), but many arrive speaking any number of India's 22 officially recognised languages, let alone the hundreds of regional languages in a country of more than 1.3 billion people.",
+   "translation": "Một số người đến đây đã nói thông thạo tiếng Hindi, ngôn ngữ chủ đạo tại Delhi và cũng là ngôn ngữ chính thức của chính phủ. Nhưng nhiều người nói các thứ tiếng khác trong số 22 ngôn ngữ được Ấn Độ công nhận, chưa kể hàng trăm tiếng địa phương tại đất nước hơn 1,3 tỷ dân này.",
+   "synonyms": [
+    {
+     "en": "not to mention",
+     "vi": "chưa nói đến",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "to say nothing of",
+     "vi": "chưa kể",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "much less",
+     "vi": "huống chi",
+     "literalPassageCount": 24
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "let alone"
+   ],
+   "note": "Let alone bổ sung điều còn vượt xa phạm vi vừa nêu. Phân biệt ngôn ngữ phổ biến với ngôn ngữ được công nhận chính thức."
+  },
+  {
+   "id": 4215,
+   "passage": 2,
+   "number": 15,
+   "word": "regional",
+   "ipa": "ˈriːdʒənl",
+   "pos": "adj",
+   "meaning": "thuộc vùng miền",
+   "paragraph": "1",
+   "asRead": "regional",
+   "phrase": "regional languages",
+   "source": "Some arrive speaking fluent Hindi, the dominant language in Delhi (and the official language of government), but many arrive speaking any number of India's 22 officially recognised languages, let alone the hundreds of regional languages in a country of more than 1.3 billion people.",
+   "translation": "Một số người đến đây đã nói thông thạo tiếng Hindi, ngôn ngữ chủ đạo tại Delhi và cũng là ngôn ngữ chính thức của chính phủ. Nhưng nhiều người nói các thứ tiếng khác trong số 22 ngôn ngữ được Ấn Độ công nhận, chưa kể hàng trăm tiếng địa phương tại đất nước hơn 1,3 tỷ dân này.",
+   "synonyms": [
+    {
+     "en": "local",
+     "vi": "địa phương",
+     "literalPassageCount": 153
+    },
+    {
+     "en": "area-specific",
+     "vi": "riêng từng vùng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "provincial",
+     "vi": "thuộc tỉnh",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 27,
+   "forms": [
+    "regional"
+   ],
+   "note": "Let alone bổ sung điều còn vượt xa phạm vi vừa nêu. Phân biệt ngôn ngữ phổ biến với ngôn ngữ được công nhận chính thức."
+  },
+  {
+   "id": 4216,
+   "passage": 2,
+   "number": 16,
+   "word": "overriding",
+   "ipa": "ˌəʊvəˈraɪdɪŋ",
+   "pos": "adj",
+   "meaning": "quan trọng nhất",
+   "paragraph": "2",
+   "asRead": "overriding",
+   "phrase": "overriding aim",
+   "source": "The overriding aim of the four-year project, called 'Multilingualism and Multiliteracy', is to find out why in a country where multilingualism is so common (more than 255 million people in India speak at least two languages, and nearly 90 million speak three or more languages), the many benefits of speaking more than one language, observed in schools in Europe for instance, do not apply to many of India's schoolchildren.",
+   "translation": "Dự án bốn năm mang tên Đa ngữ và đa năng lực đọc viết có một mục tiêu chính. Tại Ấn Độ, hơn 255 triệu người nói ít nhất hai thứ tiếng và gần 90 triệu người nói từ ba thứ tiếng trở lên. Vì sao nhiều học sinh ở đây vẫn không hưởng những lợi ích của việc biết nhiều ngôn ngữ như đã thấy ở trường học châu Âu?",
+   "synonyms": [
+    {
+     "en": "primary",
+     "vi": "chính",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "principal",
+     "vi": "chủ yếu",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "foremost",
+     "vi": "hàng đầu",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "overriding"
+   ],
+   "note": "Câu 18–19 • Overriding aim nêu mục tiêu chính của dự án. Find out được đổi thành discover."
+  },
+  {
+   "id": 4217,
+   "passage": 2,
+   "number": 17,
+   "word": "aim",
+   "ipa": "eɪm",
+   "pos": "n",
+   "meaning": "mục tiêu",
+   "paragraph": "2",
+   "asRead": "aim",
+   "phrase": "aim of the four-year project",
+   "source": "The overriding aim of the four-year project, called 'Multilingualism and Multiliteracy', is to find out why in a country where multilingualism is so common (more than 255 million people in India speak at least two languages, and nearly 90 million speak three or more languages), the many benefits of speaking more than one language, observed in schools in Europe for instance, do not apply to many of India's schoolchildren.",
+   "translation": "Dự án bốn năm mang tên Đa ngữ và đa năng lực đọc viết có một mục tiêu chính. Tại Ấn Độ, hơn 255 triệu người nói ít nhất hai thứ tiếng và gần 90 triệu người nói từ ba thứ tiếng trở lên. Vì sao nhiều học sinh ở đây vẫn không hưởng những lợi ích của việc biết nhiều ngôn ngữ như đã thấy ở trường học châu Âu?",
+   "synonyms": [
+    {
+     "en": "objective",
+     "vi": "mục tiêu",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "goal",
+     "vi": "đích đến",
+     "literalPassageCount": 53
+    },
+    {
+     "en": "purpose",
+     "vi": "mục đích",
+     "literalPassageCount": 69
+    }
+   ],
+   "frequency": 72,
+   "forms": [
+    "aim",
+    "aims"
+   ],
+   "note": "Câu 18–19 • Overriding aim nêu mục tiêu chính của dự án. Find out được đổi thành discover."
+  },
+  {
+   "id": 4218,
+   "passage": 2,
+   "number": 18,
+   "word": "find out",
+   "ipa": "faɪnd aʊt",
+   "pos": "v",
+   "meaning": "tìm ra",
+   "paragraph": "2",
+   "asRead": "find out",
+   "phrase": "find out why",
+   "source": "The overriding aim of the four-year project, called 'Multilingualism and Multiliteracy', is to find out why in a country where multilingualism is so common (more than 255 million people in India speak at least two languages, and nearly 90 million speak three or more languages), the many benefits of speaking more than one language, observed in schools in Europe for instance, do not apply to many of India's schoolchildren.",
+   "translation": "Dự án bốn năm mang tên Đa ngữ và đa năng lực đọc viết có một mục tiêu chính. Tại Ấn Độ, hơn 255 triệu người nói ít nhất hai thứ tiếng và gần 90 triệu người nói từ ba thứ tiếng trở lên. Vì sao nhiều học sinh ở đây vẫn không hưởng những lợi ích của việc biết nhiều ngôn ngữ như đã thấy ở trường học châu Âu?",
+   "synonyms": [
+    {
+     "en": "discover",
+     "vi": "khám phá",
+     "literalPassageCount": 35
+    },
+    {
+     "en": "determine",
+     "vi": "xác định",
+     "literalPassageCount": 59
+    },
+    {
+     "en": "establish",
+     "vi": "làm rõ",
+     "literalPassageCount": 40
+    }
+   ],
+   "frequency": 52,
+   "forms": [
+    "find out",
+    "found out",
+    "finding out"
+   ],
+   "note": "Câu 18–19 • Overriding aim nêu mục tiêu chính của dự án. Find out được đổi thành discover."
+  },
+  {
+   "id": 4219,
+   "passage": 2,
+   "number": 19,
+   "word": "benefit",
+   "ipa": "ˈbenɪfɪt",
+   "pos": "n",
+   "meaning": "lợi ích",
+   "paragraph": "2",
+   "asRead": "benefits",
+   "phrase": "benefits of speaking",
+   "source": "The overriding aim of the four-year project, called 'Multilingualism and Multiliteracy', is to find out why in a country where multilingualism is so common (more than 255 million people in India speak at least two languages, and nearly 90 million speak three or more languages), the many benefits of speaking more than one language, observed in schools in Europe for instance, do not apply to many of India's schoolchildren.",
+   "translation": "Dự án bốn năm mang tên Đa ngữ và đa năng lực đọc viết có một mục tiêu chính. Tại Ấn Độ, hơn 255 triệu người nói ít nhất hai thứ tiếng và gần 90 triệu người nói từ ba thứ tiếng trở lên. Vì sao nhiều học sinh ở đây vẫn không hưởng những lợi ích của việc biết nhiều ngôn ngữ như đã thấy ở trường học châu Âu?",
+   "synonyms": [
+    {
+     "en": "advantage",
+     "vi": "lợi thế",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "gain",
+     "vi": "điều thu được",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "positive effect",
+     "vi": "tác động tích cực",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 152,
+   "forms": [
+    "benefit",
+    "benefits"
+   ],
+   "note": "Câu 18–19 • Overriding aim nêu mục tiêu chính của dự án. Find out được đổi thành discover."
+  },
+  {
+   "id": 4220,
+   "passage": 2,
+   "number": 20,
+   "word": "apply to",
+   "ipa": "əˈplaɪ tə",
+   "pos": "v",
+   "meaning": "đúng với",
+   "paragraph": "2",
+   "asRead": "apply to",
+   "phrase": "apply to many",
+   "source": "The overriding aim of the four-year project, called 'Multilingualism and Multiliteracy', is to find out why in a country where multilingualism is so common (more than 255 million people in India speak at least two languages, and nearly 90 million speak three or more languages), the many benefits of speaking more than one language, observed in schools in Europe for instance, do not apply to many of India's schoolchildren.",
+   "translation": "Dự án bốn năm mang tên Đa ngữ và đa năng lực đọc viết có một mục tiêu chính. Tại Ấn Độ, hơn 255 triệu người nói ít nhất hai thứ tiếng và gần 90 triệu người nói từ ba thứ tiếng trở lên. Vì sao nhiều học sinh ở đây vẫn không hưởng những lợi ích của việc biết nhiều ngôn ngữ như đã thấy ở trường học châu Âu?",
+   "synonyms": [
+    {
+     "en": "hold true for",
+     "vi": "đúng với",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "be relevant to",
+     "vi": "liên quan",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "be applicable to",
+     "vi": "áp dụng cho",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "apply to",
+    "applies to",
+    "applied to"
+   ],
+   "note": "Câu 18–19 • Overriding aim nêu mục tiêu chính của dự án. Find out được đổi thành discover."
+  },
+  {
+   "id": 4221,
+   "passage": 2,
+   "number": 21,
+   "word": "achievement",
+   "ipa": "əˈtʃiːvmənt",
+   "pos": "n",
+   "meaning": "thành tích",
+   "paragraph": "3",
+   "asRead": "achievement",
+   "phrase": "low educational achievement",
+   "source": "She explains that low educational achievement can lead to many of these students dropping out of school - a problem disproportionately affecting female students.",
+   "translation": "Bà giải thích rằng kết quả học tập thấp có thể khiến nhiều em bỏ học, một vấn đề ảnh hưởng đến học sinh nữ với tỷ lệ cao hơn hẳn.",
+   "synonyms": [
+    {
+     "en": "attainment",
+     "vi": "mức đạt được",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "performance",
+     "vi": "kết quả",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "accomplishment",
+     "vi": "thành tựu",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 52,
+   "forms": [
+    "achievement",
+    "achievements"
+   ],
+   "note": "Câu 21 • Female students xuất hiện khi bàn về việc bỏ học. Đừng đồng nhất chuyện bỏ học với việc từ chối tham gia nghiên cứu."
+  },
+  {
+   "id": 4222,
+   "passage": 2,
+   "number": 22,
+   "word": "drop out",
+   "ipa": "drɒp aʊt",
+   "pos": "v",
+   "meaning": "bỏ học",
+   "paragraph": "3",
+   "asRead": "dropping out",
+   "phrase": "dropping out of school",
+   "source": "She explains that low educational achievement can lead to many of these students dropping out of school - a problem disproportionately affecting female students.",
+   "translation": "Bà giải thích rằng kết quả học tập thấp có thể khiến nhiều em bỏ học, một vấn đề ảnh hưởng đến học sinh nữ với tỷ lệ cao hơn hẳn.",
+   "synonyms": [
+    {
+     "en": "leave school early",
+     "vi": "nghỉ học sớm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "quit school",
+     "vi": "thôi học",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "withdraw",
+     "vi": "rút lui",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "drop out",
+    "dropped out",
+    "dropping out"
+   ],
+   "note": "Câu 21 • Female students xuất hiện khi bàn về việc bỏ học. Đừng đồng nhất chuyện bỏ học với việc từ chối tham gia nghiên cứu."
+  },
+  {
+   "id": 4223,
+   "passage": 2,
+   "number": 23,
+   "word": "disproportionately",
+   "ipa": "ˌdɪsprəˈpɔːʃənətli",
+   "pos": "adv",
+   "meaning": "một cách không cân xứng",
+   "paragraph": "3",
+   "asRead": "disproportionately",
+   "phrase": "disproportionately affecting",
+   "source": "She explains that low educational achievement can lead to many of these students dropping out of school - a problem disproportionately affecting female students.",
+   "translation": "Bà giải thích rằng kết quả học tập thấp có thể khiến nhiều em bỏ học, một vấn đề ảnh hưởng đến học sinh nữ với tỷ lệ cao hơn hẳn.",
+   "synonyms": [
+    {
+     "en": "unevenly",
+     "vi": "không đồng đều",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "to an excessive degree",
+     "vi": "quá mức",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "more heavily",
+     "vi": "nặng nề hơn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "disproportionately"
+   ],
+   "note": "Câu 21 • Female students xuất hiện khi bàn về việc bỏ học. Đừng đồng nhất chuyện bỏ học với việc từ chối tham gia nghiên cứu."
+  },
+  {
+   "id": 4224,
+   "passage": 2,
+   "number": 24,
+   "word": "investigate",
+   "ipa": "ɪnˈvestɪɡeɪt",
+   "pos": "v",
+   "meaning": "nghiên cứu xem",
+   "paragraph": "4",
+   "asRead": "investigating",
+   "phrase": "investigating whether",
+   "source": "Tsimpli and her colleagues are investigating whether these low learning outcomes could be caused by an Indian school system where the language that children are taught in often differs from the language used at home.",
+   "translation": "Tsimpli và đồng nghiệp đang tìm hiểu liệu kết quả học tập thấp có bắt nguồn từ hệ thống trường học ở Ấn Độ, nơi ngôn ngữ giảng dạy thường khác ngôn ngữ trẻ dùng ở nhà.",
+   "synonyms": [
+    {
+     "en": "examine",
+     "vi": "xem xét",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "explore",
+     "vi": "tìm hiểu",
+     "literalPassageCount": 44
+    },
+    {
+     "en": "look into",
+     "vi": "điều tra",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 82,
+   "forms": [
+    "investigate",
+    "investigates",
+    "investigated",
+    "investigating"
+   ],
+   "note": "Câu 22 • Investigating whether giới thiệu vấn đề đang được nghiên cứu, chưa xác nhận quan hệ nhân quả."
+  },
+  {
+   "id": 4225,
+   "passage": 2,
+   "number": 25,
+   "word": "outcome",
+   "ipa": "ˈaʊtkʌm",
+   "pos": "n",
+   "meaning": "kết quả",
+   "paragraph": "4",
+   "asRead": "outcomes",
+   "phrase": "learning outcomes",
+   "source": "Tsimpli and her colleagues are investigating whether these low learning outcomes could be caused by an Indian school system where the language that children are taught in often differs from the language used at home.",
+   "translation": "Tsimpli và đồng nghiệp đang tìm hiểu liệu kết quả học tập thấp có bắt nguồn từ hệ thống trường học ở Ấn Độ, nơi ngôn ngữ giảng dạy thường khác ngôn ngữ trẻ dùng ở nhà.",
+   "synonyms": [
+    {
+     "en": "result",
+     "vi": "kết quả",
+     "literalPassageCount": 220
+    },
+    {
+     "en": "effect",
+     "vi": "tác động",
+     "literalPassageCount": 113
+    },
+    {
+     "en": "consequence",
+     "vi": "hệ quả",
+     "literalPassageCount": 27
+    }
+   ],
+   "frequency": 51,
+   "forms": [
+    "outcome",
+    "outcomes"
+   ],
+   "note": "Câu 22 • Investigating whether giới thiệu vấn đề đang được nghiên cứu, chưa xác nhận quan hệ nhân quả."
+  },
+  {
+   "id": 4226,
+   "passage": 2,
+   "number": 26,
+   "word": "differ from",
+   "ipa": "ˈdɪfə frəm",
+   "pos": "v",
+   "meaning": "khác với",
+   "paragraph": "4",
+   "asRead": "differs from",
+   "phrase": "differs from the language",
+   "source": "Tsimpli and her colleagues are investigating whether these low learning outcomes could be caused by an Indian school system where the language that children are taught in often differs from the language used at home.",
+   "translation": "Tsimpli và đồng nghiệp đang tìm hiểu liệu kết quả học tập thấp có bắt nguồn từ hệ thống trường học ở Ấn Độ, nơi ngôn ngữ giảng dạy thường khác ngôn ngữ trẻ dùng ở nhà.",
+   "synonyms": [
+    {
+     "en": "be different from",
+     "vi": "khác",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "be unlike",
+     "vi": "không giống",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "contrast with",
+     "vi": "tương phản với",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 11,
+   "forms": [
+    "differ from",
+    "differs from",
+    "differed from"
+   ],
+   "note": "Câu 22 • Investigating whether giới thiệu vấn đề đang được nghiên cứu, chưa xác nhận quan hệ nhân quả."
+  },
+  {
+   "id": 4227,
+   "passage": 2,
+   "number": 27,
+   "word": "intend",
+   "ipa": "ɪnˈtend",
+   "pos": "v",
+   "meaning": "dự định",
+   "paragraph": "5",
+   "asRead": "intend",
+   "phrase": "intend to look",
+   "source": "They intend to look not only at test results, but also at variables such as the standard of schooling, the environment and the teaching practices themselves.",
+   "translation": "Họ dự định xem xét cả kết quả kiểm tra lẫn những biến số như chất lượng trường học, môi trường và chính cách thức giảng dạy.",
+   "synonyms": [
+    {
+     "en": "plan",
+     "vi": "lên kế hoạch",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "aim",
+     "vi": "nhắm tới",
+     "literalPassageCount": 56
+    },
+    {
+     "en": "mean",
+     "vi": "có ý định",
+     "literalPassageCount": 99
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "intend",
+    "intends",
+    "intended",
+    "intending"
+   ],
+   "note": "Câu 23 • Not only … but also khẳng định nhóm sẽ xem xét cả hai vế, bao gồm teaching practices."
+  },
+  {
+   "id": 4228,
+   "passage": 2,
+   "number": 28,
+   "word": "variable",
+   "ipa": "ˈveəriəbl",
+   "pos": "n",
+   "meaning": "biến số",
+   "paragraph": "5",
+   "asRead": "variables",
+   "phrase": "variables such as",
+   "source": "They intend to look not only at test results, but also at variables such as the standard of schooling, the environment and the teaching practices themselves.",
+   "translation": "Họ dự định xem xét cả kết quả kiểm tra lẫn những biến số như chất lượng trường học, môi trường và chính cách thức giảng dạy.",
+   "synonyms": [
+    {
+     "en": "factor",
+     "vi": "yếu tố",
+     "literalPassageCount": 57
+    },
+    {
+     "en": "parameter",
+     "vi": "tham số",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "element",
+     "vi": "thành phần",
+     "literalPassageCount": 29
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "variable",
+    "variables"
+   ],
+   "note": "Câu 23 • Not only … but also khẳng định nhóm sẽ xem xét cả hai vế, bao gồm teaching practices."
+  },
+  {
+   "id": 4229,
+   "passage": 2,
+   "number": 29,
+   "word": "standard",
+   "ipa": "ˈstændəd",
+   "pos": "n",
+   "meaning": "chất lượng",
+   "paragraph": "5",
+   "asRead": "standard",
+   "phrase": "standard of schooling",
+   "source": "They intend to look not only at test results, but also at variables such as the standard of schooling, the environment and the teaching practices themselves.",
+   "translation": "Họ dự định xem xét cả kết quả kiểm tra lẫn những biến số như chất lượng trường học, môi trường và chính cách thức giảng dạy.",
+   "synonyms": [
+    {
+     "en": "quality",
+     "vi": "chất lượng",
+     "literalPassageCount": 101
+    },
+    {
+     "en": "level",
+     "vi": "trình độ",
+     "literalPassageCount": 141
+    },
+    {
+     "en": "calibre",
+     "vi": "phẩm chất",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 111,
+   "forms": [
+    "standard",
+    "standards"
+   ],
+   "note": "Câu 23 • Not only … but also khẳng định nhóm sẽ xem xét cả hai vế, bao gồm teaching practices."
+  },
+  {
+   "id": 4230,
+   "passage": 2,
+   "number": 30,
+   "word": "practice",
+   "ipa": "ˈpræktɪs",
+   "pos": "n",
+   "meaning": "cách thực hiện",
+   "paragraph": "5",
+   "asRead": "practices",
+   "phrase": "teaching practices",
+   "source": "They intend to look not only at test results, but also at variables such as the standard of schooling, the environment and the teaching practices themselves.",
+   "translation": "Họ dự định xem xét cả kết quả kiểm tra lẫn những biến số như chất lượng trường học, môi trường và chính cách thức giảng dạy.",
+   "synonyms": [
+    {
+     "en": "method",
+     "vi": "phương pháp",
+     "literalPassageCount": 82
+    },
+    {
+     "en": "approach",
+     "vi": "cách tiếp cận",
+     "literalPassageCount": 130
+    },
+    {
+     "en": "technique",
+     "vi": "kỹ thuật",
+     "literalPassageCount": 41
+    }
+   ],
+   "frequency": 130,
+   "forms": [
+    "practice",
+    "practices"
+   ],
+   "note": "Câu 23 • Not only … but also khẳng định nhóm sẽ xem xét cả hai vế, bao gồm teaching practices."
+  },
+  {
+   "id": 4231,
+   "passage": 2,
+   "number": 31,
+   "word": "lack",
+   "ipa": "læk",
+   "pos": "n",
+   "meaning": "sự thiếu hụt",
+   "paragraph": "5",
+   "asRead": "lack",
+   "phrase": "the lack of pupil-centred teaching methods",
+   "source": "It's possible that one of the causes of low performance is the lack of pupil-centred teaching methods; in many Indian primary schools the teacher dominates and there is little room for independent learning.",
+   "translation": "Kết quả thấp có thể một phần do thiếu phương pháp lấy học sinh làm trung tâm. Tại nhiều trường tiểu học Ấn Độ, giáo viên chi phối lớp học và học sinh ít có cơ hội tự học.",
+   "synonyms": [
+    {
+     "en": "shortage",
+     "vi": "sự thiếu",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "absence",
+     "vi": "sự vắng mặt",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "insufficiency",
+     "vi": "sự không đủ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 107,
+   "forms": [
+    "lack",
+    "lacks"
+   ],
+   "note": "Little room for chỉ cơ hội hạn chế. Pupil-centred và teacher-dominated mô tả hai cách tổ chức lớp học."
+  },
+  {
+   "id": 4232,
+   "passage": 2,
+   "number": 32,
+   "word": "pupil-centred",
+   "ipa": "ˌpjuːpl ˈsentəd",
+   "pos": "adj",
+   "meaning": "lấy trò làm trung tâm",
+   "paragraph": "5",
+   "asRead": "pupil-centred",
+   "phrase": "pupil-centred teaching methods",
+   "source": "It's possible that one of the causes of low performance is the lack of pupil-centred teaching methods; in many Indian primary schools the teacher dominates and there is little room for independent learning.",
+   "translation": "Kết quả thấp có thể một phần do thiếu phương pháp lấy học sinh làm trung tâm. Tại nhiều trường tiểu học Ấn Độ, giáo viên chi phối lớp học và học sinh ít có cơ hội tự học.",
+   "synonyms": [
+    {
+     "en": "learner-centred",
+     "vi": "hướng vào người học",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "student-focused",
+     "vi": "chú trọng học sinh",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "child-centred",
+     "vi": "lấy trẻ làm trọng tâm",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "pupil-centred"
+   ],
+   "note": "Little room for chỉ cơ hội hạn chế. Pupil-centred và teacher-dominated mô tả hai cách tổ chức lớp học."
+  },
+  {
+   "id": 4233,
+   "passage": 2,
+   "number": 33,
+   "word": "dominate",
+   "ipa": "ˈdɒmɪneɪt",
+   "pos": "v",
+   "meaning": "giữ vai trò chi phối",
+   "paragraph": "5",
+   "asRead": "dominates",
+   "phrase": "the teacher dominates",
+   "source": "It's possible that one of the causes of low performance is the lack of pupil-centred teaching methods; in many Indian primary schools the teacher dominates and there is little room for independent learning.",
+   "translation": "Kết quả thấp có thể một phần do thiếu phương pháp lấy học sinh làm trung tâm. Tại nhiều trường tiểu học Ấn Độ, giáo viên chi phối lớp học và học sinh ít có cơ hội tự học.",
+   "synonyms": [
+    {
+     "en": "control",
+     "vi": "kiểm soát",
+     "literalPassageCount": 135
+    },
+    {
+     "en": "take charge",
+     "vi": "nắm quyền điều hành",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "hold sway",
+     "vi": "chi phối",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "dominate",
+    "dominates",
+    "dominated",
+    "dominating"
+   ],
+   "note": "Little room for chỉ cơ hội hạn chế. Pupil-centred và teacher-dominated mô tả hai cách tổ chức lớp học."
+  },
+  {
+   "id": 4234,
+   "passage": 2,
+   "number": 34,
+   "word": "independent",
+   "ipa": "ˌɪndɪˈpendənt",
+   "pos": "adj",
+   "meaning": "tự chủ",
+   "paragraph": "5",
+   "asRead": "independent",
+   "phrase": "independent learning",
+   "source": "It's possible that one of the causes of low performance is the lack of pupil-centred teaching methods; in many Indian primary schools the teacher dominates and there is little room for independent learning.",
+   "translation": "Kết quả thấp có thể một phần do thiếu phương pháp lấy học sinh làm trung tâm. Tại nhiều trường tiểu học Ấn Độ, giáo viên chi phối lớp học và học sinh ít có cơ hội tự học.",
+   "synonyms": [
+    {
+     "en": "autonomous",
+     "vi": "tự chủ",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "self-directed",
+     "vi": "tự định hướng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "individual",
+     "vi": "cá nhân",
+     "literalPassageCount": 131
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "independent"
+   ],
+   "note": "Little room for chỉ cơ hội hạn chế. Pupil-centred và teacher-dominated mô tả hai cách tổ chức lớp học."
+  },
+  {
+   "id": 4235,
+   "passage": 2,
+   "number": 35,
+   "word": "finding",
+   "ipa": "ˈfaɪndɪŋ",
+   "pos": "n",
+   "meaning": "phát hiện nghiên cứu",
+   "paragraph": "6",
+   "asRead": "findings",
+   "phrase": "the findings",
+   "source": "Although the findings are at a preliminary stage, Tsimpli and her team have found that the medium of instruction used in schools, especially English, may hold back those children who have little familiarity with, or exposure to, the language before starting school and outside of school life.",
+   "translation": "Dù mới có kết quả sơ bộ, nhóm Tsimpli nhận thấy ngôn ngữ giảng dạy, đặc biệt là tiếng Anh, có thể cản trở những trẻ ít quen hoặc ít tiếp xúc với ngôn ngữ ấy trước khi đi học và ngoài nhà trường.",
+   "synonyms": [
+    {
+     "en": "result",
+     "vi": "kết quả",
+     "literalPassageCount": 220
+    },
+    {
+     "en": "discovery",
+     "vi": "phát hiện",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "conclusion",
+     "vi": "kết luận",
+     "literalPassageCount": 39
+    }
+   ],
+   "frequency": 167,
+   "forms": [
+    "finding",
+    "findings"
+   ],
+   "note": "Câu 24 • Medium of instruction chỉ ngôn ngữ dùng để dạy các môn. May cho biết tác động chưa chắc xảy ra với mọi trẻ."
+  },
+  {
+   "id": 4236,
+   "passage": 2,
+   "number": 36,
+   "word": "medium",
+   "ipa": "ˈmiːdiəm",
+   "pos": "n",
+   "meaning": "phương tiện truyền đạt",
+   "paragraph": "6",
+   "asRead": "medium",
+   "phrase": "medium of instruction",
+   "source": "Although the findings are at a preliminary stage, Tsimpli and her team have found that the medium of instruction used in schools, especially English, may hold back those children who have little familiarity with, or exposure to, the language before starting school and outside of school life.",
+   "translation": "Dù mới có kết quả sơ bộ, nhóm Tsimpli nhận thấy ngôn ngữ giảng dạy, đặc biệt là tiếng Anh, có thể cản trở những trẻ ít quen hoặc ít tiếp xúc với ngôn ngữ ấy trước khi đi học và ngoài nhà trường.",
+   "synonyms": [
+    {
+     "en": "means",
+     "vi": "phương tiện",
+     "literalPassageCount": 194
+    },
+    {
+     "en": "channel",
+     "vi": "kênh",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "vehicle",
+     "vi": "công cụ truyền tải",
+     "literalPassageCount": 17
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "medium",
+    "mediums"
+   ],
+   "note": "Câu 24 • Medium of instruction chỉ ngôn ngữ dùng để dạy các môn. May cho biết tác động chưa chắc xảy ra với mọi trẻ."
+  },
+  {
+   "id": 4237,
+   "passage": 2,
+   "number": 37,
+   "word": "hold back",
+   "ipa": "həʊld bæk",
+   "pos": "v",
+   "meaning": "kìm hãm",
+   "paragraph": "6",
+   "asRead": "hold back",
+   "phrase": "hold back those children",
+   "source": "Although the findings are at a preliminary stage, Tsimpli and her team have found that the medium of instruction used in schools, especially English, may hold back those children who have little familiarity with, or exposure to, the language before starting school and outside of school life.",
+   "translation": "Dù mới có kết quả sơ bộ, nhóm Tsimpli nhận thấy ngôn ngữ giảng dạy, đặc biệt là tiếng Anh, có thể cản trở những trẻ ít quen hoặc ít tiếp xúc với ngôn ngữ ấy trước khi đi học và ngoài nhà trường.",
+   "synonyms": [
+    {
+     "en": "hinder",
+     "vi": "cản trở",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "impede",
+     "vi": "ngăn trở",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "slow down",
+     "vi": "làm chậm",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "hold back",
+    "held back",
+    "holding back"
+   ],
+   "note": "Câu 24 • Medium of instruction chỉ ngôn ngữ dùng để dạy các môn. May cho biết tác động chưa chắc xảy ra với mọi trẻ."
+  },
+  {
+   "id": 4238,
+   "passage": 2,
+   "number": 38,
+   "word": "familiarity",
+   "ipa": "fəˌmɪliˈærəti",
+   "pos": "n",
+   "meaning": "sự quen thuộc",
+   "paragraph": "6",
+   "asRead": "familiarity",
+   "phrase": "little familiarity",
+   "source": "Although the findings are at a preliminary stage, Tsimpli and her team have found that the medium of instruction used in schools, especially English, may hold back those children who have little familiarity with, or exposure to, the language before starting school and outside of school life.",
+   "translation": "Dù mới có kết quả sơ bộ, nhóm Tsimpli nhận thấy ngôn ngữ giảng dạy, đặc biệt là tiếng Anh, có thể cản trở những trẻ ít quen hoặc ít tiếp xúc với ngôn ngữ ấy trước khi đi học và ngoài nhà trường.",
+   "synonyms": [
+    {
+     "en": "knowledge",
+     "vi": "hiểu biết",
+     "literalPassageCount": 155
+    },
+    {
+     "en": "acquaintance",
+     "vi": "sự quen biết",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "experience",
+     "vi": "kinh nghiệm",
+     "literalPassageCount": 145
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "familiarity"
+   ],
+   "note": "Câu 24 • Medium of instruction chỉ ngôn ngữ dùng để dạy các môn. May cho biết tác động chưa chắc xảy ra với mọi trẻ."
+  },
+  {
+   "id": 4239,
+   "passage": 2,
+   "number": 39,
+   "word": "exposure",
+   "ipa": "ɪkˈspəʊʒə",
+   "pos": "n",
+   "meaning": "sự tiếp xúc",
+   "paragraph": "6",
+   "asRead": "exposure",
+   "phrase": "exposure to",
+   "source": "Although the findings are at a preliminary stage, Tsimpli and her team have found that the medium of instruction used in schools, especially English, may hold back those children who have little familiarity with, or exposure to, the language before starting school and outside of school life.",
+   "translation": "Dù mới có kết quả sơ bộ, nhóm Tsimpli nhận thấy ngôn ngữ giảng dạy, đặc biệt là tiếng Anh, có thể cản trở những trẻ ít quen hoặc ít tiếp xúc với ngôn ngữ ấy trước khi đi học và ngoài nhà trường.",
+   "synonyms": [
+    {
+     "en": "contact",
+     "vi": "tiếp xúc",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "encounter",
+     "vi": "lần gặp",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "experience",
+     "vi": "trải nghiệm",
+     "literalPassageCount": 145
+    }
+   ],
+   "frequency": 30,
+   "forms": [
+    "exposure",
+    "exposures"
+   ],
+   "note": "Câu 24 • Medium of instruction chỉ ngôn ngữ dùng để dạy các môn. May cho biết tác động chưa chắc xảy ra với mọi trẻ."
+  },
+  {
+   "id": 4240,
+   "passage": 2,
+   "number": 40,
+   "word": "withdraw",
+   "ipa": "wɪðˈdrɔː",
+   "pos": "v",
+   "meaning": "loại bỏ",
+   "paragraph": "7",
+   "asRead": "withdrawn",
+   "phrase": "English be withdrawn",
+   "source": "We are not suggesting that English be withdrawn - that ship has sailed - but we perhaps have to think more about learner needs.",
+   "translation": "Chúng tôi không đề nghị bỏ tiếng Anh vì cơ hội đó đã qua. Nhưng có lẽ chúng ta cần suy nghĩ nhiều hơn về nhu cầu của người học.",
+   "synonyms": [
+    {
+     "en": "remove",
+     "vi": "bỏ",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "drop",
+     "vi": "bỏ đi",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "discontinue",
+     "vi": "ngừng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "withdraw",
+    "withdraws",
+    "withdrew",
+    "withdrawn"
+   ],
+   "note": "Câu 25 • That ship has sailed là thành ngữ chỉ cơ hội đã qua. Rút môn tiếng Anh khác với thay đổi ngôn ngữ dạy các môn khác."
+  },
+  {
+   "id": 4241,
+   "passage": 2,
+   "number": 41,
+   "word": "unanticipated",
+   "ipa": "ˌʌnænˈtɪsɪpeɪtɪd",
+   "pos": "adj",
+   "meaning": "ngoài dự đoán",
+   "paragraph": "8",
+   "asRead": "unanticipated",
+   "phrase": "an unanticipated finding",
+   "source": "While the preliminary results show there is no difference in general intelligence among boys and girls from slum areas versus those from urban poor backgrounds, an unanticipated finding has been that children from slum backgrounds do not seem to lag behind children from other urban poor backgrounds - and in some cases outperform them (e.g. in numeracy and literacy tasks).",
+   "translation": "Kết quả ban đầu cho thấy không có khác biệt về trí thông minh chung giữa trẻ trai và trẻ gái ở các khu ổ chuột so với trẻ nghèo khác ở thành thị. Điều bất ngờ là trẻ ở khu ổ chuột dường như không tụt lại, thậm chí có lúc còn làm tốt hơn về tính toán và đọc viết.",
+   "synonyms": [
+    {
+     "en": "unexpected",
+     "vi": "bất ngờ",
+     "literalPassageCount": 42
+    },
+    {
+     "en": "unforeseen",
+     "vi": "không lường trước",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "surprising",
+     "vi": "đáng ngạc nhiên",
+     "literalPassageCount": 41
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "unanticipated"
+   ],
+   "note": "Câu 26 • Do not seem to lag behind và in some cases outperform biểu thị hai mức khác nhau. Không phải mọi trẻ đều đạt điểm cao hơn."
+  },
+  {
+   "id": 4242,
+   "passage": 2,
+   "number": 42,
+   "word": "lag behind",
+   "ipa": "læɡ bɪˈhaɪnd",
+   "pos": "v",
+   "meaning": "tụt lại phía sau",
+   "paragraph": "8",
+   "asRead": "lag behind",
+   "phrase": "lag behind children",
+   "source": "While the preliminary results show there is no difference in general intelligence among boys and girls from slum areas versus those from urban poor backgrounds, an unanticipated finding has been that children from slum backgrounds do not seem to lag behind children from other urban poor backgrounds - and in some cases outperform them (e.g. in numeracy and literacy tasks).",
+   "translation": "Kết quả ban đầu cho thấy không có khác biệt về trí thông minh chung giữa trẻ trai và trẻ gái ở các khu ổ chuột so với trẻ nghèo khác ở thành thị. Điều bất ngờ là trẻ ở khu ổ chuột dường như không tụt lại, thậm chí có lúc còn làm tốt hơn về tính toán và đọc viết.",
+   "synonyms": [
+    {
+     "en": "fall behind",
+     "vi": "chậm hơn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "trail",
+     "vi": "theo sau",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "do less well than",
+     "vi": "làm kém hơn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "lag behind"
+   ],
+   "note": "Câu 26 • Do not seem to lag behind và in some cases outperform biểu thị hai mức khác nhau. Không phải mọi trẻ đều đạt điểm cao hơn."
+  },
+  {
+   "id": 4243,
+   "passage": 2,
+   "number": 43,
+   "word": "outperform",
+   "ipa": "ˌaʊtpəˈfɔːm",
+   "pos": "v",
+   "meaning": "làm tốt hơn",
+   "paragraph": "8",
+   "asRead": "outperform",
+   "phrase": "outperform them",
+   "source": "While the preliminary results show there is no difference in general intelligence among boys and girls from slum areas versus those from urban poor backgrounds, an unanticipated finding has been that children from slum backgrounds do not seem to lag behind children from other urban poor backgrounds - and in some cases outperform them (e.g. in numeracy and literacy tasks).",
+   "translation": "Kết quả ban đầu cho thấy không có khác biệt về trí thông minh chung giữa trẻ trai và trẻ gái ở các khu ổ chuột so với trẻ nghèo khác ở thành thị. Điều bất ngờ là trẻ ở khu ổ chuột dường như không tụt lại, thậm chí có lúc còn làm tốt hơn về tính toán và đọc viết.",
+   "synonyms": [
+    {
+     "en": "surpass",
+     "vi": "vượt",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "do better than",
+     "vi": "làm tốt hơn",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "outdo",
+     "vi": "làm tốt hơn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "outperform",
+    "outperforming"
+   ],
+   "note": "Câu 26 • Do not seem to lag behind và in some cases outperform biểu thị hai mức khác nhau. Không phải mọi trẻ đều đạt điểm cao hơn."
+  },
+  {
+   "id": 4244,
+   "passage": 2,
+   "number": 44,
+   "word": "numeracy",
+   "ipa": "ˈnjuːmərəsi",
+   "pos": "n",
+   "meaning": "kỹ năng tính toán",
+   "paragraph": "8",
+   "asRead": "numeracy",
+   "phrase": "numeracy and literacy tasks",
+   "source": "While the preliminary results show there is no difference in general intelligence among boys and girls from slum areas versus those from urban poor backgrounds, an unanticipated finding has been that children from slum backgrounds do not seem to lag behind children from other urban poor backgrounds - and in some cases outperform them (e.g. in numeracy and literacy tasks).",
+   "translation": "Kết quả ban đầu cho thấy không có khác biệt về trí thông minh chung giữa trẻ trai và trẻ gái ở các khu ổ chuột so với trẻ nghèo khác ở thành thị. Điều bất ngờ là trẻ ở khu ổ chuột dường như không tụt lại, thậm chí có lúc còn làm tốt hơn về tính toán và đọc viết.",
+   "synonyms": [
+    {
+     "en": "number skills",
+     "vi": "kỹ năng về số",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "arithmetic ability",
+     "vi": "khả năng số học",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "basic maths",
+     "vi": "toán cơ bản",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "numeracy"
+   ],
+   "note": "Câu 26 • Do not seem to lag behind và in some cases outperform biểu thị hai mức khác nhau. Không phải mọi trẻ đều đạt điểm cao hơn."
+  },
+  {
+   "id": 4245,
+   "passage": 2,
+   "number": 45,
+   "word": "literacy",
+   "ipa": "ˈlɪtərəsi",
+   "pos": "n",
+   "meaning": "khả năng đọc viết",
+   "paragraph": "8",
+   "asRead": "literacy",
+   "phrase": "literacy tasks",
+   "source": "While the preliminary results show there is no difference in general intelligence among boys and girls from slum areas versus those from urban poor backgrounds, an unanticipated finding has been that children from slum backgrounds do not seem to lag behind children from other urban poor backgrounds - and in some cases outperform them (e.g. in numeracy and literacy tasks).",
+   "translation": "Kết quả ban đầu cho thấy không có khác biệt về trí thông minh chung giữa trẻ trai và trẻ gái ở các khu ổ chuột so với trẻ nghèo khác ở thành thị. Điều bất ngờ là trẻ ở khu ổ chuột dường như không tụt lại, thậm chí có lúc còn làm tốt hơn về tính toán và đọc viết.",
+   "synonyms": [
+    {
+     "en": "reading and writing",
+     "vi": "đọc và viết",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "written skills",
+     "vi": "kỹ năng dùng chữ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "command of writing",
+     "vi": "khả năng viết",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "literacy"
+   ],
+   "note": "Câu 26 • Do not seem to lag behind và in some cases outperform biểu thị hai mức khác nhau. Không phải mọi trẻ đều đạt điểm cao hơn."
+  },
+  {
+   "id": 4246,
+   "passage": 2,
+   "number": 46,
+   "word": "mature",
+   "ipa": "məˈtʃʊə",
+   "pos": "v",
+   "meaning": "trưởng thành",
+   "paragraph": "8",
+   "asRead": "mature",
+   "phrase": "mature faster",
+   "source": "They are likely to mature faster and come into closer contact with the numeracy skills essential for day-to-day survival.",
+   "translation": "Các em có thể trưởng thành nhanh hơn và tiếp xúc nhiều hơn với kỹ năng tính toán thiết yếu cho cuộc sống hằng ngày.",
+   "synonyms": [
+    {
+     "en": "grow up",
+     "vi": "lớn lên",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "develop",
+     "vi": "phát triển",
+     "literalPassageCount": 129
+    },
+    {
+     "en": "come of age",
+     "vi": "đến tuổi trưởng thành",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "mature",
+    "matures",
+    "matured",
+    "maturing"
+   ],
+   "note": "Likely cho thấy đây là cách giải thích có thể có, chưa phải kết luận chắc chắn."
+  },
+  {
+   "id": 4247,
+   "passage": 2,
+   "number": 47,
+   "word": "essential",
+   "ipa": "ɪˈsenʃl",
+   "pos": "adj",
+   "meaning": "thiết yếu",
+   "paragraph": "8",
+   "asRead": "essential",
+   "phrase": "essential for day-to-day survival",
+   "source": "They are likely to mature faster and come into closer contact with the numeracy skills essential for day-to-day survival.",
+   "translation": "Các em có thể trưởng thành nhanh hơn và tiếp xúc nhiều hơn với kỹ năng tính toán thiết yếu cho cuộc sống hằng ngày.",
+   "synonyms": [
+    {
+     "en": "necessary",
+     "vi": "cần thiết",
+     "literalPassageCount": 107
+    },
+    {
+     "en": "vital",
+     "vi": "sống còn",
+     "literalPassageCount": 68
+    },
+    {
+     "en": "indispensable",
+     "vi": "không thể thiếu",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 90,
+   "forms": [
+    "essential"
+   ],
+   "note": "Likely cho thấy đây là cách giải thích có thể có, chưa phải kết luận chắc chắn."
+  },
+  {
+   "id": 4248,
+   "passage": 2,
+   "number": 48,
+   "word": "keen",
+   "ipa": "kiːn",
+   "pos": "adj",
+   "meaning": "rất muốn",
+   "paragraph": "9",
+   "asRead": "keen",
+   "phrase": "keen to use",
+   "source": "The project has already caught the attention of government ministers, who are keen to use the findings of the study to inform and adjust school policy in Delhi and the wider state.",
+   "translation": "Dự án đã thu hút sự chú ý của các bộ trưởng, những người rất muốn dùng kết quả nghiên cứu làm căn cứ và điều chỉnh chính sách trường học ở Delhi cùng khu vực rộng hơn.",
+   "synonyms": [
+    {
+     "en": "eager",
+     "vi": "háo hức",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "enthusiastic",
+     "vi": "nhiệt tình",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "very willing",
+     "vi": "rất sẵn lòng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "keen"
+   ],
+   "note": "Inform a policy có nghĩa cung cấp căn cứ cho chính sách. Adjust chỉ việc sửa đổi sau khi xem xét."
+  },
+  {
+   "id": 4249,
+   "passage": 2,
+   "number": 49,
+   "word": "adjust",
+   "ipa": "əˈdʒʌst",
+   "pos": "v",
+   "meaning": "điều chỉnh",
+   "paragraph": "9",
+   "asRead": "adjust",
+   "phrase": "adjust school policy",
+   "source": "The project has already caught the attention of government ministers, who are keen to use the findings of the study to inform and adjust school policy in Delhi and the wider state.",
+   "translation": "Dự án đã thu hút sự chú ý của các bộ trưởng, những người rất muốn dùng kết quả nghiên cứu làm căn cứ và điều chỉnh chính sách trường học ở Delhi cùng khu vực rộng hơn.",
+   "synonyms": [
+    {
+     "en": "modify",
+     "vi": "sửa đổi",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "adapt",
+     "vi": "điều chỉnh cho phù hợp",
+     "literalPassageCount": 36
+    },
+    {
+     "en": "revise",
+     "vi": "xem xét sửa đổi",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 30,
+   "forms": [
+    "adjust",
+    "adjusted",
+    "adjusting"
+   ],
+   "note": "Inform a policy có nghĩa cung cấp căn cứ cho chính sách. Adjust chỉ việc sửa đổi sau khi xem xét."
+  },
+  {
+   "id": 4250,
+   "passage": 2,
+   "number": 50,
+   "word": "transfer",
+   "ipa": "trænsˈfɜː",
+   "pos": "v",
+   "meaning": "truyền đạt",
+   "paragraph": "10",
+   "asRead": "transferred",
+   "phrase": "knowledge is transferred",
+   "source": "'Language is central to the way knowledge is transferred - so the medium of instruction is obviously hugely influential.",
+   "translation": "Ngôn ngữ giữ vai trò cốt lõi trong cách truyền đạt kiến thức nên ngôn ngữ giảng dạy rõ ràng có ảnh hưởng rất lớn.",
+   "synonyms": [
+    {
+     "en": "convey",
+     "vi": "truyền tải",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "pass on",
+     "vi": "truyền lại",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "communicate",
+     "vi": "truyền đạt",
+     "literalPassageCount": 37
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "transfer",
+    "transfers",
+    "transferred",
+    "transferring"
+   ],
+   "note": "Trong ngữ cảnh giáo dục, transfer knowledge là truyền đạt kiến thức từ người này sang người khác."
+  },
+  {
+   "id": 4301,
+   "passage": 3,
+   "number": 1,
+   "word": "to start with",
+   "ipa": "tə ˈstɑːt wɪð",
+   "pos": "phr",
+   "meaning": "lúc đầu",
+   "paragraph": "1",
+   "asRead": "to start with",
+   "phrase": "simple enough to start with",
+   "source": "What seemed simple enough to start with triggered an almost obsessive, decade-long journey, marked by a series of obstacles that would have deterred anyone less determined.",
+   "translation": "Việc tưởng chừng đơn giản ban đầu lại mở ra một hành trình kéo dài cả thập kỷ, gần như trở thành nỗi ám ảnh. Hàng loạt trở ngại trên đường có lẽ đã khiến ai kém quyết tâm hơn phải chùn bước.",
+   "synonyms": [
+    {
+     "en": "initially",
+     "vi": "ban đầu",
+     "literalPassageCount": 53
+    },
+    {
+     "en": "at first",
+     "vi": "lúc đầu",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "to begin with",
+     "vi": "thoạt đầu",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "to start with"
+   ],
+   "note": "Câu 27–28 • A series of obstacles tương ứng với numerous problems. Would have deterred nói về một người giả định kém quyết tâm hơn."
+  },
+  {
+   "id": 4302,
+   "passage": 3,
+   "number": 2,
+   "word": "obsessive",
+   "ipa": "əbˈsesɪv",
+   "pos": "adj",
+   "meaning": "đến mức ám ảnh",
+   "paragraph": "1",
+   "asRead": "obsessive",
+   "phrase": "almost obsessive",
+   "source": "What seemed simple enough to start with triggered an almost obsessive, decade-long journey, marked by a series of obstacles that would have deterred anyone less determined.",
+   "translation": "Việc tưởng chừng đơn giản ban đầu lại mở ra một hành trình kéo dài cả thập kỷ, gần như trở thành nỗi ám ảnh. Hàng loạt trở ngại trên đường có lẽ đã khiến ai kém quyết tâm hơn phải chùn bước.",
+   "synonyms": [
+    {
+     "en": "all-consuming",
+     "vi": "chiếm hết tâm trí",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "compulsive",
+     "vi": "khó cưỡng",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "excessive",
+     "vi": "quá mức",
+     "literalPassageCount": 15
+    }
+   ],
+   "frequency": 12,
+   "forms": [
+    "obsessive"
+   ],
+   "note": "Câu 27–28 • A series of obstacles tương ứng với numerous problems. Would have deterred nói về một người giả định kém quyết tâm hơn."
+  },
+  {
+   "id": 4303,
+   "passage": 3,
+   "number": 3,
+   "word": "obstacle",
+   "ipa": "ˈɒbstəkl",
+   "pos": "n",
+   "meaning": "trở ngại",
+   "paragraph": "1",
+   "asRead": "obstacles",
+   "phrase": "a series of obstacles",
+   "source": "What seemed simple enough to start with triggered an almost obsessive, decade-long journey, marked by a series of obstacles that would have deterred anyone less determined.",
+   "translation": "Việc tưởng chừng đơn giản ban đầu lại mở ra một hành trình kéo dài cả thập kỷ, gần như trở thành nỗi ám ảnh. Hàng loạt trở ngại trên đường có lẽ đã khiến ai kém quyết tâm hơn phải chùn bước.",
+   "synonyms": [
+    {
+     "en": "barrier",
+     "vi": "rào cản",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "hurdle",
+     "vi": "trở ngại",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "difficulty",
+     "vi": "khó khăn",
+     "literalPassageCount": 37
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "obstacle",
+    "obstacles"
+   ],
+   "note": "Câu 27–28 • A series of obstacles tương ứng với numerous problems. Would have deterred nói về một người giả định kém quyết tâm hơn."
+  },
+  {
+   "id": 4304,
+   "passage": 3,
+   "number": 4,
+   "word": "deter",
+   "ipa": "dɪˈtɜː",
+   "pos": "v",
+   "meaning": "làm nản lòng",
+   "paragraph": "1",
+   "asRead": "deterred",
+   "phrase": "deterred anyone less determined",
+   "source": "What seemed simple enough to start with triggered an almost obsessive, decade-long journey, marked by a series of obstacles that would have deterred anyone less determined.",
+   "translation": "Việc tưởng chừng đơn giản ban đầu lại mở ra một hành trình kéo dài cả thập kỷ, gần như trở thành nỗi ám ảnh. Hàng loạt trở ngại trên đường có lẽ đã khiến ai kém quyết tâm hơn phải chùn bước.",
+   "synonyms": [
+    {
+     "en": "discourage",
+     "vi": "làm nhụt chí",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "put off",
+     "vi": "làm chùn bước",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "dissuade",
+     "vi": "can ngăn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "deter",
+    "deters",
+    "deterred"
+   ],
+   "note": "Câu 27–28 • A series of obstacles tương ứng với numerous problems. Would have deterred nói về một người giả định kém quyết tâm hơn."
+  },
+  {
+   "id": 4305,
+   "passage": 3,
+   "number": 5,
+   "word": "determined",
+   "ipa": "dɪˈtɜːmɪnd",
+   "pos": "adj",
+   "meaning": "quyết tâm",
+   "paragraph": "1",
+   "asRead": "determined",
+   "phrase": "less determined",
+   "source": "What seemed simple enough to start with triggered an almost obsessive, decade-long journey, marked by a series of obstacles that would have deterred anyone less determined.",
+   "translation": "Việc tưởng chừng đơn giản ban đầu lại mở ra một hành trình kéo dài cả thập kỷ, gần như trở thành nỗi ám ảnh. Hàng loạt trở ngại trên đường có lẽ đã khiến ai kém quyết tâm hơn phải chùn bước.",
+   "synonyms": [
+    {
+     "en": "resolute",
+     "vi": "kiên quyết",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "persistent",
+     "vi": "kiên trì",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "single-minded",
+     "vi": "chuyên tâm",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 41,
+   "forms": [
+    "determined"
+   ],
+   "note": "Câu 27–28 • A series of obstacles tương ứng với numerous problems. Would have deterred nói về một người giả định kém quyết tâm hơn."
+  },
+  {
+   "id": 4306,
+   "passage": 3,
+   "number": 6,
+   "word": "establish",
+   "ipa": "ɪˈstæblɪʃ",
+   "pos": "v",
+   "meaning": "thành lập",
+   "paragraph": "1",
+   "asRead": "establishing",
+   "phrase": "establishing the world's only bespoke globemaking company",
+   "source": "It ended with his establishing the world's only bespoke globemaking company.",
+   "translation": "Cuối cùng, ông thành lập công ty duy nhất trên thế giới chuyên làm quả địa cầu theo yêu cầu.",
+   "synonyms": [
+    {
+     "en": "found",
+     "vi": "sáng lập",
+     "literalPassageCount": 418
+    },
+    {
+     "en": "set up",
+     "vi": "lập ra",
+     "literalPassageCount": 55
+    },
+    {
+     "en": "launch",
+     "vi": "khởi lập",
+     "literalPassageCount": 19
+    }
+   ],
+   "frequency": 128,
+   "forms": [
+    "establish",
+    "establishes",
+    "established",
+    "establishing"
+   ],
+   "note": "Establish a company đồng nghĩa với found a company. Bespoke nhấn mạnh việc làm theo yêu cầu riêng của khách."
+  },
+  {
+   "id": 4307,
+   "passage": 3,
+   "number": 7,
+   "word": "bespoke",
+   "ipa": "bɪˈspəʊk",
+   "pos": "adj",
+   "meaning": "làm theo yêu cầu",
+   "paragraph": "1",
+   "asRead": "bespoke",
+   "phrase": "bespoke globemaking company",
+   "source": "It ended with his establishing the world's only bespoke globemaking company.",
+   "translation": "Cuối cùng, ông thành lập công ty duy nhất trên thế giới chuyên làm quả địa cầu theo yêu cầu.",
+   "synonyms": [
+    {
+     "en": "custom-made",
+     "vi": "đặt làm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "tailor-made",
+     "vi": "làm riêng",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "made to order",
+     "vi": "làm theo đơn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "bespoke"
+   ],
+   "note": "Establish a company đồng nghĩa với found a company. Bespoke nhấn mạnh việc làm theo yêu cầu riêng của khách."
+  },
+  {
+   "id": 4308,
+   "passage": 3,
+   "number": 8,
+   "word": "account",
+   "ipa": "əˈkaʊnt",
+   "pos": "n",
+   "meaning": "lời kể",
+   "paragraph": "2",
+   "asRead": "account",
+   "phrase": "Bellerby's account",
+   "source": "The first surprise in The Globemakers, Bellerby's account of this impulsive enterprise, is that obtaining such a globe was not simply a matter of a quick online order and a repressed sigh at the shipping costs.",
+   "translation": "Điều bất ngờ đầu tiên trong The Globemakers, cuốn sách Bellerby kể về dự án ngẫu hứng này, là để có được quả địa cầu như ý, ông không thể chỉ nhanh tay đặt hàng qua mạng rồi nén tiếng thở dài vì phí vận chuyển.",
+   "synonyms": [
+    {
+     "en": "description",
+     "vi": "lời mô tả",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "narrative",
+     "vi": "câu chuyện",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "report",
+     "vi": "bản tường thuật",
+     "literalPassageCount": 43
+    }
+   ],
+   "frequency": 93,
+   "forms": [
+    "account",
+    "accounts"
+   ],
+   "note": "Câu 29 • A quick online order chuyển thành a straightforward internet purchase. Account ở đây là lời kể."
+  },
+  {
+   "id": 4309,
+   "passage": 3,
+   "number": 9,
+   "word": "impulsive",
+   "ipa": "ɪmˈpʌlsɪv",
+   "pos": "adj",
+   "meaning": "ngẫu hứng",
+   "paragraph": "2",
+   "asRead": "impulsive",
+   "phrase": "impulsive enterprise",
+   "source": "The first surprise in The Globemakers, Bellerby's account of this impulsive enterprise, is that obtaining such a globe was not simply a matter of a quick online order and a repressed sigh at the shipping costs.",
+   "translation": "Điều bất ngờ đầu tiên trong The Globemakers, cuốn sách Bellerby kể về dự án ngẫu hứng này, là để có được quả địa cầu như ý, ông không thể chỉ nhanh tay đặt hàng qua mạng rồi nén tiếng thở dài vì phí vận chuyển.",
+   "synonyms": [
+    {
+     "en": "spontaneous",
+     "vi": "tự phát",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "unplanned",
+     "vi": "không dự tính trước",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "hasty",
+     "vi": "vội vàng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "impulsive"
+   ],
+   "note": "Câu 29 • A quick online order chuyển thành a straightforward internet purchase. Account ở đây là lời kể."
+  },
+  {
+   "id": 4310,
+   "passage": 3,
+   "number": 10,
+   "word": "obtain",
+   "ipa": "əbˈteɪn",
+   "pos": "v",
+   "meaning": "có được",
+   "paragraph": "2",
+   "asRead": "obtaining",
+   "phrase": "obtaining such a globe",
+   "source": "The first surprise in The Globemakers, Bellerby's account of this impulsive enterprise, is that obtaining such a globe was not simply a matter of a quick online order and a repressed sigh at the shipping costs.",
+   "translation": "Điều bất ngờ đầu tiên trong The Globemakers, cuốn sách Bellerby kể về dự án ngẫu hứng này, là để có được quả địa cầu như ý, ông không thể chỉ nhanh tay đặt hàng qua mạng rồi nén tiếng thở dài vì phí vận chuyển.",
+   "synonyms": [
+    {
+     "en": "acquire",
+     "vi": "có được",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "get",
+     "vi": "lấy được",
+     "literalPassageCount": 241
+    },
+    {
+     "en": "secure",
+     "vi": "kiếm được",
+     "literalPassageCount": 20
+    }
+   ],
+   "frequency": 64,
+   "forms": [
+    "obtain",
+    "obtains",
+    "obtained",
+    "obtaining"
+   ],
+   "note": "Câu 29 • A quick online order chuyển thành a straightforward internet purchase. Account ở đây là lời kể."
+  },
+  {
+   "id": 4311,
+   "passage": 3,
+   "number": 11,
+   "word": "order",
+   "ipa": "ˈɔːdə",
+   "pos": "n",
+   "meaning": "việc đặt hàng",
+   "paragraph": "2",
+   "asRead": "order",
+   "phrase": "a quick online order",
+   "source": "The first surprise in The Globemakers, Bellerby's account of this impulsive enterprise, is that obtaining such a globe was not simply a matter of a quick online order and a repressed sigh at the shipping costs.",
+   "translation": "Điều bất ngờ đầu tiên trong The Globemakers, cuốn sách Bellerby kể về dự án ngẫu hứng này, là để có được quả địa cầu như ý, ông không thể chỉ nhanh tay đặt hàng qua mạng rồi nén tiếng thở dài vì phí vận chuyển.",
+   "synonyms": [
+    {
+     "en": "purchase",
+     "vi": "việc mua",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "request for goods",
+     "vi": "yêu cầu mua hàng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "buying online",
+     "vi": "mua qua mạng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 187,
+   "forms": [
+    "order",
+    "orders"
+   ],
+   "note": "Câu 29 • A quick online order chuyển thành a straightforward internet purchase. Account ở đây là lời kể."
+  },
+  {
+   "id": 4312,
+   "passage": 3,
+   "number": 12,
+   "word": "contrary to",
+   "ipa": "ˈkɒntrəri tə",
+   "pos": "prep",
+   "meaning": "trái với",
+   "paragraph": "2",
+   "asRead": "contrary to",
+   "phrase": "contrary to stubbornly held popular views",
+   "source": "After all, contrary to stubbornly held popular views of our ancestors' geographical ignorance, we have known that the world is spherical since at least the 6th century BCE.",
+   "translation": "Suy cho cùng, trái với quan niệm phổ biến dai dẳng rằng tổ tiên chúng ta thiếu hiểu biết về địa lý, con người đã biết Trái Đất hình cầu ít nhất từ thế kỷ VI trước Công nguyên.",
+   "synonyms": [
+    {
+     "en": "in contrast to",
+     "vi": "tương phản với",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "unlike",
+     "vi": "khác với",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "in opposition to",
+     "vi": "đối lập với",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "contrary to"
+   ],
+   "note": "Câu 33 • Contrary to báo hiệu lập luận sau đó đi ngược quan điểm được nêu. Since at least đặt mốc sớm nhất được xác nhận."
+  },
+  {
+   "id": 4313,
+   "passage": 3,
+   "number": 13,
+   "word": "stubbornly",
+   "ipa": "ˈstʌbənli",
+   "pos": "adv",
+   "meaning": "một cách cố chấp",
+   "paragraph": "2",
+   "asRead": "stubbornly",
+   "phrase": "stubbornly held",
+   "source": "After all, contrary to stubbornly held popular views of our ancestors' geographical ignorance, we have known that the world is spherical since at least the 6th century BCE.",
+   "translation": "Suy cho cùng, trái với quan niệm phổ biến dai dẳng rằng tổ tiên chúng ta thiếu hiểu biết về địa lý, con người đã biết Trái Đất hình cầu ít nhất từ thế kỷ VI trước Công nguyên.",
+   "synonyms": [
+    {
+     "en": "persistently",
+     "vi": "dai dẳng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "obstinately",
+     "vi": "ngoan cố",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "tenaciously",
+     "vi": "bám chặt",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "stubbornly"
+   ],
+   "note": "Câu 33 • Contrary to báo hiệu lập luận sau đó đi ngược quan điểm được nêu. Since at least đặt mốc sớm nhất được xác nhận."
+  },
+  {
+   "id": 4314,
+   "passage": 3,
+   "number": 14,
+   "word": "ignorance",
+   "ipa": "ˈɪɡnərəns",
+   "pos": "n",
+   "meaning": "sự thiếu hiểu biết",
+   "paragraph": "2",
+   "asRead": "ignorance",
+   "phrase": "geographical ignorance",
+   "source": "After all, contrary to stubbornly held popular views of our ancestors' geographical ignorance, we have known that the world is spherical since at least the 6th century BCE.",
+   "translation": "Suy cho cùng, trái với quan niệm phổ biến dai dẳng rằng tổ tiên chúng ta thiếu hiểu biết về địa lý, con người đã biết Trái Đất hình cầu ít nhất từ thế kỷ VI trước Công nguyên.",
+   "synonyms": [
+    {
+     "en": "lack of knowledge",
+     "vi": "thiếu kiến thức",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "unawareness",
+     "vi": "sự không biết",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "unfamiliarity",
+     "vi": "không quen thuộc",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "ignorance"
+   ],
+   "note": "Câu 33 • Contrary to báo hiệu lập luận sau đó đi ngược quan điểm được nêu. Since at least đặt mốc sớm nhất được xác nhận."
+  },
+  {
+   "id": 4315,
+   "passage": 3,
+   "number": 15,
+   "word": "spherical",
+   "ipa": "ˈsferɪkl",
+   "pos": "adj",
+   "meaning": "có hình cầu",
+   "paragraph": "2",
+   "asRead": "spherical",
+   "phrase": "the world is spherical",
+   "source": "After all, contrary to stubbornly held popular views of our ancestors' geographical ignorance, we have known that the world is spherical since at least the 6th century BCE.",
+   "translation": "Suy cho cùng, trái với quan niệm phổ biến dai dẳng rằng tổ tiên chúng ta thiếu hiểu biết về địa lý, con người đã biết Trái Đất hình cầu ít nhất từ thế kỷ VI trước Công nguyên.",
+   "synonyms": [
+    {
+     "en": "round",
+     "vi": "tròn",
+     "literalPassageCount": 37
+    },
+    {
+     "en": "globe-shaped",
+     "vi": "hình cầu",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "ball-shaped",
+     "vi": "hình quả bóng",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "spherical"
+   ],
+   "note": "Câu 33 • Contrary to báo hiệu lập luận sau đó đi ngược quan điểm được nêu. Since at least đặt mốc sớm nhất được xác nhận."
+  },
+  {
+   "id": 4316,
+   "passage": 3,
+   "number": 16,
+   "word": "reason",
+   "ipa": "ˈriːzn",
+   "pos": "v",
+   "meaning": "suy luận",
+   "paragraph": "2",
+   "asRead": "reasoned",
+   "phrase": "Bellerby reasoned",
+   "source": "Surely, Bellerby reasoned, a good-quality globe wouldn't be difficult to find.",
+   "translation": "Bellerby nghĩ rằng chắc hẳn tìm một quả địa cầu chất lượng tốt sẽ chẳng khó.",
+   "synonyms": [
+    {
+     "en": "conclude",
+     "vi": "kết luận",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "think",
+     "vi": "nghĩ",
+     "literalPassageCount": 194
+    },
+    {
+     "en": "deduce",
+     "vi": "suy ra",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 235,
+   "forms": [
+    "reason",
+    "reasons",
+    "reasoned",
+    "reasoning"
+   ],
+   "note": "Câu 36 • Reasoned giới thiệu suy nghĩ ban đầu. Wouldn’t be difficult tương ứng với have few problems."
+  },
+  {
+   "id": 4317,
+   "passage": 3,
+   "number": 17,
+   "word": "good-quality",
+   "ipa": "ˌɡʊd ˈkwɒləti",
+   "pos": "adj",
+   "meaning": "có chất lượng tốt",
+   "paragraph": "2",
+   "asRead": "good-quality",
+   "phrase": "a good-quality globe",
+   "source": "Surely, Bellerby reasoned, a good-quality globe wouldn't be difficult to find.",
+   "translation": "Bellerby nghĩ rằng chắc hẳn tìm một quả địa cầu chất lượng tốt sẽ chẳng khó.",
+   "synonyms": [
+    {
+     "en": "well-made",
+     "vi": "làm tốt",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "high-quality",
+     "vi": "chất lượng cao",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "of a good standard",
+     "vi": "đạt chuẩn tốt",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "good-quality"
+   ],
+   "note": "Câu 36 • Reasoned giới thiệu suy nghĩ ban đầu. Wouldn’t be difficult tương ứng với have few problems."
+  },
+  {
+   "id": 4318,
+   "passage": 3,
+   "number": 18,
+   "word": "come across",
+   "ipa": "kʌm əˈkrɒs",
+   "pos": "v",
+   "meaning": "tình cờ tìm thấy",
+   "paragraph": "3",
+   "asRead": "came across",
+   "phrase": "came across shoddy commercial versions",
+   "source": "Bellerby came across shoddy commercial versions designed for school classrooms and genuine antiques in auction houses that would have bust his budget.",
+   "translation": "Bellerby tình cờ gặp những phiên bản thương mại kém chất lượng dành cho lớp học và những món đồ cổ thật trong các nhà đấu giá mà nếu mua sẽ vượt ngân sách của ông.",
+   "synonyms": [
+    {
+     "en": "encounter",
+     "vi": "gặp",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "stumble upon",
+     "vi": "tình cờ gặp",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "happen upon",
+     "vi": "tình cờ thấy",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "come across",
+    "came across",
+    "comes across"
+   ],
+   "note": "Câu 30–31 • Shoddy commercial versions gợi inferior makes. Designed for school classrooms nêu mục đích sử dụng."
+  },
+  {
+   "id": 4319,
+   "passage": 3,
+   "number": 19,
+   "word": "shoddy",
+   "ipa": "ˈʃɒdi",
+   "pos": "adj",
+   "meaning": "kém chất lượng",
+   "paragraph": "3",
+   "asRead": "shoddy",
+   "phrase": "shoddy commercial versions",
+   "source": "Bellerby came across shoddy commercial versions designed for school classrooms and genuine antiques in auction houses that would have bust his budget.",
+   "translation": "Bellerby tình cờ gặp những phiên bản thương mại kém chất lượng dành cho lớp học và những món đồ cổ thật trong các nhà đấu giá mà nếu mua sẽ vượt ngân sách của ông.",
+   "synonyms": [
+    {
+     "en": "inferior",
+     "vi": "thua kém",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "poor-quality",
+     "vi": "chất lượng thấp",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "badly made",
+     "vi": "làm cẩu thả",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "shoddy"
+   ],
+   "note": "Câu 30–31 • Shoddy commercial versions gợi inferior makes. Designed for school classrooms nêu mục đích sử dụng."
+  },
+  {
+   "id": 4320,
+   "passage": 3,
+   "number": 20,
+   "word": "version",
+   "ipa": "ˈvɜːʃn",
+   "pos": "n",
+   "meaning": "phiên bản",
+   "paragraph": "3",
+   "asRead": "versions",
+   "phrase": "commercial versions",
+   "source": "Bellerby came across shoddy commercial versions designed for school classrooms and genuine antiques in auction houses that would have bust his budget.",
+   "translation": "Bellerby tình cờ gặp những phiên bản thương mại kém chất lượng dành cho lớp học và những món đồ cổ thật trong các nhà đấu giá mà nếu mua sẽ vượt ngân sách của ông.",
+   "synonyms": [
+    {
+     "en": "model",
+     "vi": "mẫu",
+     "literalPassageCount": 72
+    },
+    {
+     "en": "variant",
+     "vi": "biến thể",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "type",
+     "vi": "loại",
+     "literalPassageCount": 118
+    }
+   ],
+   "frequency": 66,
+   "forms": [
+    "version",
+    "versions"
+   ],
+   "note": "Câu 30–31 • Shoddy commercial versions gợi inferior makes. Designed for school classrooms nêu mục đích sử dụng."
+  },
+  {
+   "id": 4321,
+   "passage": 3,
+   "number": 21,
+   "word": "genuine",
+   "ipa": "ˈdʒenjuɪn",
+   "pos": "adj",
+   "meaning": "đích thực",
+   "paragraph": "3",
+   "asRead": "genuine",
+   "phrase": "genuine antiques",
+   "source": "Bellerby came across shoddy commercial versions designed for school classrooms and genuine antiques in auction houses that would have bust his budget.",
+   "translation": "Bellerby tình cờ gặp những phiên bản thương mại kém chất lượng dành cho lớp học và những món đồ cổ thật trong các nhà đấu giá mà nếu mua sẽ vượt ngân sách của ông.",
+   "synonyms": [
+    {
+     "en": "authentic",
+     "vi": "xác thực",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "real",
+     "vi": "thật",
+     "literalPassageCount": 137
+    },
+    {
+     "en": "original",
+     "vi": "nguyên bản",
+     "literalPassageCount": 93
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "genuine"
+   ],
+   "note": "Câu 30–31 • Shoddy commercial versions gợi inferior makes. Designed for school classrooms nêu mục đích sử dụng."
+  },
+  {
+   "id": 4322,
+   "passage": 3,
+   "number": 22,
+   "word": "budget",
+   "ipa": "ˈbʌdʒɪt",
+   "pos": "n",
+   "meaning": "ngân sách",
+   "paragraph": "3",
+   "asRead": "budget",
+   "phrase": "bust his budget",
+   "source": "Bellerby came across shoddy commercial versions designed for school classrooms and genuine antiques in auction houses that would have bust his budget.",
+   "translation": "Bellerby tình cờ gặp những phiên bản thương mại kém chất lượng dành cho lớp học và những món đồ cổ thật trong các nhà đấu giá mà nếu mua sẽ vượt ngân sách của ông.",
+   "synonyms": [
+    {
+     "en": "spending limit",
+     "vi": "hạn mức chi",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "available funds",
+     "vi": "tiền hiện có",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "financial resources",
+     "vi": "nguồn tài chính",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 20,
+   "forms": [
+    "budget",
+    "budgets"
+   ],
+   "note": "Câu 30–31 • Shoddy commercial versions gợi inferior makes. Designed for school classrooms nêu mục đích sử dụng."
+  },
+  {
+   "id": 4323,
+   "passage": 3,
+   "number": 23,
+   "word": "preserve",
+   "ipa": "prɪˈzɜːv",
+   "pos": "v",
+   "meaning": "gìn giữ",
+   "paragraph": "3",
+   "asRead": "preserved",
+   "phrase": "had been preserved",
+   "source": "Even his trips to Morocco and India, where surely the knowledge of artisan cartographers had been preserved, drew a blank.",
+   "translation": "Ngay cả những chuyến đến Maroc và Ấn Độ, nơi ông tin rằng tri thức của những nghệ nhân vẽ bản đồ vẫn được gìn giữ, cũng chẳng đem lại kết quả.",
+   "synonyms": [
+    {
+     "en": "maintain",
+     "vi": "duy trì",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "retain",
+     "vi": "giữ lại",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "keep alive",
+     "vi": "gìn giữ cho tồn tại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 74,
+   "forms": [
+    "preserve",
+    "preserves",
+    "preserved",
+    "preserving"
+   ],
+   "note": "Câu 32 • Drew a blank diễn tả kết quả tìm kiếm. Knowledge ở đây bao gồm cả kỹ năng làm nghề."
+  },
+  {
+   "id": 4324,
+   "passage": 3,
+   "number": 24,
+   "word": "draw a blank",
+   "ipa": "drɔː ə blæŋk",
+   "pos": "phr",
+   "meaning": "không tìm được gì",
+   "paragraph": "3",
+   "asRead": "drew a blank",
+   "phrase": "drew a blank",
+   "source": "Even his trips to Morocco and India, where surely the knowledge of artisan cartographers had been preserved, drew a blank.",
+   "translation": "Ngay cả những chuyến đến Maroc và Ấn Độ, nơi ông tin rằng tri thức của những nghệ nhân vẽ bản đồ vẫn được gìn giữ, cũng chẳng đem lại kết quả.",
+   "synonyms": [
+    {
+     "en": "find nothing",
+     "vi": "không tìm thấy gì",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "come up empty",
+     "vi": "trắng tay",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "prove fruitless",
+     "vi": "vô ích",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "draw a blank",
+    "drew a blank"
+   ],
+   "note": "Câu 32 • Drew a blank diễn tả kết quả tìm kiếm. Knowledge ở đây bao gồm cả kỹ năng làm nghề."
+  },
+  {
+   "id": 4325,
+   "passage": 3,
+   "number": 25,
+   "word": "thwart",
+   "ipa": "θwɔːt",
+   "pos": "v",
+   "meaning": "ngăn cản ý định",
+   "paragraph": "4",
+   "asRead": "thwarted",
+   "phrase": "easily thwarted",
+   "source": "Not one to be easily thwarted, Bellerby decided to make his own good-quality globe.",
+   "translation": "Không dễ bị cản bước, Bellerby quyết định tự làm một quả địa cầu chất lượng tốt.",
+   "synonyms": [
+    {
+     "en": "frustrate",
+     "vi": "phá hỏng kế hoạch",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "foil",
+     "vi": "làm thất bại",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "prevent",
+     "vi": "ngăn chặn",
+     "literalPassageCount": 54
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "thwarted"
+   ],
+   "note": "Trong be thwarted, người thực hiện kế hoạch bị cản trở. Not one to gợi tính cách bền bỉ."
+  },
+  {
+   "id": 4326,
+   "passage": 3,
+   "number": 26,
+   "word": "compromise",
+   "ipa": "ˈkɒmprəmaɪz",
+   "pos": "v",
+   "meaning": "chấp nhận nhượng bộ",
+   "paragraph": "4",
+   "asRead": "compromise",
+   "phrase": "decided to compromise",
+   "source": "Having decided to compromise and opt for two half-spherical pieces that could be fitted together, he was unable to discover anyone capable of casting moulds with sufficient accuracy to ensure that he would not be left with two half-spheres that were not quite the same circumference.",
+   "translation": "Ông quyết định thỏa hiệp, chọn ghép hai nửa hình cầu lại với nhau. Nhưng ông không tìm được ai có thể đúc khuôn đủ chính xác để bảo đảm hai bán cầu có chu vi hoàn toàn bằng nhau.",
+   "synonyms": [
+    {
+     "en": "make concessions",
+     "vi": "nhượng bộ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "settle for less",
+     "vi": "hạ yêu cầu",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "find a middle ground",
+     "vi": "dung hòa",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 19,
+   "forms": [
+    "compromise",
+    "compromises",
+    "compromised",
+    "compromising"
+   ],
+   "note": "Sufficient … to cho biết mức độ cần thiết để làm được điều gì. Circumference là độ dài đường bao, khác với diameter là đường kính."
+  },
+  {
+   "id": 4327,
+   "passage": 3,
+   "number": 27,
+   "word": "opt for",
+   "ipa": "ɒpt fə",
+   "pos": "v",
+   "meaning": "lựa chọn",
+   "paragraph": "4",
+   "asRead": "opt for",
+   "phrase": "opt for two half-spherical pieces",
+   "source": "Having decided to compromise and opt for two half-spherical pieces that could be fitted together, he was unable to discover anyone capable of casting moulds with sufficient accuracy to ensure that he would not be left with two half-spheres that were not quite the same circumference.",
+   "translation": "Ông quyết định thỏa hiệp, chọn ghép hai nửa hình cầu lại với nhau. Nhưng ông không tìm được ai có thể đúc khuôn đủ chính xác để bảo đảm hai bán cầu có chu vi hoàn toàn bằng nhau.",
+   "synonyms": [
+    {
+     "en": "choose",
+     "vi": "chọn",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "select",
+     "vi": "lựa chọn",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "go for",
+     "vi": "chọn lấy",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "opt for",
+    "opting for"
+   ],
+   "note": "Sufficient … to cho biết mức độ cần thiết để làm được điều gì. Circumference là độ dài đường bao, khác với diameter là đường kính."
+  },
+  {
+   "id": 4328,
+   "passage": 3,
+   "number": 28,
+   "word": "capable",
+   "ipa": "ˈkeɪpəbl",
+   "pos": "adj",
+   "meaning": "có khả năng",
+   "paragraph": "4",
+   "asRead": "capable",
+   "phrase": "capable of casting moulds",
+   "source": "Having decided to compromise and opt for two half-spherical pieces that could be fitted together, he was unable to discover anyone capable of casting moulds with sufficient accuracy to ensure that he would not be left with two half-spheres that were not quite the same circumference.",
+   "translation": "Ông quyết định thỏa hiệp, chọn ghép hai nửa hình cầu lại với nhau. Nhưng ông không tìm được ai có thể đúc khuôn đủ chính xác để bảo đảm hai bán cầu có chu vi hoàn toàn bằng nhau.",
+   "synonyms": [
+    {
+     "en": "able",
+     "vi": "có thể",
+     "literalPassageCount": 227
+    },
+    {
+     "en": "competent",
+     "vi": "đủ năng lực",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "skilled",
+     "vi": "có kỹ năng",
+     "literalPassageCount": 27
+    }
+   ],
+   "frequency": 63,
+   "forms": [
+    "capable"
+   ],
+   "note": "Sufficient … to cho biết mức độ cần thiết để làm được điều gì. Circumference là độ dài đường bao, khác với diameter là đường kính."
+  },
+  {
+   "id": 4329,
+   "passage": 3,
+   "number": 29,
+   "word": "sufficient",
+   "ipa": "səˈfɪʃnt",
+   "pos": "adj",
+   "meaning": "đủ",
+   "paragraph": "4",
+   "asRead": "sufficient",
+   "phrase": "sufficient accuracy",
+   "source": "Having decided to compromise and opt for two half-spherical pieces that could be fitted together, he was unable to discover anyone capable of casting moulds with sufficient accuracy to ensure that he would not be left with two half-spheres that were not quite the same circumference.",
+   "translation": "Ông quyết định thỏa hiệp, chọn ghép hai nửa hình cầu lại với nhau. Nhưng ông không tìm được ai có thể đúc khuôn đủ chính xác để bảo đảm hai bán cầu có chu vi hoàn toàn bằng nhau.",
+   "synonyms": [
+    {
+     "en": "adequate",
+     "vi": "đủ đáp ứng",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "enough",
+     "vi": "đủ",
+     "literalPassageCount": 188
+    },
+    {
+     "en": "satisfactory",
+     "vi": "đạt yêu cầu",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 54,
+   "forms": [
+    "sufficient"
+   ],
+   "note": "Sufficient … to cho biết mức độ cần thiết để làm được điều gì. Circumference là độ dài đường bao, khác với diameter là đường kính."
+  },
+  {
+   "id": 4330,
+   "passage": 3,
+   "number": 30,
+   "word": "accuracy",
+   "ipa": "ˈækjərəsi",
+   "pos": "n",
+   "meaning": "độ chính xác",
+   "paragraph": "4",
+   "asRead": "accuracy",
+   "phrase": "with sufficient accuracy",
+   "source": "Having decided to compromise and opt for two half-spherical pieces that could be fitted together, he was unable to discover anyone capable of casting moulds with sufficient accuracy to ensure that he would not be left with two half-spheres that were not quite the same circumference.",
+   "translation": "Ông quyết định thỏa hiệp, chọn ghép hai nửa hình cầu lại với nhau. Nhưng ông không tìm được ai có thể đúc khuôn đủ chính xác để bảo đảm hai bán cầu có chu vi hoàn toàn bằng nhau.",
+   "synonyms": [
+    {
+     "en": "precision",
+     "vi": "độ chuẩn",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "exactness",
+     "vi": "sự chính xác",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "correctness",
+     "vi": "độ đúng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "accuracy",
+    "accuracies"
+   ],
+   "note": "Sufficient … to cho biết mức độ cần thiết để làm được điều gì. Circumference là độ dài đường bao, khác với diameter là đường kính."
+  },
+  {
+   "id": 4331,
+   "passage": 3,
+   "number": 31,
+   "word": "eventually",
+   "ipa": "ɪˈventʃuəli",
+   "pos": "adv",
+   "meaning": "cuối cùng",
+   "paragraph": "4",
+   "asRead": "eventually",
+   "phrase": "eventually resolved this issue",
+   "source": "Even after he eventually resolved this issue, extracting these from the moulds resulted in piles of cracked plaster of Paris and clouds of choking dust in the workshop he had set up at the rear of his house.",
+   "translation": "Ngay cả khi cuối cùng đã giải quyết được vấn đề này, việc lấy hai bán cầu ra khỏi khuôn vẫn tạo ra hàng đống thạch cao nứt vỡ và từng đám bụi ngột ngạt trong xưởng ông dựng sau nhà.",
+   "synonyms": [
+    {
+     "en": "finally",
+     "vi": "cuối cùng",
+     "literalPassageCount": 118
+    },
+    {
+     "en": "in the end",
+     "vi": "rốt cuộc",
+     "literalPassageCount": 25
+    },
+    {
+     "en": "ultimately",
+     "vi": "sau cùng",
+     "literalPassageCount": 45
+    }
+   ],
+   "frequency": 127,
+   "forms": [
+    "eventually"
+   ],
+   "note": "Resolve an issue là xử lý vấn đề. Result in đứng trước hệ quả, còn result from đứng trước nguyên nhân."
+  },
+  {
+   "id": 4332,
+   "passage": 3,
+   "number": 32,
+   "word": "resolve",
+   "ipa": "rɪˈzɒlv",
+   "pos": "v",
+   "meaning": "giải quyết",
+   "paragraph": "4",
+   "asRead": "resolved",
+   "phrase": "resolved this issue",
+   "source": "Even after he eventually resolved this issue, extracting these from the moulds resulted in piles of cracked plaster of Paris and clouds of choking dust in the workshop he had set up at the rear of his house.",
+   "translation": "Ngay cả khi cuối cùng đã giải quyết được vấn đề này, việc lấy hai bán cầu ra khỏi khuôn vẫn tạo ra hàng đống thạch cao nứt vỡ và từng đám bụi ngột ngạt trong xưởng ông dựng sau nhà.",
+   "synonyms": [
+    {
+     "en": "solve",
+     "vi": "giải quyết",
+     "literalPassageCount": 36
+    },
+    {
+     "en": "sort out",
+     "vi": "tháo gỡ",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "settle",
+     "vi": "giải quyết dứt điểm",
+     "literalPassageCount": 20
+    }
+   ],
+   "frequency": 24,
+   "forms": [
+    "resolve",
+    "resolved",
+    "resolving"
+   ],
+   "note": "Resolve an issue là xử lý vấn đề. Result in đứng trước hệ quả, còn result from đứng trước nguyên nhân."
+  },
+  {
+   "id": 4333,
+   "passage": 3,
+   "number": 33,
+   "word": "extract",
+   "ipa": "ɪkˈstrækt",
+   "pos": "v",
+   "meaning": "lấy ra",
+   "paragraph": "4",
+   "asRead": "extracting",
+   "phrase": "extracting these from the moulds",
+   "source": "Even after he eventually resolved this issue, extracting these from the moulds resulted in piles of cracked plaster of Paris and clouds of choking dust in the workshop he had set up at the rear of his house.",
+   "translation": "Ngay cả khi cuối cùng đã giải quyết được vấn đề này, việc lấy hai bán cầu ra khỏi khuôn vẫn tạo ra hàng đống thạch cao nứt vỡ và từng đám bụi ngột ngạt trong xưởng ông dựng sau nhà.",
+   "synonyms": [
+    {
+     "en": "remove",
+     "vi": "gỡ ra",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "take out",
+     "vi": "lấy ra",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "pull out",
+     "vi": "kéo ra",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "extract",
+    "extracts",
+    "extracted",
+    "extracting"
+   ],
+   "note": "Resolve an issue là xử lý vấn đề. Result in đứng trước hệ quả, còn result from đứng trước nguyên nhân."
+  },
+  {
+   "id": 4334,
+   "passage": 3,
+   "number": 34,
+   "word": "result in",
+   "ipa": "rɪˈzʌlt ɪn",
+   "pos": "v",
+   "meaning": "dẫn đến",
+   "paragraph": "4",
+   "asRead": "resulted in",
+   "phrase": "resulted in piles of cracked plaster",
+   "source": "Even after he eventually resolved this issue, extracting these from the moulds resulted in piles of cracked plaster of Paris and clouds of choking dust in the workshop he had set up at the rear of his house.",
+   "translation": "Ngay cả khi cuối cùng đã giải quyết được vấn đề này, việc lấy hai bán cầu ra khỏi khuôn vẫn tạo ra hàng đống thạch cao nứt vỡ và từng đám bụi ngột ngạt trong xưởng ông dựng sau nhà.",
+   "synonyms": [
+    {
+     "en": "lead to",
+     "vi": "dẫn tới",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "cause",
+     "vi": "gây ra",
+     "literalPassageCount": 118
+    },
+    {
+     "en": "produce",
+     "vi": "tạo ra",
+     "literalPassageCount": 146
+    }
+   ],
+   "frequency": 93,
+   "forms": [
+    "result in",
+    "results in",
+    "resulted in",
+    "resulting in"
+   ],
+   "note": "Resolve an issue là xử lý vấn đề. Result in đứng trước hệ quả, còn result from đứng trước nguyên nhân."
+  },
+  {
+   "id": 4335,
+   "passage": 3,
+   "number": 35,
+   "word": "abortive",
+   "ipa": "əˈbɔːtɪv",
+   "pos": "adj",
+   "meaning": "không thành công",
+   "paragraph": "5",
+   "asRead": "abortive",
+   "phrase": "abortive experiments",
+   "source": "This series of abortive experiments taught Bellerby a lot about the challenges of making globes, which he communicates here to the reader.",
+   "translation": "Chuỗi thử nghiệm thất bại này giúp Bellerby hiểu nhiều về các thách thức khi làm quả địa cầu. Ông truyền đạt những điều đó cho độc giả trong sách.",
+   "synonyms": [
+    {
+     "en": "unsuccessful",
+     "vi": "thất bại",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "failed",
+     "vi": "không thành",
+     "literalPassageCount": 45
+    },
+    {
+     "en": "fruitless",
+     "vi": "không có kết quả",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "abortive"
+   ],
+   "note": "Abortive miêu tả kết quả của các thử nghiệm. Bài học mà chúng đem lại vẫn có giá trị."
+  },
+  {
+   "id": 4336,
+   "passage": 3,
+   "number": 36,
+   "word": "communicate",
+   "ipa": "kəˈmjuːnɪkeɪt",
+   "pos": "v",
+   "meaning": "truyền đạt",
+   "paragraph": "5",
+   "asRead": "communicates",
+   "phrase": "communicates here to the reader",
+   "source": "This series of abortive experiments taught Bellerby a lot about the challenges of making globes, which he communicates here to the reader.",
+   "translation": "Chuỗi thử nghiệm thất bại này giúp Bellerby hiểu nhiều về các thách thức khi làm quả địa cầu. Ông truyền đạt những điều đó cho độc giả trong sách.",
+   "synonyms": [
+    {
+     "en": "convey",
+     "vi": "chuyển tải",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "explain",
+     "vi": "giải thích",
+     "literalPassageCount": 84
+    },
+    {
+     "en": "pass on",
+     "vi": "truyền lại",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 54,
+   "forms": [
+    "communicate",
+    "communicates",
+    "communicated",
+    "communicating"
+   ],
+   "note": "Abortive miêu tả kết quả của các thử nghiệm. Bài học mà chúng đem lại vẫn có giá trị."
+  },
+  {
+   "id": 4337,
+   "passage": 3,
+   "number": 37,
+   "word": "frustration",
+   "ipa": "frʌˈstreɪʃn",
+   "pos": "n",
+   "meaning": "sự bực bội",
+   "paragraph": "5",
+   "asRead": "frustration",
+   "phrase": "Bellerby's frustration",
+   "source": "Bellerby's frustration at the painstaking process of attaching the gores to the globe surface - after having found a glue with precisely the right adhesive qualities - is palpable.",
+   "translation": "Sau khi tìm được loại keo có độ bám dính vừa ý, Bellerby lại phải tỉ mẩn dán các múi bản đồ lên bề mặt quả địa cầu. Người đọc cảm nhận rõ sự bực bội của ông.",
+   "synonyms": [
+    {
+     "en": "annoyance",
+     "vi": "khó chịu",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "irritation",
+     "vi": "bực mình",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "exasperation",
+     "vi": "bực tức",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "frustration",
+    "frustrations"
+   ],
+   "note": "Câu 37 • Painstaking mô tả công việc đòi hỏi sự tỉ mỉ. Palpable miêu tả mức độ dễ nhận thấy của cảm xúc."
+  },
+  {
+   "id": 4338,
+   "passage": 3,
+   "number": 38,
+   "word": "painstaking",
+   "ipa": "ˈpeɪnzteɪkɪŋ",
+   "pos": "adj",
+   "meaning": "tỉ mỉ và công phu",
+   "paragraph": "5",
+   "asRead": "painstaking",
+   "phrase": "painstaking process",
+   "source": "Bellerby's frustration at the painstaking process of attaching the gores to the globe surface - after having found a glue with precisely the right adhesive qualities - is palpable.",
+   "translation": "Sau khi tìm được loại keo có độ bám dính vừa ý, Bellerby lại phải tỉ mẩn dán các múi bản đồ lên bề mặt quả địa cầu. Người đọc cảm nhận rõ sự bực bội của ông.",
+   "synonyms": [
+    {
+     "en": "meticulous",
+     "vi": "tỉ mỉ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "careful",
+     "vi": "cẩn thận",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "thorough",
+     "vi": "kỹ lưỡng",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "painstaking"
+   ],
+   "note": "Câu 37 • Painstaking mô tả công việc đòi hỏi sự tỉ mỉ. Palpable miêu tả mức độ dễ nhận thấy của cảm xúc."
+  },
+  {
+   "id": 4339,
+   "passage": 3,
+   "number": 39,
+   "word": "attach",
+   "ipa": "əˈtætʃ",
+   "pos": "v",
+   "meaning": "gắn vào",
+   "paragraph": "5",
+   "asRead": "attaching",
+   "phrase": "attaching the gores",
+   "source": "Bellerby's frustration at the painstaking process of attaching the gores to the globe surface - after having found a glue with precisely the right adhesive qualities - is palpable.",
+   "translation": "Sau khi tìm được loại keo có độ bám dính vừa ý, Bellerby lại phải tỉ mẩn dán các múi bản đồ lên bề mặt quả địa cầu. Người đọc cảm nhận rõ sự bực bội của ông.",
+   "synonyms": [
+    {
+     "en": "fix",
+     "vi": "cố định",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "stick",
+     "vi": "dán",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "fasten",
+     "vi": "gắn chặt",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "attach",
+    "attaches",
+    "attached",
+    "attaching"
+   ],
+   "note": "Câu 37 • Painstaking mô tả công việc đòi hỏi sự tỉ mỉ. Palpable miêu tả mức độ dễ nhận thấy của cảm xúc."
+  },
+  {
+   "id": 4340,
+   "passage": 3,
+   "number": 40,
+   "word": "palpable",
+   "ipa": "ˈpælpəbl",
+   "pos": "adj",
+   "meaning": "cảm nhận được rõ",
+   "paragraph": "5",
+   "asRead": "palpable",
+   "phrase": "is palpable",
+   "source": "Bellerby's frustration at the painstaking process of attaching the gores to the globe surface - after having found a glue with precisely the right adhesive qualities - is palpable.",
+   "translation": "Sau khi tìm được loại keo có độ bám dính vừa ý, Bellerby lại phải tỉ mẩn dán các múi bản đồ lên bề mặt quả địa cầu. Người đọc cảm nhận rõ sự bực bội của ông.",
+   "synonyms": [
+    {
+     "en": "obvious",
+     "vi": "rõ ràng",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "noticeable",
+     "vi": "dễ nhận thấy",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "tangible",
+     "vi": "cảm thấy được",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "palpable"
+   ],
+   "note": "Câu 37 • Painstaking mô tả công việc đòi hỏi sự tỉ mỉ. Palpable miêu tả mức độ dễ nhận thấy của cảm xúc."
+  },
+  {
+   "id": 4341,
+   "passage": 3,
+   "number": 41,
+   "word": "stretch",
+   "ipa": "stretʃ",
+   "pos": "v",
+   "meaning": "giãn ra",
+   "paragraph": "5",
+   "asRead": "stretched",
+   "phrase": "the paper had stretched",
+   "source": "Right at the end of the process, he learnt that the paper had stretched slightly and so the final one overlapped the first by a centimetre (which may not seem a great deal, but when that represents 2 per cent of the Earth's diameter, it's equivalent to obliterating the Himalayas or wiping out Chile).",
+   "translation": "Mãi đến công đoạn cuối, ông mới biết giấy đã giãn nhẹ khiến múi cuối chồng lên múi đầu một xăng-ti-mét. Tưởng chẳng đáng kể, nhưng khi tương ứng với 2% đường kính Trái Đất, sai lệch ấy chẳng khác nào xóa cả dãy Himalaya hay nước Chile.",
+   "synonyms": [
+    {
+     "en": "expand",
+     "vi": "nở ra",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "lengthen",
+     "vi": "dài ra",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "extend",
+     "vi": "kéo dài",
+     "literalPassageCount": 21
+    }
+   ],
+   "frequency": 44,
+   "forms": [
+    "stretch",
+    "stretches",
+    "stretched",
+    "stretching"
+   ],
+   "note": "Câu 37 • Right at the end xác định thời điểm phát hiện trục trặc. Overlap diễn tả hai phần chồng lên nhau."
+  },
+  {
+   "id": 4342,
+   "passage": 3,
+   "number": 42,
+   "word": "overlap",
+   "ipa": "ˌəʊvəˈlæp",
+   "pos": "v",
+   "meaning": "chồng lên",
+   "paragraph": "5",
+   "asRead": "overlapped",
+   "phrase": "overlapped the first",
+   "source": "Right at the end of the process, he learnt that the paper had stretched slightly and so the final one overlapped the first by a centimetre (which may not seem a great deal, but when that represents 2 per cent of the Earth's diameter, it's equivalent to obliterating the Himalayas or wiping out Chile).",
+   "translation": "Mãi đến công đoạn cuối, ông mới biết giấy đã giãn nhẹ khiến múi cuối chồng lên múi đầu một xăng-ti-mét. Tưởng chẳng đáng kể, nhưng khi tương ứng với 2% đường kính Trái Đất, sai lệch ấy chẳng khác nào xóa cả dãy Himalaya hay nước Chile.",
+   "synonyms": [
+    {
+     "en": "cover partly",
+     "vi": "phủ một phần",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "extend over",
+     "vi": "lấn lên",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "lie over",
+     "vi": "nằm đè lên",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "overlap",
+    "overlaps",
+    "overlapped"
+   ],
+   "note": "Câu 37 • Right at the end xác định thời điểm phát hiện trục trặc. Overlap diễn tả hai phần chồng lên nhau."
+  },
+  {
+   "id": 4343,
+   "passage": 3,
+   "number": 43,
+   "word": "equivalent",
+   "ipa": "ɪˈkwɪvələnt",
+   "pos": "adj",
+   "meaning": "tương đương",
+   "paragraph": "5",
+   "asRead": "equivalent",
+   "phrase": "equivalent to obliterating",
+   "source": "Right at the end of the process, he learnt that the paper had stretched slightly and so the final one overlapped the first by a centimetre (which may not seem a great deal, but when that represents 2 per cent of the Earth's diameter, it's equivalent to obliterating the Himalayas or wiping out Chile).",
+   "translation": "Mãi đến công đoạn cuối, ông mới biết giấy đã giãn nhẹ khiến múi cuối chồng lên múi đầu một xăng-ti-mét. Tưởng chẳng đáng kể, nhưng khi tương ứng với 2% đường kính Trái Đất, sai lệch ấy chẳng khác nào xóa cả dãy Himalaya hay nước Chile.",
+   "synonyms": [
+    {
+     "en": "equal",
+     "vi": "ngang bằng",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "comparable",
+     "vi": "tương tự",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "tantamount",
+     "vi": "cũng bằng",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "equivalent"
+   ],
+   "note": "Câu 37 • Right at the end xác định thời điểm phát hiện trục trặc. Overlap diễn tả hai phần chồng lên nhau."
+  },
+  {
+   "id": 4344,
+   "passage": 3,
+   "number": 44,
+   "word": "obliterate",
+   "ipa": "əˈblɪtəreɪt",
+   "pos": "v",
+   "meaning": "xóa sạch",
+   "paragraph": "5",
+   "asRead": "obliterating",
+   "phrase": "obliterating the Himalayas",
+   "source": "Right at the end of the process, he learnt that the paper had stretched slightly and so the final one overlapped the first by a centimetre (which may not seem a great deal, but when that represents 2 per cent of the Earth's diameter, it's equivalent to obliterating the Himalayas or wiping out Chile).",
+   "translation": "Mãi đến công đoạn cuối, ông mới biết giấy đã giãn nhẹ khiến múi cuối chồng lên múi đầu một xăng-ti-mét. Tưởng chẳng đáng kể, nhưng khi tương ứng với 2% đường kính Trái Đất, sai lệch ấy chẳng khác nào xóa cả dãy Himalaya hay nước Chile.",
+   "synonyms": [
+    {
+     "en": "erase",
+     "vi": "xóa",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "wipe out",
+     "vi": "xóa sổ",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "eliminate",
+     "vi": "loại bỏ",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "obliterated",
+    "obliterating"
+   ],
+   "note": "Câu 37 • Right at the end xác định thời điểm phát hiện trục trặc. Overlap diễn tả hai phần chồng lên nhau."
+  },
+  {
+   "id": 4345,
+   "passage": 3,
+   "number": 45,
+   "word": "kindred spirit",
+   "ipa": "ˌkɪndrəd ˈspɪrɪt",
+   "pos": "n",
+   "meaning": "người đồng điệu",
+   "paragraph": "6",
+   "asRead": "kindred spirit",
+   "phrase": "a kindred spirit",
+   "source": "Purists might wish for more map-making details, but Bellerby clearly found a kindred spirit in Martin Behaim.",
+   "translation": "Những người quá coi trọng chuẩn mực có thể muốn biết thêm chi tiết về cách vẽ bản đồ, nhưng rõ ràng Bellerby tìm thấy ở Martin Behaim một người đồng điệu.",
+   "synonyms": [
+    {
+     "en": "like-minded person",
+     "vi": "người cùng chí hướng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "kindred soul",
+     "vi": "tâm hồn đồng điệu",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "someone similar",
+     "vi": "người tương đồng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "kindred spirit"
+   ],
+   "note": "Câu 38 • Kindred spirit là cách gọi người cùng chung mối quan tâm hoặc chí hướng."
+  },
+  {
+   "id": 4346,
+   "passage": 3,
+   "number": 46,
+   "word": "revival",
+   "ipa": "rɪˈvaɪvl",
+   "pos": "n",
+   "meaning": "sự hồi sinh",
+   "paragraph": "7",
+   "asRead": "revival",
+   "phrase": "revival of an ancient craft",
+   "source": "Although a celebration of the revival of an ancient craft, Bellerby's book is also a lament for the fading away of centuries-old traditions.",
+   "translation": "Dù tôn vinh sự hồi sinh của một nghề thủ công cổ xưa, cuốn sách của Bellerby cũng bày tỏ nỗi tiếc nuối trước sự mai một của những truyền thống hàng trăm năm tuổi.",
+   "synonyms": [
+    {
+     "en": "renewal",
+     "vi": "sự đổi mới",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "resurgence",
+     "vi": "sự trỗi dậy",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "comeback",
+     "vi": "sự trở lại",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "revival"
+   ],
+   "note": "Câu 39 • Although nối hai cảm xúc trái chiều. A lament cho thấy sự tiếc nuối của tác giả."
+  },
+  {
+   "id": 4347,
+   "passage": 3,
+   "number": 47,
+   "word": "craft",
+   "ipa": "krɑːft",
+   "pos": "n",
+   "meaning": "nghề thủ công",
+   "paragraph": "7",
+   "asRead": "craft",
+   "phrase": "an ancient craft",
+   "source": "Although a celebration of the revival of an ancient craft, Bellerby's book is also a lament for the fading away of centuries-old traditions.",
+   "translation": "Dù tôn vinh sự hồi sinh của một nghề thủ công cổ xưa, cuốn sách của Bellerby cũng bày tỏ nỗi tiếc nuối trước sự mai một của những truyền thống hàng trăm năm tuổi.",
+   "synonyms": [
+    {
+     "en": "handicraft",
+     "vi": "thủ công",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "skilled trade",
+     "vi": "nghề kỹ thuật",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "art",
+     "vi": "nghệ thuật",
+     "literalPassageCount": 101
+    }
+   ],
+   "frequency": 27,
+   "forms": [
+    "craft",
+    "crafts"
+   ],
+   "note": "Câu 39 • Although nối hai cảm xúc trái chiều. A lament cho thấy sự tiếc nuối của tác giả."
+  },
+  {
+   "id": 4348,
+   "passage": 3,
+   "number": 48,
+   "word": "lament",
+   "ipa": "ləˈment",
+   "pos": "n",
+   "meaning": "lời tiếc nuối",
+   "paragraph": "7",
+   "asRead": "lament",
+   "phrase": "a lament for",
+   "source": "Although a celebration of the revival of an ancient craft, Bellerby's book is also a lament for the fading away of centuries-old traditions.",
+   "translation": "Dù tôn vinh sự hồi sinh của một nghề thủ công cổ xưa, cuốn sách của Bellerby cũng bày tỏ nỗi tiếc nuối trước sự mai một của những truyền thống hàng trăm năm tuổi.",
+   "synonyms": [
+    {
+     "en": "expression of regret",
+     "vi": "lời hối tiếc",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "mourning",
+     "vi": "sự thương tiếc",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "sorrow",
+     "vi": "nỗi buồn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "lament",
+    "laments"
+   ],
+   "note": "Câu 39 • Although nối hai cảm xúc trái chiều. A lament cho thấy sự tiếc nuối của tác giả."
+  },
+  {
+   "id": 4349,
+   "passage": 3,
+   "number": 49,
+   "word": "blueprint",
+   "ipa": "ˈbluːprɪnt",
+   "pos": "n",
+   "meaning": "kế hoạch mẫu",
+   "paragraph": "8",
+   "asRead": "blueprint",
+   "phrase": "a blueprint for commercial success",
+   "source": "His book, beautifully illustrated with photographs of the various stages of his venture and a few illustrations of historic globes and maps, is hardly a blueprint for commercial success.",
+   "translation": "Cuốn sách có những bức ảnh đẹp minh họa từng giai đoạn trong hành trình của ông và một số tranh về quả địa cầu và bản đồ lịch sử, nhưng khó có thể xem là cẩm nang kinh doanh thành công.",
+   "synonyms": [
+    {
+     "en": "plan",
+     "vi": "kế hoạch",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "model",
+     "vi": "khuôn mẫu",
+     "literalPassageCount": 72
+    },
+    {
+     "en": "guide",
+     "vi": "hướng dẫn",
+     "literalPassageCount": 34
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "blueprint",
+    "blueprints"
+   ],
+   "note": "Câu 40 • Hardly mang nghĩa gần như không. Blueprint ở đây là kế hoạch mẫu có thể làm theo."
+  },
+  {
+   "id": 4350,
+   "passage": 3,
+   "number": 50,
+   "word": "commercial",
+   "ipa": "kəˈmɜːʃl",
+   "pos": "adj",
+   "meaning": "thuộc kinh doanh",
+   "paragraph": "8",
+   "asRead": "commercial",
+   "phrase": "commercial success",
+   "source": "His book, beautifully illustrated with photographs of the various stages of his venture and a few illustrations of historic globes and maps, is hardly a blueprint for commercial success.",
+   "translation": "Cuốn sách có những bức ảnh đẹp minh họa từng giai đoạn trong hành trình của ông và một số tranh về quả địa cầu và bản đồ lịch sử, nhưng khó có thể xem là cẩm nang kinh doanh thành công.",
+   "synonyms": [
+    {
+     "en": "business-related",
+     "vi": "về kinh doanh",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "financial",
+     "vi": "về tài chính",
+     "literalPassageCount": 49
+    },
+    {
+     "en": "market-related",
+     "vi": "gắn với thị trường",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 98,
+   "forms": [
+    "commercial"
+   ],
+   "note": "Câu 40 • Hardly mang nghĩa gần như không. Blueprint ở đây là kế hoạch mẫu có thể làm theo."
+  }
+ ]
+}

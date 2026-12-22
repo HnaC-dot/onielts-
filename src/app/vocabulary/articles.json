@@ -1,0 +1,857 @@
+{
+ "p2-1": {
+  "heading": "Động vật mơ thấy gì?",
+  "lead": "Khi chân chó khẽ động trong giấc ngủ, liệu nó đang đuổi theo một con thỏ? Học cách đọc bằng chứng khoa học qua giấc ngủ của chuột, chim bồ câu và bạch tuộc.",
+  "intro": "Hãy tách điều các nhà khoa học đo được khỏi điều họ suy đoán. Chỉ một từ như possibly cũng có thể làm thay đổi mức độ chắc chắn của kết luận.",
+  "stops": [
+   [
+    2110,
+    "Hai lần đo não của chuột",
+    "Tìm hai cụm miêu tả trạng thái của chuột. Điều gì được giữ nguyên để nhóm nghiên cứu so sánh?",
+    "For example, researchers [2110|compared] the brain [2111|patterns] of rats running through a maze when [2112|awake] with their brain patterns during REM sleep."
+   ],
+   [
+    2117,
+    "Giấc mơ của chim bồ câu",
+    "Chú ý vùng não nào hoạt động mạnh và từ nào báo hiệu một cách giải thích có thể có.",
+    "Intriguingly, REM sleep activity was high in brain regions involved in [2117|processing] [2118|visual] information, especially images related to physical activities such as flying, which [2120|suggests] that this may possibly be what the pigeons were dreaming about."
+   ],
+   [
+    2142,
+    "Ai đang đuổi theo ai?",
+    "Costello phun mực trong lúc ngủ. Hãy nhìn vào thể bị động ở cuối câu để xác định vai trò của con vật.",
+    "Costello, as the octopus was called, thrashed around, [2142|extended] his mantle as if trying to make himself look bigger, and squirted ink as though he were being attacked by a [2143|predator]."
+   ]
+  ],
+  "pairs": [
+   [
+    "01",
+    "when awake",
+    "when active",
+    "Đề dùng trạng thái hoạt động để chỉ lúc chuột tỉnh và đang chạy qua mê cung."
+   ],
+   [
+    "02",
+    "processing",
+    "deal with",
+    "Cả hai cùng chỉ cách vùng não xử lý thông tin. Giữ nguyên loại thông tin trong câu trả lời."
+   ],
+   [
+    "06",
+    "longer-term storage",
+    "lasting memories",
+    "Một bên nhấn mạnh thời gian lưu trữ, bên kia là kết quả của việc lưu trữ."
+   ],
+   [
+    "09",
+    "being attacked",
+    "hunting",
+    "Hai cụm đổi vai kẻ săn và con mồi. Chú ý chủ thể của cấu trúc bị động."
+   ]
+  ],
+  "test": [
+   2109,
+   2117,
+   2127,
+   2131,
+   2150
+  ],
+  "trials": {
+   "2109": [
+    "hardly",
+    "frequently",
+    "suddenly",
+    "completely",
+    "Barely move diễn tả chuyển động rất ít."
+   ],
+   "2117": [
+    "handling",
+    "inventing",
+    "rejecting",
+    "ignoring",
+    "Bộ não xử lý thông tin hình ảnh đã tiếp nhận."
+   ],
+   "2127": [
+    "lifelike",
+    "brief",
+    "frequent",
+    "pleasant",
+    "Vivid nói về độ sống động của giấc mơ."
+   ],
+   "2131": [
+    "incorporate",
+    "erase",
+    "divide",
+    "repeat",
+    "Integrate A into B là đưa A vào một hệ thống lớn hơn."
+   ],
+   "2150": [
+    "clarify",
+    "hide",
+    "question",
+    "predict",
+    "Shed light on là giúp người đọc hiểu rõ hơn."
+   ]
+  }
+ },
+ "p2-2": {
+  "heading": "Lần theo những hạt thủy tinh",
+  "lead": "Một hạt thủy tinh có thể dẫn ta tới Ấn Độ, còn số lượng đồ gốm lại hé lộ mức độ giàu có của một vương quốc. Cùng đọc các dấu tích ở Mapungubwe.",
+  "intro": "Khi gặp dạng tìm thông tin theo đoạn, hãy xác định loại manh mối cần tìm trước. Một con số, một vị trí và một từ thể hiện nghi vấn dẫn đến ba nơi khác nhau.",
+  "stops": [
+   [
+    2215,
+    "Đỉnh cao dân số",
+    "Con số 5.000 có phải kết quả của một cuộc kiểm đếm chính xác? Chú ý từ đứng ngay trước nó.",
+    "The total population of Mapungubwe at its [2215|peak] in the mid-13th century was [2216|around] 5,000 people."
+   ],
+   [
+    2227,
+    "Hành trình của hạt thủy tinh",
+    "Có hai nhóm người tham gia giao dịch. Nhóm nào thực sự đi bằng đường biển?",
+    "The [2227|presence] of glass beads, almost certainly from India, [2228|indicates] there was trade of some sort with other states on the coast who, in turn, traded with [2230|merchants] travelling from India by sea."
+   ],
+   [
+    2241,
+    "Những pho tượng dùng để làm gì?",
+    "Tác giả đề xuất một công dụng rồi ngay lập tức giới hạn điều mình có thể khẳng định.",
+    "The figures may have been used in ceremonies as [2241|offerings] to ancestors, but their [2242|precise] [2243|function] is not known."
+   ]
+  ],
+  "pairs": [
+   [
+    "14",
+    "precise function is not known",
+    "uncertainty regarding the purpose",
+    "Function và purpose cùng hướng tới công dụng. Is not known làm rõ sự bất định."
+   ],
+   [
+    "16",
+    "male relatives",
+    "members of the king's family",
+    "Đề mở rộng từ họ hàng nam sang thành viên gia đình. Tìm cụm chỉ nơi ở."
+   ],
+   [
+    "17",
+    "by sea",
+    "by ship",
+    "Một cách nói chỉ tuyến đường và một cách nói chỉ phương tiện di chuyển."
+   ],
+   [
+    "19",
+    "traded for",
+    "exchanged for",
+    "Giới từ for giúp phân biệt thứ được đem đi đổi và thứ nhận lại."
+   ]
+  ],
+  "test": [
+   2201,
+   2207,
+   2222,
+   2234,
+   2244
+  ],
+  "trials": {
+   "2201": [
+    "thrived",
+    "vanished",
+    "collapsed",
+    "moved",
+    "Flourished mô tả thời kỳ hưng thịnh của vương quốc."
+   ],
+   "2207": [
+    "excess",
+    "deficit",
+    "price",
+    "tax",
+    "Surplus là lượng dư sau khi đã đáp ứng nhu cầu."
+   ],
+   "2222": [
+    "comes before",
+    "results from",
+    "stands beside",
+    "belongs to",
+    "Babandyanalo có trước các công trình trên đỉnh đồi."
+   ],
+   "2234": [
+    "profitable",
+    "local",
+    "secret",
+    "ancient",
+    "Lucrative nói về lợi nhuận thu được từ giao thương."
+   ],
+   "2244": [
+    "inherent",
+    "temporary",
+    "monetary",
+    "unknown",
+    "Intrinsic value là giá trị tự thân của vật."
+   ]
+  }
+ },
+ "p2-3": {
+  "heading": "AI có thể giải quyết mọi vấn đề?",
+  "lead": "Từ những tiêu đề báo chí đầy hứa hẹn tới các thử nghiệm trong bệnh viện, tác giả thay đổi trọng tâm ở đâu? Tìm những từ bộc lộ thái độ trong một bài nghị luận.",
+  "intro": "Thử gạch dưới một từ mang nghĩa tích cực và một từ mang nghĩa tiêu cực ở mỗi đoạn. Sau đó xem ý nào đứng sau while hoặc but.",
+  "stops": [
+   [
+    2306,
+    "Một lời thừa nhận mở đầu",
+    "Tác giả thừa nhận AI có cơ hội phát triển. Dấu phẩy dẫn tới mối lo nào?",
+    "While it is [2306|undeniable] that AI has opened up a wealth of [2308|promising] opportunities, it has also led to the [2309|emergence] of a mindset that can be best described as 'AI solutionism'."
+   ],
+   [
+    2329,
+    "Điều kiện để vận hành",
+    "Nhu cầu về dữ liệu rất lớn. Đọc vế sau but để xác định khu vực công còn thiếu điều gì.",
+    "AI systems need a lot of data to function, but the [2329|public sector] typically does not have the [2331|appropriate] data [2332|infrastructure] to support advanced machine learning."
+   ],
+   [
+    2347,
+    "Số phận của chương trình thử nghiệm",
+    "Hai động từ bị động mô tả hai thời điểm. Thử nghiệm và quyết định sau thử nghiệm diễn ra theo thứ tự nào?",
+    "As a result, the AI programme was [2347|abandoned] in most hospitals where it was [2348|trialled]."
+   ]
+  ],
+  "pairs": [
+   [
+    "31",
+    "appropriate",
+    "necessary",
+    "Đề diễn đạt lại yêu cầu về hạ tầng đủ phù hợp để xử lý lượng dữ liệu cần thiết."
+   ],
+   [
+    "33",
+    "reap the benefits",
+    "take full advantage of",
+    "Hai cụm cùng gợi việc tận dụng lợi ích. Tìm khả năng mà nhân viên còn thiếu."
+   ],
+   [
+    "35",
+    "amplify",
+    "magnified",
+    "Khi nói về vấn đề có sẵn, cả hai đều chỉ việc làm nó trầm trọng thêm."
+   ],
+   [
+    "38",
+    "often overlooked",
+    "always taken into account",
+    "Hai ý mâu thuẫn cả về sự chú ý lẫn tần suất."
+   ]
+  ],
+  "test": [
+   2303,
+   2311,
+   2324,
+   2341,
+   2349
+  ],
+  "trials": {
+   "2303": [
+    "speed up",
+    "delay",
+    "explain",
+    "replace",
+    "Accelerate nói đến việc tăng tốc độ."
+   ],
+   "2311": [
+    "threatens",
+    "proves",
+    "improves",
+    "measures",
+    "Jeopardises cho biết một giá trị đang gặp rủi ro."
+   ],
+   "2324": [
+    "putting into use",
+    "designing on paper",
+    "removing",
+    "criticising",
+    "Deploy là đưa hệ thống vào vận hành thực tế."
+   ],
+   "2341": [
+    "neglected",
+    "protected",
+    "tested",
+    "settled",
+    "An overlooked topic là vấn đề thường bị bỏ qua."
+   ],
+   "2349": [
+    "intensify",
+    "prevent",
+    "hide",
+    "resolve",
+    "Sự phân biệt đã có từ trước và bị hệ thống làm nặng hơn."
+   ]
+  }
+ },
+ "p3-1": {
+  "heading": "Chiếc mũi giúp saiga sống sót ra sao?",
+  "lead": "Từ bộ lông dày đến chiếc mũi khác thường, linh dương saiga có nhiều cách sống sót trên thảo nguyên. Vì sao số lượng của chúng vẫn từng lao dốc?",
+  "intro": "Hãy ghép từng bộ phận cơ thể với chức năng của nó rồi chuyển sang những mối đe dọa. Đây cũng là thứ tự của nhóm câu điền ghi chú.",
+  "stops": [
+   [
+    3116,
+    "Một chiếc mũi, nhiều nhiệm vụ",
+    "Hãy tìm ba động từ nối tiếp nhau. Bộ phận này làm gì với bụi, máu và không khí lạnh?",
+    "The [3116|swollen] nostrils of the nose serve several purposes: they [3117|filter out] dust and [3118|cool] the blood during hot, dry summers, and they warm the cold air before it enters the saiga's lungs in winter."
+   ],
+   [
+    3123,
+    "Đi lên hay đi xuống?",
+    "Ở câu hỏi về thế kỷ XX, cả chiều hướng thay đổi lẫn mốc thời gian đều quan trọng.",
+    "Legal [3123|protection] ensured its survival for a while, and numbers [3125|steadily] [3126|recovered] throughout most of the 20th century."
+   ],
+   [
+    3145,
+    "Khi nguồn nước mất dần",
+    "Đối tượng nào vừa là thứ saiga dựa vào vừa là thứ đã biến mất?",
+    "The steppe region has also become increasingly [3145|arid] in recent years, and many of the smaller streams that the species normally [3146|depended on] have dried up and [3147|vanished]."
+   ]
+  ],
+  "pairs": [
+   [
+    "01",
+    "filter out",
+    "keep out",
+    "Bụi được lọc để không đi vào đường hô hấp. Hãy tìm danh từ đi sau filter out."
+   ],
+   [
+    "02",
+    "cool",
+    "lower the temperature of",
+    "Động từ ngắn được chuyển thành cụm chỉ tác dụng hạ nhiệt."
+   ],
+   [
+    "07",
+    "depended on",
+    "relied on",
+    "Cả hai cùng đi với on. Danh từ cần tìm đứng trước mệnh đề quan hệ."
+   ],
+   [
+    "09",
+    "steadily recovered",
+    "were falling",
+    "Khôi phục dần và giảm dần đi theo hai chiều ngược nhau."
+   ]
+  ],
+  "test": [
+   3108,
+   3117,
+   3126,
+   3133,
+   3150
+  ],
+  "trials": {
+   "3108": [
+    "making up",
+    "searching for",
+    "reducing",
+    "ignoring",
+    "Account for đi cùng tỷ lệ dân số có nghĩa là chiếm."
+   ],
+   "3117": [
+    "remove",
+    "produce",
+    "measure",
+    "absorb more",
+    "Filter out dust là loại bụi khỏi không khí đi vào."
+   ],
+   "3126": [
+    "rebounded",
+    "doubled",
+    "fell",
+    "stabilised",
+    "Recovered chỉ sự phục hồi sau thời kỳ giảm sút."
+   ],
+   "3133": [
+    "ease",
+    "intensify",
+    "create",
+    "maintain",
+    "Relieve the pressure nghĩa là làm giảm áp lực."
+   ],
+   "3150": [
+    "is greater than",
+    "is equal to",
+    "is less than",
+    "is close to",
+    "Exceed cho biết con số đã vượt một ngưỡng."
+   ]
+  }
+ },
+ "p3-2": {
+  "heading": "Vì sao thành phố chọn xe buýt nhanh?",
+  "lead": "Hàng dài xe chờ ở ngã tư, đường lầy sau mưa và một thành phố tăng dân số từng ngày. Dar es Salaam tìm cách rút ngắn hành trình bằng một mạng lưới xe buýt riêng.",
+  "intro": "Đọc theo từng chặng của hành khách. Mua vé lúc nào? Xe đi ở đâu? Chỗ nào khiến cả hệ thống chậm lại?",
+  "stops": [
+   [
+    3207,
+    "Thành phố mở rộng về đâu?",
+    "Tìm hai tính từ mô tả nhà ở. Một từ nói về chiều cao, từ còn lại nói về quy hoạch.",
+    "Today, four out of five of its people live in [3207|single-storey] [3208|informal] settlements on the spreading [3209|edges] of the city, where the journey to and from the centre regularly takes over two hours."
+   ],
+   [
+    3230,
+    "Trước khi lên xe",
+    "Từ nào quy định trình tự mua vé? Vì sao người dùng xe lăn có thể đi hết tuyến?",
+    "Ticket [3230|purchase] and control takes place at stations [3231|prior to] [3232|boarding] and the buses are step-free, which means the entire route is [3233|accessible] to people using wheelchairs or who are travelling with baby buggies."
+   ],
+   [
+    3237,
+    "Năng lực vận chuyển bị giảm",
+    "Phân biệt công suất dự kiến với số người hệ thống thực sự vận chuyển sau trận lụt.",
+    "A shortage of buses after a [3237|serious] flood at the main depot during the rainy season means the system is carrying 200,000 people a day - half the [3238|expected] [3239|capacity]."
+   ]
+  ],
+  "pairs": [
+   [
+    "15",
+    "single-storey",
+    "high-rise",
+    "Nhà một tầng mâu thuẫn với mô tả nhà cao tầng trong nhận định."
+   ],
+   [
+    "19",
+    "reduce stoppages",
+    "cut down on delays",
+    "Đề chuyển việc hạn chế lần dừng xe thành giảm thời gian chậm trễ."
+   ],
+   [
+    "20",
+    "prior to",
+    "before",
+    "Hai cách xác định thứ tự trước và sau trong quy trình lên xe."
+   ],
+   [
+    "26",
+    "peak times",
+    "rush hours",
+    "Cả hai đều chỉ các khung giờ có nhu cầu di chuyển cao."
+   ]
+  ],
+  "test": [
+   3203,
+   3221,
+   3224,
+   3231,
+   3246
+  ],
+  "trials": {
+   "3203": [
+    "forecasts",
+    "surveys",
+    "records",
+    "restrictions",
+    "Projection là con số dự báo cho tương lai."
+   ],
+   "3221": [
+    "outer edge",
+    "town centre",
+    "crossroads",
+    "railway",
+    "Periphery là phần rìa thành phố."
+   ],
+   "3224": [
+    "feasible",
+    "expensive",
+    "attractive",
+    "popular",
+    "Achievable nói về mức độ có thể thực hiện."
+   ],
+   "3231": [
+    "before",
+    "after",
+    "during",
+    "instead of",
+    "Vé được kiểm trước khi hành khách lên xe."
+   ],
+   "3246": [
+    "very soon",
+    "gradually",
+    "by chance",
+    "regularly",
+    "Imminently nhấn mạnh việc sắp diễn ra."
+   ]
+  }
+ },
+ "p3-3": {
+  "heading": "Điều gì khiến ta phải nghĩ lại?",
+  "lead": "Một khúc gỗ có thể đẩy lùi mốc ra đời của kiến trúc. Một vết khắc có thể khơi lại tranh luận về nghệ thuật. Còn một chiếc răng có thể thay đổi suy đoán về một vị thủ lĩnh.",
+  "intro": "Trong bài này, mỗi bằng chứng đều gắn với một nhận định cũ. Hãy thử viết ra hai cột, một cột ghi điều từng được tin và cột kia ghi điều vừa được phát hiện.",
+  "stops": [
+   [
+    3316,
+    "Những khúc gỗ vừa khít",
+    "Tìm dấu hiệu cho thấy các khúc gỗ được gia công có chủ ý.",
+    "At Kalambo Falls in Zambia, researchers found [3316|buried] logs that had been [3317|shaped] with stone tools so that they [3318|interlocked]."
+   ],
+   [
+    3327,
+    "Tuổi của các hình khắc",
+    "Các vết khắc trông giống nghệ thuật sơ khai. Tác giả đã biết chắc tuổi của chúng chưa?",
+    "Nevertheless, in the Rising Star cave system in South Africa where the H. naledi remains were found, researchers have found what seem to be etchings - [3327|resembling] [3328|rudimentary] artwork - on the cave walls, though these have yet to be firmly [3330|dated]."
+   ],
+   [
+    3346,
+    "Manh mối nằm trong răng",
+    "Lần theo had assumed và turned out để phân biệt giả định với kết quả phân tích.",
+    "Going further back, an Iberian leader from around 4000 years ago [3346|turned out] to be female, not male as many had [3347|assumed], when proteins in her teeth were [3348|analysed]."
+   ]
+  ],
+  "pairs": [
+   [
+    "32",
+    "upending the old notion",
+    "evidence from high-altitude regions",
+    "Bằng chứng mới đẩy thời điểm cư trú ở vùng cao lùi xa hơn mốc cũ."
+   ],
+   [
+    "36",
+    "engraving patterns on shells",
+    "artwork carved onto shells",
+    "Engrave và carve cùng chỉ việc khắc. Phần về tần suất cần chứng cứ riêng."
+   ],
+   [
+    "38",
+    "yet to be firmly dated",
+    "unclear how old",
+    "Chưa xác định niên đại đáng tin cậy đồng nghĩa với tuổi của hình khắc còn chưa rõ."
+   ],
+   [
+    "39",
+    "heightened",
+    "added to the controversy",
+    "Tranh luận trở nên gay gắt hơn sau khi kết quả được công bố."
+   ]
+  ],
+  "test": [
+   3306,
+   3325,
+   3330,
+   3338,
+   3343
+  ],
+  "trials": {
+   "3306": [
+    "identify",
+    "invent",
+    "ignore",
+    "remove",
+    "Discern là nhận ra điểm chung giữa nhiều dữ kiện."
+   ],
+   "3325": [
+    "controversial",
+    "recent",
+    "convincing",
+    "accurate",
+    "Contentious cho biết một ý kiến gây bất đồng."
+   ],
+   "3330": [
+    "assigned an age",
+    "decorated",
+    "removed",
+    "examined closely",
+    "Date trong khảo cổ là xác định niên đại."
+   ],
+   "3338": [
+    "gradual",
+    "unexpected",
+    "instant",
+    "unrelated",
+    "Incremental mô tả những bước thay đổi nhỏ nối tiếp nhau."
+   ],
+   "3343": [
+    "collected",
+    "rejected",
+    "published",
+    "predicted",
+    "Compile data là tập hợp dữ liệu từ nhiều nguồn."
+   ]
+  }
+ },
+ "p4-1": {
+  "heading": "Từ bèo tây đến nhiên liệu nấu ăn",
+  "lead": "Với người dân ven hồ Victoria, bèo tây vừa cản đường thuyền vừa mở ra một nguồn nhiên liệu mới. Lần theo những động từ biến đổi để hiểu bước ngoặt này.",
+  "intro": "Tác giả chuyển từ vấn đề sang giải pháp ngay trong một hình ảnh. Hãy tìm giá trị ẩn trong đống lá mục.",
+  "stops": [
+   [
+    4107,
+    "Vì sao bèo tây được ưa thích?",
+    "Hai tính từ nào gợi lý do ban đầu khiến người ta trồng bèo tây trong ao?",
+    "In east Africa the plant arrived with Belgian colonists in Rwanda, who liked the look of its [4107|glossy] leaves and [4108|delicate] purple flowers [4109|floating] in their ponds."
+   ],
+   [
+    4130,
+    "Mỏ vàng bên bờ hồ",
+    "Đọc theo nghĩa bóng. Người dân thực sự có thể thu được gì từ đống lá?",
+    "But buried in those [4130|decaying] waxy leaves was a [4131|renewable] energy [4132|gold mine]."
+   ],
+   [
+    4142,
+    "Đầu vào và đầu ra",
+    "Theo dõi hỗn hợp trong thiết bị. Cụm động từ nào cho biết khí thoát ra?",
+    "The mixture goes in one end - think of it as a mouth - and over the next 20 to 30 days, it [4142|goes through] a fermentation process and [4143|breaks down], [4144|giving off] gas that comes out the other end."
+   ]
+  ],
+  "pairs": [
+   [
+    "01",
+    "liked the look",
+    "decorative plant",
+    "Vẻ đẹp của hoa và lá gợi ra mục đích trang trí."
+   ],
+   [
+    "03",
+    "struggle to navigate",
+    "difficult to force boats through",
+    "Đề chuyển từ người lái chật vật sang thuyền khó di chuyển."
+   ],
+   [
+    "07",
+    "explore its potential",
+    "investigating the possibility",
+    "Hai cụm cùng chỉ việc nghiên cứu khả năng ứng dụng."
+   ],
+   [
+    "10",
+    "giving off gas",
+    "gas emitted",
+    "Cụm động từ chủ động được viết lại dưới dạng phân từ bị động."
+   ]
+  ],
+  "test": [
+   4105,
+   4113,
+   4130,
+   4144,
+   4150
+  ],
+  "trials": {
+   "4105": [
+    "blocking",
+    "cleaning",
+    "repairing",
+    "crossing",
+    "Bèo mọc dày gây cản trở dòng nước."
+   ],
+   "4113": [
+    "falling",
+    "stable",
+    "rising",
+    "regular",
+    "Declining cho thấy thu nhập đang giảm."
+   ],
+   "4130": [
+    "decomposing",
+    "growing",
+    "floating",
+    "shining",
+    "Decaying nói đến lá đang phân hủy."
+   ],
+   "4144": [
+    "releasing",
+    "storing",
+    "filtering",
+    "absorbing",
+    "Give off diễn tả khí thoát ra khỏi hỗn hợp."
+   ],
+   "4150": [
+    "tackling",
+    "naming",
+    "avoiding",
+    "measuring",
+    "Address a challenge là tìm cách xử lý khó khăn."
+   ]
+  }
+ },
+ "p4-2": {
+  "heading": "Biết nhiều thứ tiếng có giúp trẻ học tốt hơn?",
+  "lead": "Trên các phố ở Delhi có thể nghe thấy rất nhiều ngôn ngữ. Nhưng khi vào lớp, trẻ có được học bằng ngôn ngữ mình hiểu nhất không?",
+  "intro": "Phân biệt ngôn ngữ được dạy như một môn học với ngôn ngữ dùng để giảng các môn khác. Đây là chìa khóa để hiểu đề xuất của nhóm nghiên cứu.",
+  "stops": [
+   [
+    4224,
+    "Khoảng cách giữa lớp học và gia đình",
+    "Đâu là hai môi trường mà nhóm nghiên cứu muốn so sánh?",
+    "Tsimpli and her colleagues are [4224|investigating] whether these low learning [4225|outcomes] could be caused by an Indian school system where the language that children are taught in often [4226|differs from] the language used at home."
+   ],
+   [
+    4236,
+    "Rào cản khi bắt đầu đi học",
+    "Một đứa trẻ ít tiếp xúc với ngôn ngữ giảng dạy có thể gặp trở ngại gì?",
+    "Although the findings are at a preliminary stage, Tsimpli and her team have found that the [4236|medium] of instruction used in schools, especially English, may [4237|hold back] those children who have little familiarity with, or [4239|exposure] to, the language before starting school and outside of school life."
+   ],
+   [
+    4241,
+    "Kết quả ngoài dự đoán",
+    "Tìm cụm phủ định ý tụt lại phía sau. Sau đó xem điều gì còn bất ngờ hơn.",
+    "While the preliminary results show there is no difference in general intelligence among boys and girls from slum areas versus those from urban poor backgrounds, an [4241|unanticipated] finding has been that children from slum backgrounds do not seem to [4242|lag behind] children from other urban poor backgrounds - and in some cases [4243|outperform] them (e.g. in numeracy and literacy tasks)."
+   ]
+  ],
+  "pairs": [
+   [
+    "18",
+    "overriding aim",
+    "discover why",
+    "Cụm động từ nêu điều nhóm nghiên cứu muốn làm. Từ aim cho biết mục tiêu."
+   ],
+   [
+    "22",
+    "low learning outcomes",
+    "poor academic performance",
+    "Hai cụm miêu tả cùng một vấn đề về kết quả học tập."
+   ],
+   [
+    "23",
+    "not only … but also",
+    "decided against investigating",
+    "Việc tác giả bổ sung phương pháp dạy vào danh sách nghiên cứu mâu thuẫn với ý đã loại nó ra."
+   ],
+   [
+    "26",
+    "unanticipated finding",
+    "surprised researchers",
+    "Tính từ chỉ sự bất ngờ được diễn đạt lại bằng một động từ."
+   ]
+  ],
+  "test": [
+   4202,
+   4217,
+   4226,
+   4237,
+   4243
+  ],
+  "trials": {
+   "4202": [
+    "lively",
+    "silent",
+    "deserted",
+    "dangerous",
+    "Bustling gợi đường phố nhộn nhịp và nhiều hoạt động."
+   ],
+   "4217": [
+    "objective",
+    "participant",
+    "location",
+    "finding",
+    "Aim là điều nghiên cứu muốn tìm ra."
+   ],
+   "4226": [
+    "is different from",
+    "is identical to",
+    "originates from",
+    "replaces",
+    "Differ from nhấn mạnh điểm khác nhau giữa hai ngôn ngữ."
+   ],
+   "4237": [
+    "hinder",
+    "encourage",
+    "test",
+    "reward",
+    "Hold back ở đây là cản trở tiến bộ học tập."
+   ],
+   "4243": [
+    "do better than",
+    "fall behind",
+    "agree with",
+    "learn from",
+    "Outperform cho biết một nhóm đạt kết quả tốt hơn nhóm khác."
+   ]
+  }
+ },
+ "p4-3": {
+  "heading": "Món quà sinh nhật đến muộn hai năm",
+  "lead": "Peter Bellerby chỉ muốn tặng cha một quả địa cầu đẹp. Từ một lần tìm mua bất thành, ông bước vào hành trình phục hồi một nghề thủ công.",
+  "intro": "Đây là bài điểm sách. Bên cạnh việc theo dõi hành trình của Bellerby, hãy chú ý khi người viết chuyển sang đánh giá quyển sách.",
+  "stops": [
+   [
+    4303,
+    "Một dự án tưởng như đơn giản",
+    "Chướng ngại có thực sự khiến Bellerby bỏ cuộc? Chú ý would have.",
+    "What seemed simple enough to start with triggered an almost obsessive, decade-long journey, marked by a series of [4303|obstacles] that would have [4304|deterred] anyone less [4305|determined]."
+   ],
+   [
+    4318,
+    "Hai lựa chọn đều bất tiện",
+    "Một loại quả địa cầu có vấn đề về chất lượng. Loại còn lại gặp giới hạn nào?",
+    "Bellerby [4318|came across] [4319|shoddy] commercial versions designed for school classrooms and [4321|genuine] antiques in auction houses that would have bust his budget."
+   ],
+   [
+    4346,
+    "Niềm vui và nỗi tiếc nuối",
+    "Hai danh từ nào cho thấy cuốn sách vừa tôn vinh sự trở lại vừa tiếc nuối những điều mai một?",
+    "Although a celebration of the [4346|revival] of an ancient [4347|craft], Bellerby's book is also a [4348|lament] for the fading away of centuries-old traditions."
+   ]
+  ],
+  "pairs": [
+   [
+    "28",
+    "a series of obstacles",
+    "numerous problems",
+    "Obstacles ngụ ý những khó khăn phải vượt qua."
+   ],
+   [
+    "29",
+    "quick online order",
+    "internet purchase",
+    "Đặt hàng trực tuyến và mua hàng qua mạng cùng mô tả lựa chọn ban đầu."
+   ],
+   [
+    "30",
+    "shoddy commercial versions",
+    "inferior makes",
+    "Từ chỉ chất lượng thấp giúp nhận diện nhóm sản phẩm."
+   ],
+   [
+    "36",
+    "wouldn't be difficult",
+    "few problems",
+    "Ban đầu Bellerby nghĩ việc tìm mua địa cầu rất đơn giản."
+   ]
+  ],
+  "test": [
+   4304,
+   4307,
+   4319,
+   4327,
+   4349
+  ],
+  "trials": {
+   "4304": [
+    "discouraged",
+    "rewarded",
+    "inspired",
+    "surprised",
+    "Deter someone là khiến ai đó chùn bước."
+   ],
+   "4307": [
+    "custom-made",
+    "imported",
+    "mass-produced",
+    "second-hand",
+    "Bespoke chỉ sản phẩm làm theo yêu cầu riêng."
+   ],
+   "4319": [
+    "poorly made",
+    "expensive",
+    "traditional",
+    "rare",
+    "Shoddy nói về chất lượng chế tác kém."
+   ],
+   "4327": [
+    "choose",
+    "reject",
+    "inspect",
+    "design",
+    "Opt for là quyết định chọn một phương án."
+   ],
+   "4349": [
+    "guide",
+    "guarantee",
+    "failure",
+    "criticism",
+    "Blueprint ở đây là một mô hình hướng dẫn có thể làm theo."
+   ]
+  }
+ }
+}

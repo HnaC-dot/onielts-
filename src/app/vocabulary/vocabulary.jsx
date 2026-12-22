@@ -3,6 +3,15 @@ import { useState, useRef, useEffect, useContext, createContext } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  MoonStar,
+  Landmark,
+  BrainCircuit,
+  Rabbit,
+  BusFront,
+  History,
+  Flower2,
+  School,
+  Globe,
   BookOpen,
   Bookmark,
   ArrowUpRight,
@@ -49,6 +58,7 @@ import {
   get,
   labels,
   lessons,
+  extraTrials,
   subjects,
   frequent,
   decks,
@@ -57,10 +67,13 @@ import {
   mix,
   two,
 } from "./lessons";
+import { testNumbers } from "./catalog";
 const Workspace = createContext(null),
   useStudy = () => useContext(Workspace);
 const rootPath = "/vocabulary",
-  url = (p) => rootPath + (p ? "/cambridge-21-test-1-passage-" + p : "");
+  url = (p) => rootPath + (p ? "/" + lessons[p - 1].slug : "");
+const paragraphLabel = (w) =>
+  w.paragraph === "Mở bài" ? w.paragraph : "Đoạn " + w.paragraph;
 const storeKey = "onielts:vocabulary:cam21-t1:v1";
 const init = { saved: [], sets: [], known: [], quiz: [], days: [], recent: 0 };
 const load = () => {
@@ -247,7 +260,7 @@ export default function Vocabulary({
   };
   const openDeck = (d) =>
     d.id?.startsWith("p")
-      ? go(d.p)
+      ? go(d.ordinal)
       : present("set", d.items, d.title, { deck: d });
   const active = lessons[(p || profile.recent || 1) - 1] ?? lessons[0];
   const value = {
@@ -366,10 +379,10 @@ function Banner() {
         <p>
           Mỗi bài đọc, 50 từ vựng và 150 cách diễn đạt gần nghĩa.{" "}
           <br className="desktop" />
-          Học từ trong ngữ cảnh thật của đề IELTS.
+          Cambridge IELTS 21 · {testNumbers.length} đề Reading · {words.length} mục từ.
         </p>
         <div className="hero-cta">
-          <button className="btn solid" onClick={() => go(active.p)}>
+          <button className="btn solid" onClick={() => go(active.ordinal)}>
             {started ? "Học tiếp" : "Bắt đầu học"}
             <ArrowRight />
           </button>
@@ -440,7 +453,35 @@ function Save({ id, set = false }) {
     </button>
   );
 }
-function Art({ p }) {
+const covers = {
+  "p2-1": [MoonStar, "#142b56", "#5666a8", "#fde9bf"],
+  "p2-2": [Landmark, "#874f37", "#cd8350", "#ffe2ae"],
+  "p2-3": [BrainCircuit, "#005759", "#188a88", "#b5f7df"],
+  "p3-1": [Rabbit, "#6b502d", "#b39659", "#fff6ba"],
+  "p3-2": [BusFront, "#7d382d", "#db7554", "#ffe5ae"],
+  "p3-3": [History, "#413754", "#967392", "#fce0c0"],
+  "p4-1": [Flower2, "#24584b", "#55937c", "#eaf7b0"],
+  "p4-2": [School, "#294671", "#5487b0", "#ffe7b4"],
+  "p4-3": [Globe, "#6f3f32", "#b67a4b", "#ffecb6"],
+};
+function Art({ lesson }) {
+  const { id, short, p } = lesson;
+  if (covers[id]) {
+    const [Icon, deep, mid, ink] = covers[id];
+    return (
+      <div
+        className="symbol"
+        aria-label={short}
+        role="img"
+        style={{ "--deep": deep, "--mid": mid, "--cover-ink": ink }}
+      >
+        <div className="circle" />
+        <div className="focusicon"><Icon /></div>
+        <div className="letter">{short}</div>
+        <i>✦</i><em>✦</em>
+      </div>
+    );
+  }
   return (
     <div
       role="img"
@@ -459,11 +500,12 @@ function Deck({ d }) {
   const { profile, openDeck } = useStudy(),
     n = d.items.filter((w) => profile.known.includes(w.id)).length,
     actual = d.id.startsWith("p"),
-    topic = d.id.startsWith("t");
+    topic = d.id.startsWith("t"),
+    lesson = lessons[(d.ordinal ?? d.p) - 1];
   return (
-    <article className={"deck " + lessons[d.p - 1].tone}>
+    <article className={"deck " + lesson.tone}>
       <div className="cover">
-        <Art p={d.p} />
+        <Art lesson={lesson} />
         <span className="p-num">
           {actual ? "Passage " + d.p : topic ? "Chủ đề" : "Top 20"}
         </span>
@@ -472,15 +514,15 @@ function Deck({ d }) {
       <div className="deck-text">
         <div className="deck-label">
           {actual
-            ? "Cambridge 21  ·  Test 1"
+            ? "Cambridge 21  ·  Test " + d.testNumber
             : topic
-              ? "Cambridge 21  ·  Passage " + d.p
+              ? "Test " + d.testNumber + "  ·  Passage " + d.p
               : "Kho 786 bài đọc"}
         </div>
         <h3>
           {actual ? (
-            <Link prefetch={false} href={url(d.p)}>
-              {d.title}
+            <Link prefetch={false} href={url(d.ordinal)} title={d.title}>
+              {d.label}
             </Link>
           ) : (
             <button onClick={() => openDeck(d)}>{d.title}</button>
@@ -540,7 +582,19 @@ function Find({ q, setQ, placeholder }) {
     </label>
   );
 }
+function TestTabs({ value, onSelect, showAll = false }) {
+  return (
+    <div className="testnav" role="group" aria-label="Chọn đề Cambridge 21">
+      {(showAll ? [0, ...testNumbers] : testNumbers).map((t) => (
+        <button key={t} aria-pressed={value === t} onClick={() => onSelect(t)}>
+          {t ? "Test " + t : "Tất cả"}
+        </button>
+      ))}
+    </div>
+  );
+}
 function Library() {
+  const [test, setTest] = useState(0);
   const { profile, tab, setTab, query: q, setQuery: setQ, go } = useStudy();
   const options = [
     ["Theo đề thi", BookOpen],
@@ -549,29 +603,17 @@ function Library() {
     ["Đã lưu", Bookmark],
   ];
   const all = [
-    lessons,
+    test ? lessons.filter((l) => l.testNumber === test) : lessons,
     subjects,
     frequent,
     decks.filter((d) => profile.sets.includes(d.id)),
   ][tab];
-  const filtered = all.filter((d) =>
-    normal(
-      d.title +
-        " " +
-        (d.short || "") +
-        " " +
-        (tab === 0
-          ? "Cambridge 21 Test 1 Passage " +
-            d.p +
-            " Cam 21 Test 1 Passage " +
-            d.p +
-            " Cam21 T1 P" +
-            d.p +
-            " " +
-            d.subtitle
-          : ""),
-    ).includes(normal(q)),
-  );
+  const filtered = all.filter((d) => {
+    const ref = d.testNumber
+      ? `Cambridge 21 Test ${d.testNumber} Passage ${d.p} Cam 21 Test ${d.testNumber} Passage ${d.p} Cam21 T${d.testNumber} P${d.p}`
+      : "";
+    return normal([d.title, d.label, d.short, d.subtitle, d.heading, ref].join(" ")).includes(normal(q));
+  });
   const results = normal(q)
     ? [...new Set(all.flatMap((d) => d.items))].filter((w) => search(w, q))
     : [];
@@ -601,9 +643,12 @@ function Library() {
             </button>
           ))}
         </div>
+        {tab === 0 && (
+          <TestTabs value={test} onSelect={setTest} showAll />
+        )}
         {tab === 2 && (
           <p className="explain">
-            Mỗi bộ chọn 20 mục trong Test 1 theo số bài có mặt từ này trong 786
+            Mỗi bộ chọn 20 mục trong 4 đề Cambridge 21 theo số bài có mặt từ này trong 786
             bài đọc. Tần suất tính cả biến thể và từ đồng hình khác nghĩa.
           </p>
         )}
@@ -611,7 +656,7 @@ function Library() {
         {results.length > 0 && (
           <section className="results">
             <h3>{results.length} từ phù hợp</h3>
-            <WordList key={q} list={results} compact />
+            <WordList key={test + "-" + q} list={results} compact />
           </section>
         )}
         {!results.length && !filtered.length && (
@@ -850,7 +895,7 @@ function PassageStop({ info, first }) {
       <div className="reading-box">
         <div className="split">
           <span>
-            <Quote size={17} /> Đoạn {w.paragraph}
+            <Quote size={17} /> {paragraphLabel(w)}
           </span>
           <button className="link" aria-pressed={vi} onClick={() => setVi(!vi)}>
             <Languages />
@@ -932,7 +977,7 @@ function WordRow({ w }) {
           <div className="row tags">
             <span className="pos">{labels[w.pos]}</span>
             <span>
-              Passage {w.passage} · Đoạn {w.paragraph}
+              Test {w.testNumber} · Passage {w.passage} · {paragraphLabel(w)}
             </span>
             <span title={"Các dạng được tính gồm " + w.forms.join(", ")}>
               Có trong {w.frequency}/786 bài
@@ -1092,9 +1137,9 @@ function Article({ lesson: l }) {
     window.addEventListener("scroll", scroll, { passive: true });
     return () => window.removeEventListener("scroll", scroll);
   }, []);
-  const flash = () => present("cards", l.items, l.title);
-  const quiz = () => present("quiz", l.test.map(get), l.title, { fixed: true });
-  const prev = lessons[l.p % 3];
+  const flash = () => present("cards", l.items, l.label);
+  const quiz = () => present("quiz", l.test.map(get), l.label, { fixed: true });
+  const next = lessons[l.ordinal % lessons.length];
   return (
     <div className={"bound article " + l.tone}>
       <div className="crumb">
@@ -1105,7 +1150,7 @@ function Article({ lesson: l }) {
         <ChevronRight />
         <button onClick={() => go(0)}>Cambridge 21</button>
         <ChevronRight />
-        <span>Test 1</span>
+        <span>Test {l.testNumber}</span>
         <ChevronRight />
         <b>Passage {l.p}</b>
       </div>
@@ -1116,7 +1161,7 @@ function Article({ lesson: l }) {
               <BookOpen />
               IELTS READING <i /> {l.short}
             </div>
-            <h1>{l.title}</h1>
+            <h1 className={l.title.length > 42 ? "longtitle" : undefined}>{l.title}</h1>
             <p>{l.lead}</p>
             <div className="row act">
               <button className="btn solid" onClick={flash}>
@@ -1144,7 +1189,7 @@ function Article({ lesson: l }) {
             </div>
           </div>
           <div className="storyCover">
-            <Art p={l.p} />
+            <Art lesson={l} />
           </div>
         </div>
         <div className="columns">
@@ -1153,13 +1198,7 @@ function Article({ lesson: l }) {
               <div className="section-kicker">
                 01 <i /> Đọc tương tác
               </div>
-              <h2>
-                {l.p === 1
-                  ? "Từ gia tài đến di sản nghệ thuật"
-                  : l.p === 2
-                    ? "Khi nào ta cần sự tĩnh lặng?"
-                    : "Từ cánh đồng đến bàn ăn"}
-              </h2>
+              <h2>{l.heading}</h2>
               <p>{l.intro}</p>
               {l.stops.map((s, i) => (
                 <PassageStop key={s[0]} info={s} first={i === 0} />
@@ -1208,7 +1247,7 @@ function Article({ lesson: l }) {
                 <div>
                   <h2>Bạn nhớ được bao nhiêu?</h2>
                   <p>
-                    Chọn cách diễn đạt gần nghĩa trong 5 câu trích từ bài vừa
+                    Chọn cách diễn đạt gần nghĩa trong 5 cụm trích từ bài vừa
                     đọc.
                   </p>
                   <button className="btn solid" onClick={quiz}>
@@ -1220,8 +1259,8 @@ function Article({ lesson: l }) {
               </div>
               <div className="next-lesson">
                 <span>Đọc tiếp</span>
-                <button className="link" onClick={() => go(prev.p)}>
-                  Passage {prev.p} · {prev.title}
+                <button className="link" onClick={() => go(next.ordinal)}>
+                  Test {next.testNumber} · Passage {next.p} · {next.label}
                   <ArrowRight />
                 </button>
               </div>
@@ -1253,18 +1292,15 @@ function Article({ lesson: l }) {
               </div>
               <a
                 className="btn pdf"
-                href={"/vocabulary-files/Cam21-T1-P" + l.p + ".pdf"}
-                download={"Cam21-Test1-Passage-" + l.p + ".pdf"}
+                href={"/vocabulary-files/" + l.pdf}
+                download={l.pdf}
               >
                 <Download />
                 Tải bộ từ PDF
               </a>
               <a
                 className="btn external"
-                href={
-                  "https://onielts.vn/tests/cambridge-ielts-21-academic-reading-test-1?mode=part&part=" +
-                  l.p
-                }
+                href={`/tests/${l.source}?mode=part&part=${l.p}`}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -1279,6 +1315,7 @@ function Article({ lesson: l }) {
   );
 }
 const trials = {
+  ...extraTrials,
   101: [
     "accumulated",
     "distributed",
@@ -1475,28 +1512,31 @@ function Modal({ data: d }) {
   );
 }
 function Training() {
-  const { present, active, profile } = useStudy(),
-    [p, setP] = useState(active.p);
-  const set =
-    p === 4
-      ? { title: "Sổ tay", items: profile.saved.map(get) }
-      : lessons[p - 1];
+  const { present, active, profile } = useStudy();
+  const [test, setTest] = useState(active.testNumber);
+  const [selected, select] = useState(active.id);
+  const options = [
+    ...lessons.filter((l) => l.testNumber === test),
+    { id: "saved", title: "Từ trong sổ tay", items: profile.saved.map(get).filter(Boolean) },
+  ];
+  const set = options.find((l) => l.id === selected) ?? options[0];
   return (
     <div className="exercise">
       <h2>Hôm nay bạn muốn học gì?</h2>
+      <TestTabs value={test} onSelect={(t) => {
+        setTest(t);
+        select(lessons.find((l) => l.testNumber === t).id);
+      }} />
       <div className="choices">
-        {[
-          ...lessons,
-          { p: 4, title: "Từ trong sổ tay", items: profile.saved },
-        ].map((l) => (
+        {options.map((l) => (
           <button
-            key={l.p}
+            key={l.id}
             disabled={!l.items.length}
-            onClick={() => setP(l.p)}
-            aria-pressed={l.p === p}
+            onClick={() => select(l.id)}
+            aria-pressed={l.id === selected}
           >
-            {l.p === 4 ? <Bookmark /> : <span>{two(l.p)}</span>}
-            {l.title}
+            {l.p ? <span>{two(l.p)}</span> : <Bookmark />}
+            {l.label || l.title}
             <small>{l.items.length} từ</small>
           </button>
         ))}
@@ -1504,16 +1544,16 @@ function Training() {
       <div className="row">
         <button
           className="btn solid"
-          onClick={() => present("cards", set.items, set.title)}
+          onClick={() => present("cards", set.items, set.label || set.title)}
         >
           <Layers3 />
           Flashcard
         </button>
-        {p !== 4 && (
+        {set.test && (
           <button
             className="btn outline"
             onClick={() =>
-              present("quiz", set.test.map(get), set.title, { fixed: true })
+              present("quiz", set.test.map(get), set.label, { fixed: true })
             }
           >
             <Zap />
@@ -1529,9 +1569,9 @@ function Progress() {
   return (
     <div className="progress-modal-content">
       <div className="row status">
-        <Ring known={profile.known.length} size={150} />
+        <Ring known={profile.known.length} size={words.length} />
         <div>
-          <h3>Đã thuộc {profile.known.length}/150 từ</h3>
+          <h3>Đã thuộc {profile.known.length}/{words.length} từ</h3>
           <span>
             {streak(profile.days)} ngày liên tiếp · {profile.saved.length} từ đã
             lưu
@@ -1541,9 +1581,9 @@ function Progress() {
       {lessons.map((l) => {
         const n = l.items.filter((w) => profile.known.includes(w.id)).length;
         return (
-          <button key={l.id} className="meter" onClick={() => go(l.p)}>
+          <button key={l.id} className="meter" onClick={() => go(l.ordinal)}>
             <span className="split">
-              {l.title}
+              T{l.testNumber} · P{l.p} · {l.label}
               <small>
                 {n}/50 <ChevronRight />
               </small>
@@ -1620,10 +1660,8 @@ function Cards({ d }) {
     at(j);
   }
   function reverse() {
-    turn((prev) => {
-      if (!prev) set({}, true);
-      return !prev;
-    });
+    if (!flip) set({}, true);
+    turn((prev) => !prev);
   }
   function rate(yes) {
     if (profile.known.includes(w.id) !== yes) toggle("known", w.id);
@@ -1820,7 +1858,7 @@ function Cards({ d }) {
           <div className="flip-face flip-front">
             <div className="split" onClick={(e) => e.stopPropagation()}>
               <span className="pos">
-                {labels[w.pos]} · Đoạn {w.paragraph}
+                {labels[w.pos]} · {paragraphLabel(w)}
               </span>
               <Save id={w.id} />
             </div>

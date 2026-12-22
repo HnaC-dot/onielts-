@@ -1,3 +1,4 @@
+import { catalog as vocabularyCatalog } from "./vocabulary/catalog";
 import { isNoindexRoutePath } from "@/lib/domain-redirect";
 import { unstable_cache } from "next/cache";
 import { logError } from "@/lib/logger";
@@ -110,7 +111,7 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
     "/tests",
     READING_TESTS_HUB,
     "/vocabulary",
-    ...[1, 2, 3].map((part) => "/vocabulary/cambridge-21-test-1-passage-" + part),
+    ...vocabularyCatalog.map((lesson) => "/vocabulary/" + lesson.slug),
     LISTENING_TESTS_HUB,
     "/mock-test",
     "/daily-exam",

@@ -1,5 +1,7 @@
 "use client";
 
+import { catalog as vocabCatalog, totalEntries } from "@/app/vocabulary/catalog";
+
 function createReviewEventId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -110,13 +112,19 @@ const CAM21_TOPIC_DECKS = [
   { id: "t3", titleVi: "Tiền bạc & xã hội", titleEn: "Wealth & Society", count: 10 },
   { id: "t4", titleVi: "Nghiên cứu khoa học", titleEn: "Scientific Research", count: 12 },
   { id: "t5", titleVi: "Lập luận & đánh giá", titleEn: "Arguments & Claims", count: 12 },
+  ...vocabCatalog.filter((l) => l.testNumber > 1).map((l) => ({
+    id: "t-" + l.id,
+    titleVi: l.short,
+    titleEn: l.topicEn ?? l.short,
+    count: 15,
+  })),
 ] as const;
 
-const CAM21_PASSAGE_DECKS = [
-  { id: "p1", titleVi: "Passage 1 · The Davies Sisters", titleEn: "Passage 1 · The Davies Sisters", count: 50 },
-  { id: "p2", titleVi: "Passage 2 · Why we need silence", titleEn: "Passage 2 · Why we need silence", count: 50 },
-  { id: "p3", titleVi: "Passage 3 · The World of Sugar", titleEn: "Passage 3 · The World of Sugar", count: 50 },
-] as const;
+const CAM21_PASSAGE_DECKS = vocabCatalog.map((l) => ({
+  id: l.id,
+  title: `Test ${l.testNumber} · P${l.p} · ${l.label}`,
+  count: 50,
+}));
 
 interface AnswerFeedback {
   isCorrect: boolean;
@@ -3509,15 +3517,15 @@ export function FlashcardsClient({
       {/* ================================================================= */}
       {activeTab === "vault" && (
         <div className="space-y-5">
-          {/* Curated Cambridge 21 Vocabulary Import Panel (150 words) */}
+          {/* Curated Cambridge 21 Vocabulary Import Panel */}
           <Card className="p-4 sm:p-5 border-emerald-200/80 bg-gradient-to-br from-emerald-50/40 via-white to-white dark:border-emerald-900/60 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-900 space-y-3.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                   <BookOpen className="h-3.5 w-3.5" />
                   {isEn
-                    ? "Cambridge 21 Reading Vocabulary (150 words)"
-                    : "Kho từ vựng Cambridge 21 · Săn từ cùng Onie (150 từ)"}
+                    ? `Cambridge 21 Reading Vocabulary (${totalEntries} words)`
+                    : `Kho từ vựng Cambridge 21 · Săn từ cùng Onie (${totalEntries} từ)`}
                 </div>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                   {isEn
@@ -3625,7 +3633,7 @@ export function FlashcardsClient({
                     ) : (
                       <BookmarkPlus className="h-3.5 w-3.5 text-emerald-600" />
                     )}
-                    {isEn ? deck.titleEn : deck.titleVi}
+                    {deck.title}
                     <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                       {deck.count}
                     </span>

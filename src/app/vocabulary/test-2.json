@@ -1,0 +1,5565 @@
+{
+ "source": "cambridge-ielts-21-academic-reading-test-2",
+ "passageTitles": [
+  "Do animals dream?",
+  "Mapungubwe",
+  "Artificial Intelligence"
+ ],
+ "corpus": {
+  "tests": 262,
+  "passages": 786,
+  "frequency": "Số bài đọc có ít nhất một dạng ở forms. Không phân biệt hoa thường, từ loại hoặc nghĩa. Các từ ghép có gạch nối được giữ nguyên. literalPassageCount chỉ đếm nguyên dạng ghi ở cột en, không mở rộng biến thể."
+ },
+ "items": [
+  {
+   "id": 2101,
+   "passage": 1,
+   "number": 1,
+   "word": "attach",
+   "ipa": "əˈtætʃ",
+   "pos": "v",
+   "meaning": "gắn vào",
+   "paragraph": "1",
+   "asRead": "attached",
+   "phrase": "electrodes attached to",
+   "source": "Studies using electrodes attached to the heads of sleepers have shown that when we sleep, we do so in two ways that alternate throughout the night.",
+   "translation": "Các nghiên cứu dùng điện cực gắn vào đầu người đang ngủ cho thấy giấc ngủ có hai dạng luân phiên suốt đêm.",
+   "synonyms": [
+    {
+     "en": "fasten",
+     "vi": "cố định",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "affix",
+     "vi": "gắn",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "connect",
+     "vi": "nối",
+     "literalPassageCount": 12
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "attach",
+    "attaches",
+    "attached",
+    "attaching"
+   ],
+   "note": "Alternate diễn tả hai trạng thái lần lượt thay thế nhau. Throughout bao quát cả khoảng thời gian."
+  },
+  {
+   "id": 2102,
+   "passage": 1,
+   "number": 2,
+   "word": "alternate",
+   "ipa": "ˈɔːltəneɪt",
+   "pos": "v",
+   "meaning": "luân phiên",
+   "paragraph": "1",
+   "asRead": "alternate",
+   "phrase": "alternate throughout the night",
+   "source": "Studies using electrodes attached to the heads of sleepers have shown that when we sleep, we do so in two ways that alternate throughout the night.",
+   "translation": "Các nghiên cứu dùng điện cực gắn vào đầu người đang ngủ cho thấy giấc ngủ có hai dạng luân phiên suốt đêm.",
+   "synonyms": [
+    {
+     "en": "take turns",
+     "vi": "thay phiên",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "occur in succession",
+     "vi": "lần lượt diễn ra",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "switch back and forth",
+     "vi": "đổi qua lại",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "alternate",
+    "alternating"
+   ],
+   "note": "Alternate diễn tả hai trạng thái lần lượt thay thế nhau. Throughout bao quát cả khoảng thời gian."
+  },
+  {
+   "id": 2103,
+   "passage": 1,
+   "number": 3,
+   "word": "throughout",
+   "ipa": "θruːˈaʊt",
+   "pos": "prep",
+   "meaning": "suốt",
+   "paragraph": "1",
+   "asRead": "throughout",
+   "phrase": "throughout the night",
+   "source": "Studies using electrodes attached to the heads of sleepers have shown that when we sleep, we do so in two ways that alternate throughout the night.",
+   "translation": "Các nghiên cứu dùng điện cực gắn vào đầu người đang ngủ cho thấy giấc ngủ có hai dạng luân phiên suốt đêm.",
+   "synonyms": [
+    {
+     "en": "all through",
+     "vi": "suốt cả",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "over the course of",
+     "vi": "trong suốt",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "during the whole of",
+     "vi": "trong toàn bộ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 114,
+   "forms": [
+    "throughout"
+   ],
+   "note": "Alternate diễn tả hai trạng thái lần lượt thay thế nhau. Throughout bao quát cả khoảng thời gian."
+  },
+  {
+   "id": 2104,
+   "passage": 1,
+   "number": 4,
+   "word": "twitch",
+   "ipa": "twɪtʃ",
+   "pos": "v",
+   "meaning": "giật nhẹ",
+   "paragraph": "1",
+   "asRead": "twitch",
+   "phrase": "muscles also twitch",
+   "source": "Our muscles also twitch slightly, though they are largely paralysed so we don't hurt ourselves.",
+   "translation": "Cơ của chúng ta cũng co giật nhẹ, dù phần lớn bị tê liệt để ta không tự làm mình bị thương.",
+   "synonyms": [
+    {
+     "en": "jerk",
+     "vi": "giật",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "spasm",
+     "vi": "co thắt",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "quiver",
+     "vi": "rung nhẹ",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "twitch",
+    "twitching"
+   ],
+   "note": "Though báo hiệu sự nhượng bộ. Largely vẫn chừa chỗ cho những cử động nhỏ."
+  },
+  {
+   "id": 2105,
+   "passage": 1,
+   "number": 5,
+   "word": "slightly",
+   "ipa": "ˈslaɪtli",
+   "pos": "adv",
+   "meaning": "ở mức nhẹ",
+   "paragraph": "1",
+   "asRead": "slightly",
+   "phrase": "twitch slightly",
+   "source": "Our muscles also twitch slightly, though they are largely paralysed so we don't hurt ourselves.",
+   "translation": "Cơ của chúng ta cũng co giật nhẹ, dù phần lớn bị tê liệt để ta không tự làm mình bị thương.",
+   "synonyms": [
+    {
+     "en": "a little",
+     "vi": "một chút",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "mildly",
+     "vi": "nhẹ",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "marginally",
+     "vi": "rất ít",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 40,
+   "forms": [
+    "slightly"
+   ],
+   "note": "Though báo hiệu sự nhượng bộ. Largely vẫn chừa chỗ cho những cử động nhỏ."
+  },
+  {
+   "id": 2106,
+   "passage": 1,
+   "number": 6,
+   "word": "largely",
+   "ipa": "ˈlɑːdʒli",
+   "pos": "adv",
+   "meaning": "phần lớn",
+   "paragraph": "1",
+   "asRead": "largely",
+   "phrase": "largely paralysed",
+   "source": "Our muscles also twitch slightly, though they are largely paralysed so we don't hurt ourselves.",
+   "translation": "Cơ của chúng ta cũng co giật nhẹ, dù phần lớn bị tê liệt để ta không tự làm mình bị thương.",
+   "synonyms": [
+    {
+     "en": "mostly",
+     "vi": "chủ yếu",
+     "literalPassageCount": 63
+    },
+    {
+     "en": "mainly",
+     "vi": "phần lớn",
+     "literalPassageCount": 69
+    },
+    {
+     "en": "to a great extent",
+     "vi": "ở mức độ lớn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 85,
+   "forms": [
+    "largely"
+   ],
+   "note": "Though báo hiệu sự nhượng bộ. Largely vẫn chừa chỗ cho những cử động nhỏ."
+  },
+  {
+   "id": 2107,
+   "passage": 1,
+   "number": 7,
+   "word": "paralysed",
+   "ipa": "ˈpærəlaɪzd",
+   "pos": "adj",
+   "meaning": "tê liệt",
+   "paragraph": "1",
+   "asRead": "paralysed",
+   "phrase": "largely paralysed",
+   "source": "Our muscles also twitch slightly, though they are largely paralysed so we don't hurt ourselves.",
+   "translation": "Cơ của chúng ta cũng co giật nhẹ, dù phần lớn bị tê liệt để ta không tự làm mình bị thương.",
+   "synonyms": [
+    {
+     "en": "immobilised",
+     "vi": "bất động",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "unable to move",
+     "vi": "không thể cử động",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "incapacitated",
+     "vi": "mất khả năng vận động",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "paralysed"
+   ],
+   "note": "Though báo hiệu sự nhượng bộ. Largely vẫn chừa chỗ cho những cử động nhỏ."
+  },
+  {
+   "id": 2108,
+   "passage": 1,
+   "number": 8,
+   "word": "in contrast",
+   "ipa": "ɪn ˈkɒntrɑːst",
+   "pos": "phr",
+   "meaning": "ngược lại",
+   "paragraph": "1",
+   "asRead": "In contrast",
+   "phrase": "In contrast",
+   "source": "In contrast, we also engage in non-REM sleep, during which we barely move at all.",
+   "translation": "Ngược lại, ta cũng có giấc ngủ ngoài REM, khi ta hầu như không cử động.",
+   "synonyms": [
+    {
+     "en": "by contrast",
+     "vi": "trái lại",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "conversely",
+     "vi": "ngược lại",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "on the other hand",
+     "vi": "mặt khác",
+     "literalPassageCount": 49
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "in contrast"
+   ],
+   "note": "Barely move vẫn cho phép một chút chuyển động. Đừng hiểu thành hoàn toàn bất động."
+  },
+  {
+   "id": 2109,
+   "passage": 1,
+   "number": 9,
+   "word": "barely",
+   "ipa": "ˈbeəli",
+   "pos": "adv",
+   "meaning": "hầu như không",
+   "paragraph": "1",
+   "asRead": "barely",
+   "phrase": "barely move",
+   "source": "In contrast, we also engage in non-REM sleep, during which we barely move at all.",
+   "translation": "Ngược lại, ta cũng có giấc ngủ ngoài REM, khi ta hầu như không cử động.",
+   "synonyms": [
+    {
+     "en": "hardly",
+     "vi": "hầu như không",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "scarcely",
+     "vi": "hầu như không",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "only just",
+     "vi": "chỉ vừa đủ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "barely"
+   ],
+   "note": "Barely move vẫn cho phép một chút chuyển động. Đừng hiểu thành hoàn toàn bất động."
+  },
+  {
+   "id": 2110,
+   "passage": 1,
+   "number": 10,
+   "word": "compare",
+   "ipa": "kəmˈpeə",
+   "pos": "v",
+   "meaning": "so sánh",
+   "paragraph": "2",
+   "asRead": "compared",
+   "phrase": "compared the brain patterns",
+   "source": "For example, researchers compared the brain patterns of rats running through a maze when awake with their brain patterns during REM sleep.",
+   "translation": "Ví dụ, các nhà nghiên cứu so sánh mẫu hoạt động não của chuột khi chúng chạy qua mê cung lúc thức với mẫu hoạt động não trong giấc ngủ REM.",
+   "synonyms": [
+    {
+     "en": "contrast",
+     "vi": "đối chiếu khác biệt",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "match against",
+     "vi": "đối chiếu",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "set side by side",
+     "vi": "đặt cạnh nhau",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 129,
+   "forms": [
+    "compare",
+    "compares",
+    "compared",
+    "comparing"
+   ],
+   "note": "Câu 1 • Compare A with B đặt hai trạng thái của cùng một loài cạnh nhau."
+  },
+  {
+   "id": 2111,
+   "passage": 1,
+   "number": 11,
+   "word": "pattern",
+   "ipa": "ˈpætn",
+   "pos": "n",
+   "meaning": "kiểu hoạt động",
+   "paragraph": "2",
+   "asRead": "patterns",
+   "phrase": "brain patterns",
+   "source": "For example, researchers compared the brain patterns of rats running through a maze when awake with their brain patterns during REM sleep.",
+   "translation": "Ví dụ, các nhà nghiên cứu so sánh mẫu hoạt động não của chuột khi chúng chạy qua mê cung lúc thức với mẫu hoạt động não trong giấc ngủ REM.",
+   "synonyms": [
+    {
+     "en": "configuration",
+     "vi": "cấu hình",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "arrangement",
+     "vi": "cách sắp xếp",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "regularity",
+     "vi": "quy luật",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 136,
+   "forms": [
+    "pattern",
+    "patterns"
+   ],
+   "note": "Câu 1 • Compare A with B đặt hai trạng thái của cùng một loài cạnh nhau."
+  },
+  {
+   "id": 2112,
+   "passage": 1,
+   "number": 12,
+   "word": "awake",
+   "ipa": "əˈweɪk",
+   "pos": "adj",
+   "meaning": "đang thức",
+   "paragraph": "2",
+   "asRead": "awake",
+   "phrase": "when awake",
+   "source": "For example, researchers compared the brain patterns of rats running through a maze when awake with their brain patterns during REM sleep.",
+   "translation": "Ví dụ, các nhà nghiên cứu so sánh mẫu hoạt động não của chuột khi chúng chạy qua mê cung lúc thức với mẫu hoạt động não trong giấc ngủ REM.",
+   "synonyms": [
+    {
+     "en": "conscious",
+     "vi": "tỉnh",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "alert",
+     "vi": "tỉnh táo",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "not asleep",
+     "vi": "chưa ngủ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "awake"
+   ],
+   "note": "Câu 1 • Compare A with B đặt hai trạng thái của cùng một loài cạnh nhau."
+  },
+  {
+   "id": 2113,
+   "passage": 1,
+   "number": 13,
+   "word": "similar",
+   "ipa": "ˈsɪmələ",
+   "pos": "adj",
+   "meaning": "tương tự",
+   "paragraph": "2",
+   "asRead": "similar",
+   "phrase": "very similar",
+   "source": "They found the patterns were very similar and concluded that the sleeping rats were dreaming about going through the maze.",
+   "translation": "Họ thấy các mẫu hoạt động rất giống nhau và kết luận rằng chuột đang ngủ mơ thấy mình đi qua mê cung.",
+   "synonyms": [
+    {
+     "en": "alike",
+     "vi": "giống nhau",
+     "literalPassageCount": 25
+    },
+    {
+     "en": "comparable",
+     "vi": "có thể so sánh",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "much the same",
+     "vi": "gần giống nhau",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 179,
+   "forms": [
+    "similar"
+   ],
+   "note": "Câu 1 • Found giới thiệu điều quan sát được, còn concluded dẫn vào suy luận của nhóm nghiên cứu."
+  },
+  {
+   "id": 2114,
+   "passage": 1,
+   "number": 14,
+   "word": "conclude",
+   "ipa": "kənˈkluːd",
+   "pos": "v",
+   "meaning": "đi đến kết luận",
+   "paragraph": "2",
+   "asRead": "concluded",
+   "phrase": "concluded that",
+   "source": "They found the patterns were very similar and concluded that the sleeping rats were dreaming about going through the maze.",
+   "translation": "Họ thấy các mẫu hoạt động rất giống nhau và kết luận rằng chuột đang ngủ mơ thấy mình đi qua mê cung.",
+   "synonyms": [
+    {
+     "en": "infer",
+     "vi": "suy ra",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "deduce",
+     "vi": "suy luận",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "determine",
+     "vi": "xác định",
+     "literalPassageCount": 59
+    }
+   ],
+   "frequency": 61,
+   "forms": [
+    "conclude",
+    "concludes",
+    "concluded",
+    "concluding"
+   ],
+   "note": "Câu 1 • Found giới thiệu điều quan sát được, còn concluded dẫn vào suy luận của nhóm nghiên cứu."
+  },
+  {
+   "id": 2115,
+   "passage": 1,
+   "number": 15,
+   "word": "intriguingly",
+   "ipa": "ɪnˈtriːɡɪŋli",
+   "pos": "adv",
+   "meaning": "điều lý thú là",
+   "paragraph": "3",
+   "asRead": "Intriguingly",
+   "phrase": "Intriguingly",
+   "source": "Intriguingly, REM sleep activity was high in brain regions involved in processing visual information, especially images related to physical activities such as flying, which suggests that this may possibly be what the pigeons were dreaming about.",
+   "translation": "Điều thú vị là trong giấc ngủ REM, các vùng não xử lý thông tin thị giác hoạt động mạnh, nhất là với hình ảnh gắn với vận động như bay. Có thể chim bồ câu đã mơ về chính những hoạt động ấy.",
+   "synonyms": [
+    {
+     "en": "interestingly",
+     "vi": "thú vị là",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "curiously",
+     "vi": "lạ là",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "remarkably",
+     "vi": "đáng chú ý là",
+     "literalPassageCount": 37
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "intriguingly"
+   ],
+   "note": "Câu 2 • Processing được diễn đạt lại bằng deal with. Từ cần tìm mô tả loại thông tin mà vùng não này xử lý."
+  },
+  {
+   "id": 2116,
+   "passage": 1,
+   "number": 16,
+   "word": "region",
+   "ipa": "ˈriːdʒən",
+   "pos": "n",
+   "meaning": "vùng",
+   "paragraph": "3",
+   "asRead": "regions",
+   "phrase": "brain regions",
+   "source": "Intriguingly, REM sleep activity was high in brain regions involved in processing visual information, especially images related to physical activities such as flying, which suggests that this may possibly be what the pigeons were dreaming about.",
+   "translation": "Điều thú vị là trong giấc ngủ REM, các vùng não xử lý thông tin thị giác hoạt động mạnh, nhất là với hình ảnh gắn với vận động như bay. Có thể chim bồ câu đã mơ về chính những hoạt động ấy.",
+   "synonyms": [
+    {
+     "en": "area",
+     "vi": "khu vực",
+     "literalPassageCount": 197
+    },
+    {
+     "en": "part",
+     "vi": "phần",
+     "literalPassageCount": 307
+    },
+    {
+     "en": "zone",
+     "vi": "vùng",
+     "literalPassageCount": 15
+    }
+   ],
+   "frequency": 151,
+   "forms": [
+    "region",
+    "regions"
+   ],
+   "note": "Câu 2 • Processing được diễn đạt lại bằng deal with. Từ cần tìm mô tả loại thông tin mà vùng não này xử lý."
+  },
+  {
+   "id": 2117,
+   "passage": 1,
+   "number": 17,
+   "word": "process",
+   "ipa": "ˈprəʊses",
+   "pos": "v",
+   "meaning": "xử lý",
+   "paragraph": "3",
+   "asRead": "processing",
+   "phrase": "processing visual information",
+   "source": "Intriguingly, REM sleep activity was high in brain regions involved in processing visual information, especially images related to physical activities such as flying, which suggests that this may possibly be what the pigeons were dreaming about.",
+   "translation": "Điều thú vị là trong giấc ngủ REM, các vùng não xử lý thông tin thị giác hoạt động mạnh, nhất là với hình ảnh gắn với vận động như bay. Có thể chim bồ câu đã mơ về chính những hoạt động ấy.",
+   "synonyms": [
+    {
+     "en": "handle",
+     "vi": "xử lý",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "deal with",
+     "vi": "xử lý",
+     "literalPassageCount": 39
+    },
+    {
+     "en": "analyse",
+     "vi": "phân tích",
+     "literalPassageCount": 16
+    }
+   ],
+   "frequency": 308,
+   "forms": [
+    "process",
+    "processes",
+    "processed",
+    "processing"
+   ],
+   "note": "Câu 2 • Processing được diễn đạt lại bằng deal with. Từ cần tìm mô tả loại thông tin mà vùng não này xử lý."
+  },
+  {
+   "id": 2118,
+   "passage": 1,
+   "number": 18,
+   "word": "visual",
+   "ipa": "ˈvɪʒuəl",
+   "pos": "adj",
+   "meaning": "thuộc thị giác",
+   "paragraph": "3",
+   "asRead": "visual",
+   "phrase": "visual information",
+   "source": "Intriguingly, REM sleep activity was high in brain regions involved in processing visual information, especially images related to physical activities such as flying, which suggests that this may possibly be what the pigeons were dreaming about.",
+   "translation": "Điều thú vị là trong giấc ngủ REM, các vùng não xử lý thông tin thị giác hoạt động mạnh, nhất là với hình ảnh gắn với vận động như bay. Có thể chim bồ câu đã mơ về chính những hoạt động ấy.",
+   "synonyms": [
+    {
+     "en": "related to sight",
+     "vi": "liên quan thị giác",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "image-based",
+     "vi": "dựa trên hình ảnh",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "seen by the eye",
+     "vi": "nhìn bằng mắt",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 65,
+   "forms": [
+    "visual"
+   ],
+   "note": "Câu 2 • Processing được diễn đạt lại bằng deal with. Từ cần tìm mô tả loại thông tin mà vùng não này xử lý."
+  },
+  {
+   "id": 2119,
+   "passage": 1,
+   "number": 19,
+   "word": "related to",
+   "ipa": "rɪˈleɪtɪd tə",
+   "pos": "phr",
+   "meaning": "liên quan đến",
+   "paragraph": "3",
+   "asRead": "related to",
+   "phrase": "related to physical activities",
+   "source": "Intriguingly, REM sleep activity was high in brain regions involved in processing visual information, especially images related to physical activities such as flying, which suggests that this may possibly be what the pigeons were dreaming about.",
+   "translation": "Điều thú vị là trong giấc ngủ REM, các vùng não xử lý thông tin thị giác hoạt động mạnh, nhất là với hình ảnh gắn với vận động như bay. Có thể chim bồ câu đã mơ về chính những hoạt động ấy.",
+   "synonyms": [
+    {
+     "en": "linked to",
+     "vi": "gắn với",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "associated with",
+     "vi": "liên hệ với",
+     "literalPassageCount": 102
+    },
+    {
+     "en": "connected with",
+     "vi": "liên quan tới",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 54,
+   "forms": [
+    "related to"
+   ],
+   "note": "Câu 2 • Processing được diễn đạt lại bằng deal with. Từ cần tìm mô tả loại thông tin mà vùng não này xử lý."
+  },
+  {
+   "id": 2120,
+   "passage": 1,
+   "number": 20,
+   "word": "suggest",
+   "ipa": "səˈdʒest",
+   "pos": "v",
+   "meaning": "cho thấy khả năng",
+   "paragraph": "3",
+   "asRead": "suggests",
+   "phrase": "which suggests that",
+   "source": "Intriguingly, REM sleep activity was high in brain regions involved in processing visual information, especially images related to physical activities such as flying, which suggests that this may possibly be what the pigeons were dreaming about.",
+   "translation": "Điều thú vị là trong giấc ngủ REM, các vùng não xử lý thông tin thị giác hoạt động mạnh, nhất là với hình ảnh gắn với vận động như bay. Có thể chim bồ câu đã mơ về chính những hoạt động ấy.",
+   "synonyms": [
+    {
+     "en": "indicate",
+     "vi": "chỉ ra",
+     "literalPassageCount": 49
+    },
+    {
+     "en": "imply",
+     "vi": "hàm ý",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "point to",
+     "vi": "gợi ra",
+     "literalPassageCount": 22
+    }
+   ],
+   "frequency": 271,
+   "forms": [
+    "suggest",
+    "suggests",
+    "suggested",
+    "suggesting"
+   ],
+   "note": "Câu 2 • Processing được diễn đạt lại bằng deal with. Từ cần tìm mô tả loại thông tin mà vùng não này xử lý."
+  },
+  {
+   "id": 2121,
+   "passage": 1,
+   "number": 21,
+   "word": "that said",
+   "ipa": "ðæt sed",
+   "pos": "phr",
+   "meaning": "dù vậy",
+   "paragraph": "4",
+   "asRead": "That said",
+   "phrase": "That said",
+   "source": "That said, dreaming and REM sleep are unlikely to be universal in the animal kingdom.",
+   "translation": "Dù vậy, việc nằm mơ và giấc ngủ REM có lẽ không phổ biến ở tất cả các loài động vật.",
+   "synonyms": [
+    {
+     "en": "nevertheless",
+     "vi": "tuy vậy",
+     "literalPassageCount": 63
+    },
+    {
+     "en": "even so",
+     "vi": "dẫu vậy",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "however",
+     "vi": "tuy nhiên",
+     "literalPassageCount": 517
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "that said"
+   ],
+   "note": "Universal bao trùm mọi trường hợp. Chỉ một ngoại lệ cũng đủ bác bỏ tính phổ quát."
+  },
+  {
+   "id": 2122,
+   "passage": 1,
+   "number": 22,
+   "word": "unlikely",
+   "ipa": "ʌnˈlaɪkli",
+   "pos": "adj",
+   "meaning": "khó có khả năng",
+   "paragraph": "4",
+   "asRead": "unlikely",
+   "phrase": "unlikely to be universal",
+   "source": "That said, dreaming and REM sleep are unlikely to be universal in the animal kingdom.",
+   "translation": "Dù vậy, việc nằm mơ và giấc ngủ REM có lẽ không phổ biến ở tất cả các loài động vật.",
+   "synonyms": [
+    {
+     "en": "improbable",
+     "vi": "khó xảy ra",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "doubtful",
+     "vi": "đáng ngờ",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "not expected",
+     "vi": "không được dự đoán",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 37,
+   "forms": [
+    "unlikely"
+   ],
+   "note": "Universal bao trùm mọi trường hợp. Chỉ một ngoại lệ cũng đủ bác bỏ tính phổ quát."
+  },
+  {
+   "id": 2123,
+   "passage": 1,
+   "number": 23,
+   "word": "universal",
+   "ipa": "ˌjuːnɪˈvɜːsl",
+   "pos": "adj",
+   "meaning": "phổ quát",
+   "paragraph": "4",
+   "asRead": "universal",
+   "phrase": "universal in the animal kingdom",
+   "source": "That said, dreaming and REM sleep are unlikely to be universal in the animal kingdom.",
+   "translation": "Dù vậy, việc nằm mơ và giấc ngủ REM có lẽ không phổ biến ở tất cả các loài động vật.",
+   "synonyms": [
+    {
+     "en": "common to all",
+     "vi": "chung cho tất cả",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "all-encompassing",
+     "vi": "bao trùm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "applicable to all",
+     "vi": "áp dụng cho tất cả",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 48,
+   "forms": [
+    "universal"
+   ],
+   "note": "Universal bao trùm mọi trường hợp. Chỉ một ngoại lệ cũng đủ bác bỏ tính phổ quát."
+  },
+  {
+   "id": 2124,
+   "passage": 1,
+   "number": 24,
+   "word": "shut down",
+   "ipa": "ʃʌt daʊn",
+   "pos": "v",
+   "meaning": "làm ngừng hoạt động",
+   "paragraph": "4",
+   "asRead": "shut down",
+   "phrase": "shut down their entire brain",
+   "source": "These include whales and dolphins, which do not shut down their entire brain when they sleep, but only half of it, keeping the rest awake.",
+   "translation": "Ví dụ có cá voi và cá heo. Khi ngủ, chúng chỉ để một nửa não ngừng hoạt động, nửa còn lại vẫn thức.",
+   "synonyms": [
+    {
+     "en": "switch off",
+     "vi": "tắt",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "deactivate",
+     "vi": "vô hiệu hóa",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "turn off",
+     "vi": "ngắt",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "shut down",
+    "shuts down"
+   ],
+   "note": "Câu 3 • The rest chỉ phần còn lại sau khi một nửa não đã ngừng hoạt động."
+  },
+  {
+   "id": 2125,
+   "passage": 1,
+   "number": 25,
+   "word": "entire",
+   "ipa": "ɪnˈtaɪə",
+   "pos": "adj",
+   "meaning": "toàn bộ",
+   "paragraph": "4",
+   "asRead": "entire",
+   "phrase": "their entire brain",
+   "source": "These include whales and dolphins, which do not shut down their entire brain when they sleep, but only half of it, keeping the rest awake.",
+   "translation": "Ví dụ có cá voi và cá heo. Khi ngủ, chúng chỉ để một nửa não ngừng hoạt động, nửa còn lại vẫn thức.",
+   "synonyms": [
+    {
+     "en": "whole",
+     "vi": "toàn thể",
+     "literalPassageCount": 133
+    },
+    {
+     "en": "complete",
+     "vi": "trọn vẹn",
+     "literalPassageCount": 85
+    },
+    {
+     "en": "full",
+     "vi": "đầy đủ",
+     "literalPassageCount": 104
+    }
+   ],
+   "frequency": 75,
+   "forms": [
+    "entire"
+   ],
+   "note": "Câu 3 • The rest chỉ phần còn lại sau khi một nửa não đã ngừng hoạt động."
+  },
+  {
+   "id": 2126,
+   "passage": 1,
+   "number": 26,
+   "word": "sign",
+   "ipa": "saɪn",
+   "pos": "n",
+   "meaning": "dấu hiệu",
+   "paragraph": "4",
+   "asRead": "sign",
+   "phrase": "no sign of REM sleep",
+   "source": "They also show no sign of REM sleep, suggesting that they may only experience non-REM dreams, which are less vivid.",
+   "translation": "Chúng cũng không có dấu hiệu ngủ REM. Điều này gợi ý chúng có thể chỉ có những giấc mơ ngoài REM, vốn kém sống động hơn.",
+   "synonyms": [
+    {
+     "en": "indication",
+     "vi": "chỉ dấu",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "evidence",
+     "vi": "bằng chứng",
+     "literalPassageCount": 221
+    },
+    {
+     "en": "trace",
+     "vi": "dấu vết",
+     "literalPassageCount": 14
+    }
+   ],
+   "frequency": 76,
+   "forms": [
+    "sign",
+    "signs"
+   ],
+   "note": "Câu 5 • Less vivid có thể được diễn đạt bằng not very vivid. May vẫn thể hiện sự dè dặt."
+  },
+  {
+   "id": 2127,
+   "passage": 1,
+   "number": 27,
+   "word": "vivid",
+   "ipa": "ˈvɪvɪd",
+   "pos": "adj",
+   "meaning": "sống động",
+   "paragraph": "4",
+   "asRead": "vivid",
+   "phrase": "less vivid",
+   "source": "They also show no sign of REM sleep, suggesting that they may only experience non-REM dreams, which are less vivid.",
+   "translation": "Chúng cũng không có dấu hiệu ngủ REM. Điều này gợi ý chúng có thể chỉ có những giấc mơ ngoài REM, vốn kém sống động hơn.",
+   "synonyms": [
+    {
+     "en": "lifelike",
+     "vi": "như thật",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "clear",
+     "vi": "rõ nét",
+     "literalPassageCount": 166
+    },
+    {
+     "en": "striking",
+     "vi": "ấn tượng",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "vivid"
+   ],
+   "note": "Câu 5 • Less vivid có thể được diễn đạt bằng not very vivid. May vẫn thể hiện sự dè dặt."
+  },
+  {
+   "id": 2128,
+   "passage": 1,
+   "number": 28,
+   "word": "vulnerable",
+   "ipa": "ˈvʌlnərəbl",
+   "pos": "adj",
+   "meaning": "dễ bị tổn thương",
+   "paragraph": "4",
+   "asRead": "vulnerable",
+   "phrase": "vulnerable to extremes",
+   "source": "It's thought that they don't experience REM sleep because during REM sleep animals are more vulnerable to extremes of temperature.",
+   "translation": "Người ta cho rằng chúng không ngủ REM vì trong giai đoạn này, động vật dễ chịu tác động của nhiệt độ quá cao hoặc quá thấp hơn.",
+   "synonyms": [
+    {
+     "en": "susceptible",
+     "vi": "dễ chịu tác động",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "at risk",
+     "vi": "có nguy cơ",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "exposed",
+     "vi": "dễ bị ảnh hưởng",
+     "literalPassageCount": 46
+    }
+   ],
+   "frequency": 42,
+   "forms": [
+    "vulnerable"
+   ],
+   "note": "Câu 4 • Vulnerable to mô tả khả năng bị tổn thương. Sensitivity to trong đề nhấn mạnh độ nhạy."
+  },
+  {
+   "id": 2129,
+   "passage": 1,
+   "number": 29,
+   "word": "extreme",
+   "ipa": "ɪkˈstriːm",
+   "pos": "n",
+   "meaning": "mức cực đoan",
+   "paragraph": "4",
+   "asRead": "extremes",
+   "phrase": "extremes of temperature",
+   "source": "It's thought that they don't experience REM sleep because during REM sleep animals are more vulnerable to extremes of temperature.",
+   "translation": "Người ta cho rằng chúng không ngủ REM vì trong giai đoạn này, động vật dễ chịu tác động của nhiệt độ quá cao hoặc quá thấp hơn.",
+   "synonyms": [
+    {
+     "en": "limit",
+     "vi": "giới hạn",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "outer bound",
+     "vi": "ranh giới ngoài",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "high or low point",
+     "vi": "mức cao hoặc thấp",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 47,
+   "forms": [
+    "extreme",
+    "extremes"
+   ],
+   "note": "Câu 4 • Vulnerable to mô tả khả năng bị tổn thương. Sensitivity to trong đề nhấn mạnh độ nhạy."
+  },
+  {
+   "id": 2130,
+   "passage": 1,
+   "number": 30,
+   "word": "replay",
+   "ipa": "ˌriːˈpleɪ",
+   "pos": "v",
+   "meaning": "tái hiện",
+   "paragraph": "5",
+   "asRead": "replayed",
+   "phrase": "replayed in dreams",
+   "source": "It is believed that when events are replayed in dreams, this helps to integrate memories into longer-term storage.",
+   "translation": "Người ta tin rằng khi các sự kiện được tái hiện trong giấc mơ, ký ức được đưa vào kho lưu trữ lâu dài hơn.",
+   "synonyms": [
+    {
+     "en": "play back",
+     "vi": "phát lại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "repeat",
+     "vi": "lặp lại",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "recreate",
+     "vi": "tái tạo",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "replay",
+    "replayed",
+    "replaying"
+   ],
+   "note": "Câu 6 • Longer-term storage gợi ý lasting memories. In dreams cho biết quá trình này diễn ra khi nào."
+  },
+  {
+   "id": 2131,
+   "passage": 1,
+   "number": 31,
+   "word": "integrate",
+   "ipa": "ˈɪntɪɡreɪt",
+   "pos": "v",
+   "meaning": "tích hợp",
+   "paragraph": "5",
+   "asRead": "integrate",
+   "phrase": "integrate memories into",
+   "source": "It is believed that when events are replayed in dreams, this helps to integrate memories into longer-term storage.",
+   "translation": "Người ta tin rằng khi các sự kiện được tái hiện trong giấc mơ, ký ức được đưa vào kho lưu trữ lâu dài hơn.",
+   "synonyms": [
+    {
+     "en": "incorporate",
+     "vi": "đưa vào",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "combine",
+     "vi": "kết hợp",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "merge",
+     "vi": "hợp nhất",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "integrate",
+    "integrated",
+    "integrating"
+   ],
+   "note": "Câu 6 • Longer-term storage gợi ý lasting memories. In dreams cho biết quá trình này diễn ra khi nào."
+  },
+  {
+   "id": 2132,
+   "passage": 1,
+   "number": 32,
+   "word": "storage",
+   "ipa": "ˈstɔːrɪdʒ",
+   "pos": "n",
+   "meaning": "việc lưu giữ",
+   "paragraph": "5",
+   "asRead": "storage",
+   "phrase": "longer-term storage",
+   "source": "It is believed that when events are replayed in dreams, this helps to integrate memories into longer-term storage.",
+   "translation": "Người ta tin rằng khi các sự kiện được tái hiện trong giấc mơ, ký ức được đưa vào kho lưu trữ lâu dài hơn.",
+   "synonyms": [
+    {
+     "en": "retention",
+     "vi": "sự lưu giữ",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "preservation",
+     "vi": "sự bảo tồn",
+     "literalPassageCount": 20
+    },
+    {
+     "en": "keeping",
+     "vi": "việc giữ lại",
+     "literalPassageCount": 45
+    }
+   ],
+   "frequency": 32,
+   "forms": [
+    "storage"
+   ],
+   "note": "Câu 6 • Longer-term storage gợi ý lasting memories. In dreams cho biết quá trình này diễn ra khi nào."
+  },
+  {
+   "id": 2133,
+   "passage": 1,
+   "number": 33,
+   "word": "evolve",
+   "ipa": "ɪˈvɒlv",
+   "pos": "v",
+   "meaning": "dần phát triển",
+   "paragraph": "5",
+   "asRead": "evolved",
+   "phrase": "evolved moderately complex lifestyles",
+   "source": "As soon as animals evolved moderately complex lifestyles, they would have needed to dream in order to manage these lifestyles.",
+   "translation": "Ngay khi động vật phát triển lối sống phức tạp ở mức vừa phải, chúng hẳn đã cần mơ để có thể xoay xở với lối sống ấy.",
+   "synonyms": [
+    {
+     "en": "develop",
+     "vi": "phát triển",
+     "literalPassageCount": 129
+    },
+    {
+     "en": "acquire gradually",
+     "vi": "dần có được",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "form over time",
+     "vi": "hình thành dần",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 108,
+   "forms": [
+    "evolve",
+    "evolves",
+    "evolved",
+    "evolving"
+   ],
+   "note": "Would have needed thể hiện suy đoán về nhu cầu trong quá khứ."
+  },
+  {
+   "id": 2134,
+   "passage": 1,
+   "number": 34,
+   "word": "moderately",
+   "ipa": "ˈmɒdərətli",
+   "pos": "adv",
+   "meaning": "ở mức vừa phải",
+   "paragraph": "5",
+   "asRead": "moderately",
+   "phrase": "moderately complex",
+   "source": "As soon as animals evolved moderately complex lifestyles, they would have needed to dream in order to manage these lifestyles.",
+   "translation": "Ngay khi động vật phát triển lối sống phức tạp ở mức vừa phải, chúng hẳn đã cần mơ để có thể xoay xở với lối sống ấy.",
+   "synonyms": [
+    {
+     "en": "fairly",
+     "vi": "khá",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "reasonably",
+     "vi": "tương đối",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "to some degree",
+     "vi": "phần nào",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "moderately"
+   ],
+   "note": "Would have needed thể hiện suy đoán về nhu cầu trong quá khứ."
+  },
+  {
+   "id": 2135,
+   "passage": 1,
+   "number": 35,
+   "word": "complex",
+   "ipa": "ˈkɒmpleks",
+   "pos": "adj",
+   "meaning": "phức tạp",
+   "paragraph": "5",
+   "asRead": "complex",
+   "phrase": "complex lifestyles",
+   "source": "As soon as animals evolved moderately complex lifestyles, they would have needed to dream in order to manage these lifestyles.",
+   "translation": "Ngay khi động vật phát triển lối sống phức tạp ở mức vừa phải, chúng hẳn đã cần mơ để có thể xoay xở với lối sống ấy.",
+   "synonyms": [
+    {
+     "en": "complicated",
+     "vi": "phức tạp",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "intricate",
+     "vi": "tinh vi",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "multifaceted",
+     "vi": "nhiều mặt",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 116,
+   "forms": [
+    "complex"
+   ],
+   "note": "Would have needed thể hiện suy đoán về nhu cầu trong quá khứ."
+  },
+  {
+   "id": 2136,
+   "passage": 1,
+   "number": 36,
+   "word": "outward",
+   "ipa": "ˈaʊtwəd",
+   "pos": "adj",
+   "meaning": "biểu hiện ra ngoài",
+   "paragraph": "6",
+   "asRead": "outward",
+   "phrase": "outward behaviour",
+   "source": "However, we still don't understand how this outward behaviour relates to internal experience.",
+   "translation": "Tuy nhiên, ta vẫn chưa hiểu hành vi bên ngoài liên quan thế nào tới trải nghiệm bên trong.",
+   "synonyms": [
+    {
+     "en": "external",
+     "vi": "bên ngoài",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "observable",
+     "vi": "quan sát được",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "visible",
+     "vi": "nhìn thấy được",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "outward"
+   ],
+   "note": "Câu 7 • Đặt outward đối lập với internal để phân biệt thứ có thể quan sát với trải nghiệm chủ quan."
+  },
+  {
+   "id": 2137,
+   "passage": 1,
+   "number": 37,
+   "word": "internal",
+   "ipa": "ɪnˈtɜːnl",
+   "pos": "adj",
+   "meaning": "thuộc nội tâm",
+   "paragraph": "6",
+   "asRead": "internal",
+   "phrase": "internal experience",
+   "source": "However, we still don't understand how this outward behaviour relates to internal experience.",
+   "translation": "Tuy nhiên, ta vẫn chưa hiểu hành vi bên ngoài liên quan thế nào tới trải nghiệm bên trong.",
+   "synonyms": [
+    {
+     "en": "inner",
+     "vi": "bên trong",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "mental",
+     "vi": "trong tâm trí",
+     "literalPassageCount": 51
+    },
+    {
+     "en": "subjective",
+     "vi": "mang tính chủ quan",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "internal"
+   ],
+   "note": "Câu 7 • Đặt outward đối lập với internal để phân biệt thứ có thể quan sát với trải nghiệm chủ quan."
+  },
+  {
+   "id": 2138,
+   "passage": 1,
+   "number": 38,
+   "word": "interpret",
+   "ipa": "ɪnˈtɜːprɪt",
+   "pos": "v",
+   "meaning": "diễn giải",
+   "paragraph": "6",
+   "asRead": "interpret",
+   "phrase": "interpret the twitching limbs",
+   "source": "We are quick to interpret the twitching limbs and quiet barks of sleeping dogs, but the truth is that we don't know if there is an internal experience of chasing rabbits that comes along with that.",
+   "translation": "Nhìn chân chó giật nhẹ và nghe tiếng sủa khẽ khi nó ngủ, ta dễ vội suy diễn. Thực ra, ta không biết trong đầu nó có đang diễn ra cảnh đuổi thỏ hay không.",
+   "synonyms": [
+    {
+     "en": "explain",
+     "vi": "giải thích",
+     "literalPassageCount": 84
+    },
+    {
+     "en": "make sense of",
+     "vi": "tìm hiểu ý nghĩa",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "read",
+     "vi": "hiểu theo cách",
+     "literalPassageCount": 70
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "interpret",
+    "interprets",
+    "interpreted",
+    "interpreting"
+   ],
+   "note": "Câu 7 • Be quick to interpret cho thấy con người dễ vội kết luận. Phần sau but giới hạn điều ta biết chắc."
+  },
+  {
+   "id": 2139,
+   "passage": 1,
+   "number": 39,
+   "word": "chase",
+   "ipa": "tʃeɪs",
+   "pos": "v",
+   "meaning": "đuổi theo",
+   "paragraph": "6",
+   "asRead": "chasing",
+   "phrase": "chasing rabbits",
+   "source": "We are quick to interpret the twitching limbs and quiet barks of sleeping dogs, but the truth is that we don't know if there is an internal experience of chasing rabbits that comes along with that.",
+   "translation": "Nhìn chân chó giật nhẹ và nghe tiếng sủa khẽ khi nó ngủ, ta dễ vội suy diễn. Thực ra, ta không biết trong đầu nó có đang diễn ra cảnh đuổi thỏ hay không.",
+   "synonyms": [
+    {
+     "en": "pursue",
+     "vi": "truy đuổi",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "run after",
+     "vi": "chạy theo",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "go after",
+     "vi": "đuổi bắt",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 18,
+   "forms": [
+    "chase",
+    "chases",
+    "chased",
+    "chasing"
+   ],
+   "note": "Câu 7 • Be quick to interpret cho thấy con người dễ vội kết luận. Phần sau but giới hạn điều ta biết chắc."
+  },
+  {
+   "id": 2140,
+   "passage": 1,
+   "number": 40,
+   "word": "emerge",
+   "ipa": "ɪˈmɜːdʒ",
+   "pos": "v",
+   "meaning": "xuất hiện",
+   "paragraph": "8",
+   "asRead": "emerged",
+   "phrase": "a report recently emerged",
+   "source": "Similarly, a report recently emerged of a sleeping octopus apparently having a nightmare.",
+   "translation": "Tương tự, gần đây có một báo cáo về một con bạch tuộc đang ngủ dường như gặp ác mộng.",
+   "synonyms": [
+    {
+     "en": "appear",
+     "vi": "xuất hiện",
+     "literalPassageCount": 90
+    },
+    {
+     "en": "surface",
+     "vi": "lộ ra",
+     "literalPassageCount": 91
+    },
+    {
+     "en": "come to light",
+     "vi": "được biết đến",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 89,
+   "forms": [
+    "emerge",
+    "emerges",
+    "emerged",
+    "emerging"
+   ],
+   "note": "Apparently đánh dấu nhận định dựa trên biểu hiện bên ngoài."
+  },
+  {
+   "id": 2141,
+   "passage": 1,
+   "number": 41,
+   "word": "apparently",
+   "ipa": "əˈpærəntli",
+   "pos": "adv",
+   "meaning": "có vẻ như",
+   "paragraph": "8",
+   "asRead": "apparently",
+   "phrase": "apparently having a nightmare",
+   "source": "Similarly, a report recently emerged of a sleeping octopus apparently having a nightmare.",
+   "translation": "Tương tự, gần đây có một báo cáo về một con bạch tuộc đang ngủ dường như gặp ác mộng.",
+   "synonyms": [
+    {
+     "en": "seemingly",
+     "vi": "dường như",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "evidently",
+     "vi": "xem ra",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "by all appearances",
+     "vi": "nhìn bề ngoài",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "apparently"
+   ],
+   "note": "Apparently đánh dấu nhận định dựa trên biểu hiện bên ngoài."
+  },
+  {
+   "id": 2142,
+   "passage": 1,
+   "number": 42,
+   "word": "extend",
+   "ipa": "ɪkˈstend",
+   "pos": "v",
+   "meaning": "giương ra",
+   "paragraph": "8",
+   "asRead": "extended",
+   "phrase": "extended his mantle",
+   "source": "Costello, as the octopus was called, thrashed around, extended his mantle as if trying to make himself look bigger, and squirted ink as though he were being attacked by a predator.",
+   "translation": "Con bạch tuộc tên Costello quẫy mạnh, giương lớp áo như để trông to hơn và phun mực như thể đang bị một con vật săn mồi tấn công.",
+   "synonyms": [
+    {
+     "en": "stretch out",
+     "vi": "duỗi ra",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "spread out",
+     "vi": "xòe ra",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "expand",
+     "vi": "mở rộng",
+     "literalPassageCount": 23
+    }
+   ],
+   "frequency": 79,
+   "forms": [
+    "extend",
+    "extends",
+    "extended",
+    "extending"
+   ],
+   "note": "Câu 9 • Trong were being attacked, Costello là bên bị tấn công. Đổi vai kẻ săn và con mồi sẽ đảo nghĩa."
+  },
+  {
+   "id": 2143,
+   "passage": 1,
+   "number": 43,
+   "word": "predator",
+   "ipa": "ˈpredətə",
+   "pos": "n",
+   "meaning": "động vật săn mồi",
+   "paragraph": "8",
+   "asRead": "predator",
+   "phrase": "attacked by a predator",
+   "source": "Costello, as the octopus was called, thrashed around, extended his mantle as if trying to make himself look bigger, and squirted ink as though he were being attacked by a predator.",
+   "translation": "Con bạch tuộc tên Costello quẫy mạnh, giương lớp áo như để trông to hơn và phun mực như thể đang bị một con vật săn mồi tấn công.",
+   "synonyms": [
+    {
+     "en": "hunter",
+     "vi": "kẻ săn mồi",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "hunting animal",
+     "vi": "thú săn mồi",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "beast of prey",
+     "vi": "thú săn mồi",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 62,
+   "forms": [
+    "predator",
+    "predators"
+   ],
+   "note": "Câu 9 • Trong were being attacked, Costello là bên bị tấn công. Đổi vai kẻ săn và con mồi sẽ đảo nghĩa."
+  },
+  {
+   "id": 2144,
+   "passage": 1,
+   "number": 44,
+   "word": "argue",
+   "ipa": "ˈɑːɡjuː",
+   "pos": "v",
+   "meaning": "lập luận rằng",
+   "paragraph": "8",
+   "asRead": "argues",
+   "phrase": "argues that",
+   "source": "He argues that as well as outward behaviour, brain imaging is needed to show that the octopuses are replaying sequences of activities from their waking lives in dreams.",
+   "translation": "Ông lập luận rằng bên cạnh hành vi bên ngoài, cần ảnh chụp não để chứng minh bạch tuộc tái hiện trong mơ các chuỗi hoạt động lúc thức.",
+   "synonyms": [
+    {
+     "en": "maintain",
+     "vi": "giữ quan điểm",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "contend",
+     "vi": "lập luận",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "assert",
+     "vi": "khẳng định",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 156,
+   "forms": [
+    "argue",
+    "argues",
+    "argued",
+    "arguing"
+   ],
+   "note": "Câu 10 • As well as bổ sung một loại bằng chứng. Brain imaging is needed nêu điều còn thiếu."
+  },
+  {
+   "id": 2145,
+   "passage": 1,
+   "number": 45,
+   "word": "sequence",
+   "ipa": "ˈsiːkwəns",
+   "pos": "n",
+   "meaning": "chuỗi theo thứ tự",
+   "paragraph": "8",
+   "asRead": "sequences",
+   "phrase": "sequences of activities",
+   "source": "He argues that as well as outward behaviour, brain imaging is needed to show that the octopuses are replaying sequences of activities from their waking lives in dreams.",
+   "translation": "Ông lập luận rằng bên cạnh hành vi bên ngoài, cần ảnh chụp não để chứng minh bạch tuộc tái hiện trong mơ các chuỗi hoạt động lúc thức.",
+   "synonyms": [
+    {
+     "en": "series",
+     "vi": "chuỗi",
+     "literalPassageCount": 86
+    },
+    {
+     "en": "succession",
+     "vi": "sự nối tiếp",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "ordered set",
+     "vi": "tập có thứ tự",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "sequence",
+    "sequences"
+   ],
+   "note": "Câu 10 • As well as bổ sung một loại bằng chứng. Brain imaging is needed nêu điều còn thiếu."
+  },
+  {
+   "id": 2146,
+   "passage": 1,
+   "number": 46,
+   "word": "dominant",
+   "ipa": "ˈdɒmɪnənt",
+   "pos": "adj",
+   "meaning": "chủ đạo",
+   "paragraph": "9",
+   "asRead": "dominant",
+   "phrase": "the dominant sense",
+   "source": "For example, vision is the dominant sense for many humans, and so our dreams are heavily visual too.",
+   "translation": "Chẳng hạn, với nhiều người, thị giác là giác quan chủ đạo nên giấc mơ cũng chứa nhiều hình ảnh.",
+   "synonyms": [
+    {
+     "en": "primary",
+     "vi": "chính",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "main",
+     "vi": "chủ yếu",
+     "literalPassageCount": 114
+    },
+    {
+     "en": "principal",
+     "vi": "quan trọng nhất",
+     "literalPassageCount": 26
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "dominant"
+   ],
+   "note": "Câu 12 • For many humans giới hạn đối tượng của nhận xét này. Hãy kiểm tra riêng thông tin về các loài khác."
+  },
+  {
+   "id": 2147,
+   "passage": 1,
+   "number": 47,
+   "word": "primarily",
+   "ipa": "praɪˈmerəli",
+   "pos": "adv",
+   "meaning": "chủ yếu",
+   "paragraph": "9",
+   "asRead": "primarily",
+   "phrase": "primarily navigate",
+   "source": "Dogs primarily navigate the world using smell while spiders rely much more on vibrations.",
+   "translation": "Chó chủ yếu định hướng nhờ mùi, còn nhện dựa nhiều hơn vào rung động.",
+   "synonyms": [
+    {
+     "en": "mainly",
+     "vi": "phần lớn",
+     "literalPassageCount": 69
+    },
+    {
+     "en": "chiefly",
+     "vi": "chủ yếu",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "principally",
+     "vi": "chính yếu",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "primarily"
+   ],
+   "note": "Câu 12 • While đặt hai phương thức cảm nhận cạnh nhau. Vibrations chưa đủ để suy ra thính giác."
+  },
+  {
+   "id": 2148,
+   "passage": 1,
+   "number": 48,
+   "word": "navigate",
+   "ipa": "ˈnævɪɡeɪt",
+   "pos": "v",
+   "meaning": "định hướng",
+   "paragraph": "9",
+   "asRead": "navigate",
+   "phrase": "navigate the world",
+   "source": "Dogs primarily navigate the world using smell while spiders rely much more on vibrations.",
+   "translation": "Chó chủ yếu định hướng nhờ mùi, còn nhện dựa nhiều hơn vào rung động.",
+   "synonyms": [
+    {
+     "en": "find one's way",
+     "vi": "tìm đường",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "orient oneself",
+     "vi": "tự định hướng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "make one’s way",
+     "vi": "tìm đường đi",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "navigate",
+    "navigated",
+    "navigating"
+   ],
+   "note": "Câu 12 • While đặt hai phương thức cảm nhận cạnh nhau. Vibrations chưa đủ để suy ra thính giác."
+  },
+  {
+   "id": 2149,
+   "passage": 1,
+   "number": 49,
+   "word": "vibration",
+   "ipa": "vaɪˈbreɪʃn",
+   "pos": "n",
+   "meaning": "rung động",
+   "paragraph": "9",
+   "asRead": "vibrations",
+   "phrase": "rely much more on vibrations",
+   "source": "Dogs primarily navigate the world using smell while spiders rely much more on vibrations.",
+   "translation": "Chó chủ yếu định hướng nhờ mùi, còn nhện dựa nhiều hơn vào rung động.",
+   "synonyms": [
+    {
+     "en": "tremor",
+     "vi": "rung nhẹ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "oscillation",
+     "vi": "dao động",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "shaking",
+     "vi": "hiện tượng rung",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "vibration",
+    "vibrations"
+   ],
+   "note": "Câu 12 • While đặt hai phương thức cảm nhận cạnh nhau. Vibrations chưa đủ để suy ra thính giác."
+  },
+  {
+   "id": 2150,
+   "passage": 1,
+   "number": 50,
+   "word": "shed light on",
+   "ipa": "ʃed laɪt ɒn",
+   "pos": "phr",
+   "meaning": "làm sáng tỏ",
+   "paragraph": "10",
+   "asRead": "shed light on",
+   "phrase": "shed light on the true purpose",
+   "source": "And if this is the case, it is possible that better understanding of these purposes might shed light on the true purpose of our own dreams.",
+   "translation": "Nếu đúng như vậy, hiểu rõ hơn các mục đích ấy có thể giúp làm sáng tỏ mục đích thực sự của giấc mơ ở con người.",
+   "synonyms": [
+    {
+     "en": "clarify",
+     "vi": "làm rõ",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "illuminate",
+     "vi": "soi sáng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "help explain",
+     "vi": "giúp giải thích",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "shed light on"
+   ],
+   "note": "Câu 13 • Might nói về khả năng hiểu biết trong tương lai. Câu này không cho biết mức độ quan tâm trong quá khứ."
+  },
+  {
+   "id": 2201,
+   "passage": 2,
+   "number": 1,
+   "word": "flourish",
+   "ipa": "ˈflʌrɪʃ",
+   "pos": "v",
+   "meaning": "hưng thịnh",
+   "paragraph": "Mở bài",
+   "asRead": "flourished",
+   "phrase": "the kingdom of Mapungubwe flourished",
+   "source": "Located in southern Africa just below the Limpopo River, the kingdom of Mapungubwe flourished between the 11th and 13th century CE",
+   "translation": "Nằm ở miền nam châu Phi, ngay phía nam sông Limpopo, vương quốc Mapungubwe phát triển hưng thịnh từ thế kỷ XI đến XIII.",
+   "synonyms": [
+    {
+     "en": "thrive",
+     "vi": "phát đạt",
+     "literalPassageCount": 37
+    },
+    {
+     "en": "prosper",
+     "vi": "thịnh vượng",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "boom",
+     "vi": "bùng nổ",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "flourish",
+    "flourishes",
+    "flourished",
+    "flourishing"
+   ],
+   "note": "Flourish miêu tả giai đoạn hưng thịnh. Cuối bài, decline diễn tả quá trình ngược lại."
+  },
+  {
+   "id": 2202,
+   "passage": 2,
+   "number": 2,
+   "word": "control",
+   "ipa": "kənˈtrəʊl",
+   "pos": "v",
+   "meaning": "kiểm soát",
+   "paragraph": "A",
+   "asRead": "controlled",
+   "phrase": "area controlled by",
+   "source": "The area controlled by the rulers of Mapungubwe had at its heart a large sandstone plateau, which was easily defended due to its inaccessibility.",
+   "translation": "Trung tâm vùng đất do các thủ lĩnh Mapungubwe kiểm soát là một cao nguyên sa thạch rộng lớn, dễ phòng thủ vì khó tiếp cận.",
+   "synonyms": [
+    {
+     "en": "govern",
+     "vi": "cai quản",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "rule",
+     "vi": "thống trị",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "administer",
+     "vi": "quản lý",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 171,
+   "forms": [
+    "control",
+    "controls",
+    "controlled",
+    "controlling"
+   ],
+   "note": "Due to nối kết quả với nguyên nhân. Tính từ tương ứng với inaccessibility là inaccessible."
+  },
+  {
+   "id": 2203,
+   "passage": 2,
+   "number": 3,
+   "word": "at its heart",
+   "ipa": "ət ɪts hɑːt",
+   "pos": "phr",
+   "meaning": "ở trung tâm",
+   "paragraph": "A",
+   "asRead": "at its heart",
+   "phrase": "at its heart",
+   "source": "The area controlled by the rulers of Mapungubwe had at its heart a large sandstone plateau, which was easily defended due to its inaccessibility.",
+   "translation": "Trung tâm vùng đất do các thủ lĩnh Mapungubwe kiểm soát là một cao nguyên sa thạch rộng lớn, dễ phòng thủ vì khó tiếp cận.",
+   "synonyms": [
+    {
+     "en": "at its centre",
+     "vi": "ở chính giữa",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "at its core",
+     "vi": "ở phần lõi",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "in the middle",
+     "vi": "ở giữa",
+     "literalPassageCount": 35
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "at its heart"
+   ],
+   "note": "Due to nối kết quả với nguyên nhân. Tính từ tương ứng với inaccessibility là inaccessible."
+  },
+  {
+   "id": 2204,
+   "passage": 2,
+   "number": 4,
+   "word": "defend",
+   "ipa": "dɪˈfend",
+   "pos": "v",
+   "meaning": "phòng thủ",
+   "paragraph": "A",
+   "asRead": "defended",
+   "phrase": "easily defended",
+   "source": "The area controlled by the rulers of Mapungubwe had at its heart a large sandstone plateau, which was easily defended due to its inaccessibility.",
+   "translation": "Trung tâm vùng đất do các thủ lĩnh Mapungubwe kiểm soát là một cao nguyên sa thạch rộng lớn, dễ phòng thủ vì khó tiếp cận.",
+   "synonyms": [
+    {
+     "en": "protect",
+     "vi": "bảo vệ",
+     "literalPassageCount": 84
+    },
+    {
+     "en": "guard",
+     "vi": "canh giữ",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "safeguard",
+     "vi": "bảo vệ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "defend",
+    "defends",
+    "defended",
+    "defending"
+   ],
+   "note": "Due to nối kết quả với nguyên nhân. Tính từ tương ứng với inaccessibility là inaccessible."
+  },
+  {
+   "id": 2205,
+   "passage": 2,
+   "number": 5,
+   "word": "inaccessibility",
+   "ipa": "ˌɪnækˌsesəˈbɪləti",
+   "pos": "n",
+   "meaning": "tình trạng khó tiếp cận",
+   "paragraph": "A",
+   "asRead": "inaccessibility",
+   "phrase": "due to its inaccessibility",
+   "source": "The area controlled by the rulers of Mapungubwe had at its heart a large sandstone plateau, which was easily defended due to its inaccessibility.",
+   "translation": "Trung tâm vùng đất do các thủ lĩnh Mapungubwe kiểm soát là một cao nguyên sa thạch rộng lớn, dễ phòng thủ vì khó tiếp cận.",
+   "synonyms": [
+    {
+     "en": "remoteness",
+     "vi": "sự xa xôi",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "isolation",
+     "vi": "sự biệt lập",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "difficulty of access",
+     "vi": "sự khó tiếp cận",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "inaccessibility"
+   ],
+   "note": "Due to nối kết quả với nguyên nhân. Tính từ tương ứng với inaccessibility là inaccessible."
+  },
+  {
+   "id": 2206,
+   "passage": 2,
+   "number": 6,
+   "word": "plenty of",
+   "ipa": "ˈplenti əv",
+   "pos": "phr",
+   "meaning": "nhiều, dư dả",
+   "paragraph": "A",
+   "asRead": "plenty of",
+   "phrase": "plenty of food",
+   "source": "As with other kingdoms in the region of southern Africa, cattle herding and other types of farming brought plenty of food and a surplus that could be traded for needed goods.",
+   "translation": "Cũng như ở các vương quốc khác tại miền nam châu Phi, chăn bò và các hoạt động nông nghiệp khác cung cấp đủ thức ăn và tạo ra phần dư để đổi lấy hàng hóa thiết yếu.",
+   "synonyms": [
+    {
+     "en": "a lot of",
+     "vi": "nhiều",
+     "literalPassageCount": 72
+    },
+    {
+     "en": "an abundance of",
+     "vi": "dồi dào",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "ample",
+     "vi": "đủ dùng",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 32,
+   "forms": [
+    "plenty of"
+   ],
+   "note": "Câu 19 • Traded for tương ứng với exchanged for. Surplus chỉ phần còn lại sau khi đã đáp ứng nhu cầu."
+  },
+  {
+   "id": 2207,
+   "passage": 2,
+   "number": 7,
+   "word": "surplus",
+   "ipa": "ˈsɜːpləs",
+   "pos": "n",
+   "meaning": "phần dư",
+   "paragraph": "A",
+   "asRead": "surplus",
+   "phrase": "a surplus that could be traded",
+   "source": "As with other kingdoms in the region of southern Africa, cattle herding and other types of farming brought plenty of food and a surplus that could be traded for needed goods.",
+   "translation": "Cũng như ở các vương quốc khác tại miền nam châu Phi, chăn bò và các hoạt động nông nghiệp khác cung cấp đủ thức ăn và tạo ra phần dư để đổi lấy hàng hóa thiết yếu.",
+   "synonyms": [
+    {
+     "en": "excess",
+     "vi": "lượng dôi ra",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "remainder",
+     "vi": "phần còn lại",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "extra supply",
+     "vi": "nguồn dư",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "surplus",
+    "surpluses"
+   ],
+   "note": "Câu 19 • Traded for tương ứng với exchanged for. Surplus chỉ phần còn lại sau khi đã đáp ứng nhu cầu."
+  },
+  {
+   "id": 2208,
+   "passage": 2,
+   "number": 8,
+   "word": "trade",
+   "ipa": "treɪd",
+   "pos": "v",
+   "meaning": "trao đổi",
+   "paragraph": "A",
+   "asRead": "traded",
+   "phrase": "traded for needed goods",
+   "source": "As with other kingdoms in the region of southern Africa, cattle herding and other types of farming brought plenty of food and a surplus that could be traded for needed goods.",
+   "translation": "Cũng như ở các vương quốc khác tại miền nam châu Phi, chăn bò và các hoạt động nông nghiệp khác cung cấp đủ thức ăn và tạo ra phần dư để đổi lấy hàng hóa thiết yếu.",
+   "synonyms": [
+    {
+     "en": "exchange",
+     "vi": "đổi",
+     "literalPassageCount": 36
+    },
+    {
+     "en": "barter",
+     "vi": "đổi hàng",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "swap",
+     "vi": "hoán đổi",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 85,
+   "forms": [
+    "trade",
+    "trades",
+    "traded",
+    "trading"
+   ],
+   "note": "Câu 19 • Traded for tương ứng với exchanged for. Surplus chỉ phần còn lại sau khi đã đáp ứng nhu cầu."
+  },
+  {
+   "id": 2209,
+   "passage": 2,
+   "number": 9,
+   "word": "goods",
+   "ipa": "ɡʊdz",
+   "pos": "n",
+   "meaning": "hàng hóa",
+   "paragraph": "A",
+   "asRead": "goods",
+   "phrase": "needed goods",
+   "source": "As with other kingdoms in the region of southern Africa, cattle herding and other types of farming brought plenty of food and a surplus that could be traded for needed goods.",
+   "translation": "Cũng như ở các vương quốc khác tại miền nam châu Phi, chăn bò và các hoạt động nông nghiệp khác cung cấp đủ thức ăn và tạo ra phần dư để đổi lấy hàng hóa thiết yếu.",
+   "synonyms": [
+    {
+     "en": "products",
+     "vi": "sản phẩm",
+     "literalPassageCount": 108
+    },
+    {
+     "en": "merchandise",
+     "vi": "hàng buôn",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "commodities",
+     "vi": "hàng hóa",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 57,
+   "forms": [
+    "goods"
+   ],
+   "note": "Câu 19 • Traded for tương ứng với exchanged for. Surplus chỉ phần còn lại sau khi đã đáp ứng nhu cầu."
+  },
+  {
+   "id": 2210,
+   "passage": 2,
+   "number": 10,
+   "word": "marked",
+   "ipa": "mɑːkt",
+   "pos": "adj",
+   "meaning": "rõ rệt",
+   "paragraph": "A",
+   "asRead": "marked",
+   "phrase": "a marked increase",
+   "source": "The archaeological record for the 10th century shows a marked increase in the number of domesticated cattle in the area as well as cotton cultivation and weaving, as indicated by abundant finds of spindle whorls.",
+   "translation": "Di tích thế kỷ X cho thấy số gia súc được thuần hóa ở khu vực này tăng rõ rệt. Nhiều dọi xe sợi tìm thấy ở đây còn cho thấy người dân đã trồng bông và dệt vải.",
+   "synonyms": [
+    {
+     "en": "noticeable",
+     "vi": "dễ nhận thấy",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "pronounced",
+     "vi": "rõ nét",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "distinct",
+     "vi": "rõ ràng",
+     "literalPassageCount": 47
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "marked"
+   ],
+   "note": "Marked đứng trước increase là tính từ chỉ mức độ dễ nhận thấy. Finds trong khảo cổ học là những thứ được tìm thấy."
+  },
+  {
+   "id": 2211,
+   "passage": 2,
+   "number": 11,
+   "word": "increase",
+   "ipa": "ˈɪŋkriːs",
+   "pos": "n",
+   "meaning": "sự gia tăng",
+   "paragraph": "A",
+   "asRead": "increase",
+   "phrase": "increase in the number",
+   "source": "The archaeological record for the 10th century shows a marked increase in the number of domesticated cattle in the area as well as cotton cultivation and weaving, as indicated by abundant finds of spindle whorls.",
+   "translation": "Di tích thế kỷ X cho thấy số gia súc được thuần hóa ở khu vực này tăng rõ rệt. Nhiều dọi xe sợi tìm thấy ở đây còn cho thấy người dân đã trồng bông và dệt vải.",
+   "synonyms": [
+    {
+     "en": "rise",
+     "vi": "sự tăng",
+     "literalPassageCount": 87
+    },
+    {
+     "en": "growth",
+     "vi": "tăng trưởng",
+     "literalPassageCount": 111
+    },
+    {
+     "en": "climb",
+     "vi": "đà tăng",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 157,
+   "forms": [
+    "increase",
+    "increases"
+   ],
+   "note": "Marked đứng trước increase là tính từ chỉ mức độ dễ nhận thấy. Finds trong khảo cổ học là những thứ được tìm thấy."
+  },
+  {
+   "id": 2212,
+   "passage": 2,
+   "number": 12,
+   "word": "domesticated",
+   "ipa": "dəˈmestɪkeɪtɪd",
+   "pos": "adj",
+   "meaning": "đã thuần hóa",
+   "paragraph": "A",
+   "asRead": "domesticated",
+   "phrase": "domesticated cattle",
+   "source": "The archaeological record for the 10th century shows a marked increase in the number of domesticated cattle in the area as well as cotton cultivation and weaving, as indicated by abundant finds of spindle whorls.",
+   "translation": "Di tích thế kỷ X cho thấy số gia súc được thuần hóa ở khu vực này tăng rõ rệt. Nhiều dọi xe sợi tìm thấy ở đây còn cho thấy người dân đã trồng bông và dệt vải.",
+   "synonyms": [
+    {
+     "en": "tame",
+     "vi": "đã thuần",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "domestic",
+     "vi": "được nuôi",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "kept by humans",
+     "vi": "do con người nuôi",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "domesticated"
+   ],
+   "note": "Marked đứng trước increase là tính từ chỉ mức độ dễ nhận thấy. Finds trong khảo cổ học là những thứ được tìm thấy."
+  },
+  {
+   "id": 2213,
+   "passage": 2,
+   "number": 13,
+   "word": "cultivation",
+   "ipa": "ˌkʌltɪˈveɪʃn",
+   "pos": "n",
+   "meaning": "việc canh tác",
+   "paragraph": "A",
+   "asRead": "cultivation",
+   "phrase": "cotton cultivation",
+   "source": "The archaeological record for the 10th century shows a marked increase in the number of domesticated cattle in the area as well as cotton cultivation and weaving, as indicated by abundant finds of spindle whorls.",
+   "translation": "Di tích thế kỷ X cho thấy số gia súc được thuần hóa ở khu vực này tăng rõ rệt. Nhiều dọi xe sợi tìm thấy ở đây còn cho thấy người dân đã trồng bông và dệt vải.",
+   "synonyms": [
+    {
+     "en": "growing",
+     "vi": "việc trồng",
+     "literalPassageCount": 148
+    },
+    {
+     "en": "farming",
+     "vi": "canh tác",
+     "literalPassageCount": 60
+    },
+    {
+     "en": "crop production",
+     "vi": "trồng trọt",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 27,
+   "forms": [
+    "cultivation"
+   ],
+   "note": "Marked đứng trước increase là tính từ chỉ mức độ dễ nhận thấy. Finds trong khảo cổ học là những thứ được tìm thấy."
+  },
+  {
+   "id": 2214,
+   "passage": 2,
+   "number": 14,
+   "word": "abundant",
+   "ipa": "əˈbʌndənt",
+   "pos": "adj",
+   "meaning": "rất nhiều",
+   "paragraph": "A",
+   "asRead": "abundant",
+   "phrase": "abundant finds",
+   "source": "The archaeological record for the 10th century shows a marked increase in the number of domesticated cattle in the area as well as cotton cultivation and weaving, as indicated by abundant finds of spindle whorls.",
+   "translation": "Di tích thế kỷ X cho thấy số gia súc được thuần hóa ở khu vực này tăng rõ rệt. Nhiều dọi xe sợi tìm thấy ở đây còn cho thấy người dân đã trồng bông và dệt vải.",
+   "synonyms": [
+    {
+     "en": "plentiful",
+     "vi": "phong phú",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "numerous",
+     "vi": "nhiều",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "ample",
+     "vi": "dồi dào",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 31,
+   "forms": [
+    "abundant"
+   ],
+   "note": "Marked đứng trước increase là tính từ chỉ mức độ dễ nhận thấy. Finds trong khảo cổ học là những thứ được tìm thấy."
+  },
+  {
+   "id": 2215,
+   "passage": 2,
+   "number": 15,
+   "word": "peak",
+   "ipa": "piːk",
+   "pos": "n",
+   "meaning": "đỉnh cao",
+   "paragraph": "B",
+   "asRead": "peak",
+   "phrase": "at its peak",
+   "source": "The total population of Mapungubwe at its peak in the mid-13th century was around 5,000 people.",
+   "translation": "Vào thời kỳ đỉnh cao giữa thế kỷ XIII, dân số Mapungubwe vào khoảng 5.000 người.",
+   "synonyms": [
+    {
+     "en": "height",
+     "vi": "đỉnh cao",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "high point",
+     "vi": "điểm cao nhất",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "maximum",
+     "vi": "mức tối đa",
+     "literalPassageCount": 23
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "peak",
+    "peaks"
+   ],
+   "note": "Câu 18 • At its peak nêu mức cao nhất, còn around đánh dấu con số ước tính."
+  },
+  {
+   "id": 2216,
+   "passage": 2,
+   "number": 16,
+   "word": "around",
+   "ipa": "əˈraʊnd",
+   "pos": "adv",
+   "meaning": "xấp xỉ",
+   "paragraph": "B",
+   "asRead": "around",
+   "phrase": "around 5,000 people",
+   "source": "The total population of Mapungubwe at its peak in the mid-13th century was around 5,000 people.",
+   "translation": "Vào thời kỳ đỉnh cao giữa thế kỷ XIII, dân số Mapungubwe vào khoảng 5.000 người.",
+   "synonyms": [
+    {
+     "en": "approximately",
+     "vi": "xấp xỉ",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "roughly",
+     "vi": "ước chừng",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "about",
+     "vi": "khoảng",
+     "literalPassageCount": 568
+    }
+   ],
+   "frequency": 383,
+   "forms": [
+    "around"
+   ],
+   "note": "Câu 18 • At its peak nêu mức cao nhất, còn around đánh dấu con số ước tính."
+  },
+  {
+   "id": 2217,
+   "passage": 2,
+   "number": 17,
+   "word": "likely",
+   "ipa": "ˈlaɪkli",
+   "pos": "adv",
+   "meaning": "có lẽ",
+   "paragraph": "B",
+   "asRead": "likely",
+   "phrase": "likely the wealthiest individual",
+   "source": "The chief or king of Mapungubwe was likely the wealthiest individual in the society, and would have owned more cattle and precious materials than anyone else.",
+   "translation": "Thủ lĩnh hay vua Mapungubwe có lẽ là người giàu nhất xã hội và hẳn sở hữu nhiều gia súc và vật liệu quý hơn bất kỳ ai.",
+   "synonyms": [
+    {
+     "en": "probably",
+     "vi": "có khả năng cao",
+     "literalPassageCount": 133
+    },
+    {
+     "en": "presumably",
+     "vi": "có thể suy đoán",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "most likely",
+     "vi": "rất có thể",
+     "literalPassageCount": 17
+    }
+   ],
+   "frequency": 212,
+   "forms": [
+    "likely"
+   ],
+   "note": "Likely và would have owned là dấu hiệu cho thấy tác giả đang suy đoán từ bằng chứng lịch sử."
+  },
+  {
+   "id": 2218,
+   "passage": 2,
+   "number": 18,
+   "word": "own",
+   "ipa": "əʊn",
+   "pos": "v",
+   "meaning": "sở hữu",
+   "paragraph": "B",
+   "asRead": "owned",
+   "phrase": "owned more cattle",
+   "source": "The chief or king of Mapungubwe was likely the wealthiest individual in the society, and would have owned more cattle and precious materials than anyone else.",
+   "translation": "Thủ lĩnh hay vua Mapungubwe có lẽ là người giàu nhất xã hội và hẳn sở hữu nhiều gia súc và vật liệu quý hơn bất kỳ ai.",
+   "synonyms": [
+    {
+     "en": "possess",
+     "vi": "sở hữu",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "have",
+     "vi": "có",
+     "literalPassageCount": 741
+    },
+    {
+     "en": "hold",
+     "vi": "nắm giữ",
+     "literalPassageCount": 68
+    }
+   ],
+   "frequency": 309,
+   "forms": [
+    "own",
+    "owns",
+    "owned",
+    "owning"
+   ],
+   "note": "Likely và would have owned là dấu hiệu cho thấy tác giả đang suy đoán từ bằng chứng lịch sử."
+  },
+  {
+   "id": 2219,
+   "passage": 2,
+   "number": 19,
+   "word": "precious",
+   "ipa": "ˈpreʃəs",
+   "pos": "adj",
+   "meaning": "quý giá",
+   "paragraph": "B",
+   "asRead": "precious",
+   "phrase": "precious materials",
+   "source": "The chief or king of Mapungubwe was likely the wealthiest individual in the society, and would have owned more cattle and precious materials than anyone else.",
+   "translation": "Thủ lĩnh hay vua Mapungubwe có lẽ là người giàu nhất xã hội và hẳn sở hữu nhiều gia súc và vật liệu quý hơn bất kỳ ai.",
+   "synonyms": [
+    {
+     "en": "valuable",
+     "vi": "có giá trị",
+     "literalPassageCount": 78
+    },
+    {
+     "en": "costly",
+     "vi": "đắt tiền",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "highly prized",
+     "vi": "rất được coi trọng",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "precious"
+   ],
+   "note": "Likely và would have owned là dấu hiệu cho thấy tác giả đang suy đoán từ bằng chứng lịch sử."
+  },
+  {
+   "id": 2220,
+   "passage": 2,
+   "number": 20,
+   "word": "settlement",
+   "ipa": "ˈsetlmənt",
+   "pos": "n",
+   "meaning": "khu định cư",
+   "paragraph": "B",
+   "asRead": "settlement",
+   "phrase": "This settlement",
+   "source": "This settlement, known as Babandyanalo, covers around 5 hectares (12.3 acres) and predates the hilltop structures.",
+   "translation": "Khu định cư có tên Babandyanalo này rộng khoảng 5 héc-ta (12,3 mẫu Anh) và có trước những công trình trên đỉnh đồi.",
+   "synonyms": [
+    {
+     "en": "village",
+     "vi": "làng",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "community",
+     "vi": "cộng đồng",
+     "literalPassageCount": 100
+    },
+    {
+     "en": "inhabited area",
+     "vi": "khu có người ở",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "settlement",
+    "settlements"
+   ],
+   "note": "A predates B cho biết A có trước B. Trong câu này, chủ ngữ là khu định cư dưới chân đồi."
+  },
+  {
+   "id": 2221,
+   "passage": 2,
+   "number": 21,
+   "word": "cover",
+   "ipa": "ˈkʌvə",
+   "pos": "v",
+   "meaning": "chiếm diện tích",
+   "paragraph": "B",
+   "asRead": "covers",
+   "phrase": "covers around 5 hectares",
+   "source": "This settlement, known as Babandyanalo, covers around 5 hectares (12.3 acres) and predates the hilltop structures.",
+   "translation": "Khu định cư có tên Babandyanalo này rộng khoảng 5 héc-ta (12,3 mẫu Anh) và có trước những công trình trên đỉnh đồi.",
+   "synonyms": [
+    {
+     "en": "occupy",
+     "vi": "chiếm",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "span",
+     "vi": "trải rộng",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "extend over",
+     "vi": "trải trên",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 122,
+   "forms": [
+    "cover",
+    "covers",
+    "covered",
+    "covering"
+   ],
+   "note": "A predates B cho biết A có trước B. Trong câu này, chủ ngữ là khu định cư dưới chân đồi."
+  },
+  {
+   "id": 2222,
+   "passage": 2,
+   "number": 22,
+   "word": "predate",
+   "ipa": "ˌpriːˈdeɪt",
+   "pos": "v",
+   "meaning": "có từ trước",
+   "paragraph": "B",
+   "asRead": "predates",
+   "phrase": "predates the hilltop structures",
+   "source": "This settlement, known as Babandyanalo, covers around 5 hectares (12.3 acres) and predates the hilltop structures.",
+   "translation": "Khu định cư có tên Babandyanalo này rộng khoảng 5 héc-ta (12,3 mẫu Anh) và có trước những công trình trên đỉnh đồi.",
+   "synonyms": [
+    {
+     "en": "precede",
+     "vi": "đi trước",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "come before",
+     "vi": "có trước",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "be older than",
+     "vi": "lâu đời hơn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "predates",
+    "predated"
+   ],
+   "note": "A predates B cho biết A có trước B. Trong câu này, chủ ngữ là khu định cư dưới chân đồi."
+  },
+  {
+   "id": 2223,
+   "passage": 2,
+   "number": 23,
+   "word": "residence",
+   "ipa": "ˈrezɪdəns",
+   "pos": "n",
+   "meaning": "nơi ở",
+   "paragraph": "C",
+   "asRead": "residences",
+   "phrase": "grander residences",
+   "source": "There were some grander residences dotted around the outskirts of Babandyanalo, and these probably belonged to male relatives of the king.",
+   "translation": "Một số dinh thự bề thế hơn nằm rải rác ở rìa Babandyanalo và có lẽ thuộc về những người họ hàng nam của nhà vua.",
+   "synonyms": [
+    {
+     "en": "dwelling",
+     "vi": "nhà ở",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "home",
+     "vi": "nhà",
+     "literalPassageCount": 161
+    },
+    {
+     "en": "house",
+     "vi": "căn nhà",
+     "literalPassageCount": 49
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "residence",
+    "residences"
+   ],
+   "note": "Câu 16 • Outskirts trả lời câu hỏi về vị trí. Male relatives nối với members of the king’s family."
+  },
+  {
+   "id": 2224,
+   "passage": 2,
+   "number": 24,
+   "word": "dotted",
+   "ipa": "ˈdɒtɪd",
+   "pos": "adj",
+   "meaning": "nằm rải rác",
+   "paragraph": "C",
+   "asRead": "dotted",
+   "phrase": "dotted around the outskirts",
+   "source": "There were some grander residences dotted around the outskirts of Babandyanalo, and these probably belonged to male relatives of the king.",
+   "translation": "Một số dinh thự bề thế hơn nằm rải rác ở rìa Babandyanalo và có lẽ thuộc về những người họ hàng nam của nhà vua.",
+   "synonyms": [
+    {
+     "en": "scattered",
+     "vi": "rải rác",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "dispersed",
+     "vi": "phân tán",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "spread out",
+     "vi": "trải ra",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "dotted"
+   ],
+   "note": "Câu 16 • Outskirts trả lời câu hỏi về vị trí. Male relatives nối với members of the king’s family."
+  },
+  {
+   "id": 2225,
+   "passage": 2,
+   "number": 25,
+   "word": "outskirts",
+   "ipa": "ˈaʊtskɜːts",
+   "pos": "n",
+   "meaning": "vùng ven",
+   "paragraph": "C",
+   "asRead": "outskirts",
+   "phrase": "the outskirts of Babandyanalo",
+   "source": "There were some grander residences dotted around the outskirts of Babandyanalo, and these probably belonged to male relatives of the king.",
+   "translation": "Một số dinh thự bề thế hơn nằm rải rác ở rìa Babandyanalo và có lẽ thuộc về những người họ hàng nam của nhà vua.",
+   "synonyms": [
+    {
+     "en": "fringes",
+     "vi": "vùng rìa",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "periphery",
+     "vi": "ngoại vi",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "outer edges",
+     "vi": "rìa ngoài",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "outskirts"
+   ],
+   "note": "Câu 16 • Outskirts trả lời câu hỏi về vị trí. Male relatives nối với members of the king’s family."
+  },
+  {
+   "id": 2226,
+   "passage": 2,
+   "number": 26,
+   "word": "relative",
+   "ipa": "ˈrelətɪv",
+   "pos": "n",
+   "meaning": "người thân",
+   "paragraph": "C",
+   "asRead": "relatives",
+   "phrase": "male relatives",
+   "source": "There were some grander residences dotted around the outskirts of Babandyanalo, and these probably belonged to male relatives of the king.",
+   "translation": "Một số dinh thự bề thế hơn nằm rải rác ở rìa Babandyanalo và có lẽ thuộc về những người họ hàng nam của nhà vua.",
+   "synonyms": [
+    {
+     "en": "family member",
+     "vi": "người trong nhà",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "relation",
+     "vi": "họ hàng",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "kin",
+     "vi": "thân tộc",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "relative",
+    "relatives"
+   ],
+   "note": "Câu 16 • Outskirts trả lời câu hỏi về vị trí. Male relatives nối với members of the king’s family."
+  },
+  {
+   "id": 2227,
+   "passage": 2,
+   "number": 27,
+   "word": "presence",
+   "ipa": "ˈprezns",
+   "pos": "n",
+   "meaning": "sự hiện diện",
+   "paragraph": "D",
+   "asRead": "presence",
+   "phrase": "presence of glass beads",
+   "source": "The presence of glass beads, almost certainly from India, indicates there was trade of some sort with other states on the coast who, in turn, traded with merchants travelling from India by sea.",
+   "translation": "Những hạt thủy tinh gần như chắc chắn đến từ Ấn Độ cho thấy có hoạt động giao thương với các nước ven biển. Đến lượt mình, các nước đó buôn bán với thương nhân từ Ấn Độ đi bằng đường biển.",
+   "synonyms": [
+    {
+     "en": "existence",
+     "vi": "sự tồn tại",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "occurrence",
+     "vi": "sự xuất hiện",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "being there",
+     "vi": "việc có mặt",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 51,
+   "forms": [
+    "presence"
+   ],
+   "note": "Câu 17 • By sea tương ứng với by ship. In turn phân biệt hai chặng giao thương."
+  },
+  {
+   "id": 2228,
+   "passage": 2,
+   "number": 28,
+   "word": "indicate",
+   "ipa": "ˈɪndɪkeɪt",
+   "pos": "v",
+   "meaning": "cho thấy",
+   "paragraph": "D",
+   "asRead": "indicates",
+   "phrase": "indicates there was trade",
+   "source": "The presence of glass beads, almost certainly from India, indicates there was trade of some sort with other states on the coast who, in turn, traded with merchants travelling from India by sea.",
+   "translation": "Những hạt thủy tinh gần như chắc chắn đến từ Ấn Độ cho thấy có hoạt động giao thương với các nước ven biển. Đến lượt mình, các nước đó buôn bán với thương nhân từ Ấn Độ đi bằng đường biển.",
+   "synonyms": [
+    {
+     "en": "show",
+     "vi": "cho thấy",
+     "literalPassageCount": 158
+    },
+    {
+     "en": "suggest",
+     "vi": "gợi ý",
+     "literalPassageCount": 102
+    },
+    {
+     "en": "signal",
+     "vi": "báo hiệu",
+     "literalPassageCount": 29
+    }
+   ],
+   "frequency": 112,
+   "forms": [
+    "indicate",
+    "indicates",
+    "indicated",
+    "indicating"
+   ],
+   "note": "Câu 17 • By sea tương ứng với by ship. In turn phân biệt hai chặng giao thương."
+  },
+  {
+   "id": 2229,
+   "passage": 2,
+   "number": 29,
+   "word": "in turn",
+   "ipa": "ɪn tɜːn",
+   "pos": "phr",
+   "meaning": "đến lượt mình",
+   "paragraph": "D",
+   "asRead": "in turn",
+   "phrase": "in turn",
+   "source": "The presence of glass beads, almost certainly from India, indicates there was trade of some sort with other states on the coast who, in turn, traded with merchants travelling from India by sea.",
+   "translation": "Những hạt thủy tinh gần như chắc chắn đến từ Ấn Độ cho thấy có hoạt động giao thương với các nước ven biển. Đến lượt mình, các nước đó buôn bán với thương nhân từ Ấn Độ đi bằng đường biển.",
+   "synonyms": [
+    {
+     "en": "in their turn",
+     "vi": "đến lượt họ",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "then",
+     "vi": "sau đó",
+     "literalPassageCount": 471
+    },
+    {
+     "en": "subsequently",
+     "vi": "tiếp đó",
+     "literalPassageCount": 28
+    }
+   ],
+   "frequency": 57,
+   "forms": [
+    "in turn"
+   ],
+   "note": "Câu 17 • By sea tương ứng với by ship. In turn phân biệt hai chặng giao thương."
+  },
+  {
+   "id": 2230,
+   "passage": 2,
+   "number": 30,
+   "word": "merchant",
+   "ipa": "ˈmɜːtʃənt",
+   "pos": "n",
+   "meaning": "thương nhân",
+   "paragraph": "D",
+   "asRead": "merchants",
+   "phrase": "traded with merchants",
+   "source": "The presence of glass beads, almost certainly from India, indicates there was trade of some sort with other states on the coast who, in turn, traded with merchants travelling from India by sea.",
+   "translation": "Những hạt thủy tinh gần như chắc chắn đến từ Ấn Độ cho thấy có hoạt động giao thương với các nước ven biển. Đến lượt mình, các nước đó buôn bán với thương nhân từ Ấn Độ đi bằng đường biển.",
+   "synonyms": [
+    {
+     "en": "trader",
+     "vi": "người buôn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "dealer",
+     "vi": "nhà buôn",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "seller",
+     "vi": "người bán",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 26,
+   "forms": [
+    "merchant",
+    "merchants"
+   ],
+   "note": "Câu 17 • By sea tương ứng với by ship. In turn phân biệt hai chặng giao thương."
+  },
+  {
+   "id": 2231,
+   "passage": 2,
+   "number": 31,
+   "word": "lead to",
+   "ipa": "liːd tə",
+   "pos": "v",
+   "meaning": "dẫn đến",
+   "paragraph": "D",
+   "asRead": "led to",
+   "phrase": "led to a strengthening",
+   "source": "It is likely that trade links led to a strengthening of political authority in order to control and even monopolise these lucrative interregional connections.",
+   "translation": "Có lẽ các mối giao thương đã củng cố quyền lực chính trị để kiểm soát và thậm chí độc chiếm các kết nối liên vùng sinh lợi này.",
+   "synonyms": [
+    {
+     "en": "result in",
+     "vi": "dẫn tới",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "bring about",
+     "vi": "gây ra",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "cause",
+     "vi": "gây nên",
+     "literalPassageCount": 118
+    }
+   ],
+   "frequency": 194,
+   "forms": [
+    "lead to",
+    "leads to",
+    "leading to",
+    "led to"
+   ],
+   "note": "Lead to đi với danh từ hoặc V-ing. Even đánh dấu sự tăng cấp từ kiểm soát đến độc chiếm."
+  },
+  {
+   "id": 2232,
+   "passage": 2,
+   "number": 32,
+   "word": "authority",
+   "ipa": "ɔːˈθɒrəti",
+   "pos": "n",
+   "meaning": "quyền lực",
+   "paragraph": "D",
+   "asRead": "authority",
+   "phrase": "political authority",
+   "source": "It is likely that trade links led to a strengthening of political authority in order to control and even monopolise these lucrative interregional connections.",
+   "translation": "Có lẽ các mối giao thương đã củng cố quyền lực chính trị để kiểm soát và thậm chí độc chiếm các kết nối liên vùng sinh lợi này.",
+   "synonyms": [
+    {
+     "en": "power",
+     "vi": "quyền lực",
+     "literalPassageCount": 134
+    },
+    {
+     "en": "control",
+     "vi": "quyền kiểm soát",
+     "literalPassageCount": 135
+    },
+    {
+     "en": "influence",
+     "vi": "ảnh hưởng",
+     "literalPassageCount": 91
+    }
+   ],
+   "frequency": 61,
+   "forms": [
+    "authority",
+    "authorities"
+   ],
+   "note": "Lead to đi với danh từ hoặc V-ing. Even đánh dấu sự tăng cấp từ kiểm soát đến độc chiếm."
+  },
+  {
+   "id": 2233,
+   "passage": 2,
+   "number": 33,
+   "word": "monopolise",
+   "ipa": "məˈnɒpəlaɪz",
+   "pos": "v",
+   "meaning": "độc chiếm",
+   "paragraph": "D",
+   "asRead": "monopolise",
+   "phrase": "monopolise these lucrative interregional connections",
+   "source": "It is likely that trade links led to a strengthening of political authority in order to control and even monopolise these lucrative interregional connections.",
+   "translation": "Có lẽ các mối giao thương đã củng cố quyền lực chính trị để kiểm soát và thậm chí độc chiếm các kết nối liên vùng sinh lợi này.",
+   "synonyms": [
+    {
+     "en": "dominate",
+     "vi": "chi phối",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "corner",
+     "vi": "thâu tóm",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "control exclusively",
+     "vi": "độc quyền",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "monopolise",
+    "monopolising"
+   ],
+   "note": "Lead to đi với danh từ hoặc V-ing. Even đánh dấu sự tăng cấp từ kiểm soát đến độc chiếm."
+  },
+  {
+   "id": 2234,
+   "passage": 2,
+   "number": 34,
+   "word": "lucrative",
+   "ipa": "ˈluːkrətɪv",
+   "pos": "adj",
+   "meaning": "sinh lợi cao",
+   "paragraph": "D",
+   "asRead": "lucrative",
+   "phrase": "lucrative interregional connections",
+   "source": "It is likely that trade links led to a strengthening of political authority in order to control and even monopolise these lucrative interregional connections.",
+   "translation": "Có lẽ các mối giao thương đã củng cố quyền lực chính trị để kiểm soát và thậm chí độc chiếm các kết nối liên vùng sinh lợi này.",
+   "synonyms": [
+    {
+     "en": "profitable",
+     "vi": "có lãi",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "rewarding",
+     "vi": "đem lại lợi ích",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "money-making",
+     "vi": "kiếm ra tiền",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "lucrative"
+   ],
+   "note": "Lead to đi với danh từ hoặc V-ing. Even đánh dấu sự tăng cấp từ kiểm soát đến độc chiếm."
+  },
+  {
+   "id": 2235,
+   "passage": 2,
+   "number": 35,
+   "word": "reveal",
+   "ipa": "rɪˈviːl",
+   "pos": "v",
+   "meaning": "cho thấy",
+   "paragraph": "E",
+   "asRead": "reveal",
+   "phrase": "discoveries reveal",
+   "source": "Archaeological discoveries reveal that pottery was produced on a scale large enough to suggest the presence of professional potters, and is another indicator of the prosperity of Mapungubwe society.",
+   "translation": "Phát hiện khảo cổ cho thấy quy mô sản xuất đồ gốm đủ lớn để suy đoán có thợ gốm chuyên nghiệp. Đây cũng là một dấu hiệu khác về sự thịnh vượng của xã hội Mapungubwe.",
+   "synonyms": [
+    {
+     "en": "show",
+     "vi": "cho thấy",
+     "literalPassageCount": 158
+    },
+    {
+     "en": "uncover",
+     "vi": "phát hiện",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "bring to light",
+     "vi": "làm sáng tỏ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 118,
+   "forms": [
+    "reveal",
+    "reveals",
+    "revealed",
+    "revealing"
+   ],
+   "note": "Câu 22 • On a scale large enough chuyển thành the amount of pottery. Hãy tìm danh từ chỉ điều mà lượng đồ gốm phản ánh."
+  },
+  {
+   "id": 2236,
+   "passage": 2,
+   "number": 36,
+   "word": "scale",
+   "ipa": "skeɪl",
+   "pos": "n",
+   "meaning": "quy mô",
+   "paragraph": "E",
+   "asRead": "scale",
+   "phrase": "on a scale large enough",
+   "source": "Archaeological discoveries reveal that pottery was produced on a scale large enough to suggest the presence of professional potters, and is another indicator of the prosperity of Mapungubwe society.",
+   "translation": "Phát hiện khảo cổ cho thấy quy mô sản xuất đồ gốm đủ lớn để suy đoán có thợ gốm chuyên nghiệp. Đây cũng là một dấu hiệu khác về sự thịnh vượng của xã hội Mapungubwe.",
+   "synonyms": [
+    {
+     "en": "extent",
+     "vi": "phạm vi",
+     "literalPassageCount": 61
+    },
+    {
+     "en": "magnitude",
+     "vi": "độ lớn",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "size",
+     "vi": "kích thước",
+     "literalPassageCount": 125
+    }
+   ],
+   "frequency": 88,
+   "forms": [
+    "scale",
+    "scales"
+   ],
+   "note": "Câu 22 • On a scale large enough chuyển thành the amount of pottery. Hãy tìm danh từ chỉ điều mà lượng đồ gốm phản ánh."
+  },
+  {
+   "id": 2237,
+   "passage": 2,
+   "number": 37,
+   "word": "professional",
+   "ipa": "prəˈfeʃənl",
+   "pos": "adj",
+   "meaning": "chuyên nghiệp",
+   "paragraph": "E",
+   "asRead": "professional",
+   "phrase": "professional potters",
+   "source": "Archaeological discoveries reveal that pottery was produced on a scale large enough to suggest the presence of professional potters, and is another indicator of the prosperity of Mapungubwe society.",
+   "translation": "Phát hiện khảo cổ cho thấy quy mô sản xuất đồ gốm đủ lớn để suy đoán có thợ gốm chuyên nghiệp. Đây cũng là một dấu hiệu khác về sự thịnh vượng của xã hội Mapungubwe.",
+   "synonyms": [
+    {
+     "en": "trained",
+     "vi": "qua đào tạo",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "skilled",
+     "vi": "lành nghề",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "specialist",
+     "vi": "chuyên môn",
+     "literalPassageCount": 21
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "professional"
+   ],
+   "note": "Câu 22 • On a scale large enough chuyển thành the amount of pottery. Hãy tìm danh từ chỉ điều mà lượng đồ gốm phản ánh."
+  },
+  {
+   "id": 2238,
+   "passage": 2,
+   "number": 38,
+   "word": "indicator",
+   "ipa": "ˈɪndɪkeɪtə",
+   "pos": "n",
+   "meaning": "dấu hiệu thể hiện",
+   "paragraph": "E",
+   "asRead": "indicator",
+   "phrase": "another indicator",
+   "source": "Archaeological discoveries reveal that pottery was produced on a scale large enough to suggest the presence of professional potters, and is another indicator of the prosperity of Mapungubwe society.",
+   "translation": "Phát hiện khảo cổ cho thấy quy mô sản xuất đồ gốm đủ lớn để suy đoán có thợ gốm chuyên nghiệp. Đây cũng là một dấu hiệu khác về sự thịnh vượng của xã hội Mapungubwe.",
+   "synonyms": [
+    {
+     "en": "sign",
+     "vi": "dấu hiệu",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "measure",
+     "vi": "thước đo",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "marker",
+     "vi": "chỉ dấu",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "indicator",
+    "indicators"
+   ],
+   "note": "Câu 22 • On a scale large enough chuyển thành the amount of pottery. Hãy tìm danh từ chỉ điều mà lượng đồ gốm phản ánh."
+  },
+  {
+   "id": 2239,
+   "passage": 2,
+   "number": 39,
+   "word": "prosperity",
+   "ipa": "prɒˈsperəti",
+   "pos": "n",
+   "meaning": "sự thịnh vượng",
+   "paragraph": "E",
+   "asRead": "prosperity",
+   "phrase": "prosperity of Mapungubwe",
+   "source": "Archaeological discoveries reveal that pottery was produced on a scale large enough to suggest the presence of professional potters, and is another indicator of the prosperity of Mapungubwe society.",
+   "translation": "Phát hiện khảo cổ cho thấy quy mô sản xuất đồ gốm đủ lớn để suy đoán có thợ gốm chuyên nghiệp. Đây cũng là một dấu hiệu khác về sự thịnh vượng của xã hội Mapungubwe.",
+   "synonyms": [
+    {
+     "en": "wealth",
+     "vi": "sự giàu có",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "affluence",
+     "vi": "sự sung túc",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "economic success",
+     "vi": "thành công kinh tế",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "prosperity"
+   ],
+   "note": "Câu 22 • On a scale large enough chuyển thành the amount of pottery. Hãy tìm danh từ chỉ điều mà lượng đồ gốm phản ánh."
+  },
+  {
+   "id": 2240,
+   "passage": 2,
+   "number": 40,
+   "word": "ceremony",
+   "ipa": "ˈserəməni",
+   "pos": "n",
+   "meaning": "nghi lễ",
+   "paragraph": "E",
+   "asRead": "ceremonies",
+   "phrase": "used in ceremonies",
+   "source": "The figures may have been used in ceremonies as offerings to ancestors, but their precise function is not known.",
+   "translation": "Các tượng nhỏ có thể từng được dùng trong nghi lễ làm lễ vật dâng tổ tiên, nhưng chức năng chính xác của chúng vẫn chưa rõ.",
+   "synonyms": [
+    {
+     "en": "ritual",
+     "vi": "nghi thức",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "rite",
+     "vi": "lễ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "observance",
+     "vi": "nghi lễ truyền thống",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "ceremony",
+    "ceremonies"
+   ],
+   "note": "Câu 14 • May have been và is not known cùng thể hiện sự chưa chắc chắn về công dụng."
+  },
+  {
+   "id": 2241,
+   "passage": 2,
+   "number": 41,
+   "word": "offering",
+   "ipa": "ˈɒfərɪŋ",
+   "pos": "n",
+   "meaning": "lễ vật",
+   "paragraph": "E",
+   "asRead": "offerings",
+   "phrase": "offerings to ancestors",
+   "source": "The figures may have been used in ceremonies as offerings to ancestors, but their precise function is not known.",
+   "translation": "Các tượng nhỏ có thể từng được dùng trong nghi lễ làm lễ vật dâng tổ tiên, nhưng chức năng chính xác của chúng vẫn chưa rõ.",
+   "synonyms": [
+    {
+     "en": "gift",
+     "vi": "quà tặng",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "tribute",
+     "vi": "vật tỏ lòng tôn kính",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "sacrifice",
+     "vi": "vật tế",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "offering",
+    "offerings"
+   ],
+   "note": "Câu 14 • May have been và is not known cùng thể hiện sự chưa chắc chắn về công dụng."
+  },
+  {
+   "id": 2242,
+   "passage": 2,
+   "number": 42,
+   "word": "precise",
+   "ipa": "prɪˈsaɪs",
+   "pos": "adj",
+   "meaning": "chính xác",
+   "paragraph": "E",
+   "asRead": "precise",
+   "phrase": "precise function",
+   "source": "The figures may have been used in ceremonies as offerings to ancestors, but their precise function is not known.",
+   "translation": "Các tượng nhỏ có thể từng được dùng trong nghi lễ làm lễ vật dâng tổ tiên, nhưng chức năng chính xác của chúng vẫn chưa rõ.",
+   "synonyms": [
+    {
+     "en": "exact",
+     "vi": "chính xác",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "specific",
+     "vi": "cụ thể",
+     "literalPassageCount": 115
+    },
+    {
+     "en": "definite",
+     "vi": "xác định rõ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "precise"
+   ],
+   "note": "Câu 14 • May have been và is not known cùng thể hiện sự chưa chắc chắn về công dụng."
+  },
+  {
+   "id": 2243,
+   "passage": 2,
+   "number": 43,
+   "word": "function",
+   "ipa": "ˈfʌŋkʃn",
+   "pos": "n",
+   "meaning": "công dụng",
+   "paragraph": "E",
+   "asRead": "function",
+   "phrase": "their precise function",
+   "source": "The figures may have been used in ceremonies as offerings to ancestors, but their precise function is not known.",
+   "translation": "Các tượng nhỏ có thể từng được dùng trong nghi lễ làm lễ vật dâng tổ tiên, nhưng chức năng chính xác của chúng vẫn chưa rõ.",
+   "synonyms": [
+    {
+     "en": "purpose",
+     "vi": "mục đích",
+     "literalPassageCount": 69
+    },
+    {
+     "en": "role",
+     "vi": "vai trò",
+     "literalPassageCount": 151
+    },
+    {
+     "en": "use",
+     "vi": "cách dùng",
+     "literalPassageCount": 378
+    }
+   ],
+   "frequency": 114,
+   "forms": [
+    "function",
+    "functions"
+   ],
+   "note": "Câu 14 • May have been và is not known cùng thể hiện sự chưa chắc chắn về công dụng."
+  },
+  {
+   "id": 2244,
+   "passage": 2,
+   "number": 44,
+   "word": "intrinsic",
+   "ipa": "ɪnˈtrɪnzɪk",
+   "pos": "adj",
+   "meaning": "vốn có",
+   "paragraph": "F",
+   "asRead": "intrinsic",
+   "phrase": "an intrinsic value",
+   "source": "They are the first known indicators that gold had an intrinsic value of its own (as opposed to that of a currency) in southern Africa.",
+   "translation": "Đây là những dấu hiệu đầu tiên được biết đến cho thấy ở miền nam châu Phi, vàng có giá trị tự thân, khác với giá trị khi dùng làm tiền tệ.",
+   "synonyms": [
+    {
+     "en": "inherent",
+     "vi": "nội tại",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "essential",
+     "vi": "thuộc bản chất",
+     "literalPassageCount": 90
+    },
+    {
+     "en": "natural",
+     "vi": "tự có",
+     "literalPassageCount": 206
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "intrinsic"
+   ],
+   "note": "Câu 20–21 • As opposed to phân biệt giá trị nội tại của vàng với giá trị trao đổi của tiền."
+  },
+  {
+   "id": 2245,
+   "passage": 2,
+   "number": 45,
+   "word": "value",
+   "ipa": "ˈvæljuː",
+   "pos": "n",
+   "meaning": "giá trị",
+   "paragraph": "F",
+   "asRead": "value",
+   "phrase": "value of its own",
+   "source": "They are the first known indicators that gold had an intrinsic value of its own (as opposed to that of a currency) in southern Africa.",
+   "translation": "Đây là những dấu hiệu đầu tiên được biết đến cho thấy ở miền nam châu Phi, vàng có giá trị tự thân, khác với giá trị khi dùng làm tiền tệ.",
+   "synonyms": [
+    {
+     "en": "worth",
+     "vi": "giá trị",
+     "literalPassageCount": 58
+    },
+    {
+     "en": "importance",
+     "vi": "tầm quan trọng",
+     "literalPassageCount": 80
+    },
+    {
+     "en": "significance",
+     "vi": "ý nghĩa",
+     "literalPassageCount": 28
+    }
+   ],
+   "frequency": 146,
+   "forms": [
+    "value",
+    "values"
+   ],
+   "note": "Câu 20–21 • As opposed to phân biệt giá trị nội tại của vàng với giá trị trao đổi của tiền."
+  },
+  {
+   "id": 2246,
+   "passage": 2,
+   "number": 46,
+   "word": "decline",
+   "ipa": "dɪˈklaɪn",
+   "pos": "n",
+   "meaning": "sự suy tàn",
+   "paragraph": "G",
+   "asRead": "decline",
+   "phrase": "in decline",
+   "source": "The kingdom of Mapungubwe was already in decline by the late 13th century, probably because overpopulation placed too much stress on local resources, a situation that may have been brought to a crisis point by a series of droughts.",
+   "translation": "Đến cuối thế kỷ XIII, Mapungubwe đã suy tàn, có lẽ vì dân số quá đông gây sức ép quá lớn lên tài nguyên địa phương. Nhiều đợt hạn hán liên tiếp có thể đã đẩy tình hình tới khủng hoảng.",
+   "synonyms": [
+    {
+     "en": "deterioration",
+     "vi": "sự sa sút",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "downturn",
+     "vi": "giai đoạn đi xuống",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "decay",
+     "vi": "sự suy yếu",
+     "literalPassageCount": 14
+    }
+   ],
+   "frequency": 57,
+   "forms": [
+    "decline",
+    "declines"
+   ],
+   "note": "Câu 15 • A series of droughts là yếu tố khí hậu. May have cho thấy đây là nguyên nhân được phỏng đoán."
+  },
+  {
+   "id": 2247,
+   "passage": 2,
+   "number": 47,
+   "word": "stress",
+   "ipa": "stres",
+   "pos": "n",
+   "meaning": "sức ép",
+   "paragraph": "G",
+   "asRead": "stress",
+   "phrase": "stress on local resources",
+   "source": "The kingdom of Mapungubwe was already in decline by the late 13th century, probably because overpopulation placed too much stress on local resources, a situation that may have been brought to a crisis point by a series of droughts.",
+   "translation": "Đến cuối thế kỷ XIII, Mapungubwe đã suy tàn, có lẽ vì dân số quá đông gây sức ép quá lớn lên tài nguyên địa phương. Nhiều đợt hạn hán liên tiếp có thể đã đẩy tình hình tới khủng hoảng.",
+   "synonyms": [
+    {
+     "en": "pressure",
+     "vi": "áp lực",
+     "literalPassageCount": 76
+    },
+    {
+     "en": "strain",
+     "vi": "sức căng",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "burden",
+     "vi": "gánh nặng",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 56,
+   "forms": [
+    "stress",
+    "stresses"
+   ],
+   "note": "Câu 15 • A series of droughts là yếu tố khí hậu. May have cho thấy đây là nguyên nhân được phỏng đoán."
+  },
+  {
+   "id": 2248,
+   "passage": 2,
+   "number": 48,
+   "word": "crisis",
+   "ipa": "ˈkraɪsɪs",
+   "pos": "n",
+   "meaning": "khủng hoảng",
+   "paragraph": "G",
+   "asRead": "crisis",
+   "phrase": "a crisis point",
+   "source": "The kingdom of Mapungubwe was already in decline by the late 13th century, probably because overpopulation placed too much stress on local resources, a situation that may have been brought to a crisis point by a series of droughts.",
+   "translation": "Đến cuối thế kỷ XIII, Mapungubwe đã suy tàn, có lẽ vì dân số quá đông gây sức ép quá lớn lên tài nguyên địa phương. Nhiều đợt hạn hán liên tiếp có thể đã đẩy tình hình tới khủng hoảng.",
+   "synonyms": [
+    {
+     "en": "emergency",
+     "vi": "tình thế cấp bách",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "critical situation",
+     "vi": "tình thế gay go",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "breaking point",
+     "vi": "ngưỡng đổ vỡ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "crisis"
+   ],
+   "note": "Câu 15 • A series of droughts là yếu tố khí hậu. May have cho thấy đây là nguyên nhân được phỏng đoán."
+  },
+  {
+   "id": 2249,
+   "passage": 2,
+   "number": 49,
+   "word": "drought",
+   "ipa": "draʊt",
+   "pos": "n",
+   "meaning": "đợt hạn hán",
+   "paragraph": "G",
+   "asRead": "droughts",
+   "phrase": "a series of droughts",
+   "source": "The kingdom of Mapungubwe was already in decline by the late 13th century, probably because overpopulation placed too much stress on local resources, a situation that may have been brought to a crisis point by a series of droughts.",
+   "translation": "Đến cuối thế kỷ XIII, Mapungubwe đã suy tàn, có lẽ vì dân số quá đông gây sức ép quá lớn lên tài nguyên địa phương. Nhiều đợt hạn hán liên tiếp có thể đã đẩy tình hình tới khủng hoảng.",
+   "synonyms": [
+    {
+     "en": "dry spell",
+     "vi": "đợt khô hạn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "lack of rain",
+     "vi": "thiếu mưa",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "prolonged dry period",
+     "vi": "hạn kéo dài",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 28,
+   "forms": [
+    "drought",
+    "droughts"
+   ],
+   "note": "Câu 15 • A series of droughts là yếu tố khí hậu. May have cho thấy đây là nguyên nhân được phỏng đoán."
+  },
+  {
+   "id": 2250,
+   "passage": 2,
+   "number": 50,
+   "word": "shift",
+   "ipa": "ʃɪft",
+   "pos": "v",
+   "meaning": "dịch chuyển",
+   "paragraph": "G",
+   "asRead": "shifted",
+   "phrase": "shifted northwards",
+   "source": "Trade routes may also have shifted northwards.",
+   "translation": "Các tuyến buôn bán có thể cũng đã dịch lên phía bắc.",
+   "synonyms": [
+    {
+     "en": "move",
+     "vi": "di chuyển",
+     "literalPassageCount": 83
+    },
+    {
+     "en": "change course",
+     "vi": "đổi hướng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "relocate",
+     "vi": "chuyển vị trí",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 73,
+   "forms": [
+    "shift",
+    "shifts",
+    "shifted",
+    "shifting"
+   ],
+   "note": "Shift có thể miêu tả sự thay đổi vị trí hoặc hướng đi. Northwards xác định hướng thay đổi."
+  },
+  {
+   "id": 2301,
+   "passage": 3,
+   "number": 1,
+   "word": "shortage",
+   "ipa": "ˈʃɔːtɪdʒ",
+   "pos": "n",
+   "meaning": "sự thiếu hụt",
+   "paragraph": "1",
+   "asRead": "shortage",
+   "phrase": "no shortage of",
+   "source": "There seems to be no shortage of sensationalist news about how AI could cure diseases, accelerate human innovation and improve human creativity.",
+   "translation": "Dường như chẳng thiếu những bản tin giật gân về cách AI có thể chữa bệnh, đẩy nhanh đổi mới và nâng cao sức sáng tạo của con người.",
+   "synonyms": [
+    {
+     "en": "lack",
+     "vi": "thiếu",
+     "literalPassageCount": 100
+    },
+    {
+     "en": "scarcity",
+     "vi": "khan hiếm",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "insufficient supply",
+     "vi": "nguồn cung thiếu",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 31,
+   "forms": [
+    "shortage",
+    "shortages"
+   ],
+   "note": "Câu 27 • No shortage of là lối nói nhấn mạnh số lượng lớn. Sensationalist cho thấy tác giả giữ khoảng cách với lời quảng bá."
+  },
+  {
+   "id": 2302,
+   "passage": 3,
+   "number": 2,
+   "word": "sensationalist",
+   "ipa": "senˈseɪʃənəlɪst",
+   "pos": "adj",
+   "meaning": "giật gân",
+   "paragraph": "1",
+   "asRead": "sensationalist",
+   "phrase": "sensationalist news",
+   "source": "There seems to be no shortage of sensationalist news about how AI could cure diseases, accelerate human innovation and improve human creativity.",
+   "translation": "Dường như chẳng thiếu những bản tin giật gân về cách AI có thể chữa bệnh, đẩy nhanh đổi mới và nâng cao sức sáng tạo của con người.",
+   "synonyms": [
+    {
+     "en": "sensational",
+     "vi": "gây sốc",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "exaggerated",
+     "vi": "phóng đại",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "overblown",
+     "vi": "thổi phồng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "sensationalist"
+   ],
+   "note": "Câu 27 • No shortage of là lối nói nhấn mạnh số lượng lớn. Sensationalist cho thấy tác giả giữ khoảng cách với lời quảng bá."
+  },
+  {
+   "id": 2303,
+   "passage": 3,
+   "number": 3,
+   "word": "accelerate",
+   "ipa": "əkˈseləreɪt",
+   "pos": "v",
+   "meaning": "đẩy nhanh",
+   "paragraph": "1",
+   "asRead": "accelerate",
+   "phrase": "accelerate human innovation",
+   "source": "There seems to be no shortage of sensationalist news about how AI could cure diseases, accelerate human innovation and improve human creativity.",
+   "translation": "Dường như chẳng thiếu những bản tin giật gân về cách AI có thể chữa bệnh, đẩy nhanh đổi mới và nâng cao sức sáng tạo của con người.",
+   "synonyms": [
+    {
+     "en": "speed up",
+     "vi": "tăng tốc",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "hasten",
+     "vi": "thúc đẩy",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "quicken",
+     "vi": "làm nhanh hơn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 28,
+   "forms": [
+    "accelerate",
+    "accelerates",
+    "accelerated",
+    "accelerating"
+   ],
+   "note": "Câu 27 • No shortage of là lối nói nhấn mạnh số lượng lớn. Sensationalist cho thấy tác giả giữ khoảng cách với lời quảng bá."
+  },
+  {
+   "id": 2304,
+   "passage": 3,
+   "number": 4,
+   "word": "innovation",
+   "ipa": "ˌɪnəˈveɪʃn",
+   "pos": "n",
+   "meaning": "sự đổi mới",
+   "paragraph": "1",
+   "asRead": "innovation",
+   "phrase": "human innovation",
+   "source": "There seems to be no shortage of sensationalist news about how AI could cure diseases, accelerate human innovation and improve human creativity.",
+   "translation": "Dường như chẳng thiếu những bản tin giật gân về cách AI có thể chữa bệnh, đẩy nhanh đổi mới và nâng cao sức sáng tạo của con người.",
+   "synonyms": [
+    {
+     "en": "invention",
+     "vi": "phát minh",
+     "literalPassageCount": 56
+    },
+    {
+     "en": "development",
+     "vi": "phát triển",
+     "literalPassageCount": 196
+    },
+    {
+     "en": "advance",
+     "vi": "bước tiến",
+     "literalPassageCount": 29
+    }
+   ],
+   "frequency": 66,
+   "forms": [
+    "innovation",
+    "innovations"
+   ],
+   "note": "Câu 27 • No shortage of là lối nói nhấn mạnh số lượng lớn. Sensationalist cho thấy tác giả giữ khoảng cách với lời quảng bá."
+  },
+  {
+   "id": 2305,
+   "passage": 3,
+   "number": 5,
+   "word": "creativity",
+   "ipa": "ˌkriːeɪˈtɪvəti",
+   "pos": "n",
+   "meaning": "óc sáng tạo",
+   "paragraph": "1",
+   "asRead": "creativity",
+   "phrase": "improve human creativity",
+   "source": "There seems to be no shortage of sensationalist news about how AI could cure diseases, accelerate human innovation and improve human creativity.",
+   "translation": "Dường như chẳng thiếu những bản tin giật gân về cách AI có thể chữa bệnh, đẩy nhanh đổi mới và nâng cao sức sáng tạo của con người.",
+   "synonyms": [
+    {
+     "en": "imagination",
+     "vi": "trí tưởng tượng",
+     "literalPassageCount": 28
+    },
+    {
+     "en": "originality",
+     "vi": "tính độc đáo",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "ingenuity",
+     "vi": "óc sáng tạo",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "creativity"
+   ],
+   "note": "Câu 27 • No shortage of là lối nói nhấn mạnh số lượng lớn. Sensationalist cho thấy tác giả giữ khoảng cách với lời quảng bá."
+  },
+  {
+   "id": 2306,
+   "passage": 3,
+   "number": 6,
+   "word": "undeniable",
+   "ipa": "ˌʌndɪˈnaɪəbl",
+   "pos": "adj",
+   "meaning": "không thể phủ nhận",
+   "paragraph": "2",
+   "asRead": "undeniable",
+   "phrase": "it is undeniable",
+   "source": "While it is undeniable that AI has opened up a wealth of promising opportunities, it has also led to the emergence of a mindset that can be best described as 'AI solutionism'.",
+   "translation": "Không thể phủ nhận AI mở ra vô vàn cơ hội đầy hứa hẹn, nhưng nó cũng làm nảy sinh tư duy xem AI là lời giải cho mọi vấn đề.",
+   "synonyms": [
+    {
+     "en": "indisputable",
+     "vi": "không thể bàn cãi",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "unquestionable",
+     "vi": "chắc chắn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "obvious",
+     "vi": "hiển nhiên",
+     "literalPassageCount": 75
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "undeniable"
+   ],
+   "note": "Câu 28 • While mở đầu phần nhượng bộ. Trọng tâm phê bình nằm sau dấu phẩy."
+  },
+  {
+   "id": 2307,
+   "passage": 3,
+   "number": 7,
+   "word": "a wealth of",
+   "ipa": "ə welθ əv",
+   "pos": "phr",
+   "meaning": "rất nhiều",
+   "paragraph": "2",
+   "asRead": "a wealth of",
+   "phrase": "a wealth of promising opportunities",
+   "source": "While it is undeniable that AI has opened up a wealth of promising opportunities, it has also led to the emergence of a mindset that can be best described as 'AI solutionism'.",
+   "translation": "Không thể phủ nhận AI mở ra vô vàn cơ hội đầy hứa hẹn, nhưng nó cũng làm nảy sinh tư duy xem AI là lời giải cho mọi vấn đề.",
+   "synonyms": [
+    {
+     "en": "plenty of",
+     "vi": "rất nhiều",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "an abundance of",
+     "vi": "dồi dào",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "a host of",
+     "vi": "hàng loạt",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 11,
+   "forms": [
+    "a wealth of"
+   ],
+   "note": "Câu 28 • While mở đầu phần nhượng bộ. Trọng tâm phê bình nằm sau dấu phẩy."
+  },
+  {
+   "id": 2308,
+   "passage": 3,
+   "number": 8,
+   "word": "promising",
+   "ipa": "ˈprɒmɪsɪŋ",
+   "pos": "adj",
+   "meaning": "đầy triển vọng",
+   "paragraph": "2",
+   "asRead": "promising",
+   "phrase": "promising opportunities",
+   "source": "While it is undeniable that AI has opened up a wealth of promising opportunities, it has also led to the emergence of a mindset that can be best described as 'AI solutionism'.",
+   "translation": "Không thể phủ nhận AI mở ra vô vàn cơ hội đầy hứa hẹn, nhưng nó cũng làm nảy sinh tư duy xem AI là lời giải cho mọi vấn đề.",
+   "synonyms": [
+    {
+     "en": "encouraging",
+     "vi": "đáng khích lệ",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "hopeful",
+     "vi": "đầy hy vọng",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "full of potential",
+     "vi": "giàu tiềm năng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 30,
+   "forms": [
+    "promising"
+   ],
+   "note": "Câu 28 • While mở đầu phần nhượng bộ. Trọng tâm phê bình nằm sau dấu phẩy."
+  },
+  {
+   "id": 2309,
+   "passage": 3,
+   "number": 9,
+   "word": "emergence",
+   "ipa": "ɪˈmɜːdʒəns",
+   "pos": "n",
+   "meaning": "sự xuất hiện",
+   "paragraph": "2",
+   "asRead": "emergence",
+   "phrase": "emergence of a mindset",
+   "source": "While it is undeniable that AI has opened up a wealth of promising opportunities, it has also led to the emergence of a mindset that can be best described as 'AI solutionism'.",
+   "translation": "Không thể phủ nhận AI mở ra vô vàn cơ hội đầy hứa hẹn, nhưng nó cũng làm nảy sinh tư duy xem AI là lời giải cho mọi vấn đề.",
+   "synonyms": [
+    {
+     "en": "appearance",
+     "vi": "sự xuất hiện",
+     "literalPassageCount": 37
+    },
+    {
+     "en": "rise",
+     "vi": "sự trỗi dậy",
+     "literalPassageCount": 87
+    },
+    {
+     "en": "development",
+     "vi": "sự hình thành",
+     "literalPassageCount": 196
+    }
+   ],
+   "frequency": 21,
+   "forms": [
+    "emergence"
+   ],
+   "note": "Câu 28 • While mở đầu phần nhượng bộ. Trọng tâm phê bình nằm sau dấu phẩy."
+  },
+  {
+   "id": 2310,
+   "passage": 3,
+   "number": 10,
+   "word": "mindset",
+   "ipa": "ˈmaɪndset",
+   "pos": "n",
+   "meaning": "lối tư duy",
+   "paragraph": "2",
+   "asRead": "mindset",
+   "phrase": "a mindset",
+   "source": "While it is undeniable that AI has opened up a wealth of promising opportunities, it has also led to the emergence of a mindset that can be best described as 'AI solutionism'.",
+   "translation": "Không thể phủ nhận AI mở ra vô vàn cơ hội đầy hứa hẹn, nhưng nó cũng làm nảy sinh tư duy xem AI là lời giải cho mọi vấn đề.",
+   "synonyms": [
+    {
+     "en": "attitude",
+     "vi": "thái độ",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "outlook",
+     "vi": "cách nhìn",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "way of thinking",
+     "vi": "cách suy nghĩ",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "mindset"
+   ],
+   "note": "Câu 28 • While mở đầu phần nhượng bộ. Trọng tâm phê bình nằm sau dấu phẩy."
+  },
+  {
+   "id": 2311,
+   "passage": 3,
+   "number": 11,
+   "word": "jeopardise",
+   "ipa": "ˈdʒepədaɪz",
+   "pos": "v",
+   "meaning": "gây nguy hại cho",
+   "paragraph": "2",
+   "asRead": "jeopardises",
+   "phrase": "jeopardises the value",
+   "source": "But, in fact, instead of supporting AI progress, this mindset actually jeopardises the value of machine intelligence by disregarding important AI safety principles and setting unrealistic expectations about what AI can really do for humanity.",
+   "translation": "Thực ra, thay vì hỗ trợ AI phát triển, lối tư duy này đe dọa giá trị của trí tuệ máy vì bỏ qua nguyên tắc an toàn quan trọng và đặt kỳ vọng thiếu thực tế về những gì AI làm được cho nhân loại.",
+   "synonyms": [
+    {
+     "en": "endanger",
+     "vi": "gây nguy hiểm",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "threaten",
+     "vi": "đe dọa",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "put at risk",
+     "vi": "đặt vào rủi ro",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "jeopardise",
+    "jeopardises",
+    "jeopardised",
+    "jeopardize"
+   ],
+   "note": "Câu 28 • Sau by là hai nguyên nhân song song, disregarding và setting."
+  },
+  {
+   "id": 2312,
+   "passage": 3,
+   "number": 12,
+   "word": "disregard",
+   "ipa": "ˌdɪsrɪˈɡɑːd",
+   "pos": "v",
+   "meaning": "phớt lờ",
+   "paragraph": "2",
+   "asRead": "disregarding",
+   "phrase": "disregarding important AI safety principles",
+   "source": "But, in fact, instead of supporting AI progress, this mindset actually jeopardises the value of machine intelligence by disregarding important AI safety principles and setting unrealistic expectations about what AI can really do for humanity.",
+   "translation": "Thực ra, thay vì hỗ trợ AI phát triển, lối tư duy này đe dọa giá trị của trí tuệ máy vì bỏ qua nguyên tắc an toàn quan trọng và đặt kỳ vọng thiếu thực tế về những gì AI làm được cho nhân loại.",
+   "synonyms": [
+    {
+     "en": "ignore",
+     "vi": "bỏ qua",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "neglect",
+     "vi": "lơ là",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "pay no attention to",
+     "vi": "không chú ý",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "disregard",
+    "disregards",
+    "disregarded",
+    "disregarding"
+   ],
+   "note": "Câu 28 • Sau by là hai nguyên nhân song song, disregarding và setting."
+  },
+  {
+   "id": 2313,
+   "passage": 3,
+   "number": 13,
+   "word": "principle",
+   "ipa": "ˈprɪnsəpl",
+   "pos": "n",
+   "meaning": "nguyên tắc",
+   "paragraph": "2",
+   "asRead": "principles",
+   "phrase": "safety principles",
+   "source": "But, in fact, instead of supporting AI progress, this mindset actually jeopardises the value of machine intelligence by disregarding important AI safety principles and setting unrealistic expectations about what AI can really do for humanity.",
+   "translation": "Thực ra, thay vì hỗ trợ AI phát triển, lối tư duy này đe dọa giá trị của trí tuệ máy vì bỏ qua nguyên tắc an toàn quan trọng và đặt kỳ vọng thiếu thực tế về những gì AI làm được cho nhân loại.",
+   "synonyms": [
+    {
+     "en": "rule",
+     "vi": "quy tắc",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "guideline",
+     "vi": "hướng dẫn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "standard",
+     "vi": "chuẩn mực",
+     "literalPassageCount": 73
+    }
+   ],
+   "frequency": 75,
+   "forms": [
+    "principle",
+    "principles"
+   ],
+   "note": "Câu 28 • Sau by là hai nguyên nhân song song, disregarding và setting."
+  },
+  {
+   "id": 2314,
+   "passage": 3,
+   "number": 14,
+   "word": "unrealistic",
+   "ipa": "ˌʌnrɪəˈlɪstɪk",
+   "pos": "adj",
+   "meaning": "thiếu thực tế",
+   "paragraph": "2",
+   "asRead": "unrealistic",
+   "phrase": "unrealistic expectations",
+   "source": "But, in fact, instead of supporting AI progress, this mindset actually jeopardises the value of machine intelligence by disregarding important AI safety principles and setting unrealistic expectations about what AI can really do for humanity.",
+   "translation": "Thực ra, thay vì hỗ trợ AI phát triển, lối tư duy này đe dọa giá trị của trí tuệ máy vì bỏ qua nguyên tắc an toàn quan trọng và đặt kỳ vọng thiếu thực tế về những gì AI làm được cho nhân loại.",
+   "synonyms": [
+    {
+     "en": "unreasonable",
+     "vi": "vô lý",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "impractical",
+     "vi": "khó thực hiện",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "overoptimistic",
+     "vi": "quá lạc quan",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "unrealistic"
+   ],
+   "note": "Câu 28 • Sau by là hai nguyên nhân song song, disregarding và setting."
+  },
+  {
+   "id": 2315,
+   "passage": 3,
+   "number": 15,
+   "word": "expectation",
+   "ipa": "ˌekspekˈteɪʃn",
+   "pos": "n",
+   "meaning": "kỳ vọng",
+   "paragraph": "2",
+   "asRead": "expectations",
+   "phrase": "setting unrealistic expectations",
+   "source": "But, in fact, instead of supporting AI progress, this mindset actually jeopardises the value of machine intelligence by disregarding important AI safety principles and setting unrealistic expectations about what AI can really do for humanity.",
+   "translation": "Thực ra, thay vì hỗ trợ AI phát triển, lối tư duy này đe dọa giá trị của trí tuệ máy vì bỏ qua nguyên tắc an toàn quan trọng và đặt kỳ vọng thiếu thực tế về những gì AI làm được cho nhân loại.",
+   "synonyms": [
+    {
+     "en": "hope",
+     "vi": "hy vọng",
+     "literalPassageCount": 58
+    },
+    {
+     "en": "anticipation",
+     "vi": "sự mong đợi",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "belief",
+     "vi": "niềm tin",
+     "literalPassageCount": 48
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "expectation",
+    "expectations"
+   ],
+   "note": "Câu 28 • Sau by là hai nguyên nhân song song, disregarding và setting."
+  },
+  {
+   "id": 2316,
+   "passage": 3,
+   "number": 16,
+   "word": "pledge",
+   "ipa": "pledʒ",
+   "pos": "v",
+   "meaning": "cam kết",
+   "paragraph": "4",
+   "asRead": "pledge",
+   "phrase": "pledge support",
+   "source": "We are now seeing governments pledge support to national AI initiatives and compete in a technological race to dominate the burgeoning machine-learning sector.",
+   "translation": "Các chính phủ đang cam kết ủng hộ những sáng kiến AI quốc gia và chạy đua công nghệ để thống lĩnh lĩnh vực học máy đang phát triển nhanh.",
+   "synonyms": [
+    {
+     "en": "promise",
+     "vi": "hứa",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "commit to",
+     "vi": "cam kết",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "vow",
+     "vi": "thề",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "pledge"
+   ],
+   "note": "Câu 29 • Pledge là cam kết. Compete diễn tả cuộc đua, còn dominate là đích đến."
+  },
+  {
+   "id": 2317,
+   "passage": 3,
+   "number": 17,
+   "word": "initiative",
+   "ipa": "ɪˈnɪʃətɪv",
+   "pos": "n",
+   "meaning": "sáng kiến",
+   "paragraph": "4",
+   "asRead": "initiatives",
+   "phrase": "national AI initiatives",
+   "source": "We are now seeing governments pledge support to national AI initiatives and compete in a technological race to dominate the burgeoning machine-learning sector.",
+   "translation": "Các chính phủ đang cam kết ủng hộ những sáng kiến AI quốc gia và chạy đua công nghệ để thống lĩnh lĩnh vực học máy đang phát triển nhanh.",
+   "synonyms": [
+    {
+     "en": "scheme",
+     "vi": "kế hoạch",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "programme",
+     "vi": "chương trình",
+     "literalPassageCount": 40
+    },
+    {
+     "en": "project",
+     "vi": "dự án",
+     "literalPassageCount": 93
+    }
+   ],
+   "frequency": 32,
+   "forms": [
+    "initiative",
+    "initiatives"
+   ],
+   "note": "Câu 29 • Pledge là cam kết. Compete diễn tả cuộc đua, còn dominate là đích đến."
+  },
+  {
+   "id": 2318,
+   "passage": 3,
+   "number": 18,
+   "word": "compete",
+   "ipa": "kəmˈpiːt",
+   "pos": "v",
+   "meaning": "cạnh tranh",
+   "paragraph": "4",
+   "asRead": "compete",
+   "phrase": "compete in a technological race",
+   "source": "We are now seeing governments pledge support to national AI initiatives and compete in a technological race to dominate the burgeoning machine-learning sector.",
+   "translation": "Các chính phủ đang cam kết ủng hộ những sáng kiến AI quốc gia và chạy đua công nghệ để thống lĩnh lĩnh vực học máy đang phát triển nhanh.",
+   "synonyms": [
+    {
+     "en": "vie",
+     "vi": "tranh đua",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "contend",
+     "vi": "tranh giành",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "race",
+     "vi": "chạy đua",
+     "literalPassageCount": 31
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "compete",
+    "competes",
+    "competed",
+    "competing"
+   ],
+   "note": "Câu 29 • Pledge là cam kết. Compete diễn tả cuộc đua, còn dominate là đích đến."
+  },
+  {
+   "id": 2319,
+   "passage": 3,
+   "number": 19,
+   "word": "dominate",
+   "ipa": "ˈdɒmɪneɪt",
+   "pos": "v",
+   "meaning": "thống lĩnh",
+   "paragraph": "4",
+   "asRead": "dominate",
+   "phrase": "dominate the burgeoning machine-learning sector",
+   "source": "We are now seeing governments pledge support to national AI initiatives and compete in a technological race to dominate the burgeoning machine-learning sector.",
+   "translation": "Các chính phủ đang cam kết ủng hộ những sáng kiến AI quốc gia và chạy đua công nghệ để thống lĩnh lĩnh vực học máy đang phát triển nhanh.",
+   "synonyms": [
+    {
+     "en": "control",
+     "vi": "kiểm soát",
+     "literalPassageCount": 135
+    },
+    {
+     "en": "lead",
+     "vi": "dẫn đầu",
+     "literalPassageCount": 121
+    },
+    {
+     "en": "hold sway over",
+     "vi": "chi phối",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "dominate",
+    "dominates",
+    "dominated",
+    "dominating"
+   ],
+   "note": "Câu 29 • Pledge là cam kết. Compete diễn tả cuộc đua, còn dominate là đích đến."
+  },
+  {
+   "id": 2320,
+   "passage": 3,
+   "number": 20,
+   "word": "burgeoning",
+   "ipa": "ˈbɜːdʒənɪŋ",
+   "pos": "adj",
+   "meaning": "tăng trưởng nhanh",
+   "paragraph": "4",
+   "asRead": "burgeoning",
+   "phrase": "burgeoning machine-learning sector",
+   "source": "We are now seeing governments pledge support to national AI initiatives and compete in a technological race to dominate the burgeoning machine-learning sector.",
+   "translation": "Các chính phủ đang cam kết ủng hộ những sáng kiến AI quốc gia và chạy đua công nghệ để thống lĩnh lĩnh vực học máy đang phát triển nhanh.",
+   "synonyms": [
+    {
+     "en": "booming",
+     "vi": "bùng nổ",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "expanding",
+     "vi": "mở rộng",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "fast-growing",
+     "vi": "tăng nhanh",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "burgeoning"
+   ],
+   "note": "Câu 29 • Pledge là cam kết. Compete diễn tả cuộc đua, còn dominate là đích đến."
+  },
+  {
+   "id": 2321,
+   "passage": 3,
+   "number": 21,
+   "word": "proclaim",
+   "ipa": "prəˈkleɪm",
+   "pos": "v",
+   "meaning": "công khai tuyên bố",
+   "paragraph": "4",
+   "asRead": "proclaim",
+   "phrase": "proclaim the transformative effects",
+   "source": "While many politicians proclaim the transformative effects of the coming 'AI revolution', they fail to realise the complexity around deploying advanced machine learning systems in the real world.",
+   "translation": "Nhiều chính trị gia tuyên bố cuộc cách mạng AI sắp tới sẽ tạo ra thay đổi sâu rộng nhưng lại không nhận ra sự phức tạp của việc triển khai các hệ thống học máy tiên tiến trong thực tế.",
+   "synonyms": [
+    {
+     "en": "declare",
+     "vi": "tuyên bố",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "announce",
+     "vi": "thông báo",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "assert",
+     "vi": "khẳng định",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "proclaim",
+    "proclaiming"
+   ],
+   "note": "Câu 29 • Fail to realise nêu điều bị đánh giá thấp khi đưa công nghệ vào thực tế."
+  },
+  {
+   "id": 2322,
+   "passage": 3,
+   "number": 22,
+   "word": "transformative",
+   "ipa": "trænsˈfɔːmətɪv",
+   "pos": "adj",
+   "meaning": "tạo thay đổi sâu rộng",
+   "paragraph": "4",
+   "asRead": "transformative",
+   "phrase": "transformative effects",
+   "source": "While many politicians proclaim the transformative effects of the coming 'AI revolution', they fail to realise the complexity around deploying advanced machine learning systems in the real world.",
+   "translation": "Nhiều chính trị gia tuyên bố cuộc cách mạng AI sắp tới sẽ tạo ra thay đổi sâu rộng nhưng lại không nhận ra sự phức tạp của việc triển khai các hệ thống học máy tiên tiến trong thực tế.",
+   "synonyms": [
+    {
+     "en": "revolutionary",
+     "vi": "mang tính cách mạng",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "far-reaching",
+     "vi": "sâu rộng",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "life-changing",
+     "vi": "thay đổi cuộc sống",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "transformative"
+   ],
+   "note": "Câu 29 • Fail to realise nêu điều bị đánh giá thấp khi đưa công nghệ vào thực tế."
+  },
+  {
+   "id": 2323,
+   "passage": 3,
+   "number": 23,
+   "word": "complexity",
+   "ipa": "kəmˈpleksəti",
+   "pos": "n",
+   "meaning": "sự phức tạp",
+   "paragraph": "4",
+   "asRead": "complexity",
+   "phrase": "the complexity around",
+   "source": "While many politicians proclaim the transformative effects of the coming 'AI revolution', they fail to realise the complexity around deploying advanced machine learning systems in the real world.",
+   "translation": "Nhiều chính trị gia tuyên bố cuộc cách mạng AI sắp tới sẽ tạo ra thay đổi sâu rộng nhưng lại không nhận ra sự phức tạp của việc triển khai các hệ thống học máy tiên tiến trong thực tế.",
+   "synonyms": [
+    {
+     "en": "difficulty",
+     "vi": "độ khó",
+     "literalPassageCount": 37
+    },
+    {
+     "en": "intricacy",
+     "vi": "tính rắc rối",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "complication",
+     "vi": "điều phức tạp",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "complexity",
+    "complexities"
+   ],
+   "note": "Câu 29 • Fail to realise nêu điều bị đánh giá thấp khi đưa công nghệ vào thực tế."
+  },
+  {
+   "id": 2324,
+   "passage": 3,
+   "number": 24,
+   "word": "deploy",
+   "ipa": "dɪˈplɔɪ",
+   "pos": "v",
+   "meaning": "triển khai",
+   "paragraph": "4",
+   "asRead": "deploying",
+   "phrase": "deploying advanced machine learning systems",
+   "source": "While many politicians proclaim the transformative effects of the coming 'AI revolution', they fail to realise the complexity around deploying advanced machine learning systems in the real world.",
+   "translation": "Nhiều chính trị gia tuyên bố cuộc cách mạng AI sắp tới sẽ tạo ra thay đổi sâu rộng nhưng lại không nhận ra sự phức tạp của việc triển khai các hệ thống học máy tiên tiến trong thực tế.",
+   "synonyms": [
+    {
+     "en": "implement",
+     "vi": "thực thi",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "roll out",
+     "vi": "triển khai",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "put into use",
+     "vi": "đưa vào dùng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "deploy",
+    "deployed",
+    "deploying"
+   ],
+   "note": "Câu 29 • Fail to realise nêu điều bị đánh giá thấp khi đưa công nghệ vào thực tế."
+  },
+  {
+   "id": 2325,
+   "passage": 3,
+   "number": 25,
+   "word": "advanced",
+   "ipa": "ədˈvɑːnst",
+   "pos": "adj",
+   "meaning": "tiên tiến",
+   "paragraph": "4",
+   "asRead": "advanced",
+   "phrase": "advanced machine learning systems",
+   "source": "While many politicians proclaim the transformative effects of the coming 'AI revolution', they fail to realise the complexity around deploying advanced machine learning systems in the real world.",
+   "translation": "Nhiều chính trị gia tuyên bố cuộc cách mạng AI sắp tới sẽ tạo ra thay đổi sâu rộng nhưng lại không nhận ra sự phức tạp của việc triển khai các hệ thống học máy tiên tiến trong thực tế.",
+   "synonyms": [
+    {
+     "en": "sophisticated",
+     "vi": "tinh vi",
+     "literalPassageCount": 53
+    },
+    {
+     "en": "cutting-edge",
+     "vi": "tối tân",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "highly developed",
+     "vi": "phát triển cao",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 53,
+   "forms": [
+    "advanced"
+   ],
+   "note": "Câu 29 • Fail to realise nêu điều bị đánh giá thấp khi đưa công nghệ vào thực tế."
+  },
+  {
+   "id": 2326,
+   "passage": 3,
+   "number": 26,
+   "word": "instantaneously",
+   "ipa": "ˌɪnstənˈteɪniəsli",
+   "pos": "adv",
+   "meaning": "ngay lập tức",
+   "paragraph": "5",
+   "asRead": "instantaneously",
+   "phrase": "instantaneously more inclusive",
+   "source": "Similarly, adding a neural network to a system of government does not mean it will be instantaneously more inclusive or fair.",
+   "translation": "Tương tự, thêm mạng nơ-ron vào hệ thống chính quyền không có nghĩa hệ thống đó lập tức trở nên bao trùm hoặc công bằng hơn.",
+   "synonyms": [
+    {
+     "en": "instantly",
+     "vi": "tức thì",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "immediately",
+     "vi": "ngay",
+     "literalPassageCount": 58
+    },
+    {
+     "en": "at once",
+     "vi": "ngay lập tức",
+     "literalPassageCount": 12
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "instantaneously"
+   ],
+   "note": "Câu 30 • Does not mean phủ định việc tự động có kết quả tốt hơn. Nó vẫn để ngỏ khả năng cải thiện."
+  },
+  {
+   "id": 2327,
+   "passage": 3,
+   "number": 27,
+   "word": "inclusive",
+   "ipa": "ɪnˈkluːsɪv",
+   "pos": "adj",
+   "meaning": "bao gồm nhiều nhóm",
+   "paragraph": "5",
+   "asRead": "inclusive",
+   "phrase": "more inclusive",
+   "source": "Similarly, adding a neural network to a system of government does not mean it will be instantaneously more inclusive or fair.",
+   "translation": "Tương tự, thêm mạng nơ-ron vào hệ thống chính quyền không có nghĩa hệ thống đó lập tức trở nên bao trùm hoặc công bằng hơn.",
+   "synonyms": [
+    {
+     "en": "all-embracing",
+     "vi": "bao quát",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "open to all",
+     "vi": "mở cho tất cả",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "non-exclusive",
+     "vi": "không loại trừ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "inclusive"
+   ],
+   "note": "Câu 30 • Does not mean phủ định việc tự động có kết quả tốt hơn. Nó vẫn để ngỏ khả năng cải thiện."
+  },
+  {
+   "id": 2328,
+   "passage": 3,
+   "number": 28,
+   "word": "fair",
+   "ipa": "feə",
+   "pos": "adj",
+   "meaning": "công bằng",
+   "paragraph": "5",
+   "asRead": "fair",
+   "phrase": "inclusive or fair",
+   "source": "Similarly, adding a neural network to a system of government does not mean it will be instantaneously more inclusive or fair.",
+   "translation": "Tương tự, thêm mạng nơ-ron vào hệ thống chính quyền không có nghĩa hệ thống đó lập tức trở nên bao trùm hoặc công bằng hơn.",
+   "synonyms": [
+    {
+     "en": "just",
+     "vi": "công bằng",
+     "literalPassageCount": 381
+    },
+    {
+     "en": "equitable",
+     "vi": "công bằng",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "impartial",
+     "vi": "vô tư",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 20,
+   "forms": [
+    "fair"
+   ],
+   "note": "Câu 30 • Does not mean phủ định việc tự động có kết quả tốt hơn. Nó vẫn để ngỏ khả năng cải thiện."
+  },
+  {
+   "id": 2329,
+   "passage": 3,
+   "number": 29,
+   "word": "public sector",
+   "ipa": "ˌpʌblɪk ˈsektə",
+   "pos": "n",
+   "meaning": "khu vực công",
+   "paragraph": "6",
+   "asRead": "public sector",
+   "phrase": "the public sector",
+   "source": "AI systems need a lot of data to function, but the public sector typically does not have the appropriate data infrastructure to support advanced machine learning.",
+   "translation": "AI cần rất nhiều dữ liệu để hoạt động, nhưng khu vực công thường thiếu hạ tầng dữ liệu phù hợp để hỗ trợ học máy tiên tiến.",
+   "synonyms": [
+    {
+     "en": "government sector",
+     "vi": "khối chính phủ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "state sector",
+     "vi": "khối nhà nước",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "public services",
+     "vi": "dịch vụ công",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "public sector"
+   ],
+   "note": "Câu 31 • Necessary trong đề gợi lại appropriate. Tìm danh từ chỉ thứ cần xây dựng để hỗ trợ hệ thống."
+  },
+  {
+   "id": 2330,
+   "passage": 3,
+   "number": 30,
+   "word": "typically",
+   "ipa": "ˈtɪpɪkli",
+   "pos": "adv",
+   "meaning": "thông thường",
+   "paragraph": "6",
+   "asRead": "typically",
+   "phrase": "typically does not have",
+   "source": "AI systems need a lot of data to function, but the public sector typically does not have the appropriate data infrastructure to support advanced machine learning.",
+   "translation": "AI cần rất nhiều dữ liệu để hoạt động, nhưng khu vực công thường thiếu hạ tầng dữ liệu phù hợp để hỗ trợ học máy tiên tiến.",
+   "synonyms": [
+    {
+     "en": "usually",
+     "vi": "thường",
+     "literalPassageCount": 140
+    },
+    {
+     "en": "generally",
+     "vi": "nhìn chung",
+     "literalPassageCount": 101
+    },
+    {
+     "en": "normally",
+     "vi": "thông thường",
+     "literalPassageCount": 58
+    }
+   ],
+   "frequency": 68,
+   "forms": [
+    "typically"
+   ],
+   "note": "Câu 31 • Necessary trong đề gợi lại appropriate. Tìm danh từ chỉ thứ cần xây dựng để hỗ trợ hệ thống."
+  },
+  {
+   "id": 2331,
+   "passage": 3,
+   "number": 31,
+   "word": "appropriate",
+   "ipa": "əˈprəʊpriət",
+   "pos": "adj",
+   "meaning": "phù hợp",
+   "paragraph": "6",
+   "asRead": "appropriate",
+   "phrase": "appropriate data infrastructure",
+   "source": "AI systems need a lot of data to function, but the public sector typically does not have the appropriate data infrastructure to support advanced machine learning.",
+   "translation": "AI cần rất nhiều dữ liệu để hoạt động, nhưng khu vực công thường thiếu hạ tầng dữ liệu phù hợp để hỗ trợ học máy tiên tiến.",
+   "synonyms": [
+    {
+     "en": "suitable",
+     "vi": "thích hợp",
+     "literalPassageCount": 47
+    },
+    {
+     "en": "proper",
+     "vi": "đúng đắn",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "adequate",
+     "vi": "đủ đáp ứng",
+     "literalPassageCount": 24
+    }
+   ],
+   "frequency": 43,
+   "forms": [
+    "appropriate"
+   ],
+   "note": "Câu 31 • Necessary trong đề gợi lại appropriate. Tìm danh từ chỉ thứ cần xây dựng để hỗ trợ hệ thống."
+  },
+  {
+   "id": 2332,
+   "passage": 3,
+   "number": 32,
+   "word": "infrastructure",
+   "ipa": "ˈɪnfrəstrʌktʃə",
+   "pos": "n",
+   "meaning": "cơ sở hạ tầng",
+   "paragraph": "6",
+   "asRead": "infrastructure",
+   "phrase": "data infrastructure",
+   "source": "AI systems need a lot of data to function, but the public sector typically does not have the appropriate data infrastructure to support advanced machine learning.",
+   "translation": "AI cần rất nhiều dữ liệu để hoạt động, nhưng khu vực công thường thiếu hạ tầng dữ liệu phù hợp để hỗ trợ học máy tiên tiến.",
+   "synonyms": [
+    {
+     "en": "underlying systems",
+     "vi": "hệ thống nền",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "support network",
+     "vi": "mạng hỗ trợ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "framework",
+     "vi": "khung nền",
+     "literalPassageCount": 17
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "infrastructure",
+    "infrastructures"
+   ],
+   "note": "Câu 31 • Necessary trong đề gợi lại appropriate. Tìm danh từ chỉ thứ cần xây dựng để hỗ trợ hệ thống."
+  },
+  {
+   "id": 2333,
+   "passage": 3,
+   "number": 33,
+   "word": "more often than not",
+   "ipa": "mɔːr ˈɒfn ðən nɒt",
+   "pos": "phr",
+   "meaning": "trong đa số trường hợp",
+   "paragraph": "6",
+   "asRead": "More often than not",
+   "phrase": "More often than not",
+   "source": "More often than not, data is spread across different government departments that each require special permissions to be accessed.",
+   "translation": "Dữ liệu thường nằm rải rác ở nhiều cơ quan chính phủ, mỗi nơi đều đòi hỏi quyền truy cập riêng.",
+   "synonyms": [
+    {
+     "en": "usually",
+     "vi": "thường",
+     "literalPassageCount": 140
+    },
+    {
+     "en": "in most cases",
+     "vi": "đa phần",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "generally",
+     "vi": "nhìn chung",
+     "literalPassageCount": 101
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "more often than not"
+   ],
+   "note": "Câu 32 • More often than not chỉ tình huống thường gặp. Each nhấn mạnh từng cơ quan có quy định riêng."
+  },
+  {
+   "id": 2334,
+   "passage": 3,
+   "number": 34,
+   "word": "require",
+   "ipa": "rɪˈkwaɪə",
+   "pos": "v",
+   "meaning": "đòi hỏi",
+   "paragraph": "6",
+   "asRead": "require",
+   "phrase": "require special permissions",
+   "source": "More often than not, data is spread across different government departments that each require special permissions to be accessed.",
+   "translation": "Dữ liệu thường nằm rải rác ở nhiều cơ quan chính phủ, mỗi nơi đều đòi hỏi quyền truy cập riêng.",
+   "synonyms": [
+    {
+     "en": "need",
+     "vi": "cần",
+     "literalPassageCount": 300
+    },
+    {
+     "en": "demand",
+     "vi": "đòi hỏi",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "call for",
+     "vi": "yêu cầu",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 220,
+   "forms": [
+    "require",
+    "requires",
+    "required",
+    "requiring"
+   ],
+   "note": "Câu 32 • More often than not chỉ tình huống thường gặp. Each nhấn mạnh từng cơ quan có quy định riêng."
+  },
+  {
+   "id": 2335,
+   "passage": 3,
+   "number": 35,
+   "word": "permission",
+   "ipa": "pəˈmɪʃn",
+   "pos": "n",
+   "meaning": "quyền được phép",
+   "paragraph": "6",
+   "asRead": "permissions",
+   "phrase": "special permissions",
+   "source": "More often than not, data is spread across different government departments that each require special permissions to be accessed.",
+   "translation": "Dữ liệu thường nằm rải rác ở nhiều cơ quan chính phủ, mỗi nơi đều đòi hỏi quyền truy cập riêng.",
+   "synonyms": [
+    {
+     "en": "authorization",
+     "vi": "sự cấp phép",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "approval",
+     "vi": "sự chấp thuận",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "clearance",
+     "vi": "quyền tiếp cận",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "permission",
+    "permissions"
+   ],
+   "note": "Câu 32 • More often than not chỉ tình huống thường gặp. Each nhấn mạnh từng cơ quan có quy định riêng."
+  },
+  {
+   "id": 2336,
+   "passage": 3,
+   "number": 36,
+   "word": "capability",
+   "ipa": "ˌkeɪpəˈbɪləti",
+   "pos": "n",
+   "meaning": "năng lực",
+   "paragraph": "6",
+   "asRead": "capabilities",
+   "phrase": "technological capabilities",
+   "source": "Above all, the public sector typically lacks the human talent with the right technological capabilities to fully reap the benefits of machine intelligence.",
+   "translation": "Trên hết, khu vực công thường thiếu nhân lực có đủ năng lực công nghệ để tận dụng trọn vẹn lợi ích của trí tuệ máy.",
+   "synonyms": [
+    {
+     "en": "ability",
+     "vi": "khả năng",
+     "literalPassageCount": 188
+    },
+    {
+     "en": "capacity",
+     "vi": "năng lực",
+     "literalPassageCount": 53
+    },
+    {
+     "en": "skill",
+     "vi": "kỹ năng",
+     "literalPassageCount": 58
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "capability",
+    "capabilities"
+   ],
+   "note": "Câu 33 • Human talent ở đây chỉ đội ngũ có kỹ năng. Reap thường đi với benefits hoặc rewards."
+  },
+  {
+   "id": 2337,
+   "passage": 3,
+   "number": 37,
+   "word": "reap",
+   "ipa": "riːp",
+   "pos": "v",
+   "meaning": "thu được",
+   "paragraph": "6",
+   "asRead": "reap",
+   "phrase": "reap the benefits",
+   "source": "Above all, the public sector typically lacks the human talent with the right technological capabilities to fully reap the benefits of machine intelligence.",
+   "translation": "Trên hết, khu vực công thường thiếu nhân lực có đủ năng lực công nghệ để tận dụng trọn vẹn lợi ích của trí tuệ máy.",
+   "synonyms": [
+    {
+     "en": "gain",
+     "vi": "thu được",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "obtain",
+     "vi": "có được",
+     "literalPassageCount": 28
+    },
+    {
+     "en": "derive",
+     "vi": "thu về",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "reap",
+    "reaps",
+    "reaped",
+    "reaping"
+   ],
+   "note": "Câu 33 • Human talent ở đây chỉ đội ngũ có kỹ năng. Reap thường đi với benefits hoặc rewards."
+  },
+  {
+   "id": 2338,
+   "passage": 3,
+   "number": 38,
+   "word": "advocate",
+   "ipa": "ˈædvəkeɪt",
+   "pos": "v",
+   "meaning": "ủng hộ",
+   "paragraph": "7",
+   "asRead": "advocated",
+   "phrase": "advocated a more sensible and realistic approach",
+   "source": "Stuart Russell, a professor of computer science at the University of California, Berkeley, has long advocated a more sensible and realistic approach that focuses on simple everyday applications of AI instead of the hypothetical takeover by super-intelligent robots.",
+   "translation": "Stuart Russell, giáo sư khoa học máy tính tại Đại học California ở Berkeley, từ lâu ủng hộ cách tiếp cận hợp lý và thực tế hơn, chú trọng ứng dụng AI đơn giản hằng ngày thay vì giả thuyết robot siêu thông minh sẽ nắm quyền.",
+   "synonyms": [
+    {
+     "en": "support",
+     "vi": "ủng hộ",
+     "literalPassageCount": 131
+    },
+    {
+     "en": "recommend",
+     "vi": "đề xuất",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "call for",
+     "vi": "kêu gọi",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 18,
+   "forms": [
+    "advocate",
+    "advocates",
+    "advocated",
+    "advocating"
+   ],
+   "note": "Câu 36 • Sensible và realistic là tín hiệu đánh giá tích cực. So sánh với impractical trong đề."
+  },
+  {
+   "id": 2339,
+   "passage": 3,
+   "number": 39,
+   "word": "sensible",
+   "ipa": "ˈsensəbl",
+   "pos": "adj",
+   "meaning": "hợp lý",
+   "paragraph": "7",
+   "asRead": "sensible",
+   "phrase": "a more sensible and realistic approach",
+   "source": "Stuart Russell, a professor of computer science at the University of California, Berkeley, has long advocated a more sensible and realistic approach that focuses on simple everyday applications of AI instead of the hypothetical takeover by super-intelligent robots.",
+   "translation": "Stuart Russell, giáo sư khoa học máy tính tại Đại học California ở Berkeley, từ lâu ủng hộ cách tiếp cận hợp lý và thực tế hơn, chú trọng ứng dụng AI đơn giản hằng ngày thay vì giả thuyết robot siêu thông minh sẽ nắm quyền.",
+   "synonyms": [
+    {
+     "en": "reasonable",
+     "vi": "hợp lý",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "practical",
+     "vi": "thực tiễn",
+     "literalPassageCount": 59
+    },
+    {
+     "en": "sound",
+     "vi": "có cơ sở",
+     "literalPassageCount": 78
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "sensible"
+   ],
+   "note": "Câu 36 • Sensible và realistic là tín hiệu đánh giá tích cực. So sánh với impractical trong đề."
+  },
+  {
+   "id": 2340,
+   "passage": 3,
+   "number": 40,
+   "word": "hypothetical",
+   "ipa": "ˌhaɪpəˈθetɪkl",
+   "pos": "adj",
+   "meaning": "mang tính giả định",
+   "paragraph": "7",
+   "asRead": "hypothetical",
+   "phrase": "hypothetical takeover",
+   "source": "Stuart Russell, a professor of computer science at the University of California, Berkeley, has long advocated a more sensible and realistic approach that focuses on simple everyday applications of AI instead of the hypothetical takeover by super-intelligent robots.",
+   "translation": "Stuart Russell, giáo sư khoa học máy tính tại Đại học California ở Berkeley, từ lâu ủng hộ cách tiếp cận hợp lý và thực tế hơn, chú trọng ứng dụng AI đơn giản hằng ngày thay vì giả thuyết robot siêu thông minh sẽ nắm quyền.",
+   "synonyms": [
+    {
+     "en": "theoretical",
+     "vi": "trên lý thuyết",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "imagined",
+     "vi": "tưởng tượng",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "supposed",
+     "vi": "giả định",
+     "literalPassageCount": 21
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "hypothetical"
+   ],
+   "note": "Câu 36 • Sensible và realistic là tín hiệu đánh giá tích cực. So sánh với impractical trong đề."
+  },
+  {
+   "id": 2341,
+   "passage": 3,
+   "number": 41,
+   "word": "overlook",
+   "ipa": "ˌəʊvəˈlʊk",
+   "pos": "v",
+   "meaning": "bỏ sót",
+   "paragraph": "8",
+   "asRead": "overlooked",
+   "phrase": "an often overlooked topic",
+   "source": "Still, AI security remains an often overlooked topic when machine learning systems are installed.",
+   "translation": "Dù vậy, an toàn AI vẫn thường bị bỏ qua khi các hệ thống học máy được cài đặt.",
+   "synonyms": [
+    {
+     "en": "miss",
+     "vi": "bỏ lỡ",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "neglect",
+     "vi": "xem nhẹ",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "fail to notice",
+     "vi": "không để ý",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "overlook",
+    "overlooks",
+    "overlooked",
+    "overlooking"
+   ],
+   "note": "Câu 38 • Often overlooked mâu thuẫn với always taken into account. Đừng bỏ qua từ chỉ tần suất."
+  },
+  {
+   "id": 2342,
+   "passage": 3,
+   "number": 42,
+   "word": "install",
+   "ipa": "ɪnˈstɔːl",
+   "pos": "v",
+   "meaning": "cài đặt",
+   "paragraph": "8",
+   "asRead": "installed",
+   "phrase": "systems are installed",
+   "source": "Still, AI security remains an often overlooked topic when machine learning systems are installed.",
+   "translation": "Dù vậy, an toàn AI vẫn thường bị bỏ qua khi các hệ thống học máy được cài đặt.",
+   "synonyms": [
+    {
+     "en": "set up",
+     "vi": "thiết lập",
+     "literalPassageCount": 55
+    },
+    {
+     "en": "put in place",
+     "vi": "lắp đặt",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "deploy",
+     "vi": "triển khai",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "install",
+    "installed",
+    "installing"
+   ],
+   "note": "Câu 38 • Often overlooked mâu thuẫn với always taken into account. Đừng bỏ qua từ chỉ tần suất."
+  },
+  {
+   "id": 2343,
+   "passage": 3,
+   "number": 43,
+   "word": "minimise",
+   "ipa": "ˈmɪnɪmaɪz",
+   "pos": "v",
+   "meaning": "giảm thiểu",
+   "paragraph": "9",
+   "asRead": "minimise",
+   "phrase": "minimise the potential harms",
+   "source": "If we are to reap the benefits and minimise the potential harms of AI, we must start thinking about how machine learning can be meaningfully applied to specific areas of government, business and society.",
+   "translation": "Để hưởng lợi và giảm thiểu tác hại tiềm tàng của AI, ta cần cân nhắc cách ứng dụng học máy có ý nghĩa vào từng lĩnh vực cụ thể trong chính phủ, kinh doanh và xã hội.",
+   "synonyms": [
+    {
+     "en": "reduce",
+     "vi": "giảm",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "limit",
+     "vi": "hạn chế",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "keep to a minimum",
+     "vi": "hạn chế tối đa",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 18,
+   "forms": [
+    "minimise",
+    "minimises",
+    "minimised",
+    "minimising",
+    "minimize"
+   ],
+   "note": "Câu 39 • Minimise hướng tới mức thấp nhất có thể. Potential chỉ nguy cơ có thể xảy ra."
+  },
+  {
+   "id": 2344,
+   "passage": 3,
+   "number": 44,
+   "word": "potential",
+   "ipa": "pəˈtenʃl",
+   "pos": "adj",
+   "meaning": "tiềm tàng",
+   "paragraph": "9",
+   "asRead": "potential",
+   "phrase": "potential harms",
+   "source": "If we are to reap the benefits and minimise the potential harms of AI, we must start thinking about how machine learning can be meaningfully applied to specific areas of government, business and society.",
+   "translation": "Để hưởng lợi và giảm thiểu tác hại tiềm tàng của AI, ta cần cân nhắc cách ứng dụng học máy có ý nghĩa vào từng lĩnh vực cụ thể trong chính phủ, kinh doanh và xã hội.",
+   "synonyms": [
+    {
+     "en": "possible",
+     "vi": "có thể xảy ra",
+     "literalPassageCount": 210
+    },
+    {
+     "en": "prospective",
+     "vi": "có thể có",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "conceivable",
+     "vi": "có thể hình dung",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 138,
+   "forms": [
+    "potential"
+   ],
+   "note": "Câu 39 • Minimise hướng tới mức thấp nhất có thể. Potential chỉ nguy cơ có thể xảy ra."
+  },
+  {
+   "id": 2345,
+   "passage": 3,
+   "number": 45,
+   "word": "specific",
+   "ipa": "spəˈsɪfɪk",
+   "pos": "adj",
+   "meaning": "cụ thể",
+   "paragraph": "9",
+   "asRead": "specific",
+   "phrase": "specific areas",
+   "source": "If we are to reap the benefits and minimise the potential harms of AI, we must start thinking about how machine learning can be meaningfully applied to specific areas of government, business and society.",
+   "translation": "Để hưởng lợi và giảm thiểu tác hại tiềm tàng của AI, ta cần cân nhắc cách ứng dụng học máy có ý nghĩa vào từng lĩnh vực cụ thể trong chính phủ, kinh doanh và xã hội.",
+   "synonyms": [
+    {
+     "en": "particular",
+     "vi": "riêng",
+     "literalPassageCount": 193
+    },
+    {
+     "en": "certain",
+     "vi": "nhất định",
+     "literalPassageCount": 185
+    },
+    {
+     "en": "clearly defined",
+     "vi": "xác định rõ",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 115,
+   "forms": [
+    "specific"
+   ],
+   "note": "Câu 39 • Minimise hướng tới mức thấp nhất có thể. Potential chỉ nguy cơ có thể xảy ra."
+  },
+  {
+   "id": 2346,
+   "passage": 3,
+   "number": 46,
+   "word": "distrust",
+   "ipa": "dɪsˈtrʌst",
+   "pos": "n",
+   "meaning": "sự thiếu tin tưởng",
+   "paragraph": "9",
+   "asRead": "distrust",
+   "phrase": "the distrust",
+   "source": "This means we need to have a discussion about AI ethics and the distrust that many people have towards machine learning.",
+   "translation": "Điều này có nghĩa ta cần thảo luận về đạo đức AI và sự thiếu tin tưởng của nhiều người đối với học máy.",
+   "synonyms": [
+    {
+     "en": "mistrust",
+     "vi": "sự ngờ vực",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "suspicion",
+     "vi": "sự nghi ngờ",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "lack of confidence",
+     "vi": "thiếu lòng tin",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "distrust"
+   ],
+   "note": "Câu 39 • Concerns là khái niệm rộng. Trong bài, một mối lo cụ thể là sự thiếu tin tưởng."
+  },
+  {
+   "id": 2347,
+   "passage": 3,
+   "number": 47,
+   "word": "abandon",
+   "ipa": "əˈbændən",
+   "pos": "v",
+   "meaning": "ngừng sử dụng",
+   "paragraph": "11",
+   "asRead": "abandoned",
+   "phrase": "programme was abandoned",
+   "source": "As a result, the AI programme was abandoned in most hospitals where it was trialled.",
+   "translation": "Do đó, đa số bệnh viện từng thử nghiệm chương trình AI này đã ngừng sử dụng nó.",
+   "synonyms": [
+    {
+     "en": "drop",
+     "vi": "từ bỏ",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "discontinue",
+     "vi": "ngừng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "scrap",
+     "vi": "loại bỏ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 51,
+   "forms": [
+    "abandon",
+    "abandoned",
+    "abandoning"
+   ],
+   "note": "Câu 34 • As a result báo hiệu hệ quả của việc chuyên gia khó đặt niềm tin vào chương trình."
+  },
+  {
+   "id": 2348,
+   "passage": 3,
+   "number": 48,
+   "word": "trial",
+   "ipa": "ˈtraɪəl",
+   "pos": "v",
+   "meaning": "thử nghiệm",
+   "paragraph": "11",
+   "asRead": "trialled",
+   "phrase": "it was trialled",
+   "source": "As a result, the AI programme was abandoned in most hospitals where it was trialled.",
+   "translation": "Do đó, đa số bệnh viện từng thử nghiệm chương trình AI này đã ngừng sử dụng nó.",
+   "synonyms": [
+    {
+     "en": "test",
+     "vi": "kiểm tra",
+     "literalPassageCount": 84
+    },
+    {
+     "en": "pilot",
+     "vi": "thí điểm",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "try out",
+     "vi": "dùng thử",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 42,
+   "forms": [
+    "trial",
+    "trials",
+    "trialled",
+    "trialling"
+   ],
+   "note": "Câu 34 • As a result báo hiệu hệ quả của việc chuyên gia khó đặt niềm tin vào chương trình."
+  },
+  {
+   "id": 2349,
+   "passage": 3,
+   "number": 49,
+   "word": "amplify",
+   "ipa": "ˈæmplɪfaɪ",
+   "pos": "v",
+   "meaning": "làm trầm trọng thêm",
+   "paragraph": "12",
+   "asRead": "amplify",
+   "phrase": "amplify structural racial discrimination",
+   "source": "The system was found to amplify structural racial discrimination and was later abandoned.",
+   "translation": "Người ta phát hiện hệ thống làm trầm trọng thêm sự phân biệt chủng tộc có tính hệ thống và sau đó đã ngừng sử dụng nó.",
+   "synonyms": [
+    {
+     "en": "intensify",
+     "vi": "tăng cường",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "worsen",
+     "vi": "làm tệ hơn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "magnify",
+     "vi": "khuếch đại",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "amplify",
+    "amplifying"
+   ],
+   "note": "Câu 35 • Amplify cho biết mức độ của một vấn đề đã tồn tại tăng lên."
+  },
+  {
+   "id": 2350,
+   "passage": 3,
+   "number": 50,
+   "word": "discrimination",
+   "ipa": "dɪˌskrɪmɪˈneɪʃn",
+   "pos": "n",
+   "meaning": "phân biệt đối xử",
+   "paragraph": "12",
+   "asRead": "discrimination",
+   "phrase": "racial discrimination",
+   "source": "The system was found to amplify structural racial discrimination and was later abandoned.",
+   "translation": "Người ta phát hiện hệ thống làm trầm trọng thêm sự phân biệt chủng tộc có tính hệ thống và sau đó đã ngừng sử dụng nó.",
+   "synonyms": [
+    {
+     "en": "bias",
+     "vi": "thiên vị",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "prejudice",
+     "vi": "định kiến",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "unfair treatment",
+     "vi": "đối xử bất công",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "discrimination",
+    "discriminations"
+   ],
+   "note": "Câu 35 • Amplify cho biết mức độ của một vấn đề đã tồn tại tăng lên."
+  }
+ ]
+}

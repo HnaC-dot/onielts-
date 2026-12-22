@@ -1,0 +1,5582 @@
+{
+ "source": "cambridge-ielts-21-academic-reading-test-3",
+ "passageTitles": [
+  "Saving the saiga",
+  "The problems of getting around the city of Dar es Salaam",
+  "Rethinking the Past"
+ ],
+ "corpus": {
+  "tests": 262,
+  "passages": 786,
+  "frequency": "Số bài đọc có ít nhất một dạng ở forms. Không phân biệt hoa thường, từ loại hoặc nghĩa. Các từ ghép có gạch nối được giữ nguyên. literalPassageCount chỉ đếm nguyên dạng ghi ở cột en, không mở rộng biến thể."
+ },
+ "items": [
+  {
+   "id": 3101,
+   "passage": 1,
+   "number": 1,
+   "word": "native to",
+   "ipa": "ˈneɪtɪv tə",
+   "pos": "phr",
+   "meaning": "có nguồn gốc ở",
+   "paragraph": "1",
+   "asRead": "native to",
+   "phrase": "native to Central Asia",
+   "source": "The saiga, a species of antelope native to Central Asia, once roamed the vast grasslands of this region in enormous herds, many millions strong.",
+   "translation": "Linh dương saiga có nguồn gốc từ Trung Á. Trước đây chúng lang thang trên những đồng cỏ rộng lớn của vùng này theo đàn đông tới hàng triệu con.",
+   "synonyms": [
+    {
+     "en": "indigenous to",
+     "vi": "bản địa ở",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "originally from",
+     "vi": "bắt nguồn từ",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "naturally found in",
+     "vi": "sống tự nhiên ở",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "native to"
+   ],
+   "note": "Once đặt tình trạng này trong quá khứ. Strong sau con số chỉ quy mô đàn."
+  },
+  {
+   "id": 3102,
+   "passage": 1,
+   "number": 2,
+   "word": "roam",
+   "ipa": "rəʊm",
+   "pos": "v",
+   "meaning": "đi lang thang",
+   "paragraph": "1",
+   "asRead": "roamed",
+   "phrase": "roamed the vast grasslands",
+   "source": "The saiga, a species of antelope native to Central Asia, once roamed the vast grasslands of this region in enormous herds, many millions strong.",
+   "translation": "Linh dương saiga có nguồn gốc từ Trung Á. Trước đây chúng lang thang trên những đồng cỏ rộng lớn của vùng này theo đàn đông tới hàng triệu con.",
+   "synonyms": [
+    {
+     "en": "wander",
+     "vi": "đi đây đó",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "range",
+     "vi": "đi khắp",
+     "literalPassageCount": 150
+    },
+    {
+     "en": "move freely",
+     "vi": "đi lại tự do",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "roam",
+    "roamed",
+    "roaming"
+   ],
+   "note": "Once đặt tình trạng này trong quá khứ. Strong sau con số chỉ quy mô đàn."
+  },
+  {
+   "id": 3103,
+   "passage": 1,
+   "number": 3,
+   "word": "vast",
+   "ipa": "vɑːst",
+   "pos": "adj",
+   "meaning": "rộng lớn",
+   "paragraph": "1",
+   "asRead": "vast",
+   "phrase": "vast grasslands",
+   "source": "The saiga, a species of antelope native to Central Asia, once roamed the vast grasslands of this region in enormous herds, many millions strong.",
+   "translation": "Linh dương saiga có nguồn gốc từ Trung Á. Trước đây chúng lang thang trên những đồng cỏ rộng lớn của vùng này theo đàn đông tới hàng triệu con.",
+   "synonyms": [
+    {
+     "en": "extensive",
+     "vi": "rộng",
+     "literalPassageCount": 56
+    },
+    {
+     "en": "immense",
+     "vi": "mênh mông",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "expansive",
+     "vi": "bao la",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 103,
+   "forms": [
+    "vast"
+   ],
+   "note": "Once đặt tình trạng này trong quá khứ. Strong sau con số chỉ quy mô đàn."
+  },
+  {
+   "id": 3104,
+   "passage": 1,
+   "number": 4,
+   "word": "enormous",
+   "ipa": "ɪˈnɔːməs",
+   "pos": "adj",
+   "meaning": "khổng lồ",
+   "paragraph": "1",
+   "asRead": "enormous",
+   "phrase": "enormous herds",
+   "source": "The saiga, a species of antelope native to Central Asia, once roamed the vast grasslands of this region in enormous herds, many millions strong.",
+   "translation": "Linh dương saiga có nguồn gốc từ Trung Á. Trước đây chúng lang thang trên những đồng cỏ rộng lớn của vùng này theo đàn đông tới hàng triệu con.",
+   "synonyms": [
+    {
+     "en": "huge",
+     "vi": "rất lớn",
+     "literalPassageCount": 145
+    },
+    {
+     "en": "massive",
+     "vi": "đồ sộ",
+     "literalPassageCount": 53
+    },
+    {
+     "en": "immense",
+     "vi": "cực lớn",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 56,
+   "forms": [
+    "enormous"
+   ],
+   "note": "Once đặt tình trạng này trong quá khứ. Strong sau con số chỉ quy mô đàn."
+  },
+  {
+   "id": 3105,
+   "passage": 1,
+   "number": 5,
+   "word": "estimate",
+   "ipa": "ˈestɪmeɪt",
+   "pos": "v",
+   "meaning": "ước tính",
+   "paragraph": "1",
+   "asRead": "estimated",
+   "phrase": "is estimated to be",
+   "source": "This country is estimated to be home to well over 90% of the global saiga population, with Russia, Mongolia and Uzbekistan accounting for the rest.",
+   "translation": "Ước tính hơn hẳn 90% số saiga toàn cầu sống tại quốc gia này. Nga, Mông Cổ và Uzbekistan chiếm phần còn lại.",
+   "synonyms": [
+    {
+     "en": "assess",
+     "vi": "ước định",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "approximate",
+     "vi": "ước lượng",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "reckon",
+     "vi": "tính chừng",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 96,
+   "forms": [
+    "estimate",
+    "estimates",
+    "estimated",
+    "estimating"
+   ],
+   "note": "Câu 8 • Well over 90% không phù hợp với distributed evenly. Account for ở đây chỉ tỷ trọng."
+  },
+  {
+   "id": 3106,
+   "passage": 1,
+   "number": 6,
+   "word": "be home to",
+   "ipa": "bi həʊm tə",
+   "pos": "phr",
+   "meaning": "là nơi sinh sống của",
+   "paragraph": "1",
+   "asRead": "be home to",
+   "phrase": "be home to well over 90%",
+   "source": "This country is estimated to be home to well over 90% of the global saiga population, with Russia, Mongolia and Uzbekistan accounting for the rest.",
+   "translation": "Ước tính hơn hẳn 90% số saiga toàn cầu sống tại quốc gia này. Nga, Mông Cổ và Uzbekistan chiếm phần còn lại.",
+   "synonyms": [
+    {
+     "en": "host",
+     "vi": "là nơi có",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "harbour",
+     "vi": "chứa",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "provide a habitat for",
+     "vi": "tạo nơi sống cho",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 19,
+   "forms": [
+    "be home to",
+    "is home to",
+    "are home to",
+    "was home to",
+    "been home to"
+   ],
+   "note": "Câu 8 • Well over 90% không phù hợp với distributed evenly. Account for ở đây chỉ tỷ trọng."
+  },
+  {
+   "id": 3107,
+   "passage": 1,
+   "number": 7,
+   "word": "global",
+   "ipa": "ˈɡləʊbl",
+   "pos": "adj",
+   "meaning": "toàn cầu",
+   "paragraph": "1",
+   "asRead": "global",
+   "phrase": "global saiga population",
+   "source": "This country is estimated to be home to well over 90% of the global saiga population, with Russia, Mongolia and Uzbekistan accounting for the rest.",
+   "translation": "Ước tính hơn hẳn 90% số saiga toàn cầu sống tại quốc gia này. Nga, Mông Cổ và Uzbekistan chiếm phần còn lại.",
+   "synonyms": [
+    {
+     "en": "worldwide",
+     "vi": "khắp thế giới",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "world",
+     "vi": "tính toàn thế giới",
+     "literalPassageCount": 434
+    },
+    {
+     "en": "international",
+     "vi": "quốc tế",
+     "literalPassageCount": 100
+    }
+   ],
+   "frequency": 100,
+   "forms": [
+    "global"
+   ],
+   "note": "Câu 8 • Well over 90% không phù hợp với distributed evenly. Account for ở đây chỉ tỷ trọng."
+  },
+  {
+   "id": 3108,
+   "passage": 1,
+   "number": 8,
+   "word": "account for",
+   "ipa": "əˈkaʊnt fə",
+   "pos": "v",
+   "meaning": "chiếm một phần",
+   "paragraph": "1",
+   "asRead": "accounting for",
+   "phrase": "accounting for the rest",
+   "source": "This country is estimated to be home to well over 90% of the global saiga population, with Russia, Mongolia and Uzbekistan accounting for the rest.",
+   "translation": "Ước tính hơn hẳn 90% số saiga toàn cầu sống tại quốc gia này. Nga, Mông Cổ và Uzbekistan chiếm phần còn lại.",
+   "synonyms": [
+    {
+     "en": "make up",
+     "vi": "chiếm",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "constitute",
+     "vi": "cấu thành",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "represent",
+     "vi": "chiếm",
+     "literalPassageCount": 36
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "account for",
+    "accounts for",
+    "accounted for",
+    "accounting for"
+   ],
+   "note": "Câu 8 • Well over 90% không phù hợp với distributed evenly. Account for ở đây chỉ tỷ trọng."
+  },
+  {
+   "id": 3109,
+   "passage": 1,
+   "number": 9,
+   "word": "adapted",
+   "ipa": "əˈdæptɪd",
+   "pos": "adj",
+   "meaning": "thích nghi",
+   "paragraph": "2",
+   "asRead": "adapted",
+   "phrase": "adapted to the tough conditions",
+   "source": "The saiga is perfectly adapted to the tough conditions of the remote wilderness of the steppes of Central Asia.",
+   "translation": "Saiga thích nghi hoàn hảo với điều kiện khắc nghiệt của vùng thảo nguyên hoang vu xa xôi ở Trung Á.",
+   "synonyms": [
+    {
+     "en": "suited",
+     "vi": "phù hợp",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "adjusted",
+     "vi": "đã thích ứng",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "equipped",
+     "vi": "đã có khả năng",
+     "literalPassageCount": 28
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "adapted"
+   ],
+   "note": "Trong adapted to, to là giới từ. Sau đó có thể là danh từ hoặc động từ thêm ing."
+  },
+  {
+   "id": 3110,
+   "passage": 1,
+   "number": 10,
+   "word": "tough",
+   "ipa": "tʌf",
+   "pos": "adj",
+   "meaning": "khắc nghiệt",
+   "paragraph": "2",
+   "asRead": "tough",
+   "phrase": "tough conditions",
+   "source": "The saiga is perfectly adapted to the tough conditions of the remote wilderness of the steppes of Central Asia.",
+   "translation": "Saiga thích nghi hoàn hảo với điều kiện khắc nghiệt của vùng thảo nguyên hoang vu xa xôi ở Trung Á.",
+   "synonyms": [
+    {
+     "en": "harsh",
+     "vi": "khắc nghiệt",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "difficult",
+     "vi": "khó khăn",
+     "literalPassageCount": 147
+    },
+    {
+     "en": "demanding",
+     "vi": "đầy thử thách",
+     "literalPassageCount": 27
+    }
+   ],
+   "frequency": 30,
+   "forms": [
+    "tough",
+    "tougher",
+    "toughest"
+   ],
+   "note": "Trong adapted to, to là giới từ. Sau đó có thể là danh từ hoặc động từ thêm ing."
+  },
+  {
+   "id": 3111,
+   "passage": 1,
+   "number": 11,
+   "word": "remote",
+   "ipa": "rɪˈməʊt",
+   "pos": "adj",
+   "meaning": "xa xôi",
+   "paragraph": "2",
+   "asRead": "remote",
+   "phrase": "remote wilderness",
+   "source": "The saiga is perfectly adapted to the tough conditions of the remote wilderness of the steppes of Central Asia.",
+   "translation": "Saiga thích nghi hoàn hảo với điều kiện khắc nghiệt của vùng thảo nguyên hoang vu xa xôi ở Trung Á.",
+   "synonyms": [
+    {
+     "en": "distant",
+     "vi": "xa",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "isolated",
+     "vi": "biệt lập",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "faraway",
+     "vi": "xa xôi",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "remote"
+   ],
+   "note": "Trong adapted to, to là giới từ. Sau đó có thể là danh từ hoặc động từ thêm ing."
+  },
+  {
+   "id": 3112,
+   "passage": 1,
+   "number": 12,
+   "word": "adaptation",
+   "ipa": "ˌædæpˈteɪʃn",
+   "pos": "n",
+   "meaning": "đặc điểm thích nghi",
+   "paragraph": "2",
+   "asRead": "adaptation",
+   "phrase": "One such adaptation",
+   "source": "One such adaptation is its bizarre bulbous nose, which enables the animal to survive the extreme seasonal temperature swings of the region.",
+   "translation": "Một đặc điểm thích nghi là chiếc mũi phình tròn kỳ lạ, giúp saiga sống sót qua biến động nhiệt độ rất lớn giữa các mùa.",
+   "synonyms": [
+    {
+     "en": "adjustment",
+     "vi": "sự điều chỉnh",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "adaptive feature",
+     "vi": "nét thích nghi",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "modification",
+     "vi": "biến đổi",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "adaptation",
+    "adaptations"
+   ],
+   "note": "Enable + tân ngữ + to do diễn tả điều kiện thuận lợi. Swing chỉ mức thay đổi."
+  },
+  {
+   "id": 3113,
+   "passage": 1,
+   "number": 13,
+   "word": "bizarre",
+   "ipa": "bɪˈzɑː",
+   "pos": "adj",
+   "meaning": "kỳ lạ",
+   "paragraph": "2",
+   "asRead": "bizarre",
+   "phrase": "bizarre bulbous nose",
+   "source": "One such adaptation is its bizarre bulbous nose, which enables the animal to survive the extreme seasonal temperature swings of the region.",
+   "translation": "Một đặc điểm thích nghi là chiếc mũi phình tròn kỳ lạ, giúp saiga sống sót qua biến động nhiệt độ rất lớn giữa các mùa.",
+   "synonyms": [
+    {
+     "en": "strange",
+     "vi": "lạ",
+     "literalPassageCount": 39
+    },
+    {
+     "en": "odd",
+     "vi": "khác thường",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "peculiar",
+     "vi": "kỳ dị",
+     "literalPassageCount": 12
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "bizarre"
+   ],
+   "note": "Enable + tân ngữ + to do diễn tả điều kiện thuận lợi. Swing chỉ mức thay đổi."
+  },
+  {
+   "id": 3114,
+   "passage": 1,
+   "number": 14,
+   "word": "enable",
+   "ipa": "ɪˈneɪbl",
+   "pos": "v",
+   "meaning": "giúp có thể",
+   "paragraph": "2",
+   "asRead": "enables",
+   "phrase": "enables the animal to survive",
+   "source": "One such adaptation is its bizarre bulbous nose, which enables the animal to survive the extreme seasonal temperature swings of the region.",
+   "translation": "Một đặc điểm thích nghi là chiếc mũi phình tròn kỳ lạ, giúp saiga sống sót qua biến động nhiệt độ rất lớn giữa các mùa.",
+   "synonyms": [
+    {
+     "en": "allow",
+     "vi": "cho phép",
+     "literalPassageCount": 92
+    },
+    {
+     "en": "permit",
+     "vi": "cho phép",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "make it possible for",
+     "vi": "tạo điều kiện cho",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 112,
+   "forms": [
+    "enable",
+    "enables",
+    "enabled",
+    "enabling"
+   ],
+   "note": "Enable + tân ngữ + to do diễn tả điều kiện thuận lợi. Swing chỉ mức thay đổi."
+  },
+  {
+   "id": 3115,
+   "passage": 1,
+   "number": 15,
+   "word": "swing",
+   "ipa": "swɪŋ",
+   "pos": "n",
+   "meaning": "biến động",
+   "paragraph": "2",
+   "asRead": "swings",
+   "phrase": "temperature swings",
+   "source": "One such adaptation is its bizarre bulbous nose, which enables the animal to survive the extreme seasonal temperature swings of the region.",
+   "translation": "Một đặc điểm thích nghi là chiếc mũi phình tròn kỳ lạ, giúp saiga sống sót qua biến động nhiệt độ rất lớn giữa các mùa.",
+   "synonyms": [
+    {
+     "en": "fluctuation",
+     "vi": "dao động",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "variation",
+     "vi": "biến thiên",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "shift",
+     "vi": "thay đổi",
+     "literalPassageCount": 44
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "swing",
+    "swings"
+   ],
+   "note": "Enable + tân ngữ + to do diễn tả điều kiện thuận lợi. Swing chỉ mức thay đổi."
+  },
+  {
+   "id": 3116,
+   "passage": 1,
+   "number": 16,
+   "word": "swollen",
+   "ipa": "ˈswəʊlən",
+   "pos": "adj",
+   "meaning": "phình to",
+   "paragraph": "2",
+   "asRead": "swollen",
+   "phrase": "swollen nostrils",
+   "source": "The swollen nostrils of the nose serve several purposes: they filter out dust and cool the blood during hot, dry summers, and they warm the cold air before it enters the saiga's lungs in winter.",
+   "translation": "Hai lỗ mũi phình to có nhiều chức năng. Chúng lọc bụi và làm mát máu trong mùa hè nóng khô, còn mùa đông chúng sưởi ấm không khí lạnh trước khi vào phổi.",
+   "synonyms": [
+    {
+     "en": "enlarged",
+     "vi": "to lên",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "bulging",
+     "vi": "phồng lên",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "puffed up",
+     "vi": "phồng to",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "swollen"
+   ],
+   "note": "Câu 1–2 • Filter out tương ứng với keep out. Cool được diễn đạt lại bằng lower the temperature of."
+  },
+  {
+   "id": 3117,
+   "passage": 1,
+   "number": 17,
+   "word": "filter out",
+   "ipa": "ˈfɪltər aʊt",
+   "pos": "v",
+   "meaning": "lọc bỏ",
+   "paragraph": "2",
+   "asRead": "filter out",
+   "phrase": "filter out dust",
+   "source": "The swollen nostrils of the nose serve several purposes: they filter out dust and cool the blood during hot, dry summers, and they warm the cold air before it enters the saiga's lungs in winter.",
+   "translation": "Hai lỗ mũi phình to có nhiều chức năng. Chúng lọc bụi và làm mát máu trong mùa hè nóng khô, còn mùa đông chúng sưởi ấm không khí lạnh trước khi vào phổi.",
+   "synonyms": [
+    {
+     "en": "remove",
+     "vi": "loại bỏ",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "screen out",
+     "vi": "lọc ra",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "keep out",
+     "vi": "ngăn xâm nhập",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "filter out"
+   ],
+   "note": "Câu 1–2 • Filter out tương ứng với keep out. Cool được diễn đạt lại bằng lower the temperature of."
+  },
+  {
+   "id": 3118,
+   "passage": 1,
+   "number": 18,
+   "word": "cool",
+   "ipa": "kuːl",
+   "pos": "v",
+   "meaning": "làm mát",
+   "paragraph": "2",
+   "asRead": "cool",
+   "phrase": "cool the blood",
+   "source": "The swollen nostrils of the nose serve several purposes: they filter out dust and cool the blood during hot, dry summers, and they warm the cold air before it enters the saiga's lungs in winter.",
+   "translation": "Hai lỗ mũi phình to có nhiều chức năng. Chúng lọc bụi và làm mát máu trong mùa hè nóng khô, còn mùa đông chúng sưởi ấm không khí lạnh trước khi vào phổi.",
+   "synonyms": [
+    {
+     "en": "lower the temperature of",
+     "vi": "hạ nhiệt",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "reduce the heat in",
+     "vi": "giảm nhiệt",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "chill",
+     "vi": "làm lạnh",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "cool",
+    "cools",
+    "cooled",
+    "cooling"
+   ],
+   "note": "Câu 1–2 • Filter out tương ứng với keep out. Cool được diễn đạt lại bằng lower the temperature of."
+  },
+  {
+   "id": 3119,
+   "passage": 1,
+   "number": 19,
+   "word": "seasonal",
+   "ipa": "ˈsiːzənl",
+   "pos": "adj",
+   "meaning": "theo mùa",
+   "paragraph": "2",
+   "asRead": "seasonal",
+   "phrase": "seasonal adaptations",
+   "source": "Other seasonal adaptations include a heavy winter coat that the saiga sheds when the weather warms up.",
+   "translation": "Các đặc điểm thích nghi theo mùa khác bao gồm bộ lông mùa đông dày mà saiga rụng đi khi thời tiết ấm lên.",
+   "synonyms": [
+    {
+     "en": "season-dependent",
+     "vi": "tùy mùa",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "periodic",
+     "vi": "định kỳ",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "cyclical",
+     "vi": "theo chu kỳ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "seasonal"
+   ],
+   "note": "Câu 3 • Heavy tương ứng với thick khi nói về lông. Sheds mô tả quá trình rụng tự nhiên."
+  },
+  {
+   "id": 3120,
+   "passage": 1,
+   "number": 20,
+   "word": "shed",
+   "ipa": "ʃed",
+   "pos": "v",
+   "meaning": "rụng lông",
+   "paragraph": "2",
+   "asRead": "sheds",
+   "phrase": "the saiga sheds",
+   "source": "Other seasonal adaptations include a heavy winter coat that the saiga sheds when the weather warms up.",
+   "translation": "Các đặc điểm thích nghi theo mùa khác bao gồm bộ lông mùa đông dày mà saiga rụng đi khi thời tiết ấm lên.",
+   "synonyms": [
+    {
+     "en": "lose",
+     "vi": "mất đi",
+     "literalPassageCount": 51
+    },
+    {
+     "en": "cast off",
+     "vi": "trút bỏ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "moult",
+     "vi": "thay lông",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 24,
+   "forms": [
+    "shed",
+    "sheds"
+   ],
+   "note": "Câu 3 • Heavy tương ứng với thick khi nói về lông. Sheds mô tả quá trình rụng tự nhiên."
+  },
+  {
+   "id": 3121,
+   "passage": 1,
+   "number": 21,
+   "word": "drive",
+   "ipa": "draɪv",
+   "pos": "v",
+   "meaning": "đẩy tới tình trạng",
+   "paragraph": "3",
+   "asRead": "driven",
+   "phrase": "driven to extinction",
+   "source": "It was almost driven to extinction by hunters in the 19th century.",
+   "translation": "Vào thế kỷ XIX, những người săn bắt suýt đẩy saiga đến chỗ tuyệt chủng.",
+   "synonyms": [
+    {
+     "en": "push",
+     "vi": "đẩy",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "force",
+     "vi": "ép",
+     "literalPassageCount": 40
+    },
+    {
+     "en": "bring",
+     "vi": "đưa đến",
+     "literalPassageCount": 96
+    }
+   ],
+   "frequency": 96,
+   "forms": [
+    "drive",
+    "drives",
+    "drove",
+    "driven",
+    "driving"
+   ],
+   "note": "Almost cho biết hậu quả này đã suýt xảy ra. Extinction là biến mất ở cấp độ loài."
+  },
+  {
+   "id": 3122,
+   "passage": 1,
+   "number": 22,
+   "word": "extinction",
+   "ipa": "ɪkˈstɪŋkʃn",
+   "pos": "n",
+   "meaning": "sự tuyệt chủng",
+   "paragraph": "3",
+   "asRead": "extinction",
+   "phrase": "driven to extinction",
+   "source": "It was almost driven to extinction by hunters in the 19th century.",
+   "translation": "Vào thế kỷ XIX, những người săn bắt suýt đẩy saiga đến chỗ tuyệt chủng.",
+   "synonyms": [
+    {
+     "en": "dying out",
+     "vi": "diệt vong",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "disappearance",
+     "vi": "biến mất",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "eradication",
+     "vi": "xóa sổ",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "extinction",
+    "extinctions"
+   ],
+   "note": "Almost cho biết hậu quả này đã suýt xảy ra. Extinction là biến mất ở cấp độ loài."
+  },
+  {
+   "id": 3123,
+   "passage": 1,
+   "number": 23,
+   "word": "protection",
+   "ipa": "prəˈtekʃn",
+   "pos": "n",
+   "meaning": "sự bảo vệ",
+   "paragraph": "3",
+   "asRead": "protection",
+   "phrase": "Legal protection",
+   "source": "Legal protection ensured its survival for a while, and numbers steadily recovered throughout most of the 20th century.",
+   "translation": "Sự bảo vệ của pháp luật giúp loài này tồn tại một thời gian. Số lượng cá thể phục hồi đều đặn trong phần lớn thế kỷ XX.",
+   "synonyms": [
+    {
+     "en": "safeguarding",
+     "vi": "bảo vệ",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "defence",
+     "vi": "phòng vệ",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "conservation",
+     "vi": "bảo tồn",
+     "literalPassageCount": 53
+    }
+   ],
+   "frequency": 41,
+   "forms": [
+    "protection"
+   ],
+   "note": "Câu 9 • Recovered chỉ hướng đi lên, trái nghĩa với were falling trong nhận định."
+  },
+  {
+   "id": 3124,
+   "passage": 1,
+   "number": 24,
+   "word": "ensure",
+   "ipa": "ɪnˈʃʊə",
+   "pos": "v",
+   "meaning": "đảm bảo",
+   "paragraph": "3",
+   "asRead": "ensured",
+   "phrase": "ensured its survival",
+   "source": "Legal protection ensured its survival for a while, and numbers steadily recovered throughout most of the 20th century.",
+   "translation": "Sự bảo vệ của pháp luật giúp loài này tồn tại một thời gian. Số lượng cá thể phục hồi đều đặn trong phần lớn thế kỷ XX.",
+   "synonyms": [
+    {
+     "en": "guarantee",
+     "vi": "bảo đảm",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "secure",
+     "vi": "giữ vững",
+     "literalPassageCount": 20
+    },
+    {
+     "en": "make certain of",
+     "vi": "đảm bảo",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 92,
+   "forms": [
+    "ensure",
+    "ensures",
+    "ensured",
+    "ensuring"
+   ],
+   "note": "Câu 9 • Recovered chỉ hướng đi lên, trái nghĩa với were falling trong nhận định."
+  },
+  {
+   "id": 3125,
+   "passage": 1,
+   "number": 25,
+   "word": "steadily",
+   "ipa": "ˈstedɪli",
+   "pos": "adv",
+   "meaning": "đều đặn",
+   "paragraph": "3",
+   "asRead": "steadily",
+   "phrase": "steadily recovered",
+   "source": "Legal protection ensured its survival for a while, and numbers steadily recovered throughout most of the 20th century.",
+   "translation": "Sự bảo vệ của pháp luật giúp loài này tồn tại một thời gian. Số lượng cá thể phục hồi đều đặn trong phần lớn thế kỷ XX.",
+   "synonyms": [
+    {
+     "en": "consistently",
+     "vi": "nhất quán",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "at a steady pace",
+     "vi": "với tốc độ đều",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "progressively",
+     "vi": "từng bước",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "steadily"
+   ],
+   "note": "Câu 9 • Recovered chỉ hướng đi lên, trái nghĩa với were falling trong nhận định."
+  },
+  {
+   "id": 3126,
+   "passage": 1,
+   "number": 26,
+   "word": "recover",
+   "ipa": "rɪˈkʌvə",
+   "pos": "v",
+   "meaning": "phục hồi",
+   "paragraph": "3",
+   "asRead": "recovered",
+   "phrase": "numbers steadily recovered",
+   "source": "Legal protection ensured its survival for a while, and numbers steadily recovered throughout most of the 20th century.",
+   "translation": "Sự bảo vệ của pháp luật giúp loài này tồn tại một thời gian. Số lượng cá thể phục hồi đều đặn trong phần lớn thế kỷ XX.",
+   "synonyms": [
+    {
+     "en": "rebound",
+     "vi": "tăng trở lại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "bounce back",
+     "vi": "hồi phục",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "improve",
+     "vi": "cải thiện",
+     "literalPassageCount": 82
+    }
+   ],
+   "frequency": 49,
+   "forms": [
+    "recover",
+    "recovered",
+    "recovering"
+   ],
+   "note": "Câu 9 • Recovered chỉ hướng đi lên, trái nghĩa với were falling trong nhận định."
+  },
+  {
+   "id": 3127,
+   "passage": 1,
+   "number": 27,
+   "word": "dramatic",
+   "ipa": "drəˈmætɪk",
+   "pos": "adj",
+   "meaning": "mạnh, rõ rệt",
+   "paragraph": "4",
+   "asRead": "dramatic",
+   "phrase": "dramatic decline",
+   "source": "The dramatic decline during this decade was due to illegal poaching on an industrial scale.",
+   "translation": "Mức suy giảm nghiêm trọng trong thập kỷ này bắt nguồn từ nạn săn trộm quy mô công nghiệp.",
+   "synonyms": [
+    {
+     "en": "sharp",
+     "vi": "mạnh",
+     "literalPassageCount": 25
+    },
+    {
+     "en": "steep",
+     "vi": "dốc",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "substantial",
+     "vi": "đáng kể",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 50,
+   "forms": [
+    "dramatic"
+   ],
+   "note": "Câu 4 • Sau due to là nguyên nhân của sự suy giảm. Poaching vốn đã bao hàm tính trái phép."
+  },
+  {
+   "id": 3128,
+   "passage": 1,
+   "number": 28,
+   "word": "illegal",
+   "ipa": "ɪˈliːɡl",
+   "pos": "adj",
+   "meaning": "trái phép",
+   "paragraph": "4",
+   "asRead": "illegal",
+   "phrase": "illegal poaching",
+   "source": "The dramatic decline during this decade was due to illegal poaching on an industrial scale.",
+   "translation": "Mức suy giảm nghiêm trọng trong thập kỷ này bắt nguồn từ nạn săn trộm quy mô công nghiệp.",
+   "synonyms": [
+    {
+     "en": "unlawful",
+     "vi": "trái luật",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "illicit",
+     "vi": "bất hợp pháp",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "prohibited",
+     "vi": "bị cấm",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "illegal"
+   ],
+   "note": "Câu 4 • Sau due to là nguyên nhân của sự suy giảm. Poaching vốn đã bao hàm tính trái phép."
+  },
+  {
+   "id": 3129,
+   "passage": 1,
+   "number": 29,
+   "word": "poaching",
+   "ipa": "ˈpəʊtʃɪŋ",
+   "pos": "n",
+   "meaning": "nạn săn trộm",
+   "paragraph": "4",
+   "asRead": "poaching",
+   "phrase": "illegal poaching",
+   "source": "The dramatic decline during this decade was due to illegal poaching on an industrial scale.",
+   "translation": "Mức suy giảm nghiêm trọng trong thập kỷ này bắt nguồn từ nạn săn trộm quy mô công nghiệp.",
+   "synonyms": [
+    {
+     "en": "illegal hunting",
+     "vi": "săn trái phép",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "unlawful trapping",
+     "vi": "bẫy trái phép",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "hunting without a permit",
+     "vi": "săn không phép",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "poaching"
+   ],
+   "note": "Câu 4 • Sau due to là nguyên nhân của sự suy giảm. Poaching vốn đã bao hàm tính trái phép."
+  },
+  {
+   "id": 3130,
+   "passage": 1,
+   "number": 30,
+   "word": "target",
+   "ipa": "ˈtɑːɡɪt",
+   "pos": "n",
+   "meaning": "đối tượng bị nhắm tới",
+   "paragraph": "4",
+   "asRead": "target",
+   "phrase": "a particular target",
+   "source": "Male saiga are a particular target, because their horns are highly prized by traditional medicine practitioners.",
+   "translation": "Saiga đực là mục tiêu đặc biệt vì những người hành nghề y học cổ truyền rất coi trọng sừng của chúng.",
+   "synonyms": [
+    {
+     "en": "focus",
+     "vi": "trọng tâm",
+     "literalPassageCount": 109
+    },
+    {
+     "en": "prey",
+     "vi": "con mồi",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "object of pursuit",
+     "vi": "đối tượng bị săn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 50,
+   "forms": [
+    "target",
+    "targets"
+   ],
+   "note": "Câu 4 • Be highly prized nói về giá trị được gán cho một vật, không liên quan đến việc đoạt giải."
+  },
+  {
+   "id": 3131,
+   "passage": 1,
+   "number": 31,
+   "word": "prize",
+   "ipa": "praɪz",
+   "pos": "v",
+   "meaning": "coi trọng",
+   "paragraph": "4",
+   "asRead": "prized",
+   "phrase": "highly prized",
+   "source": "Male saiga are a particular target, because their horns are highly prized by traditional medicine practitioners.",
+   "translation": "Saiga đực là mục tiêu đặc biệt vì những người hành nghề y học cổ truyền rất coi trọng sừng của chúng.",
+   "synonyms": [
+    {
+     "en": "value",
+     "vi": "đánh giá cao",
+     "literalPassageCount": 125
+    },
+    {
+     "en": "treasure",
+     "vi": "quý trọng",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "esteem",
+     "vi": "coi trọng",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "prize",
+    "prizes",
+    "prized"
+   ],
+   "note": "Câu 4 • Be highly prized nói về giá trị được gán cho một vật, không liên quan đến việc đoạt giải."
+  },
+  {
+   "id": 3132,
+   "passage": 1,
+   "number": 32,
+   "word": "misguided",
+   "ipa": "ˌmɪsˈɡaɪdɪd",
+   "pos": "adj",
+   "meaning": "có nhận định sai",
+   "paragraph": "4",
+   "asRead": "misguided",
+   "phrase": "misguided conservationists",
+   "source": "Poaching reached epidemic levels after misguided conservationists tried to relieve the pressure on threatened African rhinos by actively encouraging the use of saiga horns in traditional medicine as an alternative to those of rhinos.",
+   "translation": "Nạn săn trộm bùng phát sau khi một số nhà bảo tồn mắc sai lầm. Để giảm áp lực lên tê giác châu Phi đang bị đe dọa, họ tích cực khuyến khích dùng sừng saiga thay sừng tê giác trong y học cổ truyền.",
+   "synonyms": [
+    {
+     "en": "mistaken",
+     "vi": "nhầm lẫn",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "ill-informed",
+     "vi": "thiếu thông tin",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "misdirected",
+     "vi": "sai hướng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "misguided"
+   ],
+   "note": "Câu 10 • Those of rhinos thay cho horns of rhinos. Phân biệt mục tiêu ban đầu với hậu quả thực tế."
+  },
+  {
+   "id": 3133,
+   "passage": 1,
+   "number": 33,
+   "word": "relieve",
+   "ipa": "rɪˈliːv",
+   "pos": "v",
+   "meaning": "làm giảm bớt",
+   "paragraph": "4",
+   "asRead": "relieve",
+   "phrase": "relieve the pressure",
+   "source": "Poaching reached epidemic levels after misguided conservationists tried to relieve the pressure on threatened African rhinos by actively encouraging the use of saiga horns in traditional medicine as an alternative to those of rhinos.",
+   "translation": "Nạn săn trộm bùng phát sau khi một số nhà bảo tồn mắc sai lầm. Để giảm áp lực lên tê giác châu Phi đang bị đe dọa, họ tích cực khuyến khích dùng sừng saiga thay sừng tê giác trong y học cổ truyền.",
+   "synonyms": [
+    {
+     "en": "ease",
+     "vi": "làm dịu",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "reduce",
+     "vi": "giảm",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "alleviate",
+     "vi": "giảm nhẹ",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 11,
+   "forms": [
+    "relieve",
+    "relieved"
+   ],
+   "note": "Câu 10 • Those of rhinos thay cho horns of rhinos. Phân biệt mục tiêu ban đầu với hậu quả thực tế."
+  },
+  {
+   "id": 3134,
+   "passage": 1,
+   "number": 34,
+   "word": "encourage",
+   "ipa": "ɪnˈkʌrɪdʒ",
+   "pos": "v",
+   "meaning": "khuyến khích",
+   "paragraph": "4",
+   "asRead": "encouraging",
+   "phrase": "encouraging the use",
+   "source": "Poaching reached epidemic levels after misguided conservationists tried to relieve the pressure on threatened African rhinos by actively encouraging the use of saiga horns in traditional medicine as an alternative to those of rhinos.",
+   "translation": "Nạn săn trộm bùng phát sau khi một số nhà bảo tồn mắc sai lầm. Để giảm áp lực lên tê giác châu Phi đang bị đe dọa, họ tích cực khuyến khích dùng sừng saiga thay sừng tê giác trong y học cổ truyền.",
+   "synonyms": [
+    {
+     "en": "promote",
+     "vi": "thúc đẩy",
+     "literalPassageCount": 42
+    },
+    {
+     "en": "foster",
+     "vi": "nuôi dưỡng",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "advocate",
+     "vi": "cổ vũ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 104,
+   "forms": [
+    "encourage",
+    "encourages",
+    "encouraged",
+    "encouraging"
+   ],
+   "note": "Câu 10 • Those of rhinos thay cho horns of rhinos. Phân biệt mục tiêu ban đầu với hậu quả thực tế."
+  },
+  {
+   "id": 3135,
+   "passage": 1,
+   "number": 35,
+   "word": "alternative",
+   "ipa": "ɔːlˈtɜːnətɪv",
+   "pos": "n",
+   "meaning": "lựa chọn thay thế",
+   "paragraph": "4",
+   "asRead": "alternative",
+   "phrase": "as an alternative to",
+   "source": "Poaching reached epidemic levels after misguided conservationists tried to relieve the pressure on threatened African rhinos by actively encouraging the use of saiga horns in traditional medicine as an alternative to those of rhinos.",
+   "translation": "Nạn săn trộm bùng phát sau khi một số nhà bảo tồn mắc sai lầm. Để giảm áp lực lên tê giác châu Phi đang bị đe dọa, họ tích cực khuyến khích dùng sừng saiga thay sừng tê giác trong y học cổ truyền.",
+   "synonyms": [
+    {
+     "en": "substitute",
+     "vi": "vật thay thế",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "replacement",
+     "vi": "thứ thay thế",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "other option",
+     "vi": "lựa chọn khác",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 85,
+   "forms": [
+    "alternative",
+    "alternatives"
+   ],
+   "note": "Câu 10 • Those of rhinos thay cho horns of rhinos. Phân biệt mục tiêu ban đầu với hậu quả thực tế."
+  },
+  {
+   "id": 3136,
+   "passage": 1,
+   "number": 36,
+   "word": "habitat",
+   "ipa": "ˈhæbɪtæt",
+   "pos": "n",
+   "meaning": "môi trường sống",
+   "paragraph": "5",
+   "asRead": "habitat",
+   "phrase": "loss of habitat",
+   "source": "Another threat to the survival of the saiga is loss of habitat, as a result of agricultural expansion and human settlement.",
+   "translation": "Một mối đe dọa khác với sự sống còn của saiga là mất môi trường sống do mở rộng nông nghiệp và con người đến định cư.",
+   "synonyms": [
+    {
+     "en": "natural home",
+     "vi": "nơi ở tự nhiên",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "living environment",
+     "vi": "môi trường sống",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "home range",
+     "vi": "vùng sinh sống",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 79,
+   "forms": [
+    "habitat",
+    "habitats"
+   ],
+   "note": "Câu 5 • Loss of habitat tương ứng với reduction in the size of the habitat."
+  },
+  {
+   "id": 3137,
+   "passage": 1,
+   "number": 37,
+   "word": "expansion",
+   "ipa": "ɪkˈspænʃn",
+   "pos": "n",
+   "meaning": "sự mở rộng",
+   "paragraph": "5",
+   "asRead": "expansion",
+   "phrase": "agricultural expansion",
+   "source": "Another threat to the survival of the saiga is loss of habitat, as a result of agricultural expansion and human settlement.",
+   "translation": "Một mối đe dọa khác với sự sống còn của saiga là mất môi trường sống do mở rộng nông nghiệp và con người đến định cư.",
+   "synonyms": [
+    {
+     "en": "growth",
+     "vi": "tăng trưởng",
+     "literalPassageCount": 111
+    },
+    {
+     "en": "extension",
+     "vi": "mở rộng",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "spread",
+     "vi": "lan rộng",
+     "literalPassageCount": 104
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "expansion",
+    "expansions"
+   ],
+   "note": "Câu 5 • Loss of habitat tương ứng với reduction in the size of the habitat."
+  },
+  {
+   "id": 3138,
+   "passage": 1,
+   "number": 38,
+   "word": "barrier",
+   "ipa": "ˈbæriə",
+   "pos": "n",
+   "meaning": "vật cản",
+   "paragraph": "5",
+   "asRead": "barriers",
+   "phrase": "Physical barriers",
+   "source": "Physical barriers such as railways, pipelines and fences can block the seasonal migration routes of this transboundary species.",
+   "translation": "Những vật cản như đường sắt, đường ống và hàng rào có thể chặn các tuyến di cư theo mùa của loài thường băng qua biên giới này.",
+   "synonyms": [
+    {
+     "en": "obstacle",
+     "vi": "chướng ngại",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "obstruction",
+     "vi": "vật chắn",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "hindrance",
+     "vi": "trở ngại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 37,
+   "forms": [
+    "barrier",
+    "barriers"
+   ],
+   "note": "Câu 6 • Block là động từ chỉ nguyên nhân. Loss of access to mô tả hệ quả."
+  },
+  {
+   "id": 3139,
+   "passage": 1,
+   "number": 39,
+   "word": "block",
+   "ipa": "blɒk",
+   "pos": "v",
+   "meaning": "chặn đường",
+   "paragraph": "5",
+   "asRead": "block",
+   "phrase": "block the seasonal migration routes",
+   "source": "Physical barriers such as railways, pipelines and fences can block the seasonal migration routes of this transboundary species.",
+   "translation": "Những vật cản như đường sắt, đường ống và hàng rào có thể chặn các tuyến di cư theo mùa của loài thường băng qua biên giới này.",
+   "synonyms": [
+    {
+     "en": "obstruct",
+     "vi": "cản trở",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "cut off",
+     "vi": "chặn đứt",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "bar",
+     "vi": "ngăn",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 66,
+   "forms": [
+    "block",
+    "blocks",
+    "blocked",
+    "blocking"
+   ],
+   "note": "Câu 6 • Block là động từ chỉ nguyên nhân. Loss of access to mô tả hệ quả."
+  },
+  {
+   "id": 3140,
+   "passage": 1,
+   "number": 40,
+   "word": "migration",
+   "ipa": "maɪˈɡreɪʃn",
+   "pos": "n",
+   "meaning": "sự di cư",
+   "paragraph": "5",
+   "asRead": "migration",
+   "phrase": "seasonal migration routes",
+   "source": "Physical barriers such as railways, pipelines and fences can block the seasonal migration routes of this transboundary species.",
+   "translation": "Những vật cản như đường sắt, đường ống và hàng rào có thể chặn các tuyến di cư theo mùa của loài thường băng qua biên giới này.",
+   "synonyms": [
+    {
+     "en": "movement",
+     "vi": "di chuyển",
+     "literalPassageCount": 80
+    },
+    {
+     "en": "seasonal travel",
+     "vi": "di chuyển theo mùa",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "relocation",
+     "vi": "chuyển nơi ở",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 32,
+   "forms": [
+    "migration",
+    "migrations"
+   ],
+   "note": "Câu 6 • Block là động từ chỉ nguyên nhân. Loss of access to mô tả hệ quả."
+  },
+  {
+   "id": 3141,
+   "passage": 1,
+   "number": 41,
+   "word": "cope with",
+   "ipa": "kəʊp wɪð",
+   "pos": "v",
+   "meaning": "ứng phó với",
+   "paragraph": "7",
+   "asRead": "cope with",
+   "phrase": "cope with temperature extremes",
+   "source": "Although well adapted to cold winters and hot summers, saiga struggle to cope with temperature extremes and unpredictable fluctuations in climate.",
+   "translation": "Dù đã thích nghi tốt với mùa đông lạnh và mùa hè nóng, saiga vẫn khó ứng phó với nhiệt độ cực đoan và những biến động khí hậu khó lường.",
+   "synonyms": [
+    {
+     "en": "deal with",
+     "vi": "xử lý",
+     "literalPassageCount": 39
+    },
+    {
+     "en": "handle",
+     "vi": "xoay xở",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "manage",
+     "vi": "đối phó",
+     "literalPassageCount": 35
+    }
+   ],
+   "frequency": 27,
+   "forms": [
+    "cope with",
+    "coping with"
+   ],
+   "note": "Câu 11 • Although nối hai ý tương phản. Không có phép so sánh trực tiếp giữa hai khu vực ở đây."
+  },
+  {
+   "id": 3142,
+   "passage": 1,
+   "number": 42,
+   "word": "unpredictable",
+   "ipa": "ˌʌnprɪˈdɪktəbl",
+   "pos": "adj",
+   "meaning": "khó dự báo",
+   "paragraph": "7",
+   "asRead": "unpredictable",
+   "phrase": "unpredictable fluctuations",
+   "source": "Although well adapted to cold winters and hot summers, saiga struggle to cope with temperature extremes and unpredictable fluctuations in climate.",
+   "translation": "Dù đã thích nghi tốt với mùa đông lạnh và mùa hè nóng, saiga vẫn khó ứng phó với nhiệt độ cực đoan và những biến động khí hậu khó lường.",
+   "synonyms": [
+    {
+     "en": "erratic",
+     "vi": "thất thường",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "uncertain",
+     "vi": "bất định",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "hard to foresee",
+     "vi": "khó lường",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "unpredictable"
+   ],
+   "note": "Câu 11 • Although nối hai ý tương phản. Không có phép so sánh trực tiếp giữa hai khu vực ở đây."
+  },
+  {
+   "id": 3143,
+   "passage": 1,
+   "number": 43,
+   "word": "fluctuation",
+   "ipa": "ˌflʌktʃuˈeɪʃn",
+   "pos": "n",
+   "meaning": "dao động",
+   "paragraph": "7",
+   "asRead": "fluctuations",
+   "phrase": "fluctuations in climate",
+   "source": "Although well adapted to cold winters and hot summers, saiga struggle to cope with temperature extremes and unpredictable fluctuations in climate.",
+   "translation": "Dù đã thích nghi tốt với mùa đông lạnh và mùa hè nóng, saiga vẫn khó ứng phó với nhiệt độ cực đoan và những biến động khí hậu khó lường.",
+   "synonyms": [
+    {
+     "en": "variation",
+     "vi": "biến đổi",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "swing",
+     "vi": "biến động",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "ups and downs",
+     "vi": "thăng trầm",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "fluctuation",
+    "fluctuations"
+   ],
+   "note": "Câu 11 • Although nối hai ý tương phản. Không có phép so sánh trực tiếp giữa hai khu vực ở đây."
+  },
+  {
+   "id": 3144,
+   "passage": 1,
+   "number": 44,
+   "word": "trigger",
+   "ipa": "ˈtrɪɡə",
+   "pos": "v",
+   "meaning": "châm ngòi",
+   "paragraph": "7",
+   "asRead": "triggered",
+   "phrase": "triggered the 2015 mass mortality event",
+   "source": "Experts believe that unusually warm weather may have triggered the 2015 mass mortality event.",
+   "translation": "Các chuyên gia cho rằng thời tiết ấm bất thường có thể đã gây ra đợt chết hàng loạt năm 2015.",
+   "synonyms": [
+    {
+     "en": "cause",
+     "vi": "gây ra",
+     "literalPassageCount": 118
+    },
+    {
+     "en": "set off",
+     "vi": "khởi phát",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "bring about",
+     "vi": "dẫn đến",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "trigger",
+    "triggers",
+    "triggered",
+    "triggering"
+   ],
+   "note": "May have triggered diễn tả giả thuyết về nguyên nhân của một sự kiện đã qua."
+  },
+  {
+   "id": 3145,
+   "passage": 1,
+   "number": 45,
+   "word": "arid",
+   "ipa": "ˈærɪd",
+   "pos": "adj",
+   "meaning": "khô cằn",
+   "paragraph": "7",
+   "asRead": "arid",
+   "phrase": "increasingly arid",
+   "source": "The steppe region has also become increasingly arid in recent years, and many of the smaller streams that the species normally depended on have dried up and vanished.",
+   "translation": "Những năm gần đây, vùng thảo nguyên ngày càng khô cằn. Nhiều con suối nhỏ mà saiga thường dựa vào đã cạn và biến mất.",
+   "synonyms": [
+    {
+     "en": "dry",
+     "vi": "khô",
+     "literalPassageCount": 58
+    },
+    {
+     "en": "parched",
+     "vi": "khô nẻ",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "waterless",
+     "vi": "thiếu nước",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "arid"
+   ],
+   "note": "Câu 7 • Depended on tương ứng với relied on. Khi danh từ hóa vanished, ta được disappearance."
+  },
+  {
+   "id": 3146,
+   "passage": 1,
+   "number": 46,
+   "word": "depend on",
+   "ipa": "dɪˈpend ɒn",
+   "pos": "v",
+   "meaning": "phụ thuộc vào",
+   "paragraph": "7",
+   "asRead": "depended on",
+   "phrase": "normally depended on",
+   "source": "The steppe region has also become increasingly arid in recent years, and many of the smaller streams that the species normally depended on have dried up and vanished.",
+   "translation": "Những năm gần đây, vùng thảo nguyên ngày càng khô cằn. Nhiều con suối nhỏ mà saiga thường dựa vào đã cạn và biến mất.",
+   "synonyms": [
+    {
+     "en": "rely on",
+     "vi": "dựa vào",
+     "literalPassageCount": 42
+    },
+    {
+     "en": "count on",
+     "vi": "trông cậy vào",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "need",
+     "vi": "cần",
+     "literalPassageCount": 300
+    }
+   ],
+   "frequency": 110,
+   "forms": [
+    "depend on",
+    "depends on",
+    "depended on",
+    "depending on"
+   ],
+   "note": "Câu 7 • Depended on tương ứng với relied on. Khi danh từ hóa vanished, ta được disappearance."
+  },
+  {
+   "id": 3147,
+   "passage": 1,
+   "number": 47,
+   "word": "vanish",
+   "ipa": "ˈvænɪʃ",
+   "pos": "v",
+   "meaning": "biến mất",
+   "paragraph": "7",
+   "asRead": "vanished",
+   "phrase": "dried up and vanished",
+   "source": "The steppe region has also become increasingly arid in recent years, and many of the smaller streams that the species normally depended on have dried up and vanished.",
+   "translation": "Những năm gần đây, vùng thảo nguyên ngày càng khô cằn. Nhiều con suối nhỏ mà saiga thường dựa vào đã cạn và biến mất.",
+   "synonyms": [
+    {
+     "en": "disappear",
+     "vi": "biến mất",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "fade away",
+     "vi": "mờ dần",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "cease to exist",
+     "vi": "không còn tồn tại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "vanish",
+    "vanishes",
+    "vanished",
+    "vanishing"
+   ],
+   "note": "Câu 7 • Depended on tương ứng với relied on. Khi danh từ hóa vanished, ta được disappearance."
+  },
+  {
+   "id": 3148,
+   "passage": 1,
+   "number": 48,
+   "word": "restore",
+   "ipa": "rɪˈstɔː",
+   "pos": "v",
+   "meaning": "khôi phục",
+   "paragraph": "8",
+   "asRead": "restore",
+   "phrase": "protect and restore",
+   "source": "Its purpose is to protect and restore Kazakhstan's steppe, semi-desert and desert ecosystems and the many species they support, including the critically endangered saiga.",
+   "translation": "Dự án nhằm bảo vệ và phục hồi các hệ sinh thái thảo nguyên, bán hoang mạc và hoang mạc của Kazakhstan cùng nhiều loài sống tại đó, trong đó có saiga đang cực kỳ nguy cấp.",
+   "synonyms": [
+    {
+     "en": "rehabilitate",
+     "vi": "phục hồi",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "revive",
+     "vi": "hồi sinh",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "bring back",
+     "vi": "đưa trở lại",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 40,
+   "forms": [
+    "restore",
+    "restored",
+    "restoring"
+   ],
+   "note": "Câu 12 • Including giới thiệu một ví dụ trong số nhiều loài hưởng lợi."
+  },
+  {
+   "id": 3149,
+   "passage": 1,
+   "number": 49,
+   "word": "endangered",
+   "ipa": "ɪnˈdeɪndʒəd",
+   "pos": "adj",
+   "meaning": "có nguy cơ tuyệt chủng",
+   "paragraph": "8",
+   "asRead": "endangered",
+   "phrase": "critically endangered saiga",
+   "source": "Its purpose is to protect and restore Kazakhstan's steppe, semi-desert and desert ecosystems and the many species they support, including the critically endangered saiga.",
+   "translation": "Dự án nhằm bảo vệ và phục hồi các hệ sinh thái thảo nguyên, bán hoang mạc và hoang mạc của Kazakhstan cùng nhiều loài sống tại đó, trong đó có saiga đang cực kỳ nguy cấp.",
+   "synonyms": [
+    {
+     "en": "threatened",
+     "vi": "bị đe dọa",
+     "literalPassageCount": 35
+    },
+    {
+     "en": "at risk",
+     "vi": "có nguy cơ",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "in danger",
+     "vi": "gặp nguy hiểm",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "endangered"
+   ],
+   "note": "Câu 12 • Including giới thiệu một ví dụ trong số nhiều loài hưởng lợi."
+  },
+  {
+   "id": 3150,
+   "passage": 1,
+   "number": 50,
+   "word": "exceed",
+   "ipa": "ɪkˈsiːd",
+   "pos": "v",
+   "meaning": "vượt quá",
+   "paragraph": "9",
+   "asRead": "exceeds",
+   "phrase": "exceeds 1.9 million",
+   "source": "An aerial census two years ago recorded an estimated 842,000 saiga across Kazakhstan as a whole, and according to an aerial survey earlier this year, the saiga population in Kazakhstan now exceeds 1.9 million.",
+   "translation": "Một cuộc kiểm đếm từ trên không cách đây hai năm ghi nhận khoảng 842.000 cá thể trên toàn Kazakhstan. Theo một khảo sát từ trên không vào đầu năm nay, số lượng tại đây đã vượt 1,9 triệu.",
+   "synonyms": [
+    {
+     "en": "surpass",
+     "vi": "vượt",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "go beyond",
+     "vi": "vượt qua",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "be greater than",
+     "vi": "lớn hơn",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 26,
+   "forms": [
+    "exceed",
+    "exceeds",
+    "exceeded",
+    "exceeding"
+   ],
+   "note": "Earlier this year lấy mốc thời gian của bài viết. Exceeds cho biết con số đã vượt ngưỡng."
+  },
+  {
+   "id": 3201,
+   "passage": 2,
+   "number": 1,
+   "word": "eightfold",
+   "ipa": "ˈeɪtfəʊld",
+   "pos": "adv",
+   "meaning": "gấp tám lần",
+   "paragraph": "1",
+   "asRead": "eightfold",
+   "phrase": "increased eightfold",
+   "source": "Its population has increased eightfold since 1980 and swells by half a million people every year.",
+   "translation": "Dân số thành phố đã tăng gấp tám lần kể từ năm 1980 và mỗi năm lại tăng thêm nửa triệu người.",
+   "synonyms": [
+    {
+     "en": "by a factor of eight",
+     "vi": "gấp tám",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "to eight times as much",
+     "vi": "lên gấp tám",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "by 700 percent",
+     "vi": "tăng thêm 700%",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "eightfold"
+   ],
+   "note": "Câu 14 • Increase by diễn tả lượng tăng thêm. Increase to cho biết con số sau khi tăng."
+  },
+  {
+   "id": 3202,
+   "passage": 2,
+   "number": 2,
+   "word": "swell",
+   "ipa": "swel",
+   "pos": "v",
+   "meaning": "tăng lên",
+   "paragraph": "1",
+   "asRead": "swells",
+   "phrase": "swells by half a million",
+   "source": "Its population has increased eightfold since 1980 and swells by half a million people every year.",
+   "translation": "Dân số thành phố đã tăng gấp tám lần kể từ năm 1980 và mỗi năm lại tăng thêm nửa triệu người.",
+   "synonyms": [
+    {
+     "en": "grow",
+     "vi": "tăng",
+     "literalPassageCount": 119
+    },
+    {
+     "en": "rise",
+     "vi": "tăng lên",
+     "literalPassageCount": 87
+    },
+    {
+     "en": "expand",
+     "vi": "mở rộng",
+     "literalPassageCount": 23
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "swell",
+    "swells",
+    "swelled"
+   ],
+   "note": "Câu 14 • Increase by diễn tả lượng tăng thêm. Increase to cho biết con số sau khi tăng."
+  },
+  {
+   "id": 3203,
+   "passage": 2,
+   "number": 3,
+   "word": "projection",
+   "ipa": "prəˈdʒekʃn",
+   "pos": "n",
+   "meaning": "dự báo",
+   "paragraph": "1",
+   "asRead": "projections",
+   "phrase": "United Nations projections",
+   "source": "United Nations projections anticipate it will become a megacity within seven years as its population passes 10 million, reaching 13.4 million by 2035.",
+   "translation": "Liên Hợp Quốc dự báo trong vòng bảy năm, thành phố sẽ thành siêu đô thị khi dân số vượt 10 triệu người và đến năm 2035 sẽ đạt 13,4 triệu.",
+   "synonyms": [
+    {
+     "en": "forecast",
+     "vi": "dự báo",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "prediction",
+     "vi": "dự đoán",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "estimate",
+     "vi": "ước tính",
+     "literalPassageCount": 21
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "projection",
+    "projections"
+   ],
+   "note": "Câu 14 • Projections chỉ con số dự báo. Muốn so sánh tốc độ thực tế với dự báo cũ phải có cả hai dữ kiện."
+  },
+  {
+   "id": 3204,
+   "passage": 2,
+   "number": 4,
+   "word": "anticipate",
+   "ipa": "ænˈtɪsɪpeɪt",
+   "pos": "v",
+   "meaning": "dự đoán",
+   "paragraph": "1",
+   "asRead": "anticipate",
+   "phrase": "anticipate it will become",
+   "source": "United Nations projections anticipate it will become a megacity within seven years as its population passes 10 million, reaching 13.4 million by 2035.",
+   "translation": "Liên Hợp Quốc dự báo trong vòng bảy năm, thành phố sẽ thành siêu đô thị khi dân số vượt 10 triệu người và đến năm 2035 sẽ đạt 13,4 triệu.",
+   "synonyms": [
+    {
+     "en": "expect",
+     "vi": "dự tính",
+     "literalPassageCount": 49
+    },
+    {
+     "en": "predict",
+     "vi": "dự đoán",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "foresee",
+     "vi": "thấy trước",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "anticipate",
+    "anticipates",
+    "anticipated",
+    "anticipating"
+   ],
+   "note": "Câu 14 • Projections chỉ con số dự báo. Muốn so sánh tốc độ thực tế với dự báo cũ phải có cả hai dữ kiện."
+  },
+  {
+   "id": 3205,
+   "passage": 2,
+   "number": 5,
+   "word": "within",
+   "ipa": "wɪˈðɪn",
+   "pos": "prep",
+   "meaning": "trong vòng",
+   "paragraph": "1",
+   "asRead": "within",
+   "phrase": "within seven years",
+   "source": "United Nations projections anticipate it will become a megacity within seven years as its population passes 10 million, reaching 13.4 million by 2035.",
+   "translation": "Liên Hợp Quốc dự báo trong vòng bảy năm, thành phố sẽ thành siêu đô thị khi dân số vượt 10 triệu người và đến năm 2035 sẽ đạt 13,4 triệu.",
+   "synonyms": [
+    {
+     "en": "in the space of",
+     "vi": "trong khoảng",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "in a period of",
+     "vi": "trong thời gian",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "in no more than",
+     "vi": "trong tối đa",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 232,
+   "forms": [
+    "within"
+   ],
+   "note": "Câu 14 • Projections chỉ con số dự báo. Muốn so sánh tốc độ thực tế với dự báo cũ phải có cả hai dữ kiện."
+  },
+  {
+   "id": 3206,
+   "passage": 2,
+   "number": 6,
+   "word": "reach",
+   "ipa": "riːtʃ",
+   "pos": "v",
+   "meaning": "đạt tới",
+   "paragraph": "1",
+   "asRead": "reaching",
+   "phrase": "reaching 13.4 million",
+   "source": "United Nations projections anticipate it will become a megacity within seven years as its population passes 10 million, reaching 13.4 million by 2035.",
+   "translation": "Liên Hợp Quốc dự báo trong vòng bảy năm, thành phố sẽ thành siêu đô thị khi dân số vượt 10 triệu người và đến năm 2035 sẽ đạt 13,4 triệu.",
+   "synonyms": [
+    {
+     "en": "hit",
+     "vi": "chạm mốc",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "attain",
+     "vi": "đạt",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "rise to",
+     "vi": "tăng đến",
+     "literalPassageCount": 19
+    }
+   ],
+   "frequency": 200,
+   "forms": [
+    "reach",
+    "reaches",
+    "reached",
+    "reaching"
+   ],
+   "note": "Câu 14 • Projections chỉ con số dự báo. Muốn so sánh tốc độ thực tế với dự báo cũ phải có cả hai dữ kiện."
+  },
+  {
+   "id": 3207,
+   "passage": 2,
+   "number": 7,
+   "word": "single-storey",
+   "ipa": "ˌsɪŋɡl ˈstɔːri",
+   "pos": "adj",
+   "meaning": "có một tầng",
+   "paragraph": "2",
+   "asRead": "single-storey",
+   "phrase": "single-storey informal settlements",
+   "source": "Today, four out of five of its people live in single-storey informal settlements on the spreading edges of the city, where the journey to and from the centre regularly takes over two hours.",
+   "translation": "Ngày nay, bốn trong năm cư dân sống trong các khu nhà một tầng tự phát ở vùng ven đang lan rộng. Từ đó, việc đi lại giữa nhà và trung tâm thường mất hơn hai giờ.",
+   "synonyms": [
+    {
+     "en": "one-storey",
+     "vi": "một tầng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "single-level",
+     "vi": "một tầng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "with no upper floor",
+     "vi": "không có tầng trên",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "single-storey"
+   ],
+   "note": "Câu 15 • Four out of five tương ứng với most. Single-storey trái nghĩa với high-rise."
+  },
+  {
+   "id": 3208,
+   "passage": 2,
+   "number": 8,
+   "word": "informal",
+   "ipa": "ɪnˈfɔːml",
+   "pos": "adj",
+   "meaning": "tự phát",
+   "paragraph": "2",
+   "asRead": "informal",
+   "phrase": "informal settlements",
+   "source": "Today, four out of five of its people live in single-storey informal settlements on the spreading edges of the city, where the journey to and from the centre regularly takes over two hours.",
+   "translation": "Ngày nay, bốn trong năm cư dân sống trong các khu nhà một tầng tự phát ở vùng ven đang lan rộng. Từ đó, việc đi lại giữa nhà và trung tâm thường mất hơn hai giờ.",
+   "synonyms": [
+    {
+     "en": "unofficial",
+     "vi": "phi chính thức",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "unplanned",
+     "vi": "thiếu quy hoạch",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "unregulated",
+     "vi": "không được quản lý",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "informal"
+   ],
+   "note": "Câu 15 • Four out of five tương ứng với most. Single-storey trái nghĩa với high-rise."
+  },
+  {
+   "id": 3209,
+   "passage": 2,
+   "number": 9,
+   "word": "edge",
+   "ipa": "edʒ",
+   "pos": "n",
+   "meaning": "rìa thành phố",
+   "paragraph": "2",
+   "asRead": "edges",
+   "phrase": "edges of the city",
+   "source": "Today, four out of five of its people live in single-storey informal settlements on the spreading edges of the city, where the journey to and from the centre regularly takes over two hours.",
+   "translation": "Ngày nay, bốn trong năm cư dân sống trong các khu nhà một tầng tự phát ở vùng ven đang lan rộng. Từ đó, việc đi lại giữa nhà và trung tâm thường mất hơn hai giờ.",
+   "synonyms": [
+    {
+     "en": "outskirts",
+     "vi": "ngoại ô",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "fringe",
+     "vi": "vùng rìa",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "periphery",
+     "vi": "ngoại vi",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "edge",
+    "edges"
+   ],
+   "note": "Câu 15 • Four out of five tương ứng với most. Single-storey trái nghĩa với high-rise."
+  },
+  {
+   "id": 3210,
+   "passage": 2,
+   "number": 10,
+   "word": "regularly",
+   "ipa": "ˈreɡjələli",
+   "pos": "adv",
+   "meaning": "thường xuyên",
+   "paragraph": "2",
+   "asRead": "regularly",
+   "phrase": "regularly takes over two hours",
+   "source": "Today, four out of five of its people live in single-storey informal settlements on the spreading edges of the city, where the journey to and from the centre regularly takes over two hours.",
+   "translation": "Ngày nay, bốn trong năm cư dân sống trong các khu nhà một tầng tự phát ở vùng ven đang lan rộng. Từ đó, việc đi lại giữa nhà và trung tâm thường mất hơn hai giờ.",
+   "synonyms": [
+    {
+     "en": "frequently",
+     "vi": "thường xuyên",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "often",
+     "vi": "hay",
+     "literalPassageCount": 390
+    },
+    {
+     "en": "routinely",
+     "vi": "thường lệ",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 30,
+   "forms": [
+    "regularly"
+   ],
+   "note": "Câu 15 • Four out of five tương ứng với most. Single-storey trái nghĩa với high-rise."
+  },
+  {
+   "id": 3211,
+   "passage": 2,
+   "number": 11,
+   "word": "queue",
+   "ipa": "kjuː",
+   "pos": "v",
+   "meaning": "xếp hàng chờ",
+   "paragraph": "3",
+   "asRead": "queue",
+   "phrase": "queue for 20 minutes",
+   "source": "It is not unusual for cars and minibuses to queue for 20 minutes at a key intersection.",
+   "translation": "Ô tô và xe buýt nhỏ xếp hàng 20 phút tại một giao lộ quan trọng là chuyện thường.",
+   "synonyms": [
+    {
+     "en": "line up",
+     "vi": "xếp hàng",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "wait in line",
+     "vi": "chờ đến lượt",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "form a line",
+     "vi": "xếp thành hàng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "queue",
+    "queues",
+    "queuing"
+   ],
+   "note": "Not unusual là cách nói giảm, cho thấy tình huống khá phổ biến."
+  },
+  {
+   "id": 3212,
+   "passage": 2,
+   "number": 12,
+   "word": "key",
+   "ipa": "kiː",
+   "pos": "adj",
+   "meaning": "quan trọng",
+   "paragraph": "3",
+   "asRead": "key",
+   "phrase": "a key intersection",
+   "source": "It is not unusual for cars and minibuses to queue for 20 minutes at a key intersection.",
+   "translation": "Ô tô và xe buýt nhỏ xếp hàng 20 phút tại một giao lộ quan trọng là chuyện thường.",
+   "synonyms": [
+    {
+     "en": "major",
+     "vi": "chính",
+     "literalPassageCount": 198
+    },
+    {
+     "en": "important",
+     "vi": "quan trọng",
+     "literalPassageCount": 300
+    },
+    {
+     "en": "crucial",
+     "vi": "then chốt",
+     "literalPassageCount": 76
+    }
+   ],
+   "frequency": 127,
+   "forms": [
+    "key"
+   ],
+   "note": "Not unusual là cách nói giảm, cho thấy tình huống khá phổ biến."
+  },
+  {
+   "id": 3213,
+   "passage": 2,
+   "number": 13,
+   "word": "intersection",
+   "ipa": "ˌɪntəˈsekʃn",
+   "pos": "n",
+   "meaning": "giao lộ",
+   "paragraph": "3",
+   "asRead": "intersection",
+   "phrase": "a key intersection",
+   "source": "It is not unusual for cars and minibuses to queue for 20 minutes at a key intersection.",
+   "translation": "Ô tô và xe buýt nhỏ xếp hàng 20 phút tại một giao lộ quan trọng là chuyện thường.",
+   "synonyms": [
+    {
+     "en": "junction",
+     "vi": "nút giao",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "crossroads",
+     "vi": "ngã tư",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "crossing",
+     "vi": "điểm giao",
+     "literalPassageCount": 20
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "intersection"
+   ],
+   "note": "Not unusual là cách nói giảm, cho thấy tình huống khá phổ biến."
+  },
+  {
+   "id": 3214,
+   "passage": 2,
+   "number": 14,
+   "word": "suburban",
+   "ipa": "səˈbɜːbən",
+   "pos": "adj",
+   "meaning": "thuộc ngoại ô",
+   "paragraph": "3",
+   "asRead": "suburban",
+   "phrase": "suburban rail line",
+   "source": "A single suburban rail line serves residents in a few areas to the south but is tiny in the context of the wider city.",
+   "translation": "Một tuyến đường sắt ngoại ô duy nhất phục vụ cư dân ở vài khu vực phía nam, nhưng quy mô rất nhỏ so với toàn thành phố.",
+   "synonyms": [
+    {
+     "en": "outlying",
+     "vi": "ở xa trung tâm",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "peripheral",
+     "vi": "ngoại vi",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "on the outskirts",
+     "vi": "ở ngoại ô",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "suburban"
+   ],
+   "note": "Câu 16 • Serve nói đến việc phục vụ hành khách. Câu này chưa đề cập việc lấy ý kiến cư dân."
+  },
+  {
+   "id": 3215,
+   "passage": 2,
+   "number": 15,
+   "word": "serve",
+   "ipa": "sɜːv",
+   "pos": "v",
+   "meaning": "phục vụ",
+   "paragraph": "3",
+   "asRead": "serves",
+   "phrase": "serves residents",
+   "source": "A single suburban rail line serves residents in a few areas to the south but is tiny in the context of the wider city.",
+   "translation": "Một tuyến đường sắt ngoại ô duy nhất phục vụ cư dân ở vài khu vực phía nam, nhưng quy mô rất nhỏ so với toàn thành phố.",
+   "synonyms": [
+    {
+     "en": "cater for",
+     "vi": "đáp ứng",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "provide for",
+     "vi": "phục vụ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "meet the needs of",
+     "vi": "đáp ứng nhu cầu",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 104,
+   "forms": [
+    "serve",
+    "serves",
+    "served",
+    "serving"
+   ],
+   "note": "Câu 16 • Serve nói đến việc phục vụ hành khách. Câu này chưa đề cập việc lấy ý kiến cư dân."
+  },
+  {
+   "id": 3216,
+   "passage": 2,
+   "number": 16,
+   "word": "resident",
+   "ipa": "ˈrezɪdənt",
+   "pos": "n",
+   "meaning": "cư dân",
+   "paragraph": "3",
+   "asRead": "residents",
+   "phrase": "serves residents",
+   "source": "A single suburban rail line serves residents in a few areas to the south but is tiny in the context of the wider city.",
+   "translation": "Một tuyến đường sắt ngoại ô duy nhất phục vụ cư dân ở vài khu vực phía nam, nhưng quy mô rất nhỏ so với toàn thành phố.",
+   "synonyms": [
+    {
+     "en": "inhabitant",
+     "vi": "người cư trú",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "local",
+     "vi": "người địa phương",
+     "literalPassageCount": 153
+    },
+    {
+     "en": "dweller",
+     "vi": "người sống tại đó",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 33,
+   "forms": [
+    "resident",
+    "residents"
+   ],
+   "note": "Câu 16 • Serve nói đến việc phục vụ hành khách. Câu này chưa đề cập việc lấy ý kiến cư dân."
+  },
+  {
+   "id": 3217,
+   "passage": 2,
+   "number": 17,
+   "word": "reliance",
+   "ipa": "rɪˈlaɪəns",
+   "pos": "n",
+   "meaning": "sự phụ thuộc",
+   "paragraph": "4",
+   "asRead": "reliance",
+   "phrase": "reliance on four arterial roads",
+   "source": "Dar es Salaam's reliance on four arterial roads into the city is a legacy of the colonial government that planned the city at the start of the 20th century to cater for a population of 35,000.",
+   "translation": "Dar es Salaam phụ thuộc vào bốn trục đường vào thành phố. Đây là di sản của chính quyền thuộc địa từng quy hoạch đô thị vào đầu thế kỷ XX để phục vụ 35.000 dân.",
+   "synonyms": [
+    {
+     "en": "dependence",
+     "vi": "sự lệ thuộc",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "heavy use of",
+     "vi": "dùng nhiều",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "need for",
+     "vi": "nhu cầu đối với",
+     "literalPassageCount": 56
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "reliance"
+   ],
+   "note": "Legacy chỉ thứ còn lại từ quá khứ, có thể gây bất lợi ở hiện tại."
+  },
+  {
+   "id": 3218,
+   "passage": 2,
+   "number": 18,
+   "word": "arterial",
+   "ipa": "ɑːˈtɪəriəl",
+   "pos": "adj",
+   "meaning": "huyết mạch",
+   "paragraph": "4",
+   "asRead": "arterial",
+   "phrase": "arterial roads",
+   "source": "Dar es Salaam's reliance on four arterial roads into the city is a legacy of the colonial government that planned the city at the start of the 20th century to cater for a population of 35,000.",
+   "translation": "Dar es Salaam phụ thuộc vào bốn trục đường vào thành phố. Đây là di sản của chính quyền thuộc địa từng quy hoạch đô thị vào đầu thế kỷ XX để phục vụ 35.000 dân.",
+   "synonyms": [
+    {
+     "en": "main",
+     "vi": "chính",
+     "literalPassageCount": 114
+    },
+    {
+     "en": "major",
+     "vi": "lớn",
+     "literalPassageCount": 198
+    },
+    {
+     "en": "principal",
+     "vi": "chủ yếu",
+     "literalPassageCount": 26
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "arterial"
+   ],
+   "note": "Legacy chỉ thứ còn lại từ quá khứ, có thể gây bất lợi ở hiện tại."
+  },
+  {
+   "id": 3219,
+   "passage": 2,
+   "number": 19,
+   "word": "legacy",
+   "ipa": "ˈleɡəsi",
+   "pos": "n",
+   "meaning": "di sản để lại",
+   "paragraph": "4",
+   "asRead": "legacy",
+   "phrase": "a legacy of the colonial government",
+   "source": "Dar es Salaam's reliance on four arterial roads into the city is a legacy of the colonial government that planned the city at the start of the 20th century to cater for a population of 35,000.",
+   "translation": "Dar es Salaam phụ thuộc vào bốn trục đường vào thành phố. Đây là di sản của chính quyền thuộc địa từng quy hoạch đô thị vào đầu thế kỷ XX để phục vụ 35.000 dân.",
+   "synonyms": [
+    {
+     "en": "inheritance",
+     "vi": "thứ thừa hưởng",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "lasting effect",
+     "vi": "hệ quả lâu dài",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "remnant",
+     "vi": "tàn dư",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 21,
+   "forms": [
+    "legacy",
+    "legacies"
+   ],
+   "note": "Legacy chỉ thứ còn lại từ quá khứ, có thể gây bất lợi ở hiện tại."
+  },
+  {
+   "id": 3220,
+   "passage": 2,
+   "number": 20,
+   "word": "cater for",
+   "ipa": "ˈkeɪtə fə",
+   "pos": "v",
+   "meaning": "đáp ứng nhu cầu của",
+   "paragraph": "4",
+   "asRead": "cater for",
+   "phrase": "cater for a population",
+   "source": "Dar es Salaam's reliance on four arterial roads into the city is a legacy of the colonial government that planned the city at the start of the 20th century to cater for a population of 35,000.",
+   "translation": "Dar es Salaam phụ thuộc vào bốn trục đường vào thành phố. Đây là di sản của chính quyền thuộc địa từng quy hoạch đô thị vào đầu thế kỷ XX để phục vụ 35.000 dân.",
+   "synonyms": [
+    {
+     "en": "serve",
+     "vi": "phục vụ",
+     "literalPassageCount": 47
+    },
+    {
+     "en": "provide for",
+     "vi": "đáp ứng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "accommodate",
+     "vi": "đáp ứng",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "cater for",
+    "catering for"
+   ],
+   "note": "Legacy chỉ thứ còn lại từ quá khứ, có thể gây bất lợi ở hiện tại."
+  },
+  {
+   "id": 3221,
+   "passage": 2,
+   "number": 21,
+   "word": "periphery",
+   "ipa": "pəˈrɪfəri",
+   "pos": "n",
+   "meaning": "vùng ngoại vi",
+   "paragraph": "4",
+   "asRead": "periphery",
+   "phrase": "on the periphery",
+   "source": "Nearly all the expansion is happening on the periphery, and nearly all takes place informally without any agreed strategy.",
+   "translation": "Gần như toàn bộ quá trình mở rộng diễn ra ở ngoại vi và hầu hết đều tự phát, thiếu một chiến lược được thống nhất.",
+   "synonyms": [
+    {
+     "en": "edge",
+     "vi": "rìa",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "fringe",
+     "vi": "vùng ven",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "outskirts",
+     "vi": "ngoại ô",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "periphery"
+   ],
+   "note": "Câu 17 • Without any agreed strategy là manh mối cho unplanned. Nearly all vẫn cho phép ngoại lệ."
+  },
+  {
+   "id": 3222,
+   "passage": 2,
+   "number": 22,
+   "word": "take place",
+   "ipa": "teɪk pleɪs",
+   "pos": "v",
+   "meaning": "diễn ra",
+   "paragraph": "4",
+   "asRead": "takes place",
+   "phrase": "takes place informally",
+   "source": "Nearly all the expansion is happening on the periphery, and nearly all takes place informally without any agreed strategy.",
+   "translation": "Gần như toàn bộ quá trình mở rộng diễn ra ở ngoại vi và hầu hết đều tự phát, thiếu một chiến lược được thống nhất.",
+   "synonyms": [
+    {
+     "en": "happen",
+     "vi": "xảy ra",
+     "literalPassageCount": 63
+    },
+    {
+     "en": "occur",
+     "vi": "diễn ra",
+     "literalPassageCount": 54
+    },
+    {
+     "en": "come about",
+     "vi": "xảy đến",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 66,
+   "forms": [
+    "take place",
+    "takes place",
+    "took place",
+    "taken place",
+    "taking place"
+   ],
+   "note": "Câu 17 • Without any agreed strategy là manh mối cho unplanned. Nearly all vẫn cho phép ngoại lệ."
+  },
+  {
+   "id": 3223,
+   "passage": 2,
+   "number": 23,
+   "word": "strategy",
+   "ipa": "ˈstrætədʒi",
+   "pos": "n",
+   "meaning": "chiến lược",
+   "paragraph": "4",
+   "asRead": "strategy",
+   "phrase": "agreed strategy",
+   "source": "Nearly all the expansion is happening on the periphery, and nearly all takes place informally without any agreed strategy.",
+   "translation": "Gần như toàn bộ quá trình mở rộng diễn ra ở ngoại vi và hầu hết đều tự phát, thiếu một chiến lược được thống nhất.",
+   "synonyms": [
+    {
+     "en": "plan",
+     "vi": "kế hoạch",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "approach",
+     "vi": "cách tiếp cận",
+     "literalPassageCount": 130
+    },
+    {
+     "en": "course of action",
+     "vi": "hướng hành động",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 72,
+   "forms": [
+    "strategy",
+    "strategies"
+   ],
+   "note": "Câu 17 • Without any agreed strategy là manh mối cho unplanned. Nearly all vẫn cho phép ngoại lệ."
+  },
+  {
+   "id": 3224,
+   "passage": 2,
+   "number": 24,
+   "word": "achievable",
+   "ipa": "əˈtʃiːvəbl",
+   "pos": "adj",
+   "meaning": "khả thi",
+   "paragraph": "5",
+   "asRead": "achievable",
+   "phrase": "more achievable method",
+   "source": "It has chosen a less exciting but cheaper and more achievable method: the bus.",
+   "translation": "Thành phố chọn một phương án kém hấp dẫn hơn nhưng rẻ hơn và khả thi hơn, đó là xe buýt.",
+   "synonyms": [
+    {
+     "en": "feasible",
+     "vi": "khả thi",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "attainable",
+     "vi": "có thể đạt được",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "realistic",
+     "vi": "thực tế",
+     "literalPassageCount": 12
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "achievable"
+   ],
+   "note": "Câu 18 • It chỉ Dar es Salaam. Sau but là hai ưu thế khi so sánh với đường sắt đô thị."
+  },
+  {
+   "id": 3225,
+   "passage": 2,
+   "number": 25,
+   "word": "method",
+   "ipa": "ˈmeθəd",
+   "pos": "n",
+   "meaning": "phương pháp",
+   "paragraph": "5",
+   "asRead": "method",
+   "phrase": "more achievable method",
+   "source": "It has chosen a less exciting but cheaper and more achievable method: the bus.",
+   "translation": "Thành phố chọn một phương án kém hấp dẫn hơn nhưng rẻ hơn và khả thi hơn, đó là xe buýt.",
+   "synonyms": [
+    {
+     "en": "approach",
+     "vi": "cách tiếp cận",
+     "literalPassageCount": 130
+    },
+    {
+     "en": "means",
+     "vi": "phương tiện",
+     "literalPassageCount": 194
+    },
+    {
+     "en": "way",
+     "vi": "cách",
+     "literalPassageCount": 445
+    }
+   ],
+   "frequency": 149,
+   "forms": [
+    "method",
+    "methods"
+   ],
+   "note": "Câu 18 • It chỉ Dar es Salaam. Sau but là hai ưu thế khi so sánh với đường sắt đô thị."
+  },
+  {
+   "id": 3226,
+   "passage": 2,
+   "number": 26,
+   "word": "rapid",
+   "ipa": "ˈræpɪd",
+   "pos": "adj",
+   "meaning": "nhanh",
+   "paragraph": "6",
+   "asRead": "rapid",
+   "phrase": "rapid transit",
+   "source": "The DART bus rapid transit (BRT) system runs on bus lanes separated from other traffic, mostly in the middle of the road to reduce stoppages.",
+   "translation": "Hệ thống xe buýt nhanh DART chạy trên làn tách biệt với các phương tiện khác, thường ở giữa đường để giảm thời gian phải dừng.",
+   "synonyms": [
+    {
+     "en": "fast",
+     "vi": "nhanh",
+     "literalPassageCount": 65
+    },
+    {
+     "en": "swift",
+     "vi": "nhanh chóng",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "speedy",
+     "vi": "mau lẹ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 59,
+   "forms": [
+    "rapid"
+   ],
+   "note": "Câu 19 • Separated from other traffic gợi ý làn riêng. Reduce stoppages được diễn đạt lại bằng cut down on delays."
+  },
+  {
+   "id": 3227,
+   "passage": 2,
+   "number": 27,
+   "word": "separate",
+   "ipa": "ˈsepəreɪt",
+   "pos": "v",
+   "meaning": "tách riêng",
+   "paragraph": "6",
+   "asRead": "separated",
+   "phrase": "separated from other traffic",
+   "source": "The DART bus rapid transit (BRT) system runs on bus lanes separated from other traffic, mostly in the middle of the road to reduce stoppages.",
+   "translation": "Hệ thống xe buýt nhanh DART chạy trên làn tách biệt với các phương tiện khác, thường ở giữa đường để giảm thời gian phải dừng.",
+   "synonyms": [
+    {
+     "en": "divide",
+     "vi": "chia tách",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "segregate",
+     "vi": "tách biệt",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "isolate",
+     "vi": "cách ly",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 76,
+   "forms": [
+    "separate",
+    "separates",
+    "separated",
+    "separating"
+   ],
+   "note": "Câu 19 • Separated from other traffic gợi ý làn riêng. Reduce stoppages được diễn đạt lại bằng cut down on delays."
+  },
+  {
+   "id": 3228,
+   "passage": 2,
+   "number": 28,
+   "word": "reduce",
+   "ipa": "rɪˈdjuːs",
+   "pos": "v",
+   "meaning": "giảm bớt",
+   "paragraph": "6",
+   "asRead": "reduce",
+   "phrase": "reduce stoppages",
+   "source": "The DART bus rapid transit (BRT) system runs on bus lanes separated from other traffic, mostly in the middle of the road to reduce stoppages.",
+   "translation": "Hệ thống xe buýt nhanh DART chạy trên làn tách biệt với các phương tiện khác, thường ở giữa đường để giảm thời gian phải dừng.",
+   "synonyms": [
+    {
+     "en": "cut down on",
+     "vi": "cắt giảm",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "decrease",
+     "vi": "giảm",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "minimise",
+     "vi": "giảm thiểu",
+     "literalPassageCount": 14
+    }
+   ],
+   "frequency": 160,
+   "forms": [
+    "reduce",
+    "reduces",
+    "reduced",
+    "reducing"
+   ],
+   "note": "Câu 19 • Separated from other traffic gợi ý làn riêng. Reduce stoppages được diễn đạt lại bằng cut down on delays."
+  },
+  {
+   "id": 3229,
+   "passage": 2,
+   "number": 29,
+   "word": "stoppage",
+   "ipa": "ˈstɒpɪdʒ",
+   "pos": "n",
+   "meaning": "lần ngừng di chuyển",
+   "paragraph": "6",
+   "asRead": "stoppages",
+   "phrase": "reduce stoppages",
+   "source": "The DART bus rapid transit (BRT) system runs on bus lanes separated from other traffic, mostly in the middle of the road to reduce stoppages.",
+   "translation": "Hệ thống xe buýt nhanh DART chạy trên làn tách biệt với các phương tiện khác, thường ở giữa đường để giảm thời gian phải dừng.",
+   "synonyms": [
+    {
+     "en": "halt",
+     "vi": "lần dừng",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "interruption",
+     "vi": "gián đoạn",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "delay",
+     "vi": "chậm trễ",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "stoppages"
+   ],
+   "note": "Câu 19 • Separated from other traffic gợi ý làn riêng. Reduce stoppages được diễn đạt lại bằng cut down on delays."
+  },
+  {
+   "id": 3230,
+   "passage": 2,
+   "number": 30,
+   "word": "purchase",
+   "ipa": "ˈpɜːtʃəs",
+   "pos": "n",
+   "meaning": "việc mua",
+   "paragraph": "6",
+   "asRead": "purchase",
+   "phrase": "Ticket purchase",
+   "source": "Ticket purchase and control takes place at stations prior to boarding and the buses are step-free, which means the entire route is accessible to people using wheelchairs or who are travelling with baby buggies.",
+   "translation": "Khách mua vé và được kiểm vé tại trạm trước khi lên xe. Xe không có bậc lên xuống nên người dùng xe lăn hoặc đẩy xe em bé có thể đi toàn tuyến.",
+   "synonyms": [
+    {
+     "en": "buying",
+     "vi": "việc mua",
+     "literalPassageCount": 20
+    },
+    {
+     "en": "acquisition",
+     "vi": "việc có được",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "procurement",
+     "vi": "việc mua sắm",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 35,
+   "forms": [
+    "purchase",
+    "purchases"
+   ],
+   "note": "Câu 20–21 • Prior to đi với danh từ hoặc V-ing. Entire route tương ứng với every part of the system."
+  },
+  {
+   "id": 3231,
+   "passage": 2,
+   "number": 31,
+   "word": "prior to",
+   "ipa": "ˈpraɪə tə",
+   "pos": "prep",
+   "meaning": "trước khi",
+   "paragraph": "6",
+   "asRead": "prior to",
+   "phrase": "prior to boarding",
+   "source": "Ticket purchase and control takes place at stations prior to boarding and the buses are step-free, which means the entire route is accessible to people using wheelchairs or who are travelling with baby buggies.",
+   "translation": "Khách mua vé và được kiểm vé tại trạm trước khi lên xe. Xe không có bậc lên xuống nên người dùng xe lăn hoặc đẩy xe em bé có thể đi toàn tuyến.",
+   "synonyms": [
+    {
+     "en": "before",
+     "vi": "trước",
+     "literalPassageCount": 322
+    },
+    {
+     "en": "ahead of",
+     "vi": "trước",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "in advance of",
+     "vi": "trước",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "prior to"
+   ],
+   "note": "Câu 20–21 • Prior to đi với danh từ hoặc V-ing. Entire route tương ứng với every part of the system."
+  },
+  {
+   "id": 3232,
+   "passage": 2,
+   "number": 32,
+   "word": "boarding",
+   "ipa": "ˈbɔːdɪŋ",
+   "pos": "n",
+   "meaning": "việc lên xe",
+   "paragraph": "6",
+   "asRead": "boarding",
+   "phrase": "prior to boarding",
+   "source": "Ticket purchase and control takes place at stations prior to boarding and the buses are step-free, which means the entire route is accessible to people using wheelchairs or who are travelling with baby buggies.",
+   "translation": "Khách mua vé và được kiểm vé tại trạm trước khi lên xe. Xe không có bậc lên xuống nên người dùng xe lăn hoặc đẩy xe em bé có thể đi toàn tuyến.",
+   "synonyms": [
+    {
+     "en": "getting on",
+     "vi": "lên xe",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "embarking",
+     "vi": "lên phương tiện",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "entering the bus",
+     "vi": "bước lên xe",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "boarding"
+   ],
+   "note": "Câu 20–21 • Prior to đi với danh từ hoặc V-ing. Entire route tương ứng với every part of the system."
+  },
+  {
+   "id": 3233,
+   "passage": 2,
+   "number": 33,
+   "word": "accessible",
+   "ipa": "əkˈsesəbl",
+   "pos": "adj",
+   "meaning": "có thể sử dụng được",
+   "paragraph": "6",
+   "asRead": "accessible",
+   "phrase": "accessible to people",
+   "source": "Ticket purchase and control takes place at stations prior to boarding and the buses are step-free, which means the entire route is accessible to people using wheelchairs or who are travelling with baby buggies.",
+   "translation": "Khách mua vé và được kiểm vé tại trạm trước khi lên xe. Xe không có bậc lên xuống nên người dùng xe lăn hoặc đẩy xe em bé có thể đi toàn tuyến.",
+   "synonyms": [
+    {
+     "en": "usable",
+     "vi": "dùng được",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "open to",
+     "vi": "mở cho",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "available to",
+     "vi": "dành cho",
+     "literalPassageCount": 39
+    }
+   ],
+   "frequency": 26,
+   "forms": [
+    "accessible"
+   ],
+   "note": "Câu 20–21 • Prior to đi với danh từ hoặc V-ing. Entire route tương ứng với every part of the system."
+  },
+  {
+   "id": 3234,
+   "passage": 2,
+   "number": 34,
+   "word": "refuse",
+   "ipa": "rɪˈfjuːz",
+   "pos": "v",
+   "meaning": "từ chối",
+   "paragraph": "7",
+   "asRead": "refuse",
+   "phrase": "refuse to turn on",
+   "source": "He says it is not perfect, though, complaining that drivers often refuse to turn on the air conditioning to save fuel.",
+   "translation": "Dù vậy, anh cho biết hệ thống chưa hoàn hảo và phàn nàn rằng các tài xế thường từ chối bật điều hòa để tiết kiệm nhiên liệu.",
+   "synonyms": [
+    {
+     "en": "decline",
+     "vi": "từ chối",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "say no",
+     "vi": "không đồng ý",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "be unwilling",
+     "vi": "không sẵn lòng",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 19,
+   "forms": [
+    "refuse",
+    "refuses",
+    "refused",
+    "refusing"
+   ],
+   "note": "Câu 22 • Turn on được đổi thành activate. Save fuel là giảm lượng nhiên liệu sử dụng."
+  },
+  {
+   "id": 3235,
+   "passage": 2,
+   "number": 35,
+   "word": "turn on",
+   "ipa": "tɜːn ɒn",
+   "pos": "v",
+   "meaning": "bật thiết bị",
+   "paragraph": "7",
+   "asRead": "turn on",
+   "phrase": "turn on the air conditioning",
+   "source": "He says it is not perfect, though, complaining that drivers often refuse to turn on the air conditioning to save fuel.",
+   "translation": "Dù vậy, anh cho biết hệ thống chưa hoàn hảo và phàn nàn rằng các tài xế thường từ chối bật điều hòa để tiết kiệm nhiên liệu.",
+   "synonyms": [
+    {
+     "en": "switch on",
+     "vi": "bật",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "activate",
+     "vi": "kích hoạt",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "start",
+     "vi": "khởi động",
+     "literalPassageCount": 120
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "turn on",
+    "turned on",
+    "turning on"
+   ],
+   "note": "Câu 22 • Turn on được đổi thành activate. Save fuel là giảm lượng nhiên liệu sử dụng."
+  },
+  {
+   "id": 3236,
+   "passage": 2,
+   "number": 36,
+   "word": "save",
+   "ipa": "seɪv",
+   "pos": "v",
+   "meaning": "tiết kiệm",
+   "paragraph": "7",
+   "asRead": "save",
+   "phrase": "save fuel",
+   "source": "He says it is not perfect, though, complaining that drivers often refuse to turn on the air conditioning to save fuel.",
+   "translation": "Dù vậy, anh cho biết hệ thống chưa hoàn hảo và phàn nàn rằng các tài xế thường từ chối bật điều hòa để tiết kiệm nhiên liệu.",
+   "synonyms": [
+    {
+     "en": "conserve",
+     "vi": "giữ gìn",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "economise on",
+     "vi": "tiết kiệm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "use less",
+     "vi": "dùng ít hơn",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 83,
+   "forms": [
+    "save",
+    "saves",
+    "saved",
+    "saving"
+   ],
+   "note": "Câu 22 • Turn on được đổi thành activate. Save fuel là giảm lượng nhiên liệu sử dụng."
+  },
+  {
+   "id": 3237,
+   "passage": 2,
+   "number": 37,
+   "word": "serious",
+   "ipa": "ˈsɪəriəs",
+   "pos": "adj",
+   "meaning": "nghiêm trọng",
+   "paragraph": "8",
+   "asRead": "serious",
+   "phrase": "a serious flood",
+   "source": "A shortage of buses after a serious flood at the main depot during the rainy season means the system is carrying 200,000 people a day - half the expected capacity.",
+   "translation": "Sau trận lụt nghiêm trọng tại bến xe chính vào mùa mưa, hệ thống thiếu xe nên chỉ chở được 200.000 hành khách mỗi ngày, bằng một nửa công suất dự kiến.",
+   "synonyms": [
+    {
+     "en": "severe",
+     "vi": "nặng",
+     "literalPassageCount": 25
+    },
+    {
+     "en": "major",
+     "vi": "lớn",
+     "literalPassageCount": 198
+    },
+    {
+     "en": "grave",
+     "vi": "nghiêm trọng",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 82,
+   "forms": [
+    "serious"
+   ],
+   "note": "Câu 23 • Serious tương ứng với severe. Một nửa công suất là lượng thực chở, khác với mức dự kiến."
+  },
+  {
+   "id": 3238,
+   "passage": 2,
+   "number": 38,
+   "word": "expected",
+   "ipa": "ɪkˈspektɪd",
+   "pos": "adj",
+   "meaning": "dự kiến",
+   "paragraph": "8",
+   "asRead": "expected",
+   "phrase": "expected capacity",
+   "source": "A shortage of buses after a serious flood at the main depot during the rainy season means the system is carrying 200,000 people a day - half the expected capacity.",
+   "translation": "Sau trận lụt nghiêm trọng tại bến xe chính vào mùa mưa, hệ thống thiếu xe nên chỉ chở được 200.000 hành khách mỗi ngày, bằng một nửa công suất dự kiến.",
+   "synonyms": [
+    {
+     "en": "anticipated",
+     "vi": "dự tính",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "projected",
+     "vi": "dự báo",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "forecast",
+     "vi": "dự đoán",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 66,
+   "forms": [
+    "expected"
+   ],
+   "note": "Câu 23 • Serious tương ứng với severe. Một nửa công suất là lượng thực chở, khác với mức dự kiến."
+  },
+  {
+   "id": 3239,
+   "passage": 2,
+   "number": 39,
+   "word": "capacity",
+   "ipa": "kəˈpæsəti",
+   "pos": "n",
+   "meaning": "sức chở",
+   "paragraph": "8",
+   "asRead": "capacity",
+   "phrase": "half the expected capacity",
+   "source": "A shortage of buses after a serious flood at the main depot during the rainy season means the system is carrying 200,000 people a day - half the expected capacity.",
+   "translation": "Sau trận lụt nghiêm trọng tại bến xe chính vào mùa mưa, hệ thống thiếu xe nên chỉ chở được 200.000 hành khách mỗi ngày, bằng một nửa công suất dự kiến.",
+   "synonyms": [
+    {
+     "en": "carrying ability",
+     "vi": "sức chở",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "maximum load",
+     "vi": "tải tối đa",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "passenger limit",
+     "vi": "giới hạn số khách",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 60,
+   "forms": [
+    "capacity",
+    "capacities"
+   ],
+   "note": "Câu 23 • Serious tương ứng với severe. Một nửa công suất là lượng thực chở, khác với mức dự kiến."
+  },
+  {
+   "id": 3240,
+   "passage": 2,
+   "number": 40,
+   "word": "force",
+   "ipa": "fɔːs",
+   "pos": "v",
+   "meaning": "buộc phải",
+   "paragraph": "8",
+   "asRead": "forcing",
+   "phrase": "forcing passengers to buy",
+   "source": "Smartcards can't be used as the mechanical readers aren't working either, forcing passengers to buy individual paper tickets for every journey.",
+   "translation": "Thẻ thông minh cũng không dùng được vì máy đọc thẻ không hoạt động, buộc hành khách phải mua vé giấy riêng cho từng chuyến.",
+   "synonyms": [
+    {
+     "en": "compel",
+     "vi": "ép buộc",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "oblige",
+     "vi": "bắt buộc",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "leave no choice",
+     "vi": "không cho lựa chọn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 112,
+   "forms": [
+    "force",
+    "forces",
+    "forced",
+    "forcing"
+   ],
+   "note": "Câu 24 • Aren’t working tương ứng với out of action. Phân biệt thiết bị hỏng với vật không dùng được vì thiết bị hỏng."
+  },
+  {
+   "id": 3241,
+   "passage": 2,
+   "number": 41,
+   "word": "individual",
+   "ipa": "ˌɪndɪˈvɪdʒuəl",
+   "pos": "adj",
+   "meaning": "riêng từng chiếc",
+   "paragraph": "8",
+   "asRead": "individual",
+   "phrase": "individual paper tickets",
+   "source": "Smartcards can't be used as the mechanical readers aren't working either, forcing passengers to buy individual paper tickets for every journey.",
+   "translation": "Thẻ thông minh cũng không dùng được vì máy đọc thẻ không hoạt động, buộc hành khách phải mua vé giấy riêng cho từng chuyến.",
+   "synonyms": [
+    {
+     "en": "separate",
+     "vi": "riêng",
+     "literalPassageCount": 47
+    },
+    {
+     "en": "single",
+     "vi": "đơn lẻ",
+     "literalPassageCount": 143
+    },
+    {
+     "en": "distinct",
+     "vi": "tách biệt",
+     "literalPassageCount": 47
+    }
+   ],
+   "frequency": 131,
+   "forms": [
+    "individual"
+   ],
+   "note": "Câu 24 • Aren’t working tương ứng với out of action. Phân biệt thiết bị hỏng với vật không dùng được vì thiết bị hỏng."
+  },
+  {
+   "id": 3242,
+   "passage": 2,
+   "number": 42,
+   "word": "as a result",
+   "ipa": "æz ə rɪˈzʌlt",
+   "pos": "phr",
+   "meaning": "vì thế",
+   "paragraph": "8",
+   "asRead": "As a result",
+   "phrase": "As a result",
+   "source": "As a result, queues are considerable at peak times.",
+   "translation": "Vì thế, vào giờ cao điểm, hàng người chờ rất dài.",
+   "synonyms": [
+    {
+     "en": "therefore",
+     "vi": "do đó",
+     "literalPassageCount": 111
+    },
+    {
+     "en": "consequently",
+     "vi": "hệ quả là",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "thus",
+     "vi": "do vậy",
+     "literalPassageCount": 129
+    }
+   ],
+   "frequency": 118,
+   "forms": [
+    "as a result"
+   ],
+   "note": "Câu 26 • Peak times tương ứng với rush hours. Queues ở đây là danh từ số nhiều."
+  },
+  {
+   "id": 3243,
+   "passage": 2,
+   "number": 43,
+   "word": "considerable",
+   "ipa": "kənˈsɪdərəbl",
+   "pos": "adj",
+   "meaning": "đáng kể",
+   "paragraph": "8",
+   "asRead": "considerable",
+   "phrase": "queues are considerable",
+   "source": "As a result, queues are considerable at peak times.",
+   "translation": "Vì thế, vào giờ cao điểm, hàng người chờ rất dài.",
+   "synonyms": [
+    {
+     "en": "substantial",
+     "vi": "lớn",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "significant",
+     "vi": "đáng kể",
+     "literalPassageCount": 147
+    },
+    {
+     "en": "sizeable",
+     "vi": "khá lớn",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 69,
+   "forms": [
+    "considerable"
+   ],
+   "note": "Câu 26 • Peak times tương ứng với rush hours. Queues ở đây là danh từ số nhiều."
+  },
+  {
+   "id": 3244,
+   "passage": 2,
+   "number": 44,
+   "word": "peak times",
+   "ipa": "piːk taɪmz",
+   "pos": "n",
+   "meaning": "giờ cao điểm",
+   "paragraph": "8",
+   "asRead": "peak times",
+   "phrase": "at peak times",
+   "source": "As a result, queues are considerable at peak times.",
+   "translation": "Vì thế, vào giờ cao điểm, hàng người chờ rất dài.",
+   "synonyms": [
+    {
+     "en": "rush hours",
+     "vi": "giờ cao điểm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "busy periods",
+     "vi": "lúc đông",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "peak hours",
+     "vi": "giờ đông nhất",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "peak times"
+   ],
+   "note": "Câu 26 • Peak times tương ứng với rush hours. Queues ở đây là danh từ số nhiều."
+  },
+  {
+   "id": 3245,
+   "passage": 2,
+   "number": 45,
+   "word": "construction",
+   "ipa": "kənˈstrʌkʃn",
+   "pos": "n",
+   "meaning": "việc xây dựng",
+   "paragraph": "9",
+   "asRead": "Construction",
+   "phrase": "Construction on both routes",
+   "source": "Construction on both routes is due to start imminently.",
+   "translation": "Việc xây dựng cả hai tuyến dự kiến sẽ sớm bắt đầu.",
+   "synonyms": [
+    {
+     "en": "building",
+     "vi": "xây dựng",
+     "literalPassageCount": 104
+    },
+    {
+     "en": "development",
+     "vi": "phát triển",
+     "literalPassageCount": 196
+    },
+    {
+     "en": "building work",
+     "vi": "công tác xây dựng",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 75,
+   "forms": [
+    "construction",
+    "constructions"
+   ],
+   "note": "Be due to + động từ nêu lịch dự kiến. Due to + danh từ lại thường chỉ nguyên nhân."
+  },
+  {
+   "id": 3246,
+   "passage": 2,
+   "number": 46,
+   "word": "imminently",
+   "ipa": "ˈɪmɪnəntli",
+   "pos": "adv",
+   "meaning": "rất sớm",
+   "paragraph": "9",
+   "asRead": "imminently",
+   "phrase": "start imminently",
+   "source": "Construction on both routes is due to start imminently.",
+   "translation": "Việc xây dựng cả hai tuyến dự kiến sẽ sớm bắt đầu.",
+   "synonyms": [
+    {
+     "en": "very soon",
+     "vi": "rất sớm",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "shortly",
+     "vi": "sắp tới",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "any moment",
+     "vi": "bất cứ lúc nào",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "imminently"
+   ],
+   "note": "Be due to + động từ nêu lịch dự kiến. Due to + danh từ lại thường chỉ nguyên nhân."
+  },
+  {
+   "id": 3247,
+   "passage": 2,
+   "number": 47,
+   "word": "preliminary",
+   "ipa": "prɪˈlɪmɪnəri",
+   "pos": "adj",
+   "meaning": "sơ bộ",
+   "paragraph": "9",
+   "asRead": "preliminary",
+   "phrase": "preliminary design stage",
+   "source": "Phase IV, towards Bagamoyo in the north, is in the preliminary design stage.",
+   "translation": "Giai đoạn IV hướng về Bagamoyo ở phía bắc đang trong bước thiết kế sơ bộ.",
+   "synonyms": [
+    {
+     "en": "initial",
+     "vi": "ban đầu",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "early",
+     "vi": "sớm",
+     "literalPassageCount": 271
+    },
+    {
+     "en": "preparatory",
+     "vi": "chuẩn bị",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "preliminary"
+   ],
+   "note": "In the design stage nói về khâu thiết kế. Phân biệt với bắt đầu thi công."
+  },
+  {
+   "id": 3248,
+   "passage": 2,
+   "number": 48,
+   "word": "stakeholder",
+   "ipa": "ˈsteɪkhəʊldə",
+   "pos": "n",
+   "meaning": "bên liên quan",
+   "paragraph": "10",
+   "asRead": "stakeholders",
+   "phrase": "existing stakeholders",
+   "source": "'Bus rapid transit allows existing stakeholders to get involved.",
+   "translation": "Xe buýt nhanh cho phép các bên liên quan hiện có cùng tham gia.",
+   "synonyms": [
+    {
+     "en": "interested party",
+     "vi": "bên quan tâm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "affected party",
+     "vi": "bên chịu tác động",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "party involved",
+     "vi": "bên tham gia",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "stakeholder",
+    "stakeholders"
+   ],
+   "note": "Existing chỉ các bên đã có mặt từ trước thời điểm dự án được triển khai."
+  },
+  {
+   "id": 3249,
+   "passage": 2,
+   "number": 49,
+   "word": "get involved",
+   "ipa": "ɡet ɪnˈvɒlvd",
+   "pos": "v",
+   "meaning": "tham gia",
+   "paragraph": "10",
+   "asRead": "get involved",
+   "phrase": "to get involved",
+   "source": "'Bus rapid transit allows existing stakeholders to get involved.",
+   "translation": "Xe buýt nhanh cho phép các bên liên quan hiện có cùng tham gia.",
+   "synonyms": [
+    {
+     "en": "participate",
+     "vi": "tham gia",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "take part",
+     "vi": "góp mặt",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "join in",
+     "vi": "cùng tham gia",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "get involved"
+   ],
+   "note": "Existing chỉ các bên đã có mặt từ trước thời điểm dự án được triển khai."
+  },
+  {
+   "id": 3250,
+   "passage": 2,
+   "number": 50,
+   "word": "transformational",
+   "ipa": "ˌtrænsfəˈmeɪʃənl",
+   "pos": "adj",
+   "meaning": "tạo chuyển biến lớn",
+   "paragraph": "10",
+   "asRead": "transformational",
+   "phrase": "has been transformational",
+   "source": "Bus rapid transit has been transformational for Dar es Salaam.",
+   "translation": "Xe buýt nhanh đã tạo ra thay đổi lớn cho Dar es Salaam.",
+   "synonyms": [
+    {
+     "en": "transformative",
+     "vi": "tạo thay đổi lớn",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "revolutionary",
+     "vi": "có tính cách mạng",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "far-reaching",
+     "vi": "sâu rộng",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "transformational"
+   ],
+   "note": "Hậu tố -al biến transformation thành tính từ mô tả tác động."
+  },
+  {
+   "id": 3301,
+   "passage": 3,
+   "number": 1,
+   "word": "thick and fast",
+   "ipa": "θɪk ən fɑːst",
+   "pos": "phr",
+   "meaning": "dồn dập",
+   "paragraph": "1",
+   "asRead": "thick and fast",
+   "phrase": "come thick and fast",
+   "source": "Discoveries have come thick and fast over the last decade or so, and these have forced us to rethink many crucial points, such as how old our species is - about 300,000 years old as opposed to 200,000 - and what extinct hominins, such as our cousins the Neanderthals, were really like.",
+   "translation": "Khoảng một thập kỷ qua, các phát hiện liên tiếp buộc ta xem xét lại nhiều vấn đề then chốt, như tuổi đời của loài người, khoảng 300.000 năm thay vì 200.000 năm, và thực chất các loài người cổ đã tuyệt chủng như họ hàng Neanderthal của ta từng ra sao.",
+   "synonyms": [
+    {
+     "en": "frequently",
+     "vi": "thường xuyên",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "in quick succession",
+     "vi": "dồn dập",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "at a rapid rate",
+     "vi": "rất nhanh",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "thick and fast"
+   ],
+   "note": "Come thick and fast mô tả sự việc xảy ra dồn dập. As opposed to đặt nhận định mới cạnh con số cũ."
+  },
+  {
+   "id": 3302,
+   "passage": 3,
+   "number": 2,
+   "word": "rethink",
+   "ipa": "ˌriːˈθɪŋk",
+   "pos": "v",
+   "meaning": "xem xét lại",
+   "paragraph": "1",
+   "asRead": "rethink",
+   "phrase": "rethink many crucial points",
+   "source": "Discoveries have come thick and fast over the last decade or so, and these have forced us to rethink many crucial points, such as how old our species is - about 300,000 years old as opposed to 200,000 - and what extinct hominins, such as our cousins the Neanderthals, were really like.",
+   "translation": "Khoảng một thập kỷ qua, các phát hiện liên tiếp buộc ta xem xét lại nhiều vấn đề then chốt, như tuổi đời của loài người, khoảng 300.000 năm thay vì 200.000 năm, và thực chất các loài người cổ đã tuyệt chủng như họ hàng Neanderthal của ta từng ra sao.",
+   "synonyms": [
+    {
+     "en": "reconsider",
+     "vi": "cân nhắc lại",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "reassess",
+     "vi": "đánh giá lại",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "re-evaluate",
+     "vi": "thẩm định lại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "rethink",
+    "rethinking"
+   ],
+   "note": "Come thick and fast mô tả sự việc xảy ra dồn dập. As opposed to đặt nhận định mới cạnh con số cũ."
+  },
+  {
+   "id": 3303,
+   "passage": 3,
+   "number": 3,
+   "word": "crucial",
+   "ipa": "ˈkruːʃl",
+   "pos": "adj",
+   "meaning": "then chốt",
+   "paragraph": "1",
+   "asRead": "crucial",
+   "phrase": "crucial points",
+   "source": "Discoveries have come thick and fast over the last decade or so, and these have forced us to rethink many crucial points, such as how old our species is - about 300,000 years old as opposed to 200,000 - and what extinct hominins, such as our cousins the Neanderthals, were really like.",
+   "translation": "Khoảng một thập kỷ qua, các phát hiện liên tiếp buộc ta xem xét lại nhiều vấn đề then chốt, như tuổi đời của loài người, khoảng 300.000 năm thay vì 200.000 năm, và thực chất các loài người cổ đã tuyệt chủng như họ hàng Neanderthal của ta từng ra sao.",
+   "synonyms": [
+    {
+     "en": "vital",
+     "vi": "thiết yếu",
+     "literalPassageCount": 68
+    },
+    {
+     "en": "critical",
+     "vi": "trọng yếu",
+     "literalPassageCount": 76
+    },
+    {
+     "en": "essential",
+     "vi": "cốt yếu",
+     "literalPassageCount": 90
+    }
+   ],
+   "frequency": 76,
+   "forms": [
+    "crucial"
+   ],
+   "note": "Come thick and fast mô tả sự việc xảy ra dồn dập. As opposed to đặt nhận định mới cạnh con số cũ."
+  },
+  {
+   "id": 3304,
+   "passage": 3,
+   "number": 4,
+   "word": "extinct",
+   "ipa": "ɪkˈstɪŋkt",
+   "pos": "adj",
+   "meaning": "đã tuyệt chủng",
+   "paragraph": "1",
+   "asRead": "extinct",
+   "phrase": "extinct hominins",
+   "source": "Discoveries have come thick and fast over the last decade or so, and these have forced us to rethink many crucial points, such as how old our species is - about 300,000 years old as opposed to 200,000 - and what extinct hominins, such as our cousins the Neanderthals, were really like.",
+   "translation": "Khoảng một thập kỷ qua, các phát hiện liên tiếp buộc ta xem xét lại nhiều vấn đề then chốt, như tuổi đời của loài người, khoảng 300.000 năm thay vì 200.000 năm, và thực chất các loài người cổ đã tuyệt chủng như họ hàng Neanderthal của ta từng ra sao.",
+   "synonyms": [
+    {
+     "en": "no longer existing",
+     "vi": "không còn tồn tại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "vanished",
+     "vi": "đã biến mất",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "no longer living",
+     "vi": "đã tuyệt diệt",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 42,
+   "forms": [
+    "extinct"
+   ],
+   "note": "Come thick and fast mô tả sự việc xảy ra dồn dập. As opposed to đặt nhận định mới cạnh con số cũ."
+  },
+  {
+   "id": 3305,
+   "passage": 3,
+   "number": 5,
+   "word": "era",
+   "ipa": "ˈɪərə",
+   "pos": "n",
+   "meaning": "thời đại",
+   "paragraph": "1",
+   "asRead": "eras",
+   "phrase": "species and eras",
+   "source": "But because there are so many species and eras involved, it's hard to discern the common threads linking them.",
+   "translation": "Do có quá nhiều loài và thời đại liên quan, thật khó nhận ra những điểm chung kết nối chúng.",
+   "synonyms": [
+    {
+     "en": "period",
+     "vi": "thời kỳ",
+     "literalPassageCount": 150
+    },
+    {
+     "en": "age",
+     "vi": "thời đại",
+     "literalPassageCount": 154
+    },
+    {
+     "en": "epoch",
+     "vi": "kỷ nguyên",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 49,
+   "forms": [
+    "era",
+    "eras"
+   ],
+   "note": "Common thread là hình ảnh chỉ yếu tố xuất hiện trong nhiều trường hợp."
+  },
+  {
+   "id": 3306,
+   "passage": 3,
+   "number": 6,
+   "word": "discern",
+   "ipa": "dɪˈsɜːn",
+   "pos": "v",
+   "meaning": "nhận ra",
+   "paragraph": "1",
+   "asRead": "discern",
+   "phrase": "discern the common threads",
+   "source": "But because there are so many species and eras involved, it's hard to discern the common threads linking them.",
+   "translation": "Do có quá nhiều loài và thời đại liên quan, thật khó nhận ra những điểm chung kết nối chúng.",
+   "synonyms": [
+    {
+     "en": "detect",
+     "vi": "phát hiện",
+     "literalPassageCount": 25
+    },
+    {
+     "en": "identify",
+     "vi": "xác định",
+     "literalPassageCount": 76
+    },
+    {
+     "en": "make out",
+     "vi": "nhận biết",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "discern",
+    "discerned"
+   ],
+   "note": "Common thread là hình ảnh chỉ yếu tố xuất hiện trong nhiều trường hợp."
+  },
+  {
+   "id": 3307,
+   "passage": 3,
+   "number": 7,
+   "word": "common thread",
+   "ipa": "ˌkɒmən ˈθred",
+   "pos": "n",
+   "meaning": "điểm chung xuyên suốt",
+   "paragraph": "1",
+   "asRead": "common threads",
+   "phrase": "common threads linking them",
+   "source": "But because there are so many species and eras involved, it's hard to discern the common threads linking them.",
+   "translation": "Do có quá nhiều loài và thời đại liên quan, thật khó nhận ra những điểm chung kết nối chúng.",
+   "synonyms": [
+    {
+     "en": "shared feature",
+     "vi": "nét chung",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "recurring theme",
+     "vi": "chủ đề lặp lại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "link",
+     "vi": "mối liên hệ",
+     "literalPassageCount": 45
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "common threads"
+   ],
+   "note": "Common thread là hình ảnh chỉ yếu tố xuất hiện trong nhiều trường hợp."
+  },
+  {
+   "id": 3308,
+   "passage": 3,
+   "number": 8,
+   "word": "draw out",
+   "ipa": "drɔː aʊt",
+   "pos": "v",
+   "meaning": "rút ra",
+   "paragraph": "2",
+   "asRead": "draw out",
+   "phrase": "draw out some overall messages",
+   "source": "However, I do think it's possible to draw out some overall messages from the blizzard of archaeological finds in recent years.",
+   "translation": "Tuy vậy, tôi cho rằng vẫn có thể rút ra một số thông điệp chung từ hàng loạt phát hiện khảo cổ gần đây.",
+   "synonyms": [
+    {
+     "en": "extract",
+     "vi": "chắt lọc",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "bring out",
+     "vi": "làm nổi bật",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "identify",
+     "vi": "nhận ra",
+     "literalPassageCount": 76
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "draw out",
+    "draws out",
+    "drawn out",
+    "drawing out"
+   ],
+   "note": "Câu 27 • Draw out ở đây là rút ra ý chính. I do think nhấn mạnh nhận định của tác giả."
+  },
+  {
+   "id": 3309,
+   "passage": 3,
+   "number": 9,
+   "word": "overall",
+   "ipa": "ˌəʊvərˈɔːl",
+   "pos": "adj",
+   "meaning": "tổng quát",
+   "paragraph": "2",
+   "asRead": "overall",
+   "phrase": "overall messages",
+   "source": "However, I do think it's possible to draw out some overall messages from the blizzard of archaeological finds in recent years.",
+   "translation": "Tuy vậy, tôi cho rằng vẫn có thể rút ra một số thông điệp chung từ hàng loạt phát hiện khảo cổ gần đây.",
+   "synonyms": [
+    {
+     "en": "general",
+     "vi": "chung",
+     "literalPassageCount": 134
+    },
+    {
+     "en": "broad",
+     "vi": "bao quát",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "overarching",
+     "vi": "xuyên suốt",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 57,
+   "forms": [
+    "overall"
+   ],
+   "note": "Câu 27 • Draw out ở đây là rút ra ý chính. I do think nhấn mạnh nhận định của tác giả."
+  },
+  {
+   "id": 3310,
+   "passage": 3,
+   "number": 10,
+   "word": "evidence",
+   "ipa": "ˈevɪdəns",
+   "pos": "n",
+   "meaning": "bằng chứng",
+   "paragraph": "2",
+   "asRead": "evidence",
+   "phrase": "growing evidence",
+   "source": "One is the growing evidence that many supposedly 'advanced' behaviours, such as architecture and art, can be traced much further back in time than we thought, often to hominin species that existed before modern humans.",
+   "translation": "Thứ nhất là ngày càng có nhiều bằng chứng cho thấy nhiều hành vi được xem là tiên tiến như kiến trúc và nghệ thuật xuất hiện sớm hơn ta tưởng nhiều, thường ở các loài người cổ có trước người hiện đại.",
+   "synonyms": [
+    {
+     "en": "supporting facts",
+     "vi": "dữ kiện hỗ trợ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "indications",
+     "vi": "dấu hiệu",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "findings",
+     "vi": "phát hiện",
+     "literalPassageCount": 89
+    }
+   ],
+   "frequency": 221,
+   "forms": [
+    "evidence"
+   ],
+   "note": "Câu 27 • Supposedly và dấu nháy quanh advanced cho thấy tác giả đang xem xét lại một giả định."
+  },
+  {
+   "id": 3311,
+   "passage": 3,
+   "number": 11,
+   "word": "supposedly",
+   "ipa": "səˈpəʊzɪdli",
+   "pos": "adv",
+   "meaning": "được cho là",
+   "paragraph": "2",
+   "asRead": "supposedly",
+   "phrase": "supposedly 'advanced'",
+   "source": "One is the growing evidence that many supposedly 'advanced' behaviours, such as architecture and art, can be traced much further back in time than we thought, often to hominin species that existed before modern humans.",
+   "translation": "Thứ nhất là ngày càng có nhiều bằng chứng cho thấy nhiều hành vi được xem là tiên tiến như kiến trúc và nghệ thuật xuất hiện sớm hơn ta tưởng nhiều, thường ở các loài người cổ có trước người hiện đại.",
+   "synonyms": [
+    {
+     "en": "allegedly",
+     "vi": "theo lời nói",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "presumably",
+     "vi": "có lẽ",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "reportedly",
+     "vi": "theo ghi nhận",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "supposedly"
+   ],
+   "note": "Câu 27 • Supposedly và dấu nháy quanh advanced cho thấy tác giả đang xem xét lại một giả định."
+  },
+  {
+   "id": 3312,
+   "passage": 3,
+   "number": 12,
+   "word": "trace",
+   "ipa": "treɪs",
+   "pos": "v",
+   "meaning": "truy nguyên",
+   "paragraph": "2",
+   "asRead": "traced",
+   "phrase": "traced much further back",
+   "source": "One is the growing evidence that many supposedly 'advanced' behaviours, such as architecture and art, can be traced much further back in time than we thought, often to hominin species that existed before modern humans.",
+   "translation": "Thứ nhất là ngày càng có nhiều bằng chứng cho thấy nhiều hành vi được xem là tiên tiến như kiến trúc và nghệ thuật xuất hiện sớm hơn ta tưởng nhiều, thường ở các loài người cổ có trước người hiện đại.",
+   "synonyms": [
+    {
+     "en": "track down",
+     "vi": "truy tìm",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "identify the origin of",
+     "vi": "tìm nguồn gốc",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "follow back",
+     "vi": "lần ngược",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 37,
+   "forms": [
+    "trace",
+    "traces",
+    "traced",
+    "tracing"
+   ],
+   "note": "Câu 27 • Supposedly và dấu nháy quanh advanced cho thấy tác giả đang xem xét lại một giả định."
+  },
+  {
+   "id": 3313,
+   "passage": 3,
+   "number": 13,
+   "word": "misunderstand",
+   "ipa": "ˌmɪsʌndəˈstænd",
+   "pos": "v",
+   "meaning": "hiểu sai",
+   "paragraph": "2",
+   "asRead": "misunderstood",
+   "phrase": "badly misunderstood gender roles",
+   "source": "And the other is that we have badly misunderstood gender roles in prehistoric societies, imposing patriarchal values onto cultures that had very different ideas about how women should behave.",
+   "translation": "Thứ hai là ta đã hiểu sai nghiêm trọng về vai trò giới trong xã hội tiền sử, áp đặt giá trị gia trưởng lên những nền văn hóa có quan niệm rất khác về cách phụ nữ nên hành xử.",
+   "synonyms": [
+    {
+     "en": "misinterpret",
+     "vi": "diễn giải sai",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "misread",
+     "vi": "nhận định sai",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "get wrong",
+     "vi": "hiểu nhầm",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "misunderstanding",
+    "misunderstood"
+   ],
+   "note": "Câu 27 • Imposing A onto B nói đến việc dùng chuẩn mực của nhóm này để đánh giá nhóm khác."
+  },
+  {
+   "id": 3314,
+   "passage": 3,
+   "number": 14,
+   "word": "impose",
+   "ipa": "ɪmˈpəʊz",
+   "pos": "v",
+   "meaning": "áp đặt",
+   "paragraph": "2",
+   "asRead": "imposing",
+   "phrase": "imposing patriarchal values",
+   "source": "And the other is that we have badly misunderstood gender roles in prehistoric societies, imposing patriarchal values onto cultures that had very different ideas about how women should behave.",
+   "translation": "Thứ hai là ta đã hiểu sai nghiêm trọng về vai trò giới trong xã hội tiền sử, áp đặt giá trị gia trưởng lên những nền văn hóa có quan niệm rất khác về cách phụ nữ nên hành xử.",
+   "synonyms": [
+    {
+     "en": "force on",
+     "vi": "áp lên",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "apply",
+     "vi": "áp dụng",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "project onto",
+     "vi": "gán cho",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "impose",
+    "imposed",
+    "imposing"
+   ],
+   "note": "Câu 27 • Imposing A onto B nói đến việc dùng chuẩn mực của nhóm này để đánh giá nhóm khác."
+  },
+  {
+   "id": 3315,
+   "passage": 3,
+   "number": 15,
+   "word": "patriarchal",
+   "ipa": "ˌpeɪtriˈɑːkl",
+   "pos": "adj",
+   "meaning": "mang tính gia trưởng",
+   "paragraph": "2",
+   "asRead": "patriarchal",
+   "phrase": "patriarchal values",
+   "source": "And the other is that we have badly misunderstood gender roles in prehistoric societies, imposing patriarchal values onto cultures that had very different ideas about how women should behave.",
+   "translation": "Thứ hai là ta đã hiểu sai nghiêm trọng về vai trò giới trong xã hội tiền sử, áp đặt giá trị gia trưởng lên những nền văn hóa có quan niệm rất khác về cách phụ nữ nên hành xử.",
+   "synonyms": [
+    {
+     "en": "male-dominated",
+     "vi": "nam giới chi phối",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "male-led",
+     "vi": "nam giới lãnh đạo",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "male-centred",
+     "vi": "lấy nam làm trung tâm",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "patriarchal"
+   ],
+   "note": "Câu 27 • Imposing A onto B nói đến việc dùng chuẩn mực của nhóm này để đánh giá nhóm khác."
+  },
+  {
+   "id": 3316,
+   "passage": 3,
+   "number": 16,
+   "word": "bury",
+   "ipa": "ˈberi",
+   "pos": "v",
+   "meaning": "vùi lấp",
+   "paragraph": "3",
+   "asRead": "buried",
+   "phrase": "buried logs",
+   "source": "At Kalambo Falls in Zambia, researchers found buried logs that had been shaped with stone tools so that they interlocked.",
+   "translation": "Ở thác Kalambo tại Zambia, các nhà nghiên cứu tìm thấy những khúc gỗ bị vùi lấp, từng được tạo hình bằng công cụ đá để ăn khớp với nhau.",
+   "synonyms": [
+    {
+     "en": "cover",
+     "vi": "phủ lấp",
+     "literalPassageCount": 42
+    },
+    {
+     "en": "conceal",
+     "vi": "che khuất",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "embed",
+     "vi": "vùi vào",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 37,
+   "forms": [
+    "bury",
+    "buries",
+    "buried",
+    "burying"
+   ],
+   "note": "Câu 31 • Had been shaped diễn tả việc con người gia công gỗ trước khi các nhà khảo cổ tìm thấy chúng."
+  },
+  {
+   "id": 3317,
+   "passage": 3,
+   "number": 17,
+   "word": "shape",
+   "ipa": "ʃeɪp",
+   "pos": "v",
+   "meaning": "tạo hình",
+   "paragraph": "3",
+   "asRead": "shaped",
+   "phrase": "shaped with stone tools",
+   "source": "At Kalambo Falls in Zambia, researchers found buried logs that had been shaped with stone tools so that they interlocked.",
+   "translation": "Ở thác Kalambo tại Zambia, các nhà nghiên cứu tìm thấy những khúc gỗ bị vùi lấp, từng được tạo hình bằng công cụ đá để ăn khớp với nhau.",
+   "synonyms": [
+    {
+     "en": "form",
+     "vi": "tạo hình",
+     "literalPassageCount": 231
+    },
+    {
+     "en": "carve",
+     "vi": "đẽo",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "fashion",
+     "vi": "chế tác",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 134,
+   "forms": [
+    "shape",
+    "shapes",
+    "shaped",
+    "shaping"
+   ],
+   "note": "Câu 31 • Had been shaped diễn tả việc con người gia công gỗ trước khi các nhà khảo cổ tìm thấy chúng."
+  },
+  {
+   "id": 3318,
+   "passage": 3,
+   "number": 18,
+   "word": "interlock",
+   "ipa": "ˌɪntəˈlɒk",
+   "pos": "v",
+   "meaning": "khớp vào nhau",
+   "paragraph": "3",
+   "asRead": "interlocked",
+   "phrase": "they interlocked",
+   "source": "At Kalambo Falls in Zambia, researchers found buried logs that had been shaped with stone tools so that they interlocked.",
+   "translation": "Ở thác Kalambo tại Zambia, các nhà nghiên cứu tìm thấy những khúc gỗ bị vùi lấp, từng được tạo hình bằng công cụ đá để ăn khớp với nhau.",
+   "synonyms": [
+    {
+     "en": "fit together",
+     "vi": "ăn khớp",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "mesh",
+     "vi": "cài vào nhau",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "lock together",
+     "vi": "gắn khít",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "interlocked",
+    "interlocking"
+   ],
+   "note": "Câu 31 • Had been shaped diễn tả việc con người gia công gỗ trước khi các nhà khảo cổ tìm thấy chúng."
+  },
+  {
+   "id": 3319,
+   "passage": 3,
+   "number": 19,
+   "word": "high-altitude",
+   "ipa": "ˌhaɪ ˈæltɪtjuːd",
+   "pos": "adj",
+   "meaning": "ở độ cao lớn",
+   "paragraph": "3",
+   "asRead": "high-altitude",
+   "phrase": "high-altitude regions",
+   "source": "For instance, we now know that extinct hominins such as the Denisovans lived on the frozen heights of high-altitude regions 200,000 years ago - upending the old notion that such environments were only settled by modern humans around 3,600 years ago.",
+   "translation": "Chẳng hạn, nay ta biết những loài đã tuyệt chủng như người Denisova sống trên vùng cao băng giá từ 200.000 năm trước. Điều này đảo lộn quan niệm cũ rằng mãi khoảng 3.600 năm trước người hiện đại mới đến định cư ở đó.",
+   "synonyms": [
+    {
+     "en": "high-lying",
+     "vi": "ở vùng cao",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "elevated",
+     "vi": "cao",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "upland",
+     "vi": "thuộc miền cao",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "high-altitude"
+   ],
+   "note": "Câu 32 • Upending cho thấy phát hiện mới thách thức nhận định trước đây về thời điểm định cư."
+  },
+  {
+   "id": 3320,
+   "passage": 3,
+   "number": 20,
+   "word": "upend",
+   "ipa": "ʌpˈend",
+   "pos": "v",
+   "meaning": "đảo lộn",
+   "paragraph": "3",
+   "asRead": "upending",
+   "phrase": "upending the old notion",
+   "source": "For instance, we now know that extinct hominins such as the Denisovans lived on the frozen heights of high-altitude regions 200,000 years ago - upending the old notion that such environments were only settled by modern humans around 3,600 years ago.",
+   "translation": "Chẳng hạn, nay ta biết những loài đã tuyệt chủng như người Denisova sống trên vùng cao băng giá từ 200.000 năm trước. Điều này đảo lộn quan niệm cũ rằng mãi khoảng 3.600 năm trước người hiện đại mới đến định cư ở đó.",
+   "synonyms": [
+    {
+     "en": "overturn",
+     "vi": "lật lại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "challenge",
+     "vi": "thách thức",
+     "literalPassageCount": 71
+    },
+    {
+     "en": "call into question",
+     "vi": "đặt nghi vấn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "upending"
+   ],
+   "note": "Câu 32 • Upending cho thấy phát hiện mới thách thức nhận định trước đây về thời điểm định cư."
+  },
+  {
+   "id": 3321,
+   "passage": 3,
+   "number": 21,
+   "word": "notion",
+   "ipa": "ˈnəʊʃn",
+   "pos": "n",
+   "meaning": "quan niệm",
+   "paragraph": "3",
+   "asRead": "notion",
+   "phrase": "the old notion",
+   "source": "For instance, we now know that extinct hominins such as the Denisovans lived on the frozen heights of high-altitude regions 200,000 years ago - upending the old notion that such environments were only settled by modern humans around 3,600 years ago.",
+   "translation": "Chẳng hạn, nay ta biết những loài đã tuyệt chủng như người Denisova sống trên vùng cao băng giá từ 200.000 năm trước. Điều này đảo lộn quan niệm cũ rằng mãi khoảng 3.600 năm trước người hiện đại mới đến định cư ở đó.",
+   "synonyms": [
+    {
+     "en": "idea",
+     "vi": "ý tưởng",
+     "literalPassageCount": 218
+    },
+    {
+     "en": "belief",
+     "vi": "niềm tin",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "view",
+     "vi": "quan điểm",
+     "literalPassageCount": 123
+    }
+   ],
+   "frequency": 58,
+   "forms": [
+    "notion",
+    "notions"
+   ],
+   "note": "Câu 32 • Upending cho thấy phát hiện mới thách thức nhận định trước đây về thời điểm định cư."
+  },
+  {
+   "id": 3322,
+   "passage": 3,
+   "number": 22,
+   "word": "settle",
+   "ipa": "ˈsetl",
+   "pos": "v",
+   "meaning": "đến định cư",
+   "paragraph": "3",
+   "asRead": "settled",
+   "phrase": "were only settled",
+   "source": "For instance, we now know that extinct hominins such as the Denisovans lived on the frozen heights of high-altitude regions 200,000 years ago - upending the old notion that such environments were only settled by modern humans around 3,600 years ago.",
+   "translation": "Chẳng hạn, nay ta biết những loài đã tuyệt chủng như người Denisova sống trên vùng cao băng giá từ 200.000 năm trước. Điều này đảo lộn quan niệm cũ rằng mãi khoảng 3.600 năm trước người hiện đại mới đến định cư ở đó.",
+   "synonyms": [
+    {
+     "en": "inhabit",
+     "vi": "sinh sống ở",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "populate",
+     "vi": "đến cư trú",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "make a home in",
+     "vi": "lập nơi ở tại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 54,
+   "forms": [
+    "settle",
+    "settles",
+    "settled",
+    "settling"
+   ],
+   "note": "Câu 32 • Upending cho thấy phát hiện mới thách thức nhận định trước đây về thời điểm định cư."
+  },
+  {
+   "id": 3323,
+   "passage": 3,
+   "number": 23,
+   "word": "engrave",
+   "ipa": "ɪnˈɡreɪv",
+   "pos": "v",
+   "meaning": "khắc",
+   "paragraph": "4",
+   "asRead": "engraving",
+   "phrase": "engraving patterns",
+   "source": "Even earlier species, such as Homo erectus, may also have made art, for example by engraving patterns on shells.",
+   "translation": "Những loài còn sớm hơn như Homo erectus cũng có thể đã sáng tạo nghệ thuật, chẳng hạn bằng cách khắc hoa văn lên vỏ sò.",
+   "synonyms": [
+    {
+     "en": "carve",
+     "vi": "chạm",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "etch",
+     "vi": "khắc",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "cut into",
+     "vi": "khắc vào",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "engraved",
+    "engraving"
+   ],
+   "note": "Câu 36 • For example nêu ví dụ. Muốn xác định mức độ hiếm gặp phải có thông tin về tần suất."
+  },
+  {
+   "id": 3324,
+   "passage": 3,
+   "number": 24,
+   "word": "pattern",
+   "ipa": "ˈpætn",
+   "pos": "n",
+   "meaning": "hoa văn",
+   "paragraph": "4",
+   "asRead": "patterns",
+   "phrase": "patterns on shells",
+   "source": "Even earlier species, such as Homo erectus, may also have made art, for example by engraving patterns on shells.",
+   "translation": "Những loài còn sớm hơn như Homo erectus cũng có thể đã sáng tạo nghệ thuật, chẳng hạn bằng cách khắc hoa văn lên vỏ sò.",
+   "synonyms": [
+    {
+     "en": "design",
+     "vi": "họa tiết",
+     "literalPassageCount": 90
+    },
+    {
+     "en": "motif",
+     "vi": "mô típ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "decoration",
+     "vi": "hình trang trí",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 136,
+   "forms": [
+    "pattern",
+    "patterns"
+   ],
+   "note": "Câu 36 • For example nêu ví dụ. Muốn xác định mức độ hiếm gặp phải có thông tin về tần suất."
+  },
+  {
+   "id": 3325,
+   "passage": 3,
+   "number": 25,
+   "word": "contentious",
+   "ipa": "kənˈtenʃəs",
+   "pos": "adj",
+   "meaning": "gây tranh cãi",
+   "paragraph": "4",
+   "asRead": "contentious",
+   "phrase": "the most contentious claim",
+   "source": "By far the most contentious claim in this area is that Homo naledi made art.",
+   "translation": "Nhận định gây tranh cãi nhất trong lĩnh vực này, vượt xa các nhận định khác, là Homo naledi từng làm nghệ thuật.",
+   "synonyms": [
+    {
+     "en": "controversial",
+     "vi": "gây tranh luận",
+     "literalPassageCount": 36
+    },
+    {
+     "en": "disputed",
+     "vi": "bị tranh cãi",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "debatable",
+     "vi": "còn bàn cãi",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "contentious"
+   ],
+   "note": "By far đứng trước so sánh nhất để nhấn mạnh mức chênh lệch."
+  },
+  {
+   "id": 3326,
+   "passage": 3,
+   "number": 26,
+   "word": "claim",
+   "ipa": "kleɪm",
+   "pos": "n",
+   "meaning": "nhận định cần kiểm chứng",
+   "paragraph": "4",
+   "asRead": "claim",
+   "phrase": "contentious claim",
+   "source": "By far the most contentious claim in this area is that Homo naledi made art.",
+   "translation": "Nhận định gây tranh cãi nhất trong lĩnh vực này, vượt xa các nhận định khác, là Homo naledi từng làm nghệ thuật.",
+   "synonyms": [
+    {
+     "en": "assertion",
+     "vi": "lời khẳng định",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "statement",
+     "vi": "phát biểu",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "proposition",
+     "vi": "luận điểm",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 100,
+   "forms": [
+    "claim",
+    "claims"
+   ],
+   "note": "By far đứng trước so sánh nhất để nhấn mạnh mức chênh lệch."
+  },
+  {
+   "id": 3327,
+   "passage": 3,
+   "number": 27,
+   "word": "resemble",
+   "ipa": "rɪˈzembl",
+   "pos": "v",
+   "meaning": "giống với",
+   "paragraph": "4",
+   "asRead": "resembling",
+   "phrase": "resembling rudimentary artwork",
+   "source": "Nevertheless, in the Rising Star cave system in South Africa where the H. naledi remains were found, researchers have found what seem to be etchings - resembling rudimentary artwork - on the cave walls, though these have yet to be firmly dated.",
+   "translation": "Tuy vậy, trong hệ thống hang Rising Star ở Nam Phi, nơi tìm thấy di cốt H. naledi, các nhà nghiên cứu đã phát hiện trên vách hang những dấu có vẻ là hình khắc giống tác phẩm nghệ thuật sơ khai, nhưng vẫn chưa xác định chắc chắn niên đại.",
+   "synonyms": [
+    {
+     "en": "look like",
+     "vi": "trông giống",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "be similar to",
+     "vi": "tương tự",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "bear a likeness to",
+     "vi": "có nét giống",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "resemble",
+    "resembles",
+    "resembled",
+    "resembling"
+   ],
+   "note": "Câu 38 • Have yet to be dated diễn tả công việc chưa hoàn tất. Date ở đây là động từ."
+  },
+  {
+   "id": 3328,
+   "passage": 3,
+   "number": 28,
+   "word": "rudimentary",
+   "ipa": "ˌruːdɪˈmentri",
+   "pos": "adj",
+   "meaning": "sơ khai",
+   "paragraph": "4",
+   "asRead": "rudimentary",
+   "phrase": "rudimentary artwork",
+   "source": "Nevertheless, in the Rising Star cave system in South Africa where the H. naledi remains were found, researchers have found what seem to be etchings - resembling rudimentary artwork - on the cave walls, though these have yet to be firmly dated.",
+   "translation": "Tuy vậy, trong hệ thống hang Rising Star ở Nam Phi, nơi tìm thấy di cốt H. naledi, các nhà nghiên cứu đã phát hiện trên vách hang những dấu có vẻ là hình khắc giống tác phẩm nghệ thuật sơ khai, nhưng vẫn chưa xác định chắc chắn niên đại.",
+   "synonyms": [
+    {
+     "en": "basic",
+     "vi": "cơ bản",
+     "literalPassageCount": 96
+    },
+    {
+     "en": "simple",
+     "vi": "đơn giản",
+     "literalPassageCount": 142
+    },
+    {
+     "en": "primitive",
+     "vi": "thô sơ",
+     "literalPassageCount": 23
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "rudimentary"
+   ],
+   "note": "Câu 38 • Have yet to be dated diễn tả công việc chưa hoàn tất. Date ở đây là động từ."
+  },
+  {
+   "id": 3329,
+   "passage": 3,
+   "number": 29,
+   "word": "firmly",
+   "ipa": "ˈfɜːmli",
+   "pos": "adv",
+   "meaning": "một cách chắc chắn",
+   "paragraph": "4",
+   "asRead": "firmly",
+   "phrase": "firmly dated",
+   "source": "Nevertheless, in the Rising Star cave system in South Africa where the H. naledi remains were found, researchers have found what seem to be etchings - resembling rudimentary artwork - on the cave walls, though these have yet to be firmly dated.",
+   "translation": "Tuy vậy, trong hệ thống hang Rising Star ở Nam Phi, nơi tìm thấy di cốt H. naledi, các nhà nghiên cứu đã phát hiện trên vách hang những dấu có vẻ là hình khắc giống tác phẩm nghệ thuật sơ khai, nhưng vẫn chưa xác định chắc chắn niên đại.",
+   "synonyms": [
+    {
+     "en": "reliably",
+     "vi": "đáng tin cậy",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "conclusively",
+     "vi": "dứt khoát",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "with certainty",
+     "vi": "chắc chắn",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 12,
+   "forms": [
+    "firmly"
+   ],
+   "note": "Câu 38 • Have yet to be dated diễn tả công việc chưa hoàn tất. Date ở đây là động từ."
+  },
+  {
+   "id": 3330,
+   "passage": 3,
+   "number": 30,
+   "word": "date",
+   "ipa": "deɪt",
+   "pos": "v",
+   "meaning": "xác định niên đại",
+   "paragraph": "4",
+   "asRead": "dated",
+   "phrase": "be firmly dated",
+   "source": "Nevertheless, in the Rising Star cave system in South Africa where the H. naledi remains were found, researchers have found what seem to be etchings - resembling rudimentary artwork - on the cave walls, though these have yet to be firmly dated.",
+   "translation": "Tuy vậy, trong hệ thống hang Rising Star ở Nam Phi, nơi tìm thấy di cốt H. naledi, các nhà nghiên cứu đã phát hiện trên vách hang những dấu có vẻ là hình khắc giống tác phẩm nghệ thuật sơ khai, nhưng vẫn chưa xác định chắc chắn niên đại.",
+   "synonyms": [
+    {
+     "en": "determine the age of",
+     "vi": "xác định tuổi",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "assign a date to",
+     "vi": "ấn định niên đại",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "place in time",
+     "vi": "định mốc thời gian",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 132,
+   "forms": [
+    "date",
+    "dates",
+    "dated",
+    "dating"
+   ],
+   "note": "Câu 38 • Have yet to be dated diễn tả công việc chưa hoàn tất. Date ở đây là động từ."
+  },
+  {
+   "id": 3331,
+   "passage": 3,
+   "number": 31,
+   "word": "present",
+   "ipa": "prɪˈzent",
+   "pos": "v",
+   "meaning": "đưa ra",
+   "paragraph": "5",
+   "asRead": "presented",
+   "phrase": "evidence presented so far",
+   "source": "Many experts say the evidence presented so far is completely inadequate to support them.",
+   "translation": "Nhiều chuyên gia nói bằng chứng được đưa ra đến nay hoàn toàn chưa đủ để củng cố các nhận định đó.",
+   "synonyms": [
+    {
+     "en": "provide",
+     "vi": "cung cấp",
+     "literalPassageCount": 182
+    },
+    {
+     "en": "put forward",
+     "vi": "đề xuất",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "submit",
+     "vi": "trình",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 167,
+   "forms": [
+    "present",
+    "presents",
+    "presented",
+    "presenting"
+   ],
+   "note": "Inadequate to support có nghĩa là bằng chứng chưa đủ sức thuyết phục. Chưa đủ bằng chứng không đồng nghĩa với bác bỏ hoàn toàn."
+  },
+  {
+   "id": 3332,
+   "passage": 3,
+   "number": 32,
+   "word": "inadequate",
+   "ipa": "ɪnˈædɪkwət",
+   "pos": "adj",
+   "meaning": "không đủ",
+   "paragraph": "5",
+   "asRead": "inadequate",
+   "phrase": "completely inadequate",
+   "source": "Many experts say the evidence presented so far is completely inadequate to support them.",
+   "translation": "Nhiều chuyên gia nói bằng chứng được đưa ra đến nay hoàn toàn chưa đủ để củng cố các nhận định đó.",
+   "synonyms": [
+    {
+     "en": "insufficient",
+     "vi": "thiếu",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "unsatisfactory",
+     "vi": "chưa đạt",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "deficient",
+     "vi": "thiếu hụt",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "inadequate"
+   ],
+   "note": "Inadequate to support có nghĩa là bằng chứng chưa đủ sức thuyết phục. Chưa đủ bằng chứng không đồng nghĩa với bác bỏ hoàn toàn."
+  },
+  {
+   "id": 3333,
+   "passage": 3,
+   "number": 33,
+   "word": "support",
+   "ipa": "səˈpɔːt",
+   "pos": "v",
+   "meaning": "củng cố luận điểm",
+   "paragraph": "5",
+   "asRead": "support",
+   "phrase": "to support them",
+   "source": "Many experts say the evidence presented so far is completely inadequate to support them.",
+   "translation": "Nhiều chuyên gia nói bằng chứng được đưa ra đến nay hoàn toàn chưa đủ để củng cố các nhận định đó.",
+   "synonyms": [
+    {
+     "en": "back up",
+     "vi": "hỗ trợ",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "substantiate",
+     "vi": "chứng minh",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "corroborate",
+     "vi": "xác nhận thêm",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 186,
+   "forms": [
+    "support",
+    "supports",
+    "supported",
+    "supporting"
+   ],
+   "note": "Inadequate to support có nghĩa là bằng chứng chưa đủ sức thuyết phục. Chưa đủ bằng chứng không đồng nghĩa với bác bỏ hoàn toàn."
+  },
+  {
+   "id": 3334,
+   "passage": 3,
+   "number": 34,
+   "word": "dispute",
+   "ipa": "dɪˈspjuːt",
+   "pos": "n",
+   "meaning": "cuộc tranh cãi",
+   "paragraph": "5",
+   "asRead": "dispute",
+   "phrase": "The dispute",
+   "source": "The dispute has only been heightened by the way the results were released, in a non-traditional journal that publishes peer reviews publicly alongside the paper.",
+   "translation": "Cách công bố kết quả càng làm tranh cãi gay gắt hơn. Công trình xuất hiện trên một tạp chí khác thông lệ, nơi công khai cả nhận xét phản biện cùng bài báo.",
+   "synonyms": [
+    {
+     "en": "controversy",
+     "vi": "tranh cãi",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "disagreement",
+     "vi": "bất đồng",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "debate",
+     "vi": "tranh luận",
+     "literalPassageCount": 63
+    }
+   ],
+   "frequency": 17,
+   "forms": [
+    "dispute",
+    "disputes"
+   ],
+   "note": "Câu 39 • Heightened tương ứng với added to. Chi tiết khác thường nằm ở cách công bố kết quả."
+  },
+  {
+   "id": 3335,
+   "passage": 3,
+   "number": 35,
+   "word": "heighten",
+   "ipa": "ˈhaɪtn",
+   "pos": "v",
+   "meaning": "làm tăng thêm",
+   "paragraph": "5",
+   "asRead": "heightened",
+   "phrase": "has only been heightened",
+   "source": "The dispute has only been heightened by the way the results were released, in a non-traditional journal that publishes peer reviews publicly alongside the paper.",
+   "translation": "Cách công bố kết quả càng làm tranh cãi gay gắt hơn. Công trình xuất hiện trên một tạp chí khác thông lệ, nơi công khai cả nhận xét phản biện cùng bài báo.",
+   "synonyms": [
+    {
+     "en": "intensify",
+     "vi": "làm gay gắt",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "escalate",
+     "vi": "đẩy cao",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "increase",
+     "vi": "tăng",
+     "literalPassageCount": 128
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "heighten",
+    "heightened"
+   ],
+   "note": "Câu 39 • Heightened tương ứng với added to. Chi tiết khác thường nằm ở cách công bố kết quả."
+  },
+  {
+   "id": 3336,
+   "passage": 3,
+   "number": 36,
+   "word": "release",
+   "ipa": "rɪˈliːs",
+   "pos": "v",
+   "meaning": "công bố",
+   "paragraph": "5",
+   "asRead": "released",
+   "phrase": "results were released",
+   "source": "The dispute has only been heightened by the way the results were released, in a non-traditional journal that publishes peer reviews publicly alongside the paper.",
+   "translation": "Cách công bố kết quả càng làm tranh cãi gay gắt hơn. Công trình xuất hiện trên một tạp chí khác thông lệ, nơi công khai cả nhận xét phản biện cùng bài báo.",
+   "synonyms": [
+    {
+     "en": "publish",
+     "vi": "xuất bản",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "make public",
+     "vi": "công khai",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "disclose",
+     "vi": "tiết lộ",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 67,
+   "forms": [
+    "release",
+    "releases",
+    "released",
+    "releasing"
+   ],
+   "note": "Câu 39 • Heightened tương ứng với added to. Chi tiết khác thường nằm ở cách công bố kết quả."
+  },
+  {
+   "id": 3337,
+   "passage": 3,
+   "number": 37,
+   "word": "distraction",
+   "ipa": "dɪˈstrækʃn",
+   "pos": "n",
+   "meaning": "yếu tố gây xao nhãng",
+   "paragraph": "5",
+   "asRead": "distraction",
+   "phrase": "are a distraction",
+   "source": "At the same time, I think the species' small brains are a distraction.",
+   "translation": "Đồng thời, tôi cho rằng bộ não nhỏ của loài này làm ta xao nhãng vấn đề chính.",
+   "synonyms": [
+    {
+     "en": "diversion",
+     "vi": "sự chuyển hướng",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "red herring",
+     "vi": "chi tiết đánh lạc hướng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "side issue",
+     "vi": "vấn đề phụ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "distraction",
+    "distractions"
+   ],
+   "note": "Câu 40 • A distraction cho thấy tác giả không coi kích thước não là yếu tố then chốt."
+  },
+  {
+   "id": 3338,
+   "passage": 3,
+   "number": 38,
+   "word": "incremental",
+   "ipa": "ˌɪŋkrəˈmentl",
+   "pos": "adj",
+   "meaning": "từng bước nhỏ",
+   "paragraph": "6",
+   "asRead": "incremental",
+   "phrase": "incremental steps",
+   "source": "Evolution usually works by incremental steps and so does technology.",
+   "translation": "Tiến hóa thường diễn ra từng bước nhỏ và công nghệ cũng vậy.",
+   "synonyms": [
+    {
+     "en": "gradual",
+     "vi": "dần dần",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "step-by-step",
+     "vi": "từng bước",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "progressive",
+     "vi": "tiến dần",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "incremental"
+   ],
+   "note": "Câu 28 • So does technology lặp lại ý works by incremental steps. Ví dụ điện thoại minh họa chính ý này."
+  },
+  {
+   "id": 3339,
+   "passage": 3,
+   "number": 39,
+   "word": "preconception",
+   "ipa": "ˌpriːkənˈsepʃn",
+   "pos": "n",
+   "meaning": "quan niệm có sẵn",
+   "paragraph": "7",
+   "asRead": "preconceptions",
+   "phrase": "our preconceptions",
+   "source": "One way or another, the H. naledi story is going to be an example of letting our preconceptions get in the way of the evidence.",
+   "translation": "Dù kết quả thế nào, câu chuyện H. naledi sẽ là ví dụ về việc ta để định kiến cản trở cách nhìn nhận bằng chứng.",
+   "synonyms": [
+    {
+     "en": "assumption",
+     "vi": "giả định",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "preconceived idea",
+     "vi": "ý niệm định sẵn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "bias",
+     "vi": "thiên kiến",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "preconceptions"
+   ],
+   "note": "Câu 29 • This stuff ở đoạn sau gợi lại ảnh hưởng của các quan niệm có sẵn lên nghiên cứu."
+  },
+  {
+   "id": 3340,
+   "passage": 3,
+   "number": 40,
+   "word": "get in the way of",
+   "ipa": "ɡet ɪn ðə ˈweɪ əv",
+   "pos": "phr",
+   "meaning": "cản trở",
+   "paragraph": "7",
+   "asRead": "get in the way of",
+   "phrase": "get in the way of the evidence",
+   "source": "One way or another, the H. naledi story is going to be an example of letting our preconceptions get in the way of the evidence.",
+   "translation": "Dù kết quả thế nào, câu chuyện H. naledi sẽ là ví dụ về việc ta để định kiến cản trở cách nhìn nhận bằng chứng.",
+   "synonyms": [
+    {
+     "en": "hinder",
+     "vi": "cản trở",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "interfere with",
+     "vi": "gây trở ngại",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "obstruct",
+     "vi": "ngăn cản",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "get in the way of"
+   ],
+   "note": "Câu 29 • This stuff ở đoạn sau gợi lại ảnh hưởng của các quan niệm có sẵn lên nghiên cứu."
+  },
+  {
+   "id": 3341,
+   "passage": 3,
+   "number": 41,
+   "word": "unpick",
+   "ipa": "ˌʌnˈpɪk",
+   "pos": "v",
+   "meaning": "phân tích để tháo gỡ",
+   "paragraph": "7",
+   "asRead": "unpick",
+   "phrase": "unpick this stuff",
+   "source": "Today's researchers are trying to unpick this stuff, and there have been some significant steps in recent years.",
+   "translation": "Các nhà nghiên cứu ngày nay đang cố gỡ rối vấn đề này và những năm gần đây đã có một số bước tiến đáng kể.",
+   "synonyms": [
+    {
+     "en": "unravel",
+     "vi": "gỡ rối",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "disentangle",
+     "vi": "tách gỡ",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "analyse",
+     "vi": "phân tích",
+     "literalPassageCount": 16
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "unpick"
+   ],
+   "note": "Câu 29 • Unpick được dùng theo nghĩa bóng, tháo gỡ từng phần của vấn đề để nhận ra giả định sai."
+  },
+  {
+   "id": 3342,
+   "passage": 3,
+   "number": 42,
+   "word": "significant",
+   "ipa": "sɪɡˈnɪfɪkənt",
+   "pos": "adj",
+   "meaning": "đáng kể",
+   "paragraph": "7",
+   "asRead": "significant",
+   "phrase": "significant steps",
+   "source": "Today's researchers are trying to unpick this stuff, and there have been some significant steps in recent years.",
+   "translation": "Các nhà nghiên cứu ngày nay đang cố gỡ rối vấn đề này và những năm gần đây đã có một số bước tiến đáng kể.",
+   "synonyms": [
+    {
+     "en": "notable",
+     "vi": "đáng chú ý",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "important",
+     "vi": "quan trọng",
+     "literalPassageCount": 300
+    },
+    {
+     "en": "substantial",
+     "vi": "lớn",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 147,
+   "forms": [
+    "significant"
+   ],
+   "note": "Câu 29 • Unpick được dùng theo nghĩa bóng, tháo gỡ từng phần của vấn đề để nhận ra giả định sai."
+  },
+  {
+   "id": 3343,
+   "passage": 3,
+   "number": 43,
+   "word": "compile",
+   "ipa": "kəmˈpaɪl",
+   "pos": "v",
+   "meaning": "tổng hợp",
+   "paragraph": "8",
+   "asRead": "compiled",
+   "phrase": "compiled data",
+   "source": "However, a meta-analysis published in June 2023 compiled data on several dozen foraging societies and found women hunted in 80 per cent of them.",
+   "translation": "Tuy vậy, một nghiên cứu phân tích tổng hợp công bố tháng 6 năm 2023 đã tổng hợp dữ liệu về vài chục xã hội săn bắt hái lượm và phát hiện phụ nữ đi săn ở 80% trong số các xã hội ấy.",
+   "synonyms": [
+    {
+     "en": "collect",
+     "vi": "thu thập",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "gather",
+     "vi": "tập hợp",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "assemble",
+     "vi": "tập hợp",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "compile",
+    "compiled",
+    "compiling"
+   ],
+   "note": "Câu 33 • Them thay cho societies. 80% là tỷ lệ xã hội có phụ nữ đi săn."
+  },
+  {
+   "id": 3344,
+   "passage": 3,
+   "number": 44,
+   "word": "occupy",
+   "ipa": "ˈɒkjupaɪ",
+   "pos": "v",
+   "meaning": "nắm giữ chức vụ",
+   "paragraph": "8",
+   "asRead": "occupying",
+   "phrase": "occupying positions of authority",
+   "source": "We have also seen growing evidence of women occupying positions of authority in ancient societies.",
+   "translation": "Cũng ngày càng có nhiều bằng chứng cho thấy phụ nữ từng nắm giữ các vị trí quyền lực trong các xã hội cổ đại.",
+   "synonyms": [
+    {
+     "en": "hold",
+     "vi": "giữ",
+     "literalPassageCount": 68
+    },
+    {
+     "en": "fill",
+     "vi": "đảm nhiệm",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "serve in",
+     "vi": "làm việc ở",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 32,
+   "forms": [
+    "occupy",
+    "occupies",
+    "occupied",
+    "occupying"
+   ],
+   "note": "Câu 34 • Occupy đi với position có nghĩa là giữ một chức vụ."
+  },
+  {
+   "id": 3345,
+   "passage": 3,
+   "number": 45,
+   "word": "ancient",
+   "ipa": "ˈeɪnʃənt",
+   "pos": "adj",
+   "meaning": "cổ đại",
+   "paragraph": "8",
+   "asRead": "ancient",
+   "phrase": "ancient societies",
+   "source": "We have also seen growing evidence of women occupying positions of authority in ancient societies.",
+   "translation": "Cũng ngày càng có nhiều bằng chứng cho thấy phụ nữ từng nắm giữ các vị trí quyền lực trong các xã hội cổ đại.",
+   "synonyms": [
+    {
+     "en": "early",
+     "vi": "thời kỳ đầu",
+     "literalPassageCount": 271
+    },
+    {
+     "en": "age-old",
+     "vi": "lâu đời",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "of antiquity",
+     "vi": "thuộc thời cổ",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 142,
+   "forms": [
+    "ancient"
+   ],
+   "note": "Câu 34 • Occupy đi với position có nghĩa là giữ một chức vụ."
+  },
+  {
+   "id": 3346,
+   "passage": 3,
+   "number": 46,
+   "word": "turn out",
+   "ipa": "tɜːn aʊt",
+   "pos": "v",
+   "meaning": "hóa ra",
+   "paragraph": "8",
+   "asRead": "turned out",
+   "phrase": "turned out to be female",
+   "source": "Going further back, an Iberian leader from around 4000 years ago turned out to be female, not male as many had assumed, when proteins in her teeth were analysed.",
+   "translation": "Lùi xa hơn nữa, phân tích protein trong răng cho thấy một thủ lĩnh Iberia cách đây khoảng 4.000 năm hóa ra là nữ, trái với suy đoán của nhiều người rằng đó là nam.",
+   "synonyms": [
+    {
+     "en": "prove to be",
+     "vi": "hóa ra là",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "be revealed as",
+     "vi": "được phát hiện là",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "be found to be",
+     "vi": "được xác định là",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 69,
+   "forms": [
+    "turn out",
+    "turns out",
+    "turned out",
+    "turning out"
+   ],
+   "note": "Câu 34 • Turn out to be giới thiệu kết quả thực tế. Had assumed cho biết phỏng đoán trước đó."
+  },
+  {
+   "id": 3347,
+   "passage": 3,
+   "number": 47,
+   "word": "assume",
+   "ipa": "əˈsjuːm",
+   "pos": "v",
+   "meaning": "mặc nhiên cho rằng",
+   "paragraph": "8",
+   "asRead": "assumed",
+   "phrase": "many had assumed",
+   "source": "Going further back, an Iberian leader from around 4000 years ago turned out to be female, not male as many had assumed, when proteins in her teeth were analysed.",
+   "translation": "Lùi xa hơn nữa, phân tích protein trong răng cho thấy một thủ lĩnh Iberia cách đây khoảng 4.000 năm hóa ra là nữ, trái với suy đoán của nhiều người rằng đó là nam.",
+   "synonyms": [
+    {
+     "en": "suppose",
+     "vi": "cho rằng",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "believe",
+     "vi": "tin rằng",
+     "literalPassageCount": 138
+    },
+    {
+     "en": "take for granted",
+     "vi": "mặc nhiên thừa nhận",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 72,
+   "forms": [
+    "assume",
+    "assumes",
+    "assumed",
+    "assuming"
+   ],
+   "note": "Câu 34 • Turn out to be giới thiệu kết quả thực tế. Had assumed cho biết phỏng đoán trước đó."
+  },
+  {
+   "id": 3348,
+   "passage": 3,
+   "number": 48,
+   "word": "analyse",
+   "ipa": "ˈænəlaɪz",
+   "pos": "v",
+   "meaning": "phân tích",
+   "paragraph": "8",
+   "asRead": "analysed",
+   "phrase": "proteins in her teeth were analysed",
+   "source": "Going further back, an Iberian leader from around 4000 years ago turned out to be female, not male as many had assumed, when proteins in her teeth were analysed.",
+   "translation": "Lùi xa hơn nữa, phân tích protein trong răng cho thấy một thủ lĩnh Iberia cách đây khoảng 4.000 năm hóa ra là nữ, trái với suy đoán của nhiều người rằng đó là nam.",
+   "synonyms": [
+    {
+     "en": "examine",
+     "vi": "xem xét",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "study",
+     "vi": "nghiên cứu",
+     "literalPassageCount": 264
+    },
+    {
+     "en": "investigate",
+     "vi": "khảo sát",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 57,
+   "forms": [
+    "analyse",
+    "analyses",
+    "analysed",
+    "analysing"
+   ],
+   "note": "Câu 34 • Turn out to be giới thiệu kết quả thực tế. Had assumed cho biết phỏng đoán trước đó."
+  },
+  {
+   "id": 3349,
+   "passage": 3,
+   "number": 49,
+   "word": "inequality",
+   "ipa": "ˌɪnɪˈkwɒləti",
+   "pos": "n",
+   "meaning": "bất bình đẳng",
+   "paragraph": "9",
+   "asRead": "Inequality",
+   "phrase": "Inequality",
+   "source": "Inequality, authoritarianism and patriarchy aren't inevitable.",
+   "translation": "Bất bình đẳng, chủ nghĩa độc đoán và chế độ gia trưởng đều có thể tránh được.",
+   "synonyms": [
+    {
+     "en": "disparity",
+     "vi": "chênh lệch",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "imbalance",
+     "vi": "mất cân bằng",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "unfairness",
+     "vi": "sự bất công",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "inequality"
+   ],
+   "note": "Câu 30 • Phủ định inevitable và từ choices ở câu sau cùng nhấn mạnh khả năng lựa chọn khác."
+  },
+  {
+   "id": 3350,
+   "passage": 3,
+   "number": 50,
+   "word": "inevitable",
+   "ipa": "ɪnˈevɪtəbl",
+   "pos": "adj",
+   "meaning": "không thể tránh khỏi",
+   "paragraph": "9",
+   "asRead": "inevitable",
+   "phrase": "aren't inevitable",
+   "source": "Inequality, authoritarianism and patriarchy aren't inevitable.",
+   "translation": "Bất bình đẳng, chủ nghĩa độc đoán và chế độ gia trưởng đều có thể tránh được.",
+   "synonyms": [
+    {
+     "en": "unavoidable",
+     "vi": "không thể tránh",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "inescapable",
+     "vi": "không thể thoát",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "certain to happen",
+     "vi": "chắc chắn xảy ra",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "inevitable"
+   ],
+   "note": "Câu 30 • Phủ định inevitable và từ choices ở câu sau cùng nhấn mạnh khả năng lựa chọn khác."
+  }
+ ]
+}

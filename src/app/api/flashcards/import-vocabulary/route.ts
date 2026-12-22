@@ -6,10 +6,12 @@ import { importFlashcardItemsBatch } from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-json";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
-import { decks, lessons, words } from "@/app/vocabulary/lessons";
+import { catalog, totalEntries } from "@/app/vocabulary/catalog";
+import { decks, words } from "@/app/vocabulary/lessons";
 
 interface VocabEntry {
   id: number;
+  testNumber: number;
   passage: number;
   word: string;
   ipa?: string;
@@ -23,7 +25,7 @@ interface VocabEntry {
 const importVocabularySchema = z
   .object({
     deckId: z.string().trim().min(1).max(40).optional(),
-    wordIds: z.array(z.number().int().positive()).min(1).max(150).optional(),
+    wordIds: z.array(z.number().int().positive()).min(1).max(totalEntries).optional(),
     setTitle: z.string().trim().min(1).max(120).optional(),
   })
   .refine((data) => Boolean(data.deckId || (data.wordIds && data.wordIds.length > 0)), {
@@ -31,8 +33,8 @@ const importVocabularySchema = z
   });
 
 function mapVocabWordToCard(w: VocabEntry) {
-  const passageInfo = (lessons as Array<{ p: number; title: string }>).find(
-    (l) => l.p === w.passage
+  const passageInfo = catalog.find(
+    (l) => l.testNumber === w.testNumber && l.p === w.passage
   );
   const synEn = (w.synonyms ?? [])
     .map((s) => s.en)
@@ -48,8 +50,8 @@ function mapVocabWordToCard(w: VocabEntry) {
     definition_en: synEn,
     example_sentence: (w.source || w.phrase || "").trim().slice(0, 500),
     source_ref: passageInfo
-      ? `Cam 21 T1 P${w.passage} · ${passageInfo.title}`
-      : `Cambridge 21 Test 1 · Passage ${w.passage}`,
+      ? `Cam 21 T${w.testNumber} P${w.passage} · ${passageInfo.title}`
+      : `Cambridge 21 Test ${w.testNumber} · Passage ${w.passage}`,
   };
 }
 
@@ -99,6 +101,7 @@ export async function POST(req: Request) {
     const allDecks = decks as Array<{
       id: string;
       p: number;
+      testNumber?: number;
       title: string;
       items: VocabEntry[];
     }>;
@@ -109,7 +112,8 @@ export async function POST(req: Request) {
 
     if (parsed.data.deckId) {
       if (parsed.data.deckId === "all") {
-        selectedWords = allWords;
+        // Preserve the original Test 1 shortcut for existing clients.
+        selectedWords = allWords.filter((w) => w.testNumber === 1);
         defaultTitle = "Cambridge 21 · Test 1 (150 từ)";
         defaultDescription = "Trọn bộ 150 từ vựng Cambridge 21 Test 1 (3 Passages)";
       } else {
@@ -122,9 +126,10 @@ export async function POST(req: Request) {
         }
         selectedWords = deck.items;
         defaultTitle = deck.id.startsWith("p")
-          ? `Cam 21 T1 P${deck.p} · ${deck.title}`
+          ? `Cam 21 T${deck.testNumber} P${deck.p} · ${deck.title}`
           : `Cam 21 · ${deck.title}`;
-        defaultDescription = `Bộ ${deck.items.length} từ vựng từ Săn từ cùng Onie (Cambridge 21 Test 1)`;
+        const test = deck.testNumber ? ` Test ${deck.testNumber}` : "";
+        defaultDescription = `Bộ ${deck.items.length} từ vựng từ Săn từ cùng Onie (Cambridge 21${test})`;
       }
     } else if (parsed.data.wordIds) {
       const idSet = new Set(parsed.data.wordIds);

@@ -1,6 +1,16 @@
-import data from "./data.json";
-export const words = data.items,
-  get = (id) => words.find((w) => w.id === id);
+import { catalog } from "./catalog";
+import first from "./data.json";
+import second from "./test-2.json";
+import third from "./test-3.json";
+import fourth from "./test-4.json";
+import articles from "./articles.json";
+
+export const words = [first, second, third, fourth].flatMap((data, i) =>
+  data.items.map((w) => ({ ...w, testNumber: i + 1 })),
+);
+const byId = new Map(words.map((w) => [w.id, w]));
+export const get = (id) => byId.get(id);
+
 export const labels = {
   n: "Danh từ",
   v: "Động từ",
@@ -9,13 +19,10 @@ export const labels = {
   prep: "Giới từ",
   phr: "Cụm từ",
 };
-export const lessons = [
+const firstArticles = [
   {
-    title: "The Davies Sisters",
-    short: "Nghệ thuật",
+    heading: "Từ gia tài đến di sản nghệ thuật",
     subtitle: "Nghệ thuật và những nhà sưu tầm",
-    tone: "green",
-    p: 1,
     lead: "Hai chị em người Wales đã biến gia tài thừa kế thành một bộ sưu tập tranh quý như thế nào? Cùng đọc câu chuyện của họ qua 50 từ và cụm từ nổi bật.",
     intro:
       "Hãy hình dung hai chị em đứng trước một bức tranh mà họ hoàn toàn đủ tiền mua. Điều gì khiến họ quay đi? Chìa khóa nằm ở sự khác biệt giữa khả năng chi trả và số tiền họ sẵn lòng bỏ ra.",
@@ -68,11 +75,8 @@ export const lessons = [
     test: [101, 108, 120, 123, 135],
   },
   {
-    title: "Why we need silence",
-    short: "Sức khỏe",
+    heading: "Khi nào ta cần sự tĩnh lặng?",
     subtitle: "Tiếng ồn và sức khỏe",
-    tone: "blue",
-    p: 2,
     lead: "Vì sao ta vẫn nghe thấy âm thanh khi ở trong một không gian gần như yên tĩnh tuyệt đối? Khám phá ngôn ngữ của những nghiên cứu về tiếng ồn.",
     intro:
       "Khi đọc một bài khoa học, hãy phân biệt kết quả quan sát với lời giải thích. Những động từ và giới từ ngắn thường cho ta biết tác giả đang khẳng định điều gì.",
@@ -114,11 +118,8 @@ export const lessons = [
     test: [203, 213, 222, 229, 247],
   },
   {
-    title: "The World of Sugar",
-    short: "Kinh tế",
+    heading: "Từ cánh đồng đến bàn ăn",
     subtitle: "Nông nghiệp và thương mại",
-    tone: "gold",
-    p: 3,
     lead: "Theo chân Ulbe Bosma từ những ruộng mía đến thị trường toàn cầu. Học cách nhận ra quan điểm của tác giả trong một bài điểm sách.",
     intro:
       "Đường từng là hàng xa xỉ. Về sau, công nghệ và các chính sách thương mại làm thay đổi cả cách sản xuất lẫn tiêu dùng. Đâu là nhận xét của người viết, đâu là một sự kiện lịch sử?",
@@ -164,12 +165,27 @@ export const lessons = [
     ],
     test: [307, 320, 325, 339, 344],
   },
-].map((l) => ({
-  ...l,
-  id: "p" + l.p,
-  items: words.filter((w) => w.passage === l.p),
-}));
-export const subjects = [
+];
+
+export const lessons = catalog.map((entry) => {
+  const article =
+    entry.testNumber === 1 ? firstArticles[entry.p - 1] : articles[entry.id];
+  return {
+    ...entry,
+    ...article,
+    tone: ["green", "blue", "gold"][entry.p - 1],
+    items: words.filter(
+      (w) => w.testNumber === entry.testNumber && w.passage === entry.p,
+    ),
+  };
+});
+
+export const extraTrials = Object.assign(
+  {},
+  ...Object.values(articles).map((a) => a.trials),
+);
+
+const firstSubjects = [
   [
     "Nghệ thuật & sưu tầm",
     1,
@@ -196,7 +212,31 @@ export const subjects = [
     3,
     [301, 303, 310, 313, 315, 317, 325, 326, 333, 341, 344, 347],
   ],
-].map(([title, p, ids], i) => ({ title, p, id: "t" + i, items: ids.map(get) }));
+].map(([title, p, ids], i) => ({
+  title,
+  p,
+  id: "t" + i,
+  items: ids.map(get),
+  testNumber: 1,
+  ordinal: p,
+}));
+
+export const subjects = [
+  ...firstSubjects,
+  ...lessons
+    .filter((l) => l.testNumber > 1)
+    .map((l) => ({
+      id: "t-" + l.id,
+      title: l.short,
+      ordinal: l.ordinal,
+      testNumber: l.testNumber,
+      p: l.p,
+      items: l.items
+        .filter((w) => w.note.startsWith("Câu "))
+        .sort((a, b) => b.frequency - a.frequency)
+        .slice(0, 15),
+    })),
+];
 export const frequent = [
   ["Động từ hay gặp", "v"],
   ["Danh từ hay gặp", "n"],
