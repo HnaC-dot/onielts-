@@ -25,13 +25,24 @@ export const DEFAULT_LISTENING_HEADER_ITEM: PublicHeaderMenuItem = {
   children: [],
 };
 
+export const DEFAULT_VOCABULARY_HEADER_ITEM: PublicHeaderMenuItem = {
+  id: "hdr-vocabulary",
+  labelVi: "Từ vựng",
+  labelEn: "Vocabulary",
+  href: "/vocabulary",
+  icon: "BookOpen",
+  visible: true,
+  isSystem: true,
+  children: [],
+};
+
 export const DEFAULT_PUBLIC_HEADER_MENU: PublicHeaderMenuItem[] = [
   { id: "hdr-ielts-r", labelVi: "IELTS Reading", labelEn: "IELTS Reading", href: READING_TESTS_HUB, icon: "BookOpen", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-l", labelVi: "IELTS Listening", labelEn: "IELTS Listening", href: LISTENING_TESTS_HUB, icon: "Headphones", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-w", labelVi: "IELTS Writing", labelEn: "IELTS Writing", href: "/writing", icon: "PenTool", visible: true, isSystem: true, children: [] },
   { id: "hdr-ielts-s", labelVi: "IELTS Speaking", labelEn: "IELTS Speaking", href: "/speaking", icon: "Mic", visible: true, isSystem: true, children: [] },
   DEFAULT_LISTENING_HEADER_ITEM,
-  { id: "hdr-ielts-lb", labelVi: "Bảng xếp hạng", labelEn: "Leaderboard", href: "/leaderboard", icon: "Trophy", visible: true, isSystem: true, children: [] },
+  DEFAULT_VOCABULARY_HEADER_ITEM,
   { id: "hdr-fc", labelVi: "Flashcards", labelEn: "Flashcards", href: "/flashcards", icon: "Layers", visible: true, isSystem: true, children: [] },
 ];
 

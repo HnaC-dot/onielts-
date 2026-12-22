@@ -12,15 +12,18 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
   AlertTriangle,
+  ArrowUpRight,
   BatteryCharging,
   BatteryLow,
   BatteryMedium,
   BookmarkPlus,
+  BookOpen,
   CheckCircle2,
   Download,
   Flame,
   FolderPlus,
   HelpCircle,
+  Layers,
   Lightbulb,
   Loader2,
   Pencil,
@@ -64,8 +67,23 @@ const SPEED_RECALL_LIMIT_MS = 8000;
 const SPEED_BONUS_MS = 4500;
 const SESSION_TARGET_SIZE = 12;
 
-type MainTab = "charge" | "vault";
+type MainTab = "charge" | "flip" | "vault";
 type EnergyFilter = "all" | CardEnergyStatus | "leech";
+
+const CAM21_TOPIC_DECKS = [
+  { id: "t0", titleVi: "Nghệ thuật & sưu tầm", titleEn: "Art & Collecting", count: 15 },
+  { id: "t1", titleVi: "Âm thanh & sức khỏe", titleEn: "Sound & Health", count: 15 },
+  { id: "t2", titleVi: "Kinh tế & sản xuất", titleEn: "Economy & Production", count: 15 },
+  { id: "t3", titleVi: "Tiền bạc & xã hội", titleEn: "Wealth & Society", count: 10 },
+  { id: "t4", titleVi: "Nghiên cứu khoa học", titleEn: "Scientific Research", count: 12 },
+  { id: "t5", titleVi: "Lập luận & đánh giá", titleEn: "Arguments & Claims", count: 12 },
+] as const;
+
+const CAM21_PASSAGE_DECKS = [
+  { id: "p1", titleVi: "Passage 1 · The Davies Sisters", titleEn: "Passage 1 · The Davies Sisters", count: 50 },
+  { id: "p2", titleVi: "Passage 2 · Why we need silence", titleEn: "Passage 2 · Why we need silence", count: 50 },
+  { id: "p3", titleVi: "Passage 3 · The World of Sugar", titleEn: "Passage 3 · The World of Sugar", count: 50 },
+] as const;
 
 interface AnswerFeedback {
   isCorrect: boolean;
@@ -209,12 +227,14 @@ export function FlashcardsClient({
   initialStats,
   serverNowMs = 0,
   initialTab = "vault",
+  initialSetId,
 }: {
   initialSets: FlashcardSet[];
   initialCards: FlashcardItem[];
   initialStats?: UserVocabStats;
   serverNowMs?: number;
   initialTab?: MainTab;
+  initialSetId?: string;
 }) {
   const locale = useLocale();
   const isEn = locale === "en";
@@ -224,10 +244,20 @@ export function FlashcardsClient({
   const [stats, setStats] = useState<UserVocabStats>(initialStats ?? defaultStatsFallback());
   const [nowMs, setNowMs] = useState<number>(serverNowMs);
 
+  const resolvedInitialSetId =
+    initialSetId && initialSets.some((s) => s.id === initialSetId)
+      ? initialSetId
+      : "all";
   const [activeTab, setActiveTab] = useState<MainTab>(initialTab);
-  const [selectedSetId, setSelectedSetId] = useState<string>("all");
+  const [selectedSetId, setSelectedSetId] = useState<string>(resolvedInitialSetId);
   const [energyFilter, setEnergyFilter] = useState<EnergyFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [cardFlipped, setCardFlipped] = useState(false);
+  const [importingDeckId, setImportingDeckId] = useState<string | null>(null);
+  const [importNotice, setImportNotice] = useState<{
+    message: string;
+    setId: string;
+  } | null>(null);
 
   // Sound toggle persisted in localStorage
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -257,10 +287,15 @@ export function FlashcardsClient({
     });
   };
 
-  // Micro-session state (Tab 1) — initialized deterministically from initialCards + serverNowMs
+  // Micro-session state (Tab 1 & 3D Flip) — initialized deterministically from initialCards + serverNowMs
   const [sessionQueue, setSessionQueue] = useState<QueueEntry[]>(() => {
-    if (initialCards.length === 0) return [];
-    const sorted = [...initialCards].sort((a, b) => {
+    const scoped =
+      resolvedInitialSetId !== "all"
+        ? initialCards.filter((c) => c.set_id === resolvedInitialSetId)
+        : initialCards;
+    const sourceCards = scoped.length > 0 ? scoped : initialCards;
+    if (sourceCards.length === 0) return [];
+    const sorted = [...sourceCards].sort((a, b) => {
       const aLeech = isCardLeech(a);
       const bLeech = isCardLeech(b);
       if (aLeech !== bLeech) return aLeech ? -1 : 1;
@@ -454,6 +489,7 @@ export function FlashcardsClient({
 
   const resetCardInteractionState = useCallback((card: FlashcardItem | undefined) => {
     setLevelOverride(null);
+    setCardFlipped(false);
     setClozeInput("");
     setClozeHintShown(false);
     setSpeedInput("");
@@ -468,7 +504,7 @@ export function FlashcardsClient({
   }, []);
 
   const startSession = useCallback(
-    (entries: QueueEntry[]) => {
+    (entries: QueueEntry[], targetTab: "charge" | "flip" = "charge") => {
       if (entries.length === 0) return;
       const now = Date.now();
       setNowMs(now);
@@ -483,11 +519,68 @@ export function FlashcardsClient({
       setSessionAnswered(0);
       setShieldNotice(false);
       setActionError("");
-      setActiveTab("charge");
+      setActiveTab(targetTab);
       resetCardInteractionState(cardsById.get(entries[0].cardId));
     },
     [cardsById, resetCardInteractionState]
   );
+
+  const handleImportCuratedDeck = async (deckId: string) => {
+    if (importingDeckId) return;
+    setImportingDeckId(deckId);
+    setActionError("");
+    setImportNotice(null);
+    try {
+      const res = await fetch("/api/flashcards/import-vocabulary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deckId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(
+          data.error ||
+            (isEn
+              ? "Please sign in to import Cambridge 21 vocabulary into VocabLoop."
+              : "Vui lòng đăng nhập để nạp bộ từ Cambridge 21 vào VocabLoop.")
+        );
+        return;
+      }
+      const importedSet = data.set as FlashcardSet | undefined;
+      const importedCards = (data.cards ?? []) as FlashcardItem[];
+      if (importedSet) {
+        setSets((prev) =>
+          prev.some((s) => s.id === importedSet.id) ? prev : [importedSet, ...prev]
+        );
+        setSelectedSetId(importedSet.id);
+      }
+      if (importedCards.length > 0) {
+        setCards((prev) => {
+          const existingIds = new Set(prev.map((c) => c.id));
+          const merged = importedCards.filter((c) => !existingIds.has(c.id));
+          return [...merged, ...prev];
+        });
+      }
+      const msg =
+        data.importedCount > 0
+          ? isEn
+            ? `Imported ${data.importedCount} words into "${importedSet?.title ?? "VocabLoop"}"!`
+            : `Đã nạp ${data.importedCount} từ vào bộ “${importedSet?.title ?? "VocabLoop"}”` +
+              (data.skippedCount > 0 ? ` (${data.skippedCount} từ đã có sẵn).` : "!")
+          : isEn
+          ? `All words from this set are already in "${importedSet?.title ?? "VocabLoop"}".`
+          : `Bộ “${importedSet?.title ?? "VocabLoop"}” đã có đủ các từ này rồi.`;
+      if (importedSet) {
+        setImportNotice({ message: msg, setId: importedSet.id });
+      }
+    } catch {
+      setActionError(
+        isEn ? "Network error while importing vocabulary." : "Lỗi kết nối khi nạp bộ từ vựng."
+      );
+    } finally {
+      setImportingDeckId(null);
+    }
+  };
 
   // Sync initial client clock on mount so responseMs starts from actual view time
   useEffect(() => {
@@ -548,6 +641,8 @@ export function FlashcardsClient({
   // Core review submission: instant 0ms optimistic UI + non-blocking FSRS sync via /api/flashcards/review
   const submitReviewOutcome = (params: {
     isCorrect: boolean;
+    explicitRating?: VocabFsrsRating;
+    autoAdvance?: boolean;
     usedHint?: boolean;
     speedRecallBonus?: boolean;
     selectedOptionId?: string;
@@ -559,12 +654,14 @@ export function FlashcardsClient({
       const cardId = cardSnapshot.id;
       const submittedLevel = activeLevel;
       const responseMs = computeElapsedMs(cardShownAtRef.current);
-      const rating = mapBehaviorToFsrsRating({
-        isCorrect: params.isCorrect,
-        responseMs,
-        usedHint: params.usedHint,
-        exerciseLevel: submittedLevel,
-      });
+      const rating =
+        params.explicitRating ??
+        mapBehaviorToFsrsRating({
+          isCorrect: params.isCorrect,
+          responseMs,
+          usedHint: params.usedHint,
+          exerciseLevel: submittedLevel,
+        });
 
       const speedBonus = Boolean(
         params.isCorrect &&
@@ -624,18 +721,36 @@ export function FlashcardsClient({
       setSessionXp((prev) => prev + xpDelta);
       setStats((prev) => ({ ...prev, total_xp: prev.total_xp + xpDelta }));
       setActionError("");
-      setFeedback({
-        isCorrect: params.isCorrect,
-        rating,
-        exerciseLevel: submittedLevel,
-        nextMasteryLevel: scheduled.mastery_level,
-        xpAwarded: xpDelta,
-        speedBonus,
-        responseMs,
-        selectedOptionId: params.selectedOptionId,
-        timedOut: params.timedOut,
-        message: params.customMessage || defaultMsg,
-      });
+      if (params.autoAdvance) {
+        const nextQueue =
+          !params.isCorrect && !currentEntry?.isRescueRetry
+            ? [...sessionQueue, { cardId, isRescueRetry: true }]
+            : sessionQueue;
+        const nextIdx = sessionIdx + 1;
+        const nextNow = cardShownAtRef.current + responseMs;
+        if (nextIdx < nextQueue.length) {
+          setSessionIdx(nextIdx);
+          setNowMs(nextNow);
+          resetCardInteractionState(cardsById.get(nextQueue[nextIdx].cardId));
+        } else {
+          setSessionDone(true);
+          setNowMs(nextNow);
+          playVocabSound("finish", soundEnabled);
+        }
+      } else {
+        setFeedback({
+          isCorrect: params.isCorrect,
+          rating,
+          exerciseLevel: submittedLevel,
+          nextMasteryLevel: scheduled.mastery_level,
+          xpAwarded: xpDelta,
+          speedBonus,
+          responseMs,
+          selectedOptionId: params.selectedOptionId,
+          timedOut: params.timedOut,
+          message: params.customMessage || defaultMsg,
+        });
+      }
 
       // Public sample cards stay local; learner cards persist asynchronously in the background
       if (isPublicCard(cardSnapshot)) {
@@ -750,10 +865,10 @@ export function FlashcardsClient({
     }
   }, [sessionIdx, sessionQueue, cardsById, resetCardInteractionState, soundEnabled]);
 
-  // Keyboard shortcuts for Level 1 MCQ (1-4) and Enter/Space to advance after feedback
+  // Keyboard shortcuts for 3D Flip (Space + 1-4), Level 1 MCQ (1-4), and Enter/Space to advance after feedback
   const onChargeKey = useEffectEvent((e: KeyboardEvent) => {
     if (
-      activeTab !== "charge" ||
+      (activeTab !== "charge" && activeTab !== "flip") ||
       sessionDone ||
       !currentCard ||
       editingCard ||
@@ -771,19 +886,39 @@ export function FlashcardsClient({
         activeEl.tagName === "SELECT" ||
         activeEl.isContentEditable);
 
-    if (feedback && !isTyping && (e.key === "Enter" || e.code === "Space")) {
-      e.preventDefault();
-      advanceToNextCard();
-      return;
-    }
-
-    if (isTyping || feedback) return;
+    if (isTyping) return;
 
     if (e.key.toLowerCase() === "a") {
       e.preventDefault();
       playCardPronunciation(currentCard.term, currentCard.audio_url, "en-GB");
       return;
     }
+
+    if (activeTab === "flip") {
+      if (e.code === "Space") {
+        e.preventDefault();
+        setCardFlipped((prev) => !prev);
+        return;
+      }
+      if (cardFlipped && ["1", "2", "3", "4"].includes(e.key)) {
+        e.preventDefault();
+        const r = Number(e.key) as VocabFsrsRating;
+        submitReviewOutcome({
+          isCorrect: r >= 2,
+          explicitRating: r,
+          autoAdvance: true,
+        });
+      }
+      return;
+    }
+
+    if (feedback && (e.key === "Enter" || e.code === "Space")) {
+      e.preventDefault();
+      advanceToNextCard();
+      return;
+    }
+
+    if (feedback) return;
 
     if (activeLevel === 1 && ["1", "2", "3", "4"].includes(e.key)) {
       const idx = Number(e.key) - 1;
@@ -1213,23 +1348,39 @@ export function FlashcardsClient({
 
       {/* Top Tabs + Quick Utility Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="inline-flex flex-wrap rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900">
           <button
             type="button"
             onClick={() => setActiveTab("charge")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
               activeTab === "charge"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
             <Zap className="h-3.5 w-3.5" />
-            {isEn ? "Charging Room" : "Phòng Sạc Từ"}
+            {isEn ? "Charging Room" : "Phòng Sạc 4 Cấp"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCardFlipped(false);
+              setFeedback(null);
+              setActiveTab("flip");
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+              activeTab === "flip"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            {isEn ? "3D Flip (Space)" : "Lật thẻ 3D (Space)"}
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("vault")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
               activeTab === "vault"
                 ? "bg-emerald-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -1237,8 +1388,8 @@ export function FlashcardsClient({
           >
             <BatteryCharging className="h-3.5 w-3.5" />
             {isEn
-              ? `Vocab Vault & Energy (${cards.length})`
-              : `Kho từ & Năng lượng (${cards.length})`}
+              ? `Vocab Vault (${cards.length})`
+              : `Kho từ (${cards.length})`}
           </button>
         </div>
 
@@ -2124,10 +2275,550 @@ export function FlashcardsClient({
       )}
 
       {/* ================================================================= */}
-      {/* TAB 2: KHO TỪ & NĂNG LƯỢNG                                         */}
+      {/* TAB 2: LẬT THẺ 3D (SPACE TO FLIP + 1-4 FSRS RATING)               */}
+      {/* ================================================================= */}
+      {activeTab === "flip" && (
+        <div className="space-y-4">
+          {/* Compact HUD + Deck Picker */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                <Flame className="h-3.5 w-3.5 text-amber-500" />
+                {stats.current_streak} {isEn ? "days" : "ngày"}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" />+{sessionXp} XP
+              </span>
+              {sets.length > 0 && (
+                <select
+                  aria-label={isEn ? "Select deck" : "Chọn bộ thẻ"}
+                  value={selectedSetId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedSetId(nextId);
+                    const nextPool =
+                      nextId === "all"
+                        ? cardsWithEnergy
+                        : cardsWithEnergy.filter((item) => item.card.set_id === nextId);
+                    if (nextPool.length > 0) {
+                      startSession(
+                        buildMicroSessionQueue(nextPool, false, SESSION_TARGET_SIZE),
+                        "flip"
+                      );
+                    }
+                  }}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <option value="all">
+                    {isEn ? `All decks (${cards.length})` : `Tất cả bộ thẻ (${cards.length})`}
+                  </option>
+                  {sets.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {sessionQueue.length > 0 && !sessionDone && (
+                <span className="text-xs font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                  {Math.min(sessionIdx + 1, sessionQueue.length)} / {sessionQueue.length}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-label={soundEnabled ? (isEn ? "Mute sounds" : "Tắt âm thanh") : (isEn ? "Enable sounds" : "Bật âm thanh")}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          {cards.length === 0 ? (
+            <Card className="p-8 text-center space-y-3">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {isEn ? "No flashcards to flip yet." : "Chưa có thẻ từ vựng nào để lật."}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isEn
+                  ? "Import a Cambridge 21 topic pack from the Vault tab or add your first card."
+                  : "Vào tab Kho từ để nạp nhanh chùm 10–15 từ Cambridge 21 hoặc tự thêm thẻ đầu tiên."}
+              </p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" size="sm" onClick={() => setActiveTab("vault")}>
+                  <BookOpen className="h-4 w-4" />
+                  {isEn ? "Import Cam 21 Pack" : "Nạp bộ từ Cam 21"}
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => openAddFlashcardModal("")}>
+                  <BookmarkPlus className="h-4 w-4" />
+                  {isEn ? "Add Card" : "Thêm thẻ mới"}
+                </Button>
+              </div>
+            </Card>
+          ) : sessionDone || !currentCard ? (
+            <Card className="mx-auto max-w-2xl p-6 sm:p-8 text-center space-y-5 border-emerald-200 dark:border-emerald-900">
+              <div className="mx-auto h-20 w-20 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50/60 p-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/mascot/celebrate.webp?v=3"
+                  alt="Onie celebrating"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div>
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                  {isEn ? "3D Flip Session Complete!" : "Hoàn thành lượt lật thẻ 3D!"}
+                </h2>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                  {isEn
+                    ? `Reviewed ${sessionAnswered} cards · Earned +${sessionXp} XP`
+                    : `Đã ôn ${sessionAnswered} thẻ theo lịch FSRS · Cộng +${sessionXp} XP`}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    startSession(
+                      buildMicroSessionQueue(deckScopedCards, true, SESSION_TARGET_SIZE),
+                      "flip"
+                    )
+                  }
+                >
+                  <RotateCw className="h-4 w-4" />
+                  {isEn ? "Flip Another Round" : "Lật thêm 1 lượt"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    startSession(
+                      buildMicroSessionQueue(deckScopedCards, true, SESSION_TARGET_SIZE),
+                      "charge"
+                    )
+                  }
+                >
+                  <Zap className="h-4 w-4 text-emerald-600" />
+                  {isEn ? "Switch to 4-Level Charge" : "Sang Phòng Sạc 4 Cấp"}
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <div className="mx-auto max-w-2xl space-y-4">
+              {/* 3D Flip Card Stage */}
+              <div style={{ perspective: "1200px" }} className="w-full">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={cardFlipped}
+                  aria-label={
+                    cardFlipped
+                      ? isEn
+                        ? "Card back — press Space to flip to front"
+                        : "Mặt sau thẻ — nhấn Space để lật về mặt trước"
+                      : isEn
+                      ? "Card front — press Space or click to flip"
+                      : "Mặt trước thẻ — nhấn Space hoặc bấm vào thẻ để lật"
+                  }
+                  onClick={() => setCardFlipped((v) => !v)}
+                  style={{
+                    transformStyle: "preserve-3d",
+                    transition: "transform 0.52s cubic-bezier(0.22, 1, 0.36, 1)",
+                    transform: cardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                  }}
+                  className="relative min-h-[340px] sm:min-h-[360px] w-full cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-3xl"
+                >
+                  {/* FRONT FACE */}
+                  <div
+                    style={{
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
+                    }}
+                    className="absolute inset-0 flex flex-col justify-between rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-7 shadow-lg dark:border-emerald-900/70 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900"
+                  >
+                    <div
+                      className="flex items-center justify-between gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {currentCard.part_of_speech && (
+                          <Badge variant="secondary">{currentCard.part_of_speech}</Badge>
+                        )}
+                        {currentCard.source_ref && (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {formatCompactSourceRef(currentCard.source_ref)}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          currentCardEnergyStatus === "critical"
+                            ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                            : currentCardEnergyStatus === "fading"
+                            ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        }`}
+                      >
+                        {Math.round(currentCardEnergy)}% {isEn ? "energy" : "pin nhớ"}
+                      </span>
+                    </div>
+
+                    <div className="my-auto flex flex-col items-center justify-center py-4 text-center space-y-3">
+                      <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        {currentCard.term}
+                      </h2>
+                      <div
+                        className="flex items-center justify-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {currentCard.phonetic && (
+                          <span className="font-mono text-base text-emerald-700 dark:text-emerald-400">
+                            {currentCard.phonetic}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            playCardPronunciation(
+                              currentCard.term,
+                              currentCard.audio_url,
+                              "en-GB"
+                            )
+                          }
+                          aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-center gap-1.5 border-t border-dashed border-emerald-200/80 pt-3 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      <RotateCw className="h-3.5 w-3.5 text-emerald-600" />
+                      {isEn ? "Click card or press" : "Bấm thẻ hoặc nhấn"}
+                      <kbd className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        Space
+                      </kbd>
+                      {isEn ? "to flip" : "để lật xem nghĩa"}
+                    </div>
+                  </div>
+
+                  {/* BACK FACE */}
+                  <div
+                    style={{
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
+                      transform: "rotateY(180deg)",
+                    }}
+                    className="absolute inset-0 flex flex-col justify-between rounded-3xl border border-emerald-400/70 bg-gradient-to-br from-white via-emerald-50/40 to-emerald-50/80 p-5 sm:p-7 shadow-lg dark:border-emerald-700/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35"
+                  >
+                    <div
+                      className="flex items-center justify-between gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                          {currentCard.term}
+                        </span>
+                        {currentCard.phonetic && (
+                          <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400">
+                            {currentCard.phonetic}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          playCardPronunciation(
+                            currentCard.term,
+                            currentCard.audio_url,
+                            "en-GB"
+                          )
+                        }
+                        aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer shrink-0"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="my-auto space-y-3 overflow-y-auto py-3 text-center">
+                      <p className="text-xl sm:text-2xl font-extrabold text-emerald-800 dark:text-emerald-300">
+                        {currentCard.definition_vi}
+                      </p>
+                      {currentCard.definition_en && (
+                        <p className="inline-flex flex-wrap justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 dark:border-emerald-800 dark:bg-slate-950">
+                            {currentCard.definition_en}
+                          </span>
+                        </p>
+                      )}
+                      {currentCard.example_sentence && (
+                        <p className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-2.5 text-left text-xs sm:text-sm italic leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-950/70 dark:text-slate-300">
+                          “{currentCard.example_sentence.split("\n\n— ")[0]}”
+                        </p>
+                      )}
+                      {(currentCard.user_mnemonic || currentCard.keyword_story) && (
+                        <p className="mx-auto max-w-lg rounded-xl bg-amber-50 px-3 py-2 text-left text-xs text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                          💡 {currentCard.user_mnemonic || currentCard.keyword_story}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-center gap-1.5 border-t border-dashed border-emerald-200/80 pt-3 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                      {isEn ? "Press 1–4 to rate FSRS or" : "Nhấn 1–4 để chấm FSRS hoặc"}
+                      <kbd className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        Space
+                      </kbd>
+                      {isEn ? "to flip back" : "để lật lại"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Flip / FSRS 4-Level Rating Controls */}
+              {!cardFlipped ? (
+                <div className="flex justify-center">
+                  <Button
+                    type="button"
+                    size="lg"
+                    onClick={() => setCardFlipped(true)}
+                    className="w-full sm:w-auto sm:min-w-[260px]"
+                  >
+                    <RotateCw className="h-4 w-4" />
+                    {isEn ? "Flip Card (Space)" : "Lật thẻ xem nghĩa (Space)"}
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {(
+                    [
+                      {
+                        rating: 1 as VocabFsrsRating,
+                        key: "1",
+                        vi: "Quên",
+                        en: "Again",
+                        subVi: "Ôn lại ngay",
+                        subEn: "Retry now",
+                        cls: "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200",
+                      },
+                      {
+                        rating: 2 as VocabFsrsRating,
+                        key: "2",
+                        vi: "Khó",
+                        en: "Hard",
+                        subVi: "Nhắc sớm",
+                        subEn: "Soon",
+                        cls: "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200",
+                      },
+                      {
+                        rating: 3 as VocabFsrsRating,
+                        key: "3",
+                        vi: "Tốt",
+                        en: "Good",
+                        subVi: "Đúng nhịp",
+                        subEn: "On track",
+                        cls: "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200",
+                      },
+                      {
+                        rating: 4 as VocabFsrsRating,
+                        key: "4",
+                        vi: "Dễ",
+                        en: "Easy",
+                        subVi: "Giãn lịch dài",
+                        subEn: "Longer",
+                        cls: "border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-200",
+                      },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.rating}
+                      type="button"
+                      onClick={() =>
+                        submitReviewOutcome({
+                          isCorrect: opt.rating >= 2,
+                          explicitRating: opt.rating,
+                          autoAdvance: true,
+                        })
+                      }
+                      className={`flex flex-col items-center justify-center rounded-2xl border px-3 py-2.5 text-center transition cursor-pointer ${opt.cls}`}
+                    >
+                      <span className="flex items-center gap-1.5 text-sm font-extrabold">
+                        <kbd className="rounded border border-current/30 bg-white/70 px-1.5 py-0.5 font-mono text-[10px] dark:bg-slate-900/50">
+                          {opt.key}
+                        </kbd>
+                        {isEn ? opt.en : opt.vi}
+                      </span>
+                      <span className="mt-0.5 text-[11px] opacity-80">
+                        {isEn ? opt.subEn : opt.subVi}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Keyboard Shortcuts Footer */}
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    Space
+                  </kbd>{" "}
+                  {isEn ? "Flip card" : "Lật thẻ"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    A
+                  </kbd>{" "}
+                  {isEn ? "Pronounce" : "Phát âm"}
+                </span>
+                <span>
+                  <kbd className="rounded border border-slate-300 bg-white px-1 py-0.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800">
+                    1–4
+                  </kbd>{" "}
+                  {isEn ? "Rate FSRS" : "Chấm mức nhớ"}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB 3: KHO TỪ & NĂNG LƯỢNG                                         */}
       {/* ================================================================= */}
       {activeTab === "vault" && (
         <div className="space-y-5">
+          {/* Curated Cambridge 21 Vocabulary Import Panel (150 words) */}
+          <Card className="p-4 sm:p-5 border-emerald-200/80 bg-gradient-to-br from-emerald-50/40 via-white to-white dark:border-emerald-900/60 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-900 space-y-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {isEn
+                    ? "Cambridge 21 Reading Vocabulary (150 words)"
+                    : "Kho từ vựng Cambridge 21 · Săn từ cùng Onie (150 từ)"}
+                </div>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                  {isEn
+                    ? "Pick a focused 10–15 word topic pack (recommended for FSRS) or import a full 50-word passage."
+                    : "Khuyên nạp theo chùm nhỏ 10–15 từ mỗi ngày để giữ nhịp FSRS gọn nhẹ, hoặc nạp cả Passage (50 từ)."}
+                </p>
+              </div>
+              <Link
+                href="/vocabulary"
+                prefetch={false}
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+              >
+                {isEn ? "Read Passages" : "Đọc ngữ cảnh bài"}
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {importNotice && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                <span className="font-semibold">{importNotice.message}</span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      const targetCards = cardsWithEnergy.filter(
+                        (item) => item.card.set_id === importNotice.setId
+                      );
+                      if (targetCards.length > 0) {
+                        startSession(
+                          buildMicroSessionQueue(targetCards, false, SESSION_TARGET_SIZE),
+                          "flip"
+                        );
+                      }
+                    }}
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    {isEn ? "3D Flip Now" : "Lật thẻ 3D ngay"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const targetCards = cardsWithEnergy.filter(
+                        (item) => item.card.set_id === importNotice.setId
+                      );
+                      if (targetCards.length > 0) {
+                        startSession(
+                          buildMicroSessionQueue(targetCards, false, SESSION_TARGET_SIZE),
+                          "charge"
+                        );
+                      }
+                    }}
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    {isEn ? "4-Level Charge" : "Sạc 4 cấp"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isEn ? "Recommended Topic Packs (10–15 words)" : "Chùm nhỏ theo chủ đề (10–15 từ · Khuyên dùng)"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {CAM21_TOPIC_DECKS.map((deck) => (
+                  <button
+                    key={deck.id}
+                    type="button"
+                    disabled={Boolean(importingDeckId)}
+                    onClick={() => void handleImportCuratedDeck(deck.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/70 hover:text-emerald-800 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700 cursor-pointer"
+                  >
+                    {importingDeckId === deck.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+                    ) : (
+                      <BookmarkPlus className="h-3.5 w-3.5 text-emerald-600" />
+                    )}
+                    {isEn ? deck.titleEn : deck.titleVi}
+                    <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {deck.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {isEn ? "Full Passages (50 words each)" : "Trọn bài theo Passage (50 từ / bài)"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {CAM21_PASSAGE_DECKS.map((deck) => (
+                  <button
+                    key={deck.id}
+                    type="button"
+                    disabled={Boolean(importingDeckId)}
+                    onClick={() => void handleImportCuratedDeck(deck.id)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/70 hover:text-emerald-800 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-emerald-700 cursor-pointer"
+                  >
+                    {importingDeckId === deck.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+                    ) : (
+                      <BookmarkPlus className="h-3.5 w-3.5 text-emerald-600" />
+                    )}
+                    {isEn ? deck.titleEn : deck.titleVi}
+                    <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                      {deck.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+
           {/* 3 Energy Stat Cards */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <button

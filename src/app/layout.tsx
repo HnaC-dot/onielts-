@@ -7,7 +7,7 @@ import { getLocale, getMessages } from "next-intl/server";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { DefaultSiteChrome, SiteWidgets } from "@/components/site-widgets";
+import { SiteWidgets } from "@/components/site-widgets";
 import { GlobalFlashcardModal } from "@/components/flashcard-quick-add";
 import { getAuthState } from "@/lib/auth";
 import { getServerNowMs, getSiteSeoSettings } from "@/lib/site-content";
@@ -262,21 +262,17 @@ export default async function RootLayout({
               >
                 {locale === "en" ? "Skip to main content" : "Chuyển tới nội dung chính"}
               </a>
-              <DefaultSiteChrome>
-                <SiteHeader
-                  user={authState.user}
-                  authStatus={authState.status}
-                  branding={appearance.branding}
-                  headerMenu={publicHeaderNavigation(appearance.menus.publicHeader)}
-                />
-              </DefaultSiteChrome>
+              <SiteHeader
+                user={authState.user}
+                authStatus={authState.status}
+                branding={appearance.branding}
+                headerMenu={publicHeaderNavigation(appearance.menus.publicHeader)}
+              />
               <main id="main-content" tabIndex={-1} className="flex-1 min-h-[calc(100svh-4rem)] focus:outline-none">
                 {children}
               </main>
-              <DefaultSiteChrome>
-                <SiteFooter />
-                <GlobalFlashcardModal authenticated={Boolean(authState.user)} />
-              </DefaultSiteChrome>
+              <SiteFooter />
+              <GlobalFlashcardModal authenticated={Boolean(authState.user)} />
             </SiteWidgets>
           </NextIntlClientProvider>
         </ThemeProvider>

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { lessons } from "../lessons";
 import Vocabulary from "../vocabulary";
@@ -43,8 +44,12 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function VocabularyPage(props: Props) {
-  const view = await resolveView(props);
+  const [view, user] = await Promise.all([resolveView(props), getCurrentUser()]);
   return (
-    <Vocabulary key={view.notebook ? "notebook" : view.passage} {...view} />
+    <Vocabulary
+      key={view.notebook ? "notebook" : view.passage}
+      {...view}
+      authenticated={Boolean(user)}
+    />
   );
 }

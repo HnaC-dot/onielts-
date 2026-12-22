@@ -52,13 +52,8 @@ function isExternalHref(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
 }
 
-function hasVocabularyHeader(pathname: string) {
+function isVocabularyRoute(pathname: string) {
   return pathname === "/vocabulary" || pathname.startsWith("/vocabulary/");
-}
-
-// The reading vocabulary lessons provide their own navigation and footer.
-export function DefaultSiteChrome({ children }: { children: React.ReactNode }) {
-  return hasVocabularyHeader(usePathname()) ? null : children;
 }
 
 export function SiteWidgets({
@@ -411,7 +406,7 @@ export function SiteWidgets({
 
       {children}
 
-      {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && !hasVocabularyHeader(pathname) && shouldShowStudyWithMeWidget(pathname) && (
+      {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && !isVocabularyRoute(pathname) && shouldShowStudyWithMeWidget(pathname) && (
         <>
           <HomeMascot en={isEn} />
           <StudyWithMeWidget

@@ -21,6 +21,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  Trophy,
   User,
   X,
 } from "lucide-react";
@@ -28,7 +29,6 @@ import { BrandLogo } from "./brand-logo";
 import { PublicMenuIcon as DynamicMenuIcon } from "./public-menu-icon";
 import { buttonVariants } from "./ui/button";
 import { useDialogA11y } from "./ui/accessible-dialog";
-import { openAddFlashcardModal } from "./flashcard-quick-add";
 import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
 import {
   DEFAULT_BRANDING_CONFIG,
@@ -125,7 +125,12 @@ export function SiteHeader({
       category: "Speaking",
     },
     {
-      title: isEn ? "VocabLoop Flashcards (FSRS 4-Level)" : "VocabLoop — Trạm Sạc Từ (FSRS 4 cấp)",
+      title: isEn ? "Reading Vocabulary with Onie (Cam 21)" : "Từ vựng IELTS Reading — Săn từ cùng Onie",
+      href: "/vocabulary",
+      category: "Vocab",
+    },
+    {
+      title: isEn ? "VocabLoop (FSRS Spaced Repetition)" : "VocabLoop — Trạm Sạc Từ (FSRS & Lật thẻ 3D)",
       href: "/flashcards",
       category: "Vocab",
     },
@@ -213,6 +218,9 @@ export function SiteHeader({
     }
     if (targetPath === "/tests/listening" && pathname.startsWith("/tests/")) {
       return pathname === "/tests/listening" || pathname.includes("listening");
+    }
+    if (targetPath === "/vocabulary") {
+      return pathname === "/vocabulary" || pathname.startsWith("/vocabulary/") || pathname === "/flashcards";
     }
     return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
   };
@@ -703,6 +711,14 @@ export function SiteHeader({
                       {isEn ? "Mistake Notebook" : "Sổ tay lỗi sai"}
                     </Link>
                     <Link
+                      href="/flashcards"
+                      onClick={() => setAvatarOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Layers className="h-4 w-4 text-emerald-600" />
+                      {isEn ? "VocabLoop (FSRS)" : "VocabLoop (Ôn từ)"}
+                    </Link>
+                    <Link
                       href="/mock-test"
                       onClick={() => setAvatarOpen(false)}
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -710,13 +726,14 @@ export function SiteHeader({
                       <Crown className="h-4 w-4 text-emerald-600" />
                       {isEn ? "4-Skill Mock & TRF" : "Thi thử 4 Kỹ năng & TRF"}
                     </Link>
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                     <Link
-                      href="/flashcards"
+                      href="/leaderboard"
                       onClick={() => setAvatarOpen(false)}
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
                     >
-                      <Layers className="h-4 w-4" />
-                      VocabLoop Flashcards
+                      <Trophy className="h-4 w-4 text-amber-500" />
+                      {isEn ? "Leaderboard" : "Bảng xếp hạng"}
                     </Link>
                     <Link
                       href="/wrapped"
@@ -742,17 +759,7 @@ export function SiteHeader({
                       <Gift className="h-4 w-4" />
                       {t("referral")}
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAvatarOpen(false);
-                        openAddFlashcardModal("");
-                      }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      <Layers className="h-4 w-4" />
-                      + Flashcard
-                    </button>
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                     {(user.role === "admin" || user.role === "editor") && (
                       <Link
                         href="/admin"

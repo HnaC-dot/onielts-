@@ -29,6 +29,7 @@ import {
   DEFAULT_BRANDING_CONFIG,
   DEFAULT_LISTENING_HEADER_ITEM,
   DEFAULT_PUBLIC_HEADER_MENU,
+  DEFAULT_VOCABULARY_HEADER_ITEM,
   isSafeNavHref,
   isWithinScheduleWindow,
 } from "./appearance-runtime";
@@ -1729,12 +1730,20 @@ export function canonicalizeSkillNavHref(rawHref: string): string {
 /** Projects existing CMS menus without rewriting stored menu rows. */
 export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHeaderMenuItem[] {
   const configuredListening = items.find((item) => item.id === DEFAULT_LISTENING_HEADER_ITEM.id);
+  const configuredVocab = items.find(
+    (item) =>
+      item.id === DEFAULT_VOCABULARY_HEADER_ITEM.id ||
+      internalNavigationPath(item.href) === "/vocabulary"
+  );
   const removedIds = new Set(["hdr-courses", "hdr-conv", "hdr-tools", "hdr-pron"]);
   const isListening = (item: PublicHeaderMenuItem) =>
     ["hdr-dict", "hdr-vid", "hdr-listening"].includes(item.id) ||
     ["/dictation", "/videos", LISTENING_HUB].includes(internalNavigationPath(item.href) ?? "");
+  const isLegacyLeaderboard = (item: PublicHeaderMenuItem) =>
+    item.id === "hdr-ielts-lb" || internalNavigationPath(item.href) === "/leaderboard";
   const result: PublicHeaderMenuItem[] = [];
   let listeningAdded = false;
+  let vocabAdded = false;
 
   for (const item of items) {
     const path = internalNavigationPath(item.href) ?? "";
@@ -1755,6 +1764,18 @@ export function publicHeaderNavigation(items: PublicHeaderMenuItem[]): PublicHea
           visible: configuredListening?.visible ?? true,
         });
         listeningAdded = true;
+      }
+      continue;
+    }
+    if (isLegacyLeaderboard(item) || item.id === DEFAULT_VOCABULARY_HEADER_ITEM.id || path === "/vocabulary") {
+      if (!vocabAdded) {
+        result.push({
+          ...DEFAULT_VOCABULARY_HEADER_ITEM,
+          labelVi: configuredVocab?.labelVi || DEFAULT_VOCABULARY_HEADER_ITEM.labelVi,
+          labelEn: configuredVocab?.labelEn || DEFAULT_VOCABULARY_HEADER_ITEM.labelEn,
+          visible: configuredVocab?.visible ?? true,
+        });
+        vocabAdded = true;
       }
       continue;
     }

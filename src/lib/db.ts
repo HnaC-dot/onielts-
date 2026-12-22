@@ -4332,6 +4332,225 @@ export async function createFlashcardItem(
   };
 }
 
+export async function importFlashcardItemsBatch(
+  userId: string | null,
+  params: {
+    setTitle: string;
+    setDescription: string;
+    items: Array<{
+      term: string;
+      phonetic: string;
+      part_of_speech: string;
+      definition_vi: string;
+      definition_en: string;
+      example_sentence: string;
+      source_ref: string;
+    }>;
+  }
+): Promise<{
+  set: FlashcardSet;
+  cards: FlashcardItem[];
+  importedCount: number;
+  skippedCount: number;
+} | null> {
+  const normalizedTitle = params.setTitle.trim();
+  if (!normalizedTitle || params.items.length === 0) return null;
+
+  const normKey = (term: string) => term.trim().toLowerCase().replace(/\s+/g, " ");
+
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return updateStore((store) => {
+      let targetSet = store.flashcard_sets.find(
+        (s) => s.user_id === uid && s.title.trim().toLowerCase() === normalizedTitle.toLowerCase()
+      );
+      if (!targetSet) {
+        targetSet = {
+          id: `set-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          user_id: uid,
+          title: normalizedTitle,
+          description: params.setDescription,
+          is_public: false,
+          created_at: new Date().toISOString(),
+        };
+        store.flashcard_sets.unshift(targetSet);
+      }
+
+      const existingTerms = new Set(
+        store.flashcards
+          .filter((c) => c.user_id === uid && c.set_id === targetSet!.id)
+          .map((c) => normKey(c.term))
+      );
+
+      const nowIso = new Date().toISOString();
+      const createdCards: FlashcardItem[] = [];
+      let skippedCount = 0;
+
+      for (let idx = 0; idx < params.items.length; idx++) {
+        const item = params.items[idx];
+        const key = normKey(item.term);
+        if (!key || existingTerms.has(key)) {
+          skippedCount++;
+          continue;
+        }
+        existingTerms.add(key);
+        const card: FlashcardItem = {
+          id: `fc-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+          set_id: targetSet.id,
+          user_id: uid,
+          term: item.term,
+          phonetic: item.phonetic,
+          part_of_speech: item.part_of_speech,
+          definition_vi: item.definition_vi,
+          definition_en: item.definition_en,
+          example_sentence: item.example_sentence,
+          ease_factor: 2.5,
+          interval_days: 0,
+          repetitions: 0,
+          next_review_at: nowIso,
+          created_at: nowIso,
+          fsrs_state: 0,
+          fsrs_stability: 0,
+          fsrs_difficulty: 5,
+          fsrs_elapsed_days: 0,
+          fsrs_scheduled_days: 0,
+          fsrs_lapses: 0,
+          last_review_at: null,
+          mastery_level: 1,
+          distractors: [],
+          audio_url: "",
+          keyword_cue: "",
+          keyword_story: "",
+          user_mnemonic: "",
+          source_ref: item.source_ref,
+          is_leech: false,
+        };
+        store.flashcards.unshift(card);
+        createdCards.push(card);
+      }
+
+      return {
+        set: targetSet,
+        cards: createdCards,
+        importedCount: createdCards.length,
+        skippedCount,
+      };
+    });
+  }
+
+  if (!isValidUuid(userId)) return null;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return null;
+
+  const { data: userSets } = await sb
+    .from("flashcard_sets")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  let setRow = (userSets ?? []).find(
+    (s) => String(s.title ?? "").trim().toLowerCase() === normalizedTitle.toLowerCase()
+  );
+
+  if (!setRow) {
+    const { data: createdSet, error: setErr } = await sb
+      .from("flashcard_sets")
+      .insert({
+        user_id: userId,
+        title: normalizedTitle,
+        description: params.setDescription,
+        is_public: false,
+      })
+      .select("*")
+      .single();
+    if (setErr || !createdSet) return null;
+    setRow = createdSet;
+  }
+
+  const targetSet: FlashcardSet = {
+    id: String(setRow.id),
+    user_id: String(setRow.user_id),
+    title: String(setRow.title),
+    description: String(setRow.description ?? ""),
+    is_public: Boolean(setRow.is_public),
+    created_at: String(setRow.created_at),
+  };
+
+  const { data: existingRows } = await sb
+    .from("flashcards")
+    .select("term")
+    .eq("user_id", userId)
+    .eq("set_id", targetSet.id);
+
+  const existingTerms = new Set(
+    (existingRows ?? []).map((r) => normKey(String(r.term ?? "")))
+  );
+
+  const nowIso = new Date().toISOString();
+  const toInsertBase: Array<Record<string, unknown>> = [];
+  const toInsertFull: Array<Record<string, unknown>> = [];
+  let skippedCount = 0;
+
+  for (const item of params.items) {
+    const key = normKey(item.term);
+    if (!key || existingTerms.has(key)) {
+      skippedCount++;
+      continue;
+    }
+    existingTerms.add(key);
+    const base = {
+      set_id: targetSet.id,
+      user_id: userId,
+      term: item.term,
+      phonetic: item.phonetic,
+      part_of_speech: item.part_of_speech,
+      definition_vi: item.definition_vi,
+      definition_en: item.definition_en,
+      example_sentence: item.example_sentence,
+      ease_factor: 2.5,
+      interval_days: 0,
+      repetitions: 0,
+      next_review_at: nowIso,
+    };
+    toInsertBase.push(base);
+    toInsertFull.push({
+      ...base,
+      ...(item.source_ref ? { source_ref: item.source_ref } : {}),
+    });
+  }
+
+  if (toInsertFull.length === 0) {
+    return { set: targetSet, cards: [], importedCount: 0, skippedCount };
+  }
+
+  let { data: insertedRows, error } = await sb
+    .from("flashcards")
+    .insert(toInsertFull)
+    .select("*");
+
+  if (error) {
+    const retry = await sb
+      .from("flashcards")
+      .insert(toInsertBase)
+      .select("*");
+    insertedRows = retry.data;
+    error = retry.error;
+  }
+
+  if (error || !insertedRows) return null;
+
+  const cards = (insertedRows as Record<string, unknown>[]).map((row) =>
+    mapFlashcardDbRow(row, String(row.user_id))
+  );
+
+  return {
+    set: targetSet,
+    cards,
+    importedCount: cards.length,
+    skippedCount,
+  };
+}
+
 export async function reviewFlashcardItem(
   userId: string | null,
   cardId: string,

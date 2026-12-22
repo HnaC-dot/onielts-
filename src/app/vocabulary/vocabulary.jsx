@@ -75,13 +75,18 @@ function streak(dates) {
 }
 const join = (list, id) =>
   list.includes(id) ? list.filter((i) => i !== id) : [...list, id];
-export default function Vocabulary({ passage: p, notebook: vault }) {
+export default function Vocabulary({
+  passage: p,
+  notebook: vault,
+  authenticated = false,
+}) {
   const router = useRouter();
   const [snapshot, setProfile] = useState(null),
     [modal, setModal] = useState(null),
     [toast, setToast] = useState(""),
     [tab, setTab] = useState(0),
-    [query, setQuery] = useState("");
+    [query, setQuery] = useState(""),
+    [syncingLoop, setSyncingLoop] = useState(false);
   const timeout = useRef();
   const profile = snapshot ?? init;
   function alert(msg) {
@@ -140,9 +145,68 @@ export default function Vocabulary({ passage: p, notebook: vault }) {
     }
     router.push(library ? "/vocabulary/so-tay" : url(to));
   };
+  async function syncToVocabLoop({
+    deckId,
+    wordIds,
+    setTitle,
+    openAfter = false,
+    silent = false,
+  }) {
+    if (!authenticated) {
+      if (!silent) {
+        alert("Vui lòng đăng nhập để nạp từ sang VocabLoop (FSRS).");
+        router.push("/auth?next=" + encodeURIComponent(vault ? "/vocabulary/so-tay" : url(p)));
+      }
+      return null;
+    }
+    if (!silent) setSyncingLoop(true);
+    try {
+      const res = await fetch("/api/flashcards/import-vocabulary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(deckId ? { deckId } : {}),
+          ...(wordIds?.length ? { wordIds } : {}),
+          ...(setTitle ? { setTitle } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (!silent) {
+          alert(data.error || "Chưa thể nạp sang VocabLoop lúc này.");
+        }
+        return null;
+      }
+      if (!silent) {
+        const msg =
+          data.importedCount > 0
+            ? `Đã nạp ${data.importedCount} từ vào VocabLoop (FSRS)` +
+              (data.skippedCount > 0 ? ` · ${data.skippedCount} từ đã có sẵn` : "")
+            : "Tất cả từ này đã có sẵn trong VocabLoop!";
+        alert(msg);
+      }
+      if (openAfter && data.set?.id) {
+        setModal(null);
+        router.push(
+          "/flashcards?set=" + encodeURIComponent(data.set.id) + "&mode=flip",
+        );
+      }
+      return data;
+    } catch {
+      if (!silent) alert("Lỗi kết nối khi nạp sang VocabLoop.");
+      return null;
+    } finally {
+      if (!silent) setSyncingLoop(false);
+    }
+  }
   function toggle(k, id) {
     const existed = profile[k].includes(id);
     set((s) => ({ [k]: join(s[k], id) }), k !== "sets");
+    if (k === "saved" && !existed && authenticated) {
+      void syncToVocabLoop({ wordIds: [id], silent: true });
+      alert("Đã lưu “" + get(id).word + "” vào Sổ tay & VocabLoop");
+      return;
+    }
     if (k !== "known")
       alert(
         existed
@@ -187,6 +251,9 @@ export default function Vocabulary({ passage: p, notebook: vault }) {
     vault,
     active,
     close: () => setModal(null),
+    authenticated,
+    syncingLoop,
+    syncToVocabLoop,
     tab,
     setTab,
     query,
@@ -203,21 +270,6 @@ export default function Vocabulary({ passage: p, notebook: vault }) {
         ) : (
           <Library />
         )}
-        <footer>
-          <div className="bound">
-            <span>
-              Ôn IELTS <i>/</i> Vocabulary
-            </span>
-            <span className="footNote">
-              Tiến độ được lưu trên trình duyệt này
-            </span>
-            <button
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              Về đầu trang ↑
-            </button>
-          </div>
-        </footer>
         {modal && <Modal key={modal.name} data={modal} />}
         {toast && !modal && (
           <div className="toast" role="status">
@@ -232,65 +284,43 @@ export default function Vocabulary({ passage: p, notebook: vault }) {
 function Header() {
   const { go, profile, present, vault, active } = useStudy();
   return (
-    <header className="header">
+    <div className="header subheader" role="navigation" aria-label="Điều hướng từ vựng">
       <div className="bound nav">
-        <Link
-          href="/"
-          className="logo"
-          aria-label="Về trang chủ Ôn IELTS"
-          prefetch={false}
-        >
-          <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-            <rect width="38" height="38" rx="11" fill="#03956c" />
-            <path d="M6.8 12Q13 10 18 14v15Q13 25 6.8 27z" fill="white" />
-            <path d="M31 12Q25 10 20 14v15Q25 25 31 27z" fill="#c6ffe6" />
-            <path
-              d="m27 4 1.4 4.2L33 10l-4.6 1.5L27 16l-1.5-4.5L21 10l4.5-1.8z"
-              fill="#ffda59"
-            />
-          </svg>
-          <span>
-            Ôn <b>IELTS</b>
-          </span>
-        </Link>
         <nav>
           <button className={!vault ? "here" : ""} onClick={() => go(0)}>
             <Compass />
-            Vocabulary
+            Học theo bài
           </button>
           <button className={vault ? "here" : ""} onClick={() => go(0, true)}>
             <Bookmark />
             Sổ tay
             {profile.saved.length > 0 && <small>{profile.saved.length}</small>}
           </button>
-          <button
-            onClick={() => present("training", active.items, active.title)}
-          >
+          <Link href="/flashcards" prefetch={false} className="vocabloop-link">
             <Zap />
-            Luyện tập
-          </button>
-          <button onClick={() => present("progress")}>
-            <ChartNoAxesColumn />
-            Tiến độ
-          </button>
+            VocabLoop (FSRS)
+            <ArrowUpRight size={14} />
+          </Link>
         </nav>
         <div className="account">
           <button
+            className="sub-action"
+            onClick={() => present("training", active.items, active.title)}
+          >
+            <Layers3 size={16} />
+            Lật thẻ nhanh
+          </button>
+          <button
             className="streak"
             onClick={() => present("progress")}
-            title="Chuỗi ngày học"
+            title="Chuỗi ngày học & Tiến độ"
           >
             <Flame color="#f07823" fill="#ffb438" />
             {streak(profile.days)} ngày
           </button>
-          <button
-            className="avatar"
-            onClick={() => present("progress")}
-            aria-label="Xem hồ sơ học tập"
-          ></button>
         </div>
       </div>
-    </header>
+    </div>
   );
 }
 function Banner() {
@@ -637,7 +667,8 @@ function Speak({ word }) {
   );
 }
 function Notebook() {
-  const { profile, present, go } = useStudy();
+  const { profile, present, go, authenticated, syncingLoop, syncToVocabLoop } =
+    useStudy();
   const list = profile.saved.map(get).filter(Boolean),
     sets = profile.sets
       .map((id) => decks.find((d) => d.id === id))
@@ -649,27 +680,53 @@ function Notebook() {
       </div>
       <h1>Sổ tay của mình</h1>
       <p>
-        {sets.length} bộ từ &nbsp;·&nbsp; {list.length} từ đã lưu trên trình
-        duyệt này
+        {sets.length} bộ từ &nbsp;·&nbsp; {list.length} từ đã lưu
+        {authenticated
+          ? " · Tự động đồng bộ sang VocabLoop khi lưu từ mới"
+          : " trên trình duyệt này"}
       </p>
       {!!sets.length && <Decks all={sets} />}
       <div className="spread shelf">
         <h2>Từ đã lưu</h2>
-        {!!list.length && (
-          <button
-            className="btn solid"
-            onClick={() => present("cards", list, "Sổ tay của mình")}
-          >
-            <Layers3 />
-            Ôn từ đã lưu
-          </button>
-        )}
+        <div className="row">
+          {!!list.length && (
+            <>
+              <button
+                className="btn solid"
+                onClick={() => present("cards", list, "Sổ tay của mình")}
+              >
+                <Layers3 />
+                Lật thẻ 3D
+              </button>
+              <button
+                className="btn outline"
+                disabled={syncingLoop}
+                onClick={() =>
+                  void syncToVocabLoop({
+                    wordIds: list.map((w) => w.id),
+                    setTitle: "Săn từ cùng Onie · Sổ tay",
+                    openAfter: true,
+                  })
+                }
+              >
+                <Zap />
+                {syncingLoop ? "Đang nạp..." : "Ôn FSRS trong VocabLoop"}
+              </button>
+            </>
+          )}
+          {!list.length && (
+            <Link href="/flashcards" prefetch={false} className="btn outline">
+              <Zap />
+              Mở VocabLoop (FSRS)
+            </Link>
+          )}
+        </div>
       </div>
       {list.length ? (
         <WordList list={list} />
       ) : (
         <Empty
-          text="Bấm biểu tượng đánh dấu bên cạnh một từ trong bài để lưu vào đây."
+          text="Bấm biểu tượng đánh dấu bên cạnh một từ trong bài để lưu vào đây (tự đồng bộ sang VocabLoop khi đã đăng nhập)."
           action="Chọn bài để học"
           onClick={() => go(0)}
         />
@@ -1000,7 +1057,7 @@ function Jump({ active, idx, children }) {
   );
 }
 function Article({ lesson: l }) {
-  const { go, present, profile } = useStudy();
+  const { go, present, profile, syncingLoop, syncToVocabLoop } = useStudy();
   const [section, setSection] = useState(1),
     n = l.items.filter((w) => profile.known.includes(w.id)).length;
   useEffect(() => {
@@ -1048,11 +1105,24 @@ function Article({ lesson: l }) {
             <div className="row act">
               <button className="btn solid" onClick={flash}>
                 <Layers3 />
-                Học Flashcard
+                Lật thẻ 3D
               </button>
               <button className="btn light" onClick={quiz}>
                 <Zap color="#ce7904" fill="#ffc334" />
                 Quiz nhanh
+              </button>
+              <button
+                className="btn light"
+                disabled={syncingLoop}
+                onClick={() =>
+                  void syncToVocabLoop({
+                    deckId: l.id,
+                    openAfter: true,
+                  })
+                }
+              >
+                <ArrowUpRight />
+                {syncingLoop ? "Đang nạp..." : "Nạp VocabLoop"}
               </button>
               <Save set id={l.id} />
             </div>
@@ -1300,7 +1370,7 @@ const trials = {
   ],
 };
 function Modal({ data: d }) {
-  const { close, present, toast } = useStudy();
+  const { close, present, toast, syncingLoop, syncToVocabLoop } = useStudy();
   const ref = useRef();
   useEffect(() => {
     let el = ref.current,
@@ -1308,7 +1378,7 @@ function Modal({ data: d }) {
       overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     el.showModal();
-    el.querySelector(".flip-target")?.focus({ preventScroll: true });
+    el.querySelector(".flip-card, .flip-target")?.focus({ preventScroll: true });
     return () => {
       el.close();
       document.body.style.overflow = overflow;
@@ -1358,7 +1428,20 @@ function Modal({ data: d }) {
                 onClick={() => present("cards", d.list, d.title)}
               >
                 <Layers3 />
-                Học {d.list.length} thẻ
+                Lật {d.list.length} thẻ 3D
+              </button>
+              <button
+                className="btn outline"
+                disabled={syncingLoop}
+                onClick={() =>
+                  void syncToVocabLoop({
+                    deckId: d.deck.id,
+                    openAfter: true,
+                  })
+                }
+              >
+                <Zap />
+                {syncingLoop ? "Đang nạp..." : "Nạp vào VocabLoop"}
               </button>
               <Save set id={d.deck.id} />
             </div>
@@ -1479,7 +1562,8 @@ function Progress() {
   );
 }
 function Cards({ d }) {
-  const { profile, set, toggle, close } = useStudy();
+  const { profile, set, toggle, close, speak, syncingLoop, syncToVocabLoop } =
+    useStudy();
   const [list, update] = useState(d.list),
     [i, at] = useState(0),
     [flip, turn] = useState(false),
@@ -1502,8 +1586,10 @@ function Cards({ d }) {
     at(j);
   }
   function reverse() {
-    turn(!flip);
-    if (!flip) set({}, true);
+    turn((prev) => {
+      if (!prev) set({}, true);
+      return !prev;
+    });
   }
   function rate(yes) {
     if (profile.known.includes(w.id) !== yes) toggle("known", w.id);
@@ -1511,18 +1597,37 @@ function Cards({ d }) {
   }
   useEffect(() => {
     function key(e) {
-      if (end || e.altKey || e.metaKey) return;
+      if (end || e.altKey || e.metaKey || e.ctrlKey) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        reverse();
+        return;
+      }
       if (e.key === "ArrowRight") {
         e.preventDefault();
         move(i + 1);
+        return;
       }
       if (e.key === "ArrowLeft") {
         e.preventDefault();
         move(i - 1);
+        return;
       }
-      if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+      if (e.key.toLowerCase() === "a" && w) {
         e.preventDefault();
-        reverse();
+        speak(w.word);
+        return;
+      }
+      if (flip && e.key === "1") {
+        e.preventDefault();
+        rate(false);
+        return;
+      }
+      if (flip && e.key === "2") {
+        e.preventDefault();
+        rate(true);
       }
     }
     window.addEventListener("keydown", key);
@@ -1537,10 +1642,28 @@ function Cards({ d }) {
           Bạn đã thuộc {list.length - remaining.length}/{list.length} từ trong
           lượt này.
         </p>
-        <div className="row">
+        <div className="row" style={{ flexWrap: "wrap", justifyContent: "center" }}>
           <button className="btn outline" onClick={close}>
             Kết thúc
           </button>
+          {remaining.length > 0 && (
+            <button
+              className="btn outline"
+              disabled={syncingLoop}
+              onClick={() =>
+                void syncToVocabLoop({
+                  wordIds: remaining.map((r) => r.id),
+                  setTitle: `Cam 21 · ${d.title} (Cần ôn)`,
+                  openAfter: true,
+                })
+              }
+            >
+              <Zap />
+              {syncingLoop
+                ? "Đang nạp..."
+                : `Đưa ${remaining.length} từ chưa nhớ vào VocabLoop`}
+            </button>
+          )}
           <button
             className="btn solid"
             onClick={() => reset(remaining.length ? remaining : d.list)}
@@ -1562,49 +1685,80 @@ function Cards({ d }) {
           Trộn thẻ
         </button>
       </div>
-      <div className="flip">
-        <div className="split">
-          <span className="pos">
-            {labels[w.pos]} · Đoạn {w.paragraph}
-          </span>
-          <Save id={w.id} />
-        </div>
-        <button
-          className="flip-target"
+      <div className="flip-scene">
+        <div
+          className={"flip-card" + (flip ? " is-flipped" : "")}
+          role="button"
+          tabIndex={0}
+          aria-pressed={flip}
+          aria-label={flip ? "Đang xem mặt sau — nhấn Space để lật về mặt trước" : "Nhấn Space hoặc bấm vào thẻ để lật xem nghĩa"}
           onClick={reverse}
-          aria-label={flip ? "Lật về từ" : "Hiện nghĩa"}
         >
-          <b>{w.word}</b>
-        </button>
-        <div className="row center">
-          <span className="ipa">/{w.ipa}/</span>
-          <Speak word={w.word} />
+          <div className="flip-face flip-front">
+            <div className="split" onClick={(e) => e.stopPropagation()}>
+              <span className="pos">
+                {labels[w.pos]} · Đoạn {w.paragraph}
+              </span>
+              <Save id={w.id} />
+            </div>
+            <div className="flip-body">
+              <div className="flip-target">
+                <b>{w.word}</b>
+              </div>
+              <div className="row center" onClick={(e) => e.stopPropagation()}>
+                <span className="ipa">/{w.ipa}/</span>
+                <Speak word={w.word} />
+              </div>
+              <div className="example">{highlight(w.phrase, w.asRead)}</div>
+            </div>
+            <div className="flip-prompt">
+              <RotateCcw size={15} />
+              Bấm thẻ hoặc nhấn <kbd>Space</kbd> để lật xem nghĩa
+            </div>
+          </div>
+
+          <div className="flip-face flip-back">
+            <div className="split" onClick={(e) => e.stopPropagation()}>
+              <span className="pos">
+                {w.word} · /{w.ipa}/
+              </span>
+              <div className="row tight">
+                <Speak word={w.word} />
+                <Save id={w.id} />
+              </div>
+            </div>
+            <div className="flip-body flip-back-body">
+              <p className="answerTitle">{w.meaning}</p>
+              <Synonyms w={w} />
+              {w.source && (
+                <div className="flip-context">
+                  <p lang="en">{highlight(w.source, w.asRead)}</p>
+                  {w.translation && <small>{w.translation}</small>}
+                </div>
+              )}
+            </div>
+            <div className="flip-prompt">
+              <RotateCcw size={15} />
+              Nhấn <kbd>Space</kbd> để lật về mặt trước
+            </div>
+          </div>
         </div>
-        <div className="example">{highlight(w.phrase, w.asRead)}</div>
-        {flip ? (
-          <>
-            <p className="answerTitle">{w.meaning}</p>
-            <Synonyms w={w} />
-            <button className="link" onClick={reverse}>
-              <RotateCcw />
-              Ẩn nghĩa
-            </button>
-          </>
-        ) : (
-          <button className="btn outline showAnswer" onClick={reverse}>
-            <RotateCcw />
-            Lật thẻ
-          </button>
-        )}
       </div>
-      {flip && (
+      {flip ? (
         <div className="row rating">
           <button className="btn outline" onClick={() => rate(false)}>
-            Cần ôn lại
+            <kbd>1</kbd> Cần ôn lại
           </button>
           <button className="btn solid" onClick={() => rate(true)}>
             <Check />
-            Đã thuộc
+            <kbd>2</kbd> Đã thuộc
+          </button>
+        </div>
+      ) : (
+        <div className="row rating">
+          <button className="btn solid" onClick={reverse}>
+            <RotateCcw />
+            Lật thẻ (<kbd>Space</kbd>)
           </button>
         </div>
       )}
@@ -1628,11 +1782,17 @@ function Cards({ d }) {
           <ChevronRight />
         </button>
       </div>
+      <div className="flip-kbd-hints">
+        <span><kbd>Space</kbd> Lật thẻ</span>
+        <span><kbd>A</kbd> Nghe</span>
+        <span><kbd>1</kbd>/<kbd>2</kbd> Chấm nhớ</span>
+        <span><kbd>←</kbd><kbd>→</kbd> Chuyển thẻ</span>
+      </div>
     </div>
   );
 }
 function Quiz({ d }) {
-  const { set, close, present } = useStudy();
+  const { set, close, present, syncingLoop, syncToVocabLoop } = useStudy();
   const build = () =>
     (d.fixed ? d.list : mix(words.filter((w) => trials[w.id])).slice(0, 5)).map(
       (w) => ({ w, answers: mix(trials[w.id].slice(0, 4)) }),
@@ -1675,7 +1835,7 @@ function Quiz({ d }) {
             ? "Cùng ôn lại " + missed.map((w) => w.word).join(", ") + " nhé."
             : "Bạn đã nhận ra cả năm cách diễn đạt trong bài."}
         </p>
-        <div className="row">
+        <div className="row" style={{ flexWrap: "wrap", justifyContent: "center" }}>
           <button
             className="btn outline"
             onClick={() => {
@@ -1689,12 +1849,28 @@ function Quiz({ d }) {
             Làm lại
           </button>
           {missed.length ? (
-            <button
-              className="btn solid"
-              onClick={() => present("cards", missed, "Ôn câu sai")}
-            >
-              Ôn câu sai
-            </button>
+            <>
+              <button
+                className="btn outline"
+                disabled={syncingLoop}
+                onClick={() =>
+                  void syncToVocabLoop({
+                    wordIds: missed.map((m) => m.id),
+                    setTitle: `Cam 21 · ${d.title} (Câu sai)`,
+                    openAfter: true,
+                  })
+                }
+              >
+                <Zap />
+                {syncingLoop ? "Đang nạp..." : "Đưa câu sai vào VocabLoop"}
+              </button>
+              <button
+                className="btn solid"
+                onClick={() => present("cards", missed, "Ôn câu sai")}
+              >
+                Ôn câu sai
+              </button>
+            </>
           ) : (
             <button className="btn solid" onClick={close}>
               Hoàn thành

@@ -121,7 +121,7 @@ describe("GĐ2 Unlocked Menu Management, Self-Lockout Guard & Restore", () => {
 
     // 2. Delete a system main item from Header Public
     mutated.menus.publicHeader = mutated.menus.publicHeader.filter(
-      (m) => m.id !== "hdr-ielts-lb"
+      (m) => m.id !== "hdr-vocabulary"
     );
 
     // 3. Delete a system column and a system link from Footer Public
@@ -146,7 +146,7 @@ describe("GĐ2 Unlocked Menu Management, Self-Lockout Guard & Restore", () => {
       ).toBe(false);
 
       // Deleted header main item MUST stay deleted
-      expect(result.menus.publicHeader.some((m) => m.id === "hdr-ielts-lb")).toBe(false);
+      expect(result.menus.publicHeader.some((m) => m.id === "hdr-vocabulary")).toBe(false);
 
       // Deleted footer column & link MUST stay deleted
       expect(result.menus.publicFooter.some((c) => c.id === "fcol-legal")).toBe(false);
