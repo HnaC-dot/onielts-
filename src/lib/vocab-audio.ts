@@ -1,7 +1,9 @@
 /**
- * Shared client-side audio settings & Google Translate TTS player (with CDN caching,
- * in-memory Blob URL cache, playback speed control, and smart browser TTS fallback)
- * shared across /vocabulary and VocabLoop (/flashcards).
+ * Shared client-side audio settings & vocabulary pronunciation player:
+ * Free Dictionary API (human MP3 for single words) -> Google Translate TTS
+ * (for phrases/sentences & missing words) via `/api/vocabulary/tts` with CDN
+ * and in-memory Blob caching, plus smart browser TTS fallback.
+ * Shared across /vocabulary and VocabLoop (/flashcards).
  */
 export type VocabAudioAccent = "en-GB" | "en-US";
 export type VocabAudioRate = 0.8 | 1;
@@ -15,6 +17,80 @@ export interface VocabAudioSettings {
 const SETTINGS_STORAGE_KEY = "onielts:vocab:audio-settings:v1";
 const SETTINGS_EVENT = "onielts:vocab-audio-settings";
 const MAX_BLOB_CACHE = 80;
+
+const ALLOWED_DICTIONARY_AUDIO_HOSTS = new Set([
+  "api.dictionaryapi.dev",
+  "ssl.gstatic.com",
+  "lex-audio.useremarkable.com",
+  "upload.wikimedia.org",
+  "media.merriam-webster.com",
+]);
+
+/**
+ * Returns true when the text is a single English vocabulary word (including
+ * hyphenated compounds or contractions like `well-known`), suitable for
+ * Free Dictionary API human pronunciation lookup.
+ */
+export function isSingleDictionaryWord(text: string): boolean {
+  return /^[A-Za-z]{2,40}(?:[-'][A-Za-z]{1,24})*$/.test(text.trim());
+}
+
+function normalizeAllowedDictionaryAudioUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withScheme = trimmed.startsWith("//") ? `https:${trimmed}` : trimmed;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol !== "https:") return null;
+    if (!ALLOWED_DICTIONARY_AUDIO_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Picks the best human pronunciation MP3 URL from a Free Dictionary API JSON
+ * payload, prioritizing the requested UK (`en-GB`) or US (`en-US`) accent.
+ */
+export function pickDictionaryAudioUrl(
+  payload: unknown,
+  lang: VocabAudioAccent
+): string | null {
+  if (!Array.isArray(payload) || payload.length === 0) return null;
+
+  const urls: string[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of payload) {
+    if (!entry || typeof entry !== "object") continue;
+    const phonetics = (entry as { phonetics?: unknown }).phonetics;
+    if (!Array.isArray(phonetics)) continue;
+    for (const item of phonetics) {
+      if (!item || typeof item !== "object") continue;
+      const safeUrl = normalizeAllowedDictionaryAudioUrl((item as { audio?: unknown }).audio);
+      if (safeUrl && !seen.has(safeUrl)) {
+        seen.add(safeUrl);
+        urls.push(safeUrl);
+      }
+    }
+  }
+
+  if (urls.length === 0) return null;
+
+  const isUk = (u: string) => /(?:[-_/])(?:uk|gb)(?:[-_.]|$)/i.test(u);
+  const isUs = (u: string) => /(?:[-_/])us(?:[-_.]|$)/i.test(u);
+  const isOtherRegion = (u: string) => /(?:[-_/])(?:au|ca|nz|in)(?:[-_.]|$)/i.test(u);
+  const isNeutral = (u: string) => !isUk(u) && !isUs(u) && !isOtherRegion(u);
+
+  if (lang === "en-GB") {
+    return urls.find(isUk) ?? urls.find(isNeutral) ?? urls[0];
+  }
+  return urls.find(isUs) ?? urls.find(isNeutral) ?? urls[0];
+}
 
 export const DEFAULT_VOCAB_AUDIO_SETTINGS: VocabAudioSettings = {
   autoPlay: true,

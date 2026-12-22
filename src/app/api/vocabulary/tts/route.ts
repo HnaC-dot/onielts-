@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
+import { isSingleDictionaryWord, pickDictionaryAudioUrl } from "@/lib/vocab-audio";
 
 export const maxDuration = 15;
 
 const MAX_TEXT_LENGTH = 450;
 const CHUNK_LIMIT = 180;
 const MAX_CHUNKS = 3;
+const DICTIONARY_LOOKUP_TIMEOUT_MS = 3500;
+const DICTIONARY_AUDIO_TIMEOUT_MS = 4500;
 const UPSTREAM_TIMEOUT_MS = 6500;
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -17,6 +20,64 @@ function normalizeSpeechText(raw: string): string {
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .trim();
+}
+
+async function fetchDictionaryAudio(
+  word: string,
+  lang: "en-GB" | "en-US"
+): Promise<Uint8Array | null> {
+  const lookupController = new AbortController();
+  const lookupTimer = setTimeout(() => lookupController.abort(), DICTIONARY_LOOKUP_TIMEOUT_MS);
+  let audioUrl: string | null = null;
+
+  try {
+    const res = await fetch(
+      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word.toLowerCase())}`,
+      {
+        method: "GET",
+        headers: {
+          "User-Agent": BROWSER_UA,
+          Accept: "application/json",
+        },
+        signal: lookupController.signal,
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return null;
+    const payload: unknown = await res.json();
+    audioUrl = pickDictionaryAudioUrl(payload, lang);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(lookupTimer);
+  }
+
+  if (!audioUrl) return null;
+
+  const audioController = new AbortController();
+  const audioTimer = setTimeout(() => audioController.abort(), DICTIONARY_AUDIO_TIMEOUT_MS);
+  try {
+    const audioRes = await fetch(audioUrl, {
+      method: "GET",
+      headers: {
+        "User-Agent": BROWSER_UA,
+        Accept: "audio/mpeg,audio/*;q=0.9,*/*;q=0.8",
+      },
+      signal: audioController.signal,
+      cache: "no-store",
+    });
+    if (!audioRes.ok) return null;
+    const contentType = (audioRes.headers.get("content-type") ?? "").toLowerCase();
+    if (!contentType.includes("audio") && !contentType.includes("octet-stream")) {
+      return null;
+    }
+    const arr = new Uint8Array(await audioRes.arrayBuffer());
+    return arr.byteLength > 100 ? arr : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(audioTimer);
+  }
 }
 
 function splitTextForGoogleTts(text: string): string[] {
@@ -145,6 +206,23 @@ export async function GET(req: Request) {
     );
   }
 
+  // 1. Prefer real human pronunciation from Free Dictionary API for single vocabulary words
+  if (isSingleDictionaryWord(text)) {
+    const dictAudio = await fetchDictionaryAudio(text, lang);
+    if (dictAudio) {
+      return new NextResponse(Buffer.from(dictAudio), {
+        status: 200,
+        headers: {
+          "Content-Type": "audio/mpeg",
+          "Content-Length": String(dictAudio.byteLength),
+          "X-Vocab-Audio-Source": "dictionary-api",
+          "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+        },
+      });
+    }
+  }
+
+  // 2. Fallback to Google Translate TTS for multi-word phrases, sentences, or words missing dictionary audio
   const chunks = splitTextForGoogleTts(text);
   const buffers: Uint8Array[] = [];
 
@@ -172,6 +250,7 @@ export async function GET(req: Request) {
     headers: {
       "Content-Type": "audio/mpeg",
       "Content-Length": String(merged.byteLength),
+      "X-Vocab-Audio-Source": "google-tts",
       "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
     },
   });
