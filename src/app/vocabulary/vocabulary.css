@@ -458,6 +458,7 @@
   font-size: 30px;
 }
 #vocabulary-app .library {
+  scroll-margin-top: 132px;
   margin-top: 35px;
 }
 #vocabulary-app .lib-title {
@@ -3107,14 +3108,14 @@
   border-bottom: 1px solid var(--line);
   margin: -5px 0 22px;
 }
-#vocabulary-app .testnav button {
+#vocabulary-app .testnav :is(button, a) {
   padding: 8px 3px;
   color: #526377;
   font-size: 14px;
   font-weight: 600;
   border-bottom: 3px solid transparent;
 }
-#vocabulary-app .testnav button[aria-pressed="true"] {
+#vocabulary-app .testnav :is(button[aria-pressed="true"], a[aria-current="page"]) {
   color: var(--gd);
   border-color: var(--g);
 }
@@ -3201,7 +3202,7 @@
 #vocabulary-app .exercise .testnav {
   margin: 12px 0;
 }
-#vocabulary-app .testnav button:hover {
+#vocabulary-app .testnav :is(button, a):hover {
   color: var(--g);
 }
 #vocabulary-app .choices button small,
@@ -3223,7 +3224,7 @@
   text-align: left;
 }
 @media (max-width: 420px) {
-  #vocabulary-app .testnav button {
+  #vocabulary-app .testnav :is(button, a) {
     font-size: 13px;
     padding-inline: 0;
   }

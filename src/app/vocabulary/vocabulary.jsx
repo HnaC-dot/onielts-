@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect, useContext, createContext } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   MoonStar,
   Landmark,
@@ -582,19 +582,44 @@ function Find({ q, setQ, placeholder }) {
     </label>
   );
 }
-function TestTabs({ value, onSelect, showAll = false }) {
+function TestTabs({ value, onSelect }) {
   return (
     <div className="testnav" role="group" aria-label="Chọn đề Cambridge 21">
-      {(showAll ? [0, ...testNumbers] : testNumbers).map((t) => (
+      {testNumbers.map((t) => (
         <button key={t} aria-pressed={value === t} onClick={() => onSelect(t)}>
-          {t ? "Test " + t : "Tất cả"}
+          Test {t}
         </button>
       ))}
     </div>
   );
 }
+// Real links also filter the server-rendered list before hydration on slow devices.
+function TestLinks({ value }) {
+  return (
+    <nav className="testnav" aria-label="Chọn đề Cambridge 21">
+      {[0, ...testNumbers].map((t) => {
+        const href = rootPath + (t ? "?test=" + t : "") + "#library";
+        return (
+          <a
+            key={t}
+            href={href}
+            aria-current={value === t ? "page" : undefined}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              window.history.replaceState(null, "", href);
+            }}
+          >
+            {t ? "Test " + t : "Tất cả"}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
 function Library() {
-  const [test, setTest] = useState(0);
+  const requested = Number(useSearchParams().get("test"));
+  const test = testNumbers.includes(requested) ? requested : 0;
   const { profile, tab, setTab, query: q, setQuery: setQ, go } = useStudy();
   const options = [
     ["Theo đề thi", BookOpen],
@@ -643,9 +668,7 @@ function Library() {
             </button>
           ))}
         </div>
-        {tab === 0 && (
-          <TestTabs value={test} onSelect={setTest} showAll />
-        )}
+        {tab === 0 && <TestLinks value={test} />}
         {tab === 2 && (
           <p className="explain">
             Mỗi bộ chọn 20 mục trong 4 đề Cambridge 21 theo số bài có mặt từ này trong 786
