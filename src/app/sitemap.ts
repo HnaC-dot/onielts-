@@ -29,6 +29,7 @@ import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 export const dynamic = "force-dynamic";
 
 const STATIC_FALLBACK_DATE = new Date("2026-12-07T00:00:00.000Z");
+const VOCABULARY_LAST_MOD = new Date("2026-12-22T00:00:00.000Z");
 
 function safeDate(raw?: string | null, fallback = STATIC_FALLBACK_DATE): Date {
   if (!raw) return fallback;
@@ -135,12 +136,15 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
     "/sitemap-html",
   ];
 
-  const entries: MetadataRoute.Sitemap = coreRoutes.map((path) => ({
-    url: `${baseUrl}${path}`,
-    lastModified: staticLastMod,
-    changeFrequency: path === "" || path === "/daily-exam" ? "daily" : "weekly",
-    priority: path === "" ? 1.0 : 0.8,
-  }));
+  const entries: MetadataRoute.Sitemap = coreRoutes.map((path) => {
+    const isVocabularyRoute = path === "/vocabulary" || path.startsWith("/vocabulary/");
+    return {
+      url: `${baseUrl}${path}`,
+      lastModified: isVocabularyRoute ? VOCABULARY_LAST_MOD : staticLastMod,
+      changeFrequency: path === "" || path === "/daily-exam" ? "daily" : "weekly",
+      priority: path === "" ? 1.0 : isVocabularyRoute ? 0.85 : 0.8,
+    };
+  });
 
   if (seo.sitemapIncludeStaticPages) {
     const defaultStaticSlugs = [
