@@ -22,7 +22,7 @@ export function listeningEvidenceRange(evidence: ListeningEvidence, duration: nu
   return { start: startTime, end: Math.min(endTime, duration) };
 }
 
-const openingInstruction = /^(?:(?:listening\s+(?:test|part|section)|part|section|test|cd|practice)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+|of the day)\b|(?:ielts\s+listening|this is the ielts listening test|version\s+\d+|following instructions from their tutor,?\s+you(?:['’]ll|\s+(?:will|are going to))\s+hear|before you (?:hear|listen)|in (?:this\s+)?(?:part|section)\b(?:\s+(?:one|two|three|four|[1-4]))?,?\s*(?:you(?:['’]ll|\s+(?:are going to|will))\s+hear|you hear)?|you(?:['’]ll|\s+(?:are going to|will))\s+hear\s+(?!that\b)|you hear (?:a|an|two|some)\b|(?:first,?\s*|now,?\s*)?you (?:first |will )?have (?:some )?time|now,?\s*listen(?: carefully)?(?: and answer|[.!]|$)|look at questions?\s+\d|there will be time for you to read|all the recordings will be played|the test is in four (?:sections|parts)|write all your answers|at the end of the test|now,?\s*turn to (?:section|part)|you will see that there is an example|that has been done for you\b|on this occasion only|you should answer the questions as you listen|listen carefully and answer|that was the example|now we (?:shall|will) begin|com\.?\s*$))/i;
+const openingInstruction = /^(?:(?:listening\s+(?:test|part|section)|part|section|test|cd|practice)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+|of the day)\b|(?:ielts\s+listening|this is the ielts listening test|version\s+\d+|following instructions from their tutor,?\s+you(?:['’]ll|\s+(?:will|are going to))\s+hear|before you (?:hear|listen)|in (?:this\s+)?(?:part|section)\b(?:\s+(?:one|two|three|four|[1-4]))?,?\s*(?:you(?:['’]ll|\s+(?:are going to|will))\s+hear|you hear)?|you(?:['’]ll|\s+(?:are going to|will))\s+hear\s+(?!that\b)|you hear (?:a|an|two|some)\b|(?:first,?\s*|now,?\s*)?you (?:first |will )?have (?:some )?time|you\s+now\s+have\s+(?:half\s+a\s+minute|one\s+minute|a\s+minute|\d+\s+(?:seconds?|minutes?))\s+to\s+check\s+your\s+answers\b|that(?:'s|’s|\s+is)\s+the\s+end\s+of\s+(?:the\s+)?(?:listening\s+)?(?:section|part|test)\b|now,?\s*listen(?: carefully)?(?: and answer|[.!]|$)|look at questions?\s+\d|there will be time for you to read|all the recordings will be played|the test is in four (?:sections|parts)|write all your answers|at the end of the test|now,?\s*turn to (?:section|part)|you will see that there is an example|that has been done for you\b|on this occasion only|you should answer the questions as you listen|listen carefully and answer|that was the example|now we (?:shall|will) begin|com\.?\s*$))/i;
 
 const stageDirectionOnly = /^(?:[\[\]()*_\s.,;:-]+|\*?\([^)]{1,80}\)\*?|\*?\[[^\]]{1,80}\]\*?)$/;
 
@@ -277,11 +277,13 @@ export function groupListeningReviewCues(cues: readonly ListeningCue[]): Listeni
 
   if (!isDialogue) {
     const fieldSpeaker = cues[0].speaker.trim();
+    const isGenericFieldSpeaker = !fieldSpeaker || /^speaker$/i.test(fieldSpeaker);
     const stripSameInline =
-      inlineLabeledCount >= 2 &&
-      inlineSpeakers.size === 1 &&
-      Boolean(fieldSpeaker) &&
-      inlineSpeakers.has(fieldSpeaker.toLowerCase());
+      (inlineLabeledCount >= 2 &&
+        inlineSpeakers.size === 1 &&
+        Boolean(fieldSpeaker) &&
+        inlineSpeakers.has(fieldSpeaker.toLowerCase())) ||
+      (isGenericFieldSpeaker && inlineLabeledCount >= 1 && inlineSpeakers.size === 1);
 
     const blocks: ListeningReviewBlock[] = [];
     for (let i = 0; i < cues.length; i++) {
@@ -335,13 +337,13 @@ export function groupListeningReviewCues(cues: readonly ListeningCue[]): Listeni
 
     if (isMultiFieldSpeaker) {
       const isNarrator = NARRATOR_SPEAKER_RE.test(fieldSpeaker);
-      const isInstruction = isNarrator && instruction;
+      const isInstruction = instruction;
       if (!isInstruction && !isNarrator && fieldSpeaker) {
         lastDialogueSpeaker = fieldSpeaker;
       }
       return {
         cue,
-        speaker: fieldSpeaker,
+        speaker: isInstruction ? (isNarrator ? fieldSpeaker : "") : fieldSpeaker,
         text: cue.text,
         isInstruction,
       };

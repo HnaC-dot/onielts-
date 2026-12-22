@@ -461,4 +461,27 @@ describe("Listening review transcript", () => {
       { speaker: "AGENT", text: "Sure thing.", isInstruction: false },
     ]);
   });
+
+  it("renders closing exam instructions as instruction blocks and strips leading inline labels in monologues", () => {
+    const dialogueWithClosing = [
+      { id: "d1", speaker: "JOHN", text: "Great, see you then.", startTime: 300, endTime: 303 },
+      { id: "d2", speaker: "KATH", text: "Thanks, bye.", startTime: 303, endTime: 305 },
+      { id: "d3", speaker: "SPEAKER", text: "That is the end of Section 3. You now have half a minute to check your answers.", startTime: 308, endTime: 315 },
+    ];
+    const dBlocks = groupListeningReviewCues(dialogueWithClosing);
+    expect(dBlocks.at(-1)?.isInstruction).toBe(true);
+    expect(dBlocks.at(-1)?.speaker).toBe("");
+
+    const monologueWithLeadingPrefix = [
+      { id: "m1", speaker: "SPEAKER", text: "Lecturer: Good morning, everyone.", startTime: 30, endTime: 34 },
+      { id: "m2", speaker: "SPEAKER", text: "Today we are discussing coastal erosion.", startTime: 34, endTime: 39 },
+    ];
+    const mBlocks = groupListeningReviewCues(monologueWithLeadingPrefix);
+    expect(mBlocks).toHaveLength(1);
+    expect(mBlocks[0].inline).toBe(true);
+    expect(mBlocks[0].items.map((i) => i.text)).toEqual([
+      "Good morning, everyone.",
+      "Today we are discussing coastal erosion.",
+    ]);
+  });
 });
