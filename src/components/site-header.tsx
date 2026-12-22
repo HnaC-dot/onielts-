@@ -206,7 +206,10 @@ export function SiteHeader({
     const path = internalNavigationPath(href);
     return path === "/flashcards" || path?.startsWith("/flashcards/");
   };
-  const isNavHrefActive = (href: string): boolean => {
+  const isNavHrefActive = (
+    href: string,
+    includeFlashcardsInVocab = true
+  ): boolean => {
     const targetPath = internalNavigationPath(href);
     if (!targetPath) return false;
     if (targetPath === "/") return pathname === "/";
@@ -220,7 +223,12 @@ export function SiteHeader({
       return pathname === "/tests/listening" || pathname.includes("listening");
     }
     if (targetPath === "/vocabulary") {
-      return pathname === "/vocabulary" || pathname.startsWith("/vocabulary/") || pathname === "/flashcards";
+      return (
+        pathname === "/vocabulary" ||
+        pathname.startsWith("/vocabulary/") ||
+        (includeFlashcardsInVocab &&
+          (pathname === "/flashcards" || pathname.startsWith("/flashcards/")))
+      );
     }
     return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
   };
@@ -902,14 +910,15 @@ export function SiteHeader({
                 );
               }
 
+              const mobileItemActive = isNavHrefActive(item.href, !user);
               return (
                 <Link
                   key={item.id}
                   href={item.href}
-                  aria-current={isNavHrefActive(item.href) ? "page" : undefined}
+                  aria-current={mobileItemActive ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={`flex min-w-0 items-center gap-2 rounded-xl p-3 ${
-                    isNavHrefActive(item.href)
+                    mobileItemActive
                       ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
                       : "bg-slate-50 dark:bg-slate-900"
                   }`}

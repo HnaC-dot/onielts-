@@ -7,6 +7,7 @@ import { getFlashcardsForUser } from "@/lib/db";
 import { getUserVocabStats } from "@/lib/vocabloop-db";
 import { getServerNowMs } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { totalEntries } from "@/app/vocabulary/catalog";
 import { FlashcardsClient } from "@/components/flashcards-client";
 
 export async function generateMetadata() {
@@ -90,12 +91,13 @@ export default async function FlashcardsPage({
         </h1>
         <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400">
           {isEn
-            ? "4-level FSRS spaced repetition, 3D Spacebar flip cards, live memory energy bars, and direct sync from Reading Vocabulary."
-            : "Sạc nhanh 10–15 từ với thuật toán FSRS 4 cấp độ hoặc lật thẻ 3D bằng phím Space, đồng bộ trực tiếp từ kho 150 từ Cambridge 21."}
+            ? `4-level FSRS spaced repetition, 3D Spacebar flip cards, live memory energy bars, and direct sync from ${totalEntries} Cambridge 21 Reading words.`
+            : `Sạc nhanh 10–15 từ với thuật toán FSRS 4 cấp độ hoặc lật thẻ 3D bằng phím Space, đồng bộ trực tiếp từ kho ${totalEntries} từ Cambridge 21.`}
         </p>
       </div>
 
       <FlashcardsClient
+        key={`${initialTab}:${initialSetId ?? "all"}`}
         initialSets={sets}
         initialCards={cards}
         initialStats={stats}

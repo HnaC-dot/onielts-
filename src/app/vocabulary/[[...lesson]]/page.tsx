@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { getVocabularyProgressForUser } from "@/lib/vocabulary-progress-server";
 import {
   buildBreadcrumbJsonLd,
   buildCollectionItemListJsonLd,
@@ -88,6 +89,9 @@ export default async function VocabularyPage(props: Props) {
     resolveView(props),
     getCurrentUser(),
   ]);
+  const initialProgress = user
+    ? await getVocabularyProgressForUser(user.id)
+    : null;
 
   const entry = view.passage > 0 ? catalog[view.passage - 1] : null;
   const article = view.passage > 0 ? lessons[view.passage - 1] : null;
@@ -172,6 +176,7 @@ export default async function VocabularyPage(props: Props) {
         key={view.notebook ? "notebook" : view.passage}
         {...view}
         authenticated={Boolean(user)}
+        initialProgress={initialProgress}
       />
     </>
   );

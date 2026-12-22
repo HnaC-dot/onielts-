@@ -8,11 +8,25 @@ import {
 } from "@/lib/db";
 import { dictationLessonHref, listeningHubHref } from "@/lib/public-navigation";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
+import { catalog as vocabularyCatalog, totalEntries } from "@/app/vocabulary/catalog";
 
 const QUICK_LINKS = [
+  { title: "Từ vựng IELTS Reading — Săn từ cùng Onie (Cam 21)", href: "/vocabulary", category: "Từ vựng" },
+  { title: "VocabLoop — Flashcard FSRS & Lật thẻ 3D", href: "/flashcards", category: "Từ vựng" },
+  { title: "Sổ tay từ vựng cá nhân", href: "/vocabulary/so-tay", category: "Từ vựng" },
   { title: "Luyện nghe IELTS · Chép chính tả, Shadowing, Video", href: listeningHubHref(), category: "Luyện nghe" },
   { title: "Tính điểm Band IELTS", href: "/band-calculator", category: "Tính điểm" },
 ];
+
+function normalizeSearchText(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll("đ", "d")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 interface SearchCatalogEntry {
   title: string;
@@ -39,17 +53,52 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
       getBlogPosts(false),
     ]);
 
-  const entries: SearchCatalogEntry[] = QUICK_LINKS.map((link) => ({
-    ...link,
-    haystack: link.title.toLowerCase(),
-  }));
+  const entries: SearchCatalogEntry[] = [
+    {
+      title: `Từ vựng Cambridge IELTS 21 (${totalEntries} từ) — Săn từ cùng Onie`,
+      href: "/vocabulary",
+      category: "Từ vựng",
+      haystack: normalizeSearchText(
+        "Từ vựng IELTS Reading vocabulary san tu cung onie cambridge 21 cam21 paraphrase pdf"
+      ),
+    },
+    {
+      title: "VocabLoop — Trạm Sạc Từ (FSRS & Lật thẻ 3D)",
+      href: "/flashcards",
+      category: "Từ vựng",
+      haystack: normalizeSearchText(
+        "VocabLoop flashcards flashcard fsrs lat the 3d on tu vung tram sac tu"
+      ),
+    },
+    {
+      title: "Sổ tay từ vựng cá nhân",
+      href: "/vocabulary/so-tay",
+      category: "Từ vựng",
+      haystack: normalizeSearchText("Sổ tay từ vựng so tay vocabulary notebook da luu"),
+    },
+    ...QUICK_LINKS.slice(3).map((link) => ({
+      ...link,
+      haystack: normalizeSearchText(`${link.title} ${link.category}`),
+    })),
+  ];
+
+  for (const vocab of vocabularyCatalog) {
+    entries.push({
+      title: `Cam 21 Test ${vocab.testNumber} · P${vocab.p}: ${vocab.label} (${vocab.short})`,
+      href: `/vocabulary/${vocab.slug}`,
+      category: "Từ vựng Reading",
+      haystack: normalizeSearchText(
+        `từ vựng vocabulary cambridge 21 cam 21 cam21 test ${vocab.testNumber} passage ${vocab.p} t${vocab.testNumber} p${vocab.p} ${vocab.title} ${vocab.label} ${vocab.short} ${vocab.topicEn ?? ""} ${vocab.slug}`
+      ),
+    });
+  }
 
   for (const t of tests) {
     entries.push({
       title: t.title_vi,
       href: `/tests/${t.slug}`,
       category: `Đề thi ${t.skill.toUpperCase()}`,
-      haystack: `${t.title_vi} ${t.title_en} ${t.skill} ${t.slug}`.toLowerCase(),
+      haystack: normalizeSearchText(`${t.title_vi} ${t.title_en} ${t.skill} ${t.slug}`),
     });
   }
 
@@ -58,7 +107,7 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
       title: `${p.symbol} — ${p.title_vi}`,
       href: `/pronunciation/${p.slug}`,
       category: "Phát âm IPA",
-      haystack: `${p.symbol} ${p.title_vi} ${p.slug}`.toLowerCase(),
+      haystack: normalizeSearchText(`${p.symbol} ${p.title_vi} ${p.slug}`),
     });
   }
 
@@ -67,7 +116,7 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
       title: d.title_vi,
       href: dictationLessonHref(d.slug),
       category: "Chép chính tả",
-      haystack: `${d.title_vi} ${d.title_en} ${d.slug}`.toLowerCase(),
+      haystack: normalizeSearchText(`${d.title_vi} ${d.title_en} ${d.slug}`),
     });
   }
 
@@ -76,7 +125,7 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
       title: v.title_vi,
       href: `/videos/${v.slug}`,
       category: "Video học IELTS",
-      haystack: `${v.title_vi} ${v.title_en} ${v.slug}`.toLowerCase(),
+      haystack: normalizeSearchText(`${v.title_vi} ${v.title_en} ${v.slug}`),
     });
   }
 
@@ -85,7 +134,7 @@ async function getSearchCatalog(): Promise<SearchCatalogEntry[]> {
       title: post.title_vi,
       href: `/blog/${post.slug}`,
       category: "Blog IELTS",
-      haystack: `${post.title_vi} ${post.title_en} ${post.slug}`.toLowerCase(),
+      haystack: normalizeSearchText(`${post.title_vi} ${post.title_en} ${post.slug}`),
     });
   }
 
@@ -107,7 +156,7 @@ export async function GET(req: Request) {
   }
 
   const { searchParams } = new URL(req.url);
-  const q = (searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+  const q = normalizeSearchText((searchParams.get("q") ?? "").slice(0, 100));
   if (!q) {
     return NextResponse.json(
       { results: QUICK_LINKS },

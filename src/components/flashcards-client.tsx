@@ -1202,18 +1202,29 @@ export function FlashcardsClient({
 
   // Auto-play pronunciation when moving to a new card in 3D Flip or Level 1 MCQ.
   // In Reverse mode (VI -> EN), wait until the learner flips to reveal the English term.
+  // Avoid re-speaking on front <-> back flips in normal mode (EN -> VI).
+  const lastAutoSpokenKeyRef = useRef<string>("");
   useEffect(() => {
-    if (sessionDone || !currentCard || !audioSettings.autoPlay) return;
+    if (sessionDone || !currentCard || !audioSettings.autoPlay) {
+      lastAutoSpokenKeyRef.current = "";
+      return;
+    }
     const shouldAutoSpeak =
       (activeTab === "flip" && (!reverseSides || cardFlipped)) ||
       (activeTab === "charge" && activeLevel === 1 && !feedback);
-    if (!shouldAutoSpeak) return;
+    if (!shouldAutoSpeak) {
+      lastAutoSpokenKeyRef.current = "";
+      stopVocabAudio();
+      return;
+    }
+    const speakKey = `${activeTab}:${sessionIdx}:${currentCard.id}:${reverseSides ? "rev" : "norm"}:${audioSettings.accent}:${audioSettings.rate}`;
+    if (lastAutoSpokenKeyRef.current === speakKey) return;
+    lastAutoSpokenKeyRef.current = speakKey;
 
     playCardPronunciation(currentCard.term, currentCard.audio_url, audioSettings.accent, {
       rate: audioSettings.rate,
       isAutoPlay: true,
     });
-    return () => stopVocabAudio();
   }, [
     activeTab,
     activeLevel,
@@ -1227,6 +1238,8 @@ export function FlashcardsClient({
     audioSettings.accent,
     audioSettings.rate,
   ]);
+
+  useEffect(() => () => stopVocabAudio(), []);
 
   // Hands-free passive listening mode in 3D Flip:
   // Front (3.2s) -> auto-flip + read example sentence -> wait (4.5s) -> next card

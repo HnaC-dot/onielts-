@@ -4551,6 +4551,78 @@ export async function importFlashcardItemsBatch(
   };
 }
 
+export async function removeFlashcardTermsFromSet(
+  userId: string | null,
+  params: {
+    setTitle: string;
+    terms: string[];
+  }
+): Promise<{ removedCount: number } | null> {
+  const normalizedTitle = params.setTitle.trim().toLowerCase();
+  const normKey = (term: string) => term.trim().toLowerCase().replace(/\s+/g, " ");
+  const targetTerms = new Set(params.terms.map(normKey).filter(Boolean));
+  if (!normalizedTitle || targetTerms.size === 0) {
+    return { removedCount: 0 };
+  }
+
+  if (!isSupabaseConfigured()) {
+    const uid = userId ?? "demo-free-001";
+    return updateStore((store) => {
+      const targetSet = store.flashcard_sets.find(
+        (s) => s.user_id === uid && s.title.trim().toLowerCase() === normalizedTitle
+      );
+      if (!targetSet) return { removedCount: 0 };
+      const before = store.flashcards.length;
+      store.flashcards = store.flashcards.filter(
+        (c) =>
+          !(
+            c.user_id === uid &&
+            c.set_id === targetSet.id &&
+            targetTerms.has(normKey(c.term))
+          )
+      );
+      return { removedCount: before - store.flashcards.length };
+    });
+  }
+
+  if (!isValidUuid(userId)) return null;
+  const sb = await createSupabaseServerClient();
+  if (!sb) return null;
+
+  const { data: userSets } = await sb
+    .from("flashcard_sets")
+    .select("id, title")
+    .eq("user_id", userId);
+
+  const targetSet = (userSets ?? []).find(
+    (s) => String(s.title ?? "").trim().toLowerCase() === normalizedTitle
+  );
+  if (!targetSet) return { removedCount: 0 };
+
+  const { data: setCards, error: fetchErr } = await sb
+    .from("flashcards")
+    .select("id, term")
+    .eq("user_id", userId)
+    .eq("set_id", String(targetSet.id));
+
+  if (fetchErr) return null;
+
+  const idsToDelete = (setCards ?? [])
+    .filter((c) => targetTerms.has(normKey(String(c.term ?? ""))))
+    .map((c) => String(c.id));
+
+  if (idsToDelete.length === 0) return { removedCount: 0 };
+
+  const { error: deleteErr } = await sb
+    .from("flashcards")
+    .delete()
+    .eq("user_id", userId)
+    .in("id", idsToDelete);
+
+  if (deleteErr) return null;
+  return { removedCount: idsToDelete.length };
+}
+
 export async function reviewFlashcardItem(
   userId: string | null,
   cardId: string,

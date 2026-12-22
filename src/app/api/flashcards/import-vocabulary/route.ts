@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { getCurrentUser } from "@/lib/auth";
-import { importFlashcardItemsBatch } from "@/lib/db";
+import {
+  importFlashcardItemsBatch,
+  removeFlashcardTermsFromSet,
+} from "@/lib/db";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-json";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
@@ -31,6 +34,17 @@ const importVocabularySchema = z
   .refine((data) => Boolean(data.deckId || (data.wordIds && data.wordIds.length > 0)), {
     message: "Vui lòng chọn bộ từ hoặc danh sách từ cần nạp.",
   });
+
+const removeVocabularySchema = z.object({
+  wordIds: z.array(z.number().int().positive()).min(1).max(100),
+  setTitle: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .optional()
+    .default("Săn từ cùng Onie · Sổ tay"),
+});
 
 function mapVocabWordToCard(w: VocabEntry) {
   const passageInfo = catalog.find(
@@ -170,6 +184,81 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json(
       { error: "Không thể nạp từ vựng vào VocabLoop lúc này." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: Request) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json(
+      { error: "Nguồn yêu cầu không hợp lệ." },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const user = await getCurrentUser();
+    if (isSupabaseConfigured() && !user) {
+      return NextResponse.json(
+        { error: "Vui lòng đăng nhập để xóa thẻ trong VocabLoop." },
+        { status: 401 }
+      );
+    }
+
+    const rate = await checkRateLimit(
+      `fc-vocab-remove:${getRequestClientKey(req, user?.id)}`,
+      30,
+      60_000
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${rate.retryAfterSec} giây.`,
+        },
+        { status: 429 }
+      );
+    }
+
+    const jsonResult = await readJsonBody(req);
+    if (!jsonResult.ok) return jsonResult.response;
+
+    const parsed = removeVocabularySchema.safeParse(jsonResult.data);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Danh sách từ cần gỡ không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const idSet = new Set(parsed.data.wordIds);
+    const terms = (words as VocabEntry[])
+      .filter((w) => idSet.has(w.id))
+      .map((w) => w.word);
+
+    if (terms.length === 0) {
+      return NextResponse.json({ ok: true, removedCount: 0 }, { status: 200 });
+    }
+
+    const result = await removeFlashcardTermsFromSet(user?.id ?? null, {
+      setTitle: parsed.data.setTitle,
+      terms,
+    });
+
+    if (!result) {
+      return NextResponse.json(
+        { error: "Không thể gỡ thẻ khỏi VocabLoop lúc này." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json(
+      { ok: true, removedCount: result.removedCount },
+      { status: 200 }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Không thể gỡ thẻ khỏi VocabLoop lúc này." },
       { status: 500 }
     );
   }

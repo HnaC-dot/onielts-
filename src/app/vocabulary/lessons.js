@@ -19,6 +19,14 @@ export const labels = {
   prep: "Giới từ",
   phr: "Cụm từ",
 };
+export const labelsEn = {
+  n: "Noun",
+  v: "Verb",
+  adj: "Adjective",
+  adv: "Adverb",
+  prep: "Preposition",
+  phr: "Phrase",
+};
 const firstArticles = [
   {
     heading: "Từ gia tài đến di sản nghệ thuật",
@@ -188,32 +196,43 @@ export const extraTrials = Object.assign(
 const firstSubjects = [
   [
     "Nghệ thuật & sưu tầm",
+    "Art & Collecting",
     1,
     [101, 105, 107, 108, 116, 119, 122, 123, 126, 135, 142, 145, 148, 149, 150],
   ],
   [
     "Âm thanh & sức khỏe",
+    "Sound & Health",
     2,
     [201, 203, 206, 208, 210, 212, 213, 217, 222, 229, 230, 232, 236, 240, 248],
   ],
   [
     "Kinh tế & sản xuất",
+    "Economy & Production",
     3,
     [305, 307, 309, 312, 318, 319, 320, 323, 327, 328, 330, 332, 336, 338, 342],
   ],
-  ["Tiền bạc & xã hội", 1, [102, 103, 104, 120, 121, 127, 130, 137, 138, 143]],
+  [
+    "Tiền bạc & xã hội",
+    "Wealth & Society",
+    1,
+    [102, 103, 104, 120, 121, 127, 130, 137, 138, 143],
+  ],
   [
     "Nghiên cứu khoa học",
+    "Scientific Research",
     2,
     [202, 207, 211, 218, 227, 233, 234, 235, 237, 238, 239, 241],
   ],
   [
     "Lập luận & đánh giá",
+    "Arguments & Claims",
     3,
     [301, 303, 310, 313, 315, 317, 325, 326, 333, 341, 344, 347],
   ],
-].map(([title, p, ids], i) => ({
+].map(([title, titleEn, p, ids], i) => ({
   title,
+  titleEn,
   p,
   id: "t" + i,
   items: ids.map(get),
@@ -228,6 +247,7 @@ export const subjects = [
     .map((l) => ({
       id: "t-" + l.id,
       title: l.short,
+      titleEn: l.topicEn ?? l.short,
       ordinal: l.ordinal,
       testNumber: l.testNumber,
       p: l.p,
@@ -238,13 +258,14 @@ export const subjects = [
     })),
 ];
 export const frequent = [
-  ["Động từ hay gặp", "v"],
-  ["Danh từ hay gặp", "n"],
-  ["Tính từ hay gặp", "adj"],
-].map(([title, pos], i) => ({
+  ["Động từ hay gặp", "High-frequency Verbs", "v"],
+  ["Danh từ hay gặp", "High-frequency Nouns", "n"],
+  ["Tính từ hay gặp", "High-frequency Adjectives", "adj"],
+].map(([title, titleEn, pos], i) => ({
   id: "f" + i,
   p: i + 1,
   title,
+  titleEn,
   items: words
     .filter((w) => w.pos === pos)
     .sort((a, b) => b.frequency - a.frequency)
@@ -252,11 +273,12 @@ export const frequent = [
 }));
 export const decks = [...lessons, ...subjects, ...frequent];
 export const normal = (s) =>
-  s
+  String(s ?? "")
     .normalize("NFD")
     .toLowerCase()
     .replace(/[\u0300-\u036f]/g, "")
     .replaceAll("đ", "d")
+    .replace(/\s+/g, " ")
     .trim();
 export const search = (w, q) =>
   normal(

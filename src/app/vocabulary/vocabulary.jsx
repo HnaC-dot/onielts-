@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useContext, createContext } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useLocale } from "next-intl";
 import {
   BookOpen,
   Bookmark,
@@ -45,9 +46,15 @@ import {
   subscribeVocabAudioSettings,
 } from "@/lib/vocab-audio";
 import {
+  EMPTY_VOCABULARY_PROGRESS,
+  mergeVocabularyProgress,
+  sanitizeVocabularyProgress,
+} from "@/lib/vocabulary-progress";
+import {
   words,
   get,
   labels,
+  labelsEn,
   lessons,
   extraTrials,
   subjects,
@@ -63,23 +70,42 @@ const Workspace = createContext(null),
   useStudy = () => useContext(Workspace);
 const rootPath = "/vocabulary",
   url = (p) => rootPath + (p ? "/" + lessons[p - 1].slug : "");
-const paragraphLabel = (w) =>
-  w.paragraph === "Mở bài" ? w.paragraph : "Đoạn " + w.paragraph;
+const NOTEBOOK_VOCABLOOP_TITLE = "Săn từ cùng Onie · Sổ tay";
+const paragraphLabel = (w, isEn = false) =>
+  w.paragraph === "Mở bài"
+    ? isEn
+      ? "Introduction"
+      : w.paragraph
+    : (isEn ? "Paragraph " : "Đoạn ") + w.paragraph;
+const posLabel = (pos, isEn = false) =>
+  (isEn ? labelsEn[pos] : labels[pos]) ?? pos;
+const deckTitle = (d, isEn = false) =>
+  isEn ? d.titleEn || d.label || d.title : d.title;
 const storeKey = "onielts:vocabulary:cam21-t1:v1";
-const init = { saved: [], sets: [], known: [], quiz: [], days: [], recent: 0 };
+const init = EMPTY_VOCABULARY_PROGRESS;
 const load = () => {
   try {
-    return { ...init, ...JSON.parse(localStorage.getItem(storeKey) || "{}") };
+    return sanitizeVocabularyProgress(
+      JSON.parse(localStorage.getItem(storeKey) || "{}"),
+    );
   } catch {
     return init;
   }
 };
+const hasMeaningfulProgress = (s) =>
+  s.saved.length > 0 ||
+  s.sets.length > 0 ||
+  s.known.length > 0 ||
+  s.quiz.length > 0 ||
+  s.days.length > 0 ||
+  s.recent > 0;
 function day(offset = 0) {
   let d = new Date();
   d.setDate(d.getDate() - offset);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
 }
 function streak(dates) {
+  if (!Array.isArray(dates) || dates.length === 0) return 0;
   let n = 0,
     i = dates.includes(day()) ? 0 : 1;
   while (dates.includes(day(i++))) n++;
@@ -87,25 +113,50 @@ function streak(dates) {
 }
 const join = (list, id) =>
   list.includes(id) ? list.filter((i) => i !== id) : [...list, id];
+/**
+ * @param {{
+ *   passage: number;
+ *   notebook: boolean;
+ *   authenticated?: boolean;
+ *   initialProgress?: import("@/lib/vocabulary-progress").VocabularyProgressSnapshot | null;
+ * }} props
+ */
 export default function Vocabulary({
   passage: p,
   notebook: vault,
   authenticated = false,
+  initialProgress = null,
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const isEn = locale === "en";
   const [snapshot, setProfile] = useState(null),
     [modal, setModal] = useState(null),
-    [toast, setToast] = useState(""),
+    [toast, setToast] = useState(null),
     [tab, setTab] = useState(0),
     [query, setQuery] = useState(""),
     [syncingLoop, setSyncingLoop] = useState(false),
     [audioSettings, setAudioSettings] = useState(DEFAULT_VOCAB_AUDIO_SETTINGS);
   const timeout = useRef();
+  const modalSeq = useRef(0);
+  const lastSyncedJsonRef = useRef("");
+  const latestSnapshotRef = useRef(null);
   const profile = snapshot ?? init;
-  function alert(msg) {
+  function alert(msg, opts = {}) {
     clearTimeout(timeout.current);
-    setToast(msg);
-    timeout.current = setTimeout(() => setToast(""), 2400);
+    setToast(
+      msg
+        ? {
+            message: msg,
+            actionLabel: opts.actionLabel ?? "",
+            onAction: opts.onAction ?? null,
+          }
+        : null,
+    );
+    timeout.current = setTimeout(
+      () => setToast(null),
+      opts.duration ?? (opts.actionLabel ? 4600 : 2600),
+    );
   }
   function set(change, touch = false) {
     setProfile((state) => {
@@ -122,8 +173,23 @@ export default function Vocabulary({
 
   useEffect(() => {
     const sync = () => {
-      const saved = load();
-      setProfile(p ? { ...saved, recent: p } : saved);
+      const localSaved = load();
+      const cloudSaved =
+        authenticated && initialProgress
+          ? sanitizeVocabularyProgress(initialProgress)
+          : null;
+      const base = cloudSaved
+        ? mergeVocabularyProgress(cloudSaved, localSaved)
+        : localSaved;
+      const next = p ? { ...base, recent: p } : base;
+      if (authenticated) {
+        if (cloudSaved) {
+          lastSyncedJsonRef.current = JSON.stringify(cloudSaved);
+        } else if (!hasMeaningfulProgress(next)) {
+          lastSyncedJsonRef.current = JSON.stringify(next);
+        }
+      }
+      setProfile(next);
       setAudioSettings(loadVocabAudioSettings());
     };
     const frame = requestAnimationFrame(sync);
@@ -138,7 +204,7 @@ export default function Vocabulary({
       unsubscribeAudio();
       window.removeEventListener("storage", onStorage);
     };
-  }, [p]);
+  }, [p, authenticated, initialProgress]);
   function updateAudioSettings(patch) {
     setAudioSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -147,6 +213,7 @@ export default function Vocabulary({
     });
   }
   useEffect(() => {
+    latestSnapshotRef.current = snapshot;
     if (!snapshot) return;
     try {
       const value = JSON.stringify(snapshot);
@@ -154,14 +221,67 @@ export default function Vocabulary({
         localStorage.setItem(storeKey, value);
     } catch {
       const timer = setTimeout(
-        () => alert("Tiến độ chỉ được lưu trong phiên này."),
+        () =>
+          alert(
+            isEn
+              ? "Progress is only saved for this session."
+              : "Tiến độ chỉ được lưu trong phiên này.",
+          ),
         0,
       );
       return () => clearTimeout(timer);
     }
-  }, [snapshot]);
-  const go = (to, library = false) => {
+  }, [snapshot, isEn]);
+  useEffect(() => {
+    if (!authenticated || !snapshot) return;
+    const serialized = JSON.stringify(snapshot);
+    if (serialized === lastSyncedJsonRef.current) return;
+    const timer = setTimeout(() => {
+      void fetch("/api/vocabulary/progress", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: serialized,
+      })
+        .then((res) => {
+          if (res.ok) lastSyncedJsonRef.current = serialized;
+        })
+        .catch(() => {
+          // Local storage preserves progress; next mutation retries sync.
+        });
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [authenticated, snapshot]);
+  useEffect(() => {
+    if (!authenticated) return;
+    const flushOnLeave = () => {
+      const current = latestSnapshotRef.current;
+      if (!current) return;
+      const serialized = JSON.stringify(current);
+      if (serialized === lastSyncedJsonRef.current) return;
+      lastSyncedJsonRef.current = serialized;
+      void fetch("/api/vocabulary/progress", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: serialized,
+        keepalive: true,
+      }).catch(() => {});
+    };
+    window.addEventListener("pagehide", flushOnLeave);
+    return () => window.removeEventListener("pagehide", flushOnLeave);
+  }, [authenticated]);
+  const go = (to, library = false, opts = {}) => {
+    stopVocabAudio();
     setModal(null);
+    if (opts.resetTab) {
+      setTab(0);
+      setQuery("");
+    }
+    if (opts.testFilter) {
+      setTab(0);
+      setQuery("");
+      router.push(`${rootPath}?test=${opts.testFilter}#library`);
+      return;
+    }
     if (to === p && library === vault) {
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
@@ -177,8 +297,20 @@ export default function Vocabulary({
   }) {
     if (!authenticated) {
       if (!silent) {
-        alert("Vui lòng đăng nhập để nạp từ sang VocabLoop (FSRS).");
-        router.push("/auth?next=" + encodeURIComponent(vault ? "/vocabulary/so-tay" : url(p)));
+        stopVocabAudio();
+        setModal(null);
+        alert(
+          isEn
+            ? "Please sign in to sync vocabulary to VocabLoop (FSRS)."
+            : "Vui lòng đăng nhập để nạp từ sang VocabLoop (FSRS).",
+        );
+        const currentPath =
+          typeof window !== "undefined"
+            ? window.location.pathname + window.location.search
+            : vault
+              ? "/vocabulary/so-tay"
+              : url(p);
+        router.push("/auth?next=" + encodeURIComponent(currentPath));
       }
       return null;
     }
@@ -196,19 +328,34 @@ export default function Vocabulary({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (!silent) {
-          alert(data.error || "Chưa thể nạp sang VocabLoop lúc này.");
+          alert(
+            data.error ||
+              (isEn
+                ? "Could not sync to VocabLoop right now."
+                : "Chưa thể nạp sang VocabLoop lúc này."),
+          );
         }
         return null;
       }
       if (!silent) {
         const msg =
           data.importedCount > 0
-            ? `Đã nạp ${data.importedCount} từ vào VocabLoop (FSRS)` +
-              (data.skippedCount > 0 ? ` · ${data.skippedCount} từ đã có sẵn` : "")
-            : "Tất cả từ này đã có sẵn trong VocabLoop!";
+            ? isEn
+              ? `Synced ${data.importedCount} words to VocabLoop (FSRS)` +
+                (data.skippedCount > 0
+                  ? ` · ${data.skippedCount} already saved`
+                  : "")
+              : `Đã nạp ${data.importedCount} từ vào VocabLoop (FSRS)` +
+                (data.skippedCount > 0
+                  ? ` · ${data.skippedCount} từ đã có sẵn`
+                  : "")
+            : isEn
+              ? "All selected words are already in VocabLoop!"
+              : "Tất cả từ này đã có sẵn trong VocabLoop!";
         alert(msg);
       }
       if (openAfter && data.set?.id) {
+        stopVocabAudio();
         setModal(null);
         router.push(
           "/flashcards?set=" + encodeURIComponent(data.set.id) + "&mode=flip",
@@ -216,28 +363,120 @@ export default function Vocabulary({
       }
       return data;
     } catch {
-      if (!silent) alert("Lỗi kết nối khi nạp sang VocabLoop.");
+      if (!silent)
+        alert(
+          isEn
+            ? "Network error while syncing to VocabLoop."
+            : "Lỗi kết nối khi nạp sang VocabLoop.",
+        );
       return null;
     } finally {
       if (!silent) setSyncingLoop(false);
     }
   }
+  async function removeFromVocabLoop(wordId, wordLabel) {
+    try {
+      const res = await fetch("/api/flashcards/import-vocabulary", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          wordIds: [wordId],
+          setTitle: NOTEBOOK_VOCABLOOP_TITLE,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(
+          data.error ||
+            (isEn
+              ? "Could not remove card from VocabLoop."
+              : "Chưa thể gỡ thẻ khỏi VocabLoop lúc này."),
+        );
+        return;
+      }
+      if (data.removedCount > 0) {
+        alert(
+          isEn
+            ? `Removed “${wordLabel}” from VocabLoop`
+            : `Đã gỡ “${wordLabel}” khỏi VocabLoop`,
+        );
+      } else {
+        alert(
+          isEn
+            ? `“${wordLabel}” was not in your VocabLoop Notebook set`
+            : `“${wordLabel}” không có trong bộ Sổ tay của VocabLoop`,
+        );
+      }
+    } catch {
+      alert(
+        isEn
+          ? "Network error while updating VocabLoop."
+          : "Lỗi kết nối khi cập nhật VocabLoop.",
+      );
+    }
+  }
   function toggle(k, id) {
     const existed = profile[k].includes(id);
+    const wordObj = k === "saved" ? get(id) : null;
+    const wordLabel = wordObj?.word ?? "";
     set((s) => ({ [k]: join(s[k], id) }), k !== "sets");
     if (k === "saved" && !existed && authenticated) {
-      void syncToVocabLoop({ wordIds: [id], silent: true });
-      alert("Đã lưu “" + get(id).word + "” vào Sổ tay & VocabLoop");
+      alert(
+        isEn
+          ? `Saved “${wordLabel}” to Notebook…`
+          : `Đã lưu “${wordLabel}” vào Sổ tay…`,
+      );
+      void syncToVocabLoop({
+        wordIds: [id],
+        setTitle: NOTEBOOK_VOCABLOOP_TITLE,
+        silent: true,
+      }).then((res) => {
+        if (res?.ok) {
+          alert(
+            isEn
+              ? `Saved “${wordLabel}” to Notebook & VocabLoop`
+              : `Đã lưu “${wordLabel}” vào Sổ tay & VocabLoop`,
+          );
+        } else {
+          alert(
+            isEn
+              ? `Saved “${wordLabel}” to Notebook (VocabLoop sync failed)`
+              : `Đã lưu “${wordLabel}” vào Sổ tay (chưa đồng bộ được VocabLoop)`,
+          );
+        }
+      });
       return;
     }
-    if (k !== "known")
-      alert(
-        existed
-          ? "Đã bỏ lưu"
-          : k === "sets"
-            ? "Đã lưu bộ từ vào Sổ tay"
-            : "Đã lưu “" + get(id).word + "” vào Sổ tay",
-      );
+    if (k !== "known") {
+      if (existed) {
+        if (k === "saved" && authenticated) {
+          alert(
+            isEn
+              ? `Removed “${wordLabel}” from Notebook`
+              : `Đã bỏ “${wordLabel}” khỏi Sổ tay`,
+            {
+              actionLabel: isEn
+                ? "Remove from VocabLoop"
+                : "Xóa luôn ở VocabLoop",
+              onAction: () => void removeFromVocabLoop(id, wordLabel),
+              duration: 5000,
+            },
+          );
+        } else {
+          alert(isEn ? "Removed from saved" : "Đã bỏ lưu");
+        }
+      } else if (k === "sets") {
+        alert(
+          isEn ? "Saved deck to Notebook" : "Đã lưu bộ từ vào Sổ tay",
+        );
+      } else {
+        alert(
+          isEn
+            ? `Saved “${wordLabel}” to Notebook`
+            : `Đã lưu “${wordLabel}” vào Sổ tay`,
+        );
+      }
+    }
   }
   function speak(w, opts = {}) {
     void playVocabAudio(w, {
@@ -247,14 +486,17 @@ export default function Vocabulary({
     });
   }
   const present = (name, list = [], title = "", opt = {}) => {
-    setModal({ name, list, title, ...opt });
+    stopVocabAudio();
+    modalSeq.current += 1;
+    setModal({ seq: modalSeq.current, name, list, title, ...opt });
   };
   const openDeck = (d) =>
     d.id?.startsWith("p")
       ? go(d.ordinal)
-      : present("set", d.items, d.title, { deck: d });
+      : present("set", d.items, deckTitle(d, isEn), { deck: d });
   const active = lessons[(p || profile.recent || 1) - 1] ?? lessons[0];
   const value = {
+    isEn,
     profile,
     toast,
     set,
@@ -267,7 +509,10 @@ export default function Vocabulary({
     p,
     vault,
     active,
-    close: () => setModal(null),
+    close: () => {
+      stopVocabAudio();
+      setModal(null);
+    },
     authenticated,
     syncingLoop,
     syncToVocabLoop,
@@ -280,7 +525,7 @@ export default function Vocabulary({
   };
   return (
     <Workspace.Provider value={value}>
-      <div id="vocabulary-app" lang="vi">
+      <div id="vocabulary-app" lang={isEn ? "en" : "vi"}>
         <Header />
         {vault ? (
           <Notebook />
@@ -289,30 +534,58 @@ export default function Vocabulary({
         ) : (
           <Library />
         )}
-        {modal && <Modal key={modal.name} data={modal} />}
-        {toast && !modal && (
-          <div className="toast" role="status">
-            <CheckCircle2 />
-            {toast}
-          </div>
-        )}
+        {modal && <Modal key={modal.seq} data={modal} />}
+        {toast && !modal && <Toast toast={toast} />}
       </div>
     </Workspace.Provider>
   );
 }
-function Header() {
-  const { go, profile, present, vault, active } = useStudy();
+function Toast({ toast }) {
   return (
-    <div className="header subheader" role="navigation" aria-label="Điều hướng từ vựng">
+    <div
+      className={"toast" + (toast.actionLabel ? " has-action" : "")}
+      role="status"
+    >
+      <CheckCircle2 />
+      <span>{toast.message}</span>
+      {toast.actionLabel && toast.onAction && (
+        <button
+          type="button"
+          className="toast-action-btn"
+          onClick={toast.onAction}
+        >
+          {toast.actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+function Header() {
+  const { isEn, go, profile, present, vault, active } = useStudy();
+  const streakCount = streak(profile.days);
+  return (
+    <div
+      className="header subheader"
+      role="navigation"
+      aria-label={isEn ? "Vocabulary navigation" : "Điều hướng từ vựng"}
+    >
       <div className="bound nav">
         <nav>
-          <button className={!vault ? "here" : ""} onClick={() => go(0)}>
+          <button
+            type="button"
+            className={!vault ? "here" : ""}
+            onClick={() => go(0)}
+          >
             <Compass />
-            Học theo bài
+            {isEn ? "Lessons" : "Học theo bài"}
           </button>
-          <button className={vault ? "here" : ""} onClick={() => go(0, true)}>
+          <button
+            type="button"
+            className={vault ? "here" : ""}
+            onClick={() => go(0, true)}
+          >
             <Bookmark />
-            Sổ tay
+            {isEn ? "Notebook" : "Sổ tay"}
             {profile.saved.length > 0 && <small>{profile.saved.length}</small>}
           </button>
           <Link href="/flashcards" prefetch={false} className="vocabloop-link">
@@ -324,19 +597,25 @@ function Header() {
         </nav>
         <div className="account">
           <button
+            type="button"
             className="sub-action"
+            aria-label={isEn ? "Quick Flip" : "Lật thẻ nhanh"}
+            title={isEn ? "Quick Flip" : "Lật thẻ nhanh"}
             onClick={() => present("training", active.items, active.title)}
           >
             <Layers3 size={16} />
-            Lật thẻ nhanh
+            <span className="sub-action-label">
+              {isEn ? "Quick Flip" : "Lật thẻ nhanh"}
+            </span>
           </button>
           <button
+            type="button"
             className="streak"
             onClick={() => present("progress")}
-            title="Chuỗi ngày học & Tiến độ"
+            title={isEn ? "Study streak & progress" : "Chuỗi ngày học & Tiến độ"}
           >
             <Flame color="#f07823" fill="#ffb438" />
-            {streak(profile.days)} ngày
+            {streakCount} {isEn ? (streakCount === 1 ? "day" : "days") : "ngày"}
           </button>
         </div>
       </div>
@@ -344,7 +623,7 @@ function Header() {
   );
 }
 function Banner() {
-  const { go, active, profile, present } = useStudy();
+  const { isEn, go, active, profile, present } = useStudy();
   const started = profile.recent !== 0;
   return (
     <section className="banner">
@@ -353,7 +632,7 @@ function Banner() {
           <Sparkles size={17} /> IELTS VOCABULARY
         </div>
         <h1>
-          Săn từ cùng{" "}
+          {isEn ? "Hunt Words with " : "Săn từ cùng "}
           <span>
             Onie
             <svg viewBox="0 0 134 15">
@@ -368,21 +647,50 @@ function Banner() {
           </span>
         </h1>
         <p>
-          Mỗi bài đọc, 50 từ vựng và 150 cách diễn đạt gần nghĩa.{" "}
-          <br className="desktop" />
-          Cambridge IELTS 21 · {testNumbers.length} đề Reading · {words.length} mục từ.
+          {isEn ? (
+            <>
+              50 core words and 150 paraphrases per Reading passage.{" "}
+              <br className="desktop" />
+              Cambridge IELTS 21 · {testNumbers.length} Reading tests ·{" "}
+              {words.length} entries.
+            </>
+          ) : (
+            <>
+              Mỗi bài đọc, 50 từ vựng và 150 cách diễn đạt gần nghĩa.{" "}
+              <br className="desktop" />
+              Cambridge IELTS 21 · {testNumbers.length} đề Reading ·{" "}
+              {words.length} mục từ.
+            </>
+          )}
         </p>
         <div className="hero-cta">
-          <button className="btn solid" onClick={() => go(active.ordinal)}>
-            {started ? "Học tiếp" : "Bắt đầu học"}
+          <button
+            type="button"
+            className="btn solid"
+            onClick={() => go(active.ordinal)}
+          >
+            {started
+              ? isEn
+                ? "Continue learning"
+                : "Học tiếp"
+              : isEn
+                ? "Start learning"
+                : "Bắt đầu học"}
             <ArrowRight />
           </button>
           <button
+            type="button"
             className="btn light"
-            onClick={() => present("quiz", words, "Thử thách nhanh")}
+            onClick={() =>
+              present(
+                "quiz",
+                words,
+                isEn ? "Quick Challenge" : "Thử thách nhanh",
+              )
+            }
           >
             <Zap fill="#ffbf38" color="#cf7a05" />
-            Quiz nhanh
+            {isEn ? "Quick Quiz" : "Quiz nhanh"}
           </button>
         </div>
       </div>
@@ -421,16 +729,21 @@ function Banner() {
   );
 }
 function Save({ id, set = false }) {
-  const { profile, toggle } = useStudy(),
+  const { isEn, profile, toggle } = useStudy(),
     key = set ? "sets" : "saved",
     on = profile[key].includes(id),
-    desc =
-      (on ? "Bỏ lưu " : "Lưu ") +
-      (set ? "bộ từ" : "từ") +
-      " " +
-      (set ? decks.find((d) => d.id === id)?.title : get(id)?.word);
+    targetDeck = set ? decks.find((d) => d.id === id) : null,
+    targetName = set
+      ? targetDeck
+        ? deckTitle(targetDeck, isEn)
+        : ""
+      : get(id)?.word ?? "",
+    desc = isEn
+      ? `${on ? "Unsave" : "Save"} ${set ? "deck" : "word"} ${targetName}`
+      : `${on ? "Bỏ lưu" : "Lưu"} ${set ? "bộ từ" : "từ"} ${targetName}`;
   return (
     <button
+      type="button"
       aria-label={desc}
       title={desc}
       aria-pressed={on}
@@ -468,8 +781,9 @@ function Art({ lesson }) {
   );
 }
 function Deck({ d }) {
-  const { profile, openDeck } = useStudy(),
+  const { isEn, profile, openDeck } = useStudy(),
     n = d.items.filter((w) => profile.known.includes(w.id)).length,
+    pct = d.items.length ? (n / d.items.length) * 100 : 0,
     actual = d.id.startsWith("p"),
     topic = d.id.startsWith("t"),
     lesson = lessons[(d.ordinal ?? d.p) - 1];
@@ -478,7 +792,13 @@ function Deck({ d }) {
       <div className="cover">
         <Art lesson={lesson} />
         <span className="p-num">
-          {actual ? "Passage " + d.p : topic ? "Chủ đề" : "Top 20"}
+          {actual
+            ? "Passage " + d.p
+            : topic
+              ? isEn
+                ? "Topic"
+                : "Chủ đề"
+              : "Top 20"}
         </span>
         <Save id={d.id} set />
       </div>
@@ -488,7 +808,9 @@ function Deck({ d }) {
             ? "Cambridge 21  ·  Test " + d.testNumber
             : topic
               ? "Test " + d.testNumber + "  ·  Passage " + d.p
-              : "Kho 786 bài đọc"}
+              : isEn
+                ? "786-passage corpus"
+                : "Kho 786 bài đọc"}
         </div>
         <h3>
           {actual ? (
@@ -496,28 +818,30 @@ function Deck({ d }) {
               {d.label}
             </Link>
           ) : (
-            <button onClick={() => openDeck(d)}>{d.title}</button>
+            <button type="button" onClick={() => openDeck(d)}>
+              {deckTitle(d, isEn)}
+            </button>
           )}
         </h3>
         <div className="bits">
           <span>
             <BookOpen />
-            {d.items.length} từ
+            {d.items.length} {isEn ? "words" : "từ"}
           </span>
           <span>
             <ArrowLeftRight />
-            {d.items.length * 3} từ gần nghĩa
+            {d.items.length * 3} {isEn ? "synonyms" : "từ gần nghĩa"}
           </span>
         </div>
         <div className="cardfoot">
           <div className="tiny-progress">
             <div>
-              <i style={{ width: (n / d.items.length) * 100 + "%" }} />
+              <i style={{ width: pct + "%" }} />
             </div>
             {n}/{d.items.length}
           </div>
           <span className="open">
-            {n ? "Học tiếp" : "Khám phá"}
+            {n ? (isEn ? "Continue" : "Học tiếp") : isEn ? "Explore" : "Khám phá"}
             <ArrowRight />
           </span>
         </div>
@@ -535,6 +859,7 @@ function Decks({ all }) {
   );
 }
 function Find({ q, setQ, placeholder }) {
+  const { isEn } = useStudy();
   return (
     <label className="find">
       <Search />
@@ -546,7 +871,11 @@ function Find({ q, setQ, placeholder }) {
         onChange={(e) => setQ(e.target.value)}
       />
       {q && (
-        <button onClick={() => setQ("")} aria-label="Xóa tìm kiếm">
+        <button
+          type="button"
+          onClick={() => setQ("")}
+          aria-label={isEn ? "Clear search" : "Xóa tìm kiếm"}
+        >
           <X />
         </button>
       )}
@@ -554,10 +883,20 @@ function Find({ q, setQ, placeholder }) {
   );
 }
 function TestTabs({ value, onSelect }) {
+  const { isEn } = useStudy();
   return (
-    <div className="testnav" role="group" aria-label="Chọn đề Cambridge 21">
+    <div
+      className="testnav"
+      role="group"
+      aria-label={isEn ? "Choose Cambridge 21 test" : "Chọn đề Cambridge 21"}
+    >
       {testNumbers.map((t) => (
-        <button key={t} aria-pressed={value === t} onClick={() => onSelect(t)}>
+        <button
+          type="button"
+          key={t}
+          aria-pressed={value === t}
+          onClick={() => onSelect(t)}
+        >
           Test {t}
         </button>
       ))}
@@ -565,9 +904,13 @@ function TestTabs({ value, onSelect }) {
   );
 }
 // Real links also filter the server-rendered list before hydration on slow devices.
-function TestLinks({ value }) {
+function TestLinks({ value, onSelect }) {
+  const { isEn } = useStudy();
   return (
-    <nav className="testnav" aria-label="Chọn đề Cambridge 21">
+    <nav
+      className="testnav"
+      aria-label={isEn ? "Choose Cambridge 21 test" : "Chọn đề Cambridge 21"}
+    >
       {[0, ...testNumbers].map((t) => {
         const href = rootPath + (t ? "?test=" + t : "") + "#library";
         return (
@@ -576,12 +919,19 @@ function TestLinks({ value }) {
             href={href}
             aria-current={value === t ? "page" : undefined}
             onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              if (
+                e.metaKey ||
+                e.ctrlKey ||
+                e.shiftKey ||
+                e.altKey ||
+                e.button !== 0
+              )
+                return;
               e.preventDefault();
-              window.history.replaceState(null, "", href);
+              onSelect(t);
             }}
           >
-            {t ? "Test " + t : "Tất cả"}
+            {t ? "Test " + t : isEn ? "All" : "Tất cả"}
           </a>
         );
       })}
@@ -589,14 +939,47 @@ function TestLinks({ value }) {
   );
 }
 function Library() {
-  const requested = Number(useSearchParams().get("test"));
-  const test = testNumbers.includes(requested) ? requested : 0;
-  const { profile, tab, setTab, query: q, setQuery: setQ, go } = useStudy();
+  const searchParams = useSearchParams();
+  const paramTest = Number(searchParams.get("test"));
+  const resolvedParamTest = testNumbers.includes(paramTest) ? paramTest : 0;
+  const [testOverride, setTestOverride] = useState({
+    base: resolvedParamTest,
+    value: resolvedParamTest,
+  });
+  const { isEn, profile, tab, setTab, query: q, setQuery: setQ, go } =
+    useStudy();
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = Number(
+        new URLSearchParams(window.location.search).get("test"),
+      );
+      const valid = testNumbers.includes(next) ? next : 0;
+      setTestOverride({ base: resolvedParamTest, value: valid });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [resolvedParamTest]);
+
+  const selectTest = (t) => {
+    setTestOverride({ base: resolvedParamTest, value: t });
+    if (typeof window === "undefined") return;
+    const nextPath = rootPath + (t ? "?test=" + t : "");
+    const currentPath = window.location.pathname + window.location.search;
+    if (currentPath !== nextPath) {
+      window.history.pushState(null, "", nextPath);
+    }
+  };
+
+  const test =
+    testOverride.base === resolvedParamTest
+      ? testOverride.value
+      : resolvedParamTest;
   const options = [
-    ["Theo đề thi", BookOpen],
-    ["Theo chủ đề", LayoutGrid],
-    ["Từ hay gặp", TrendingUp],
-    ["Đã lưu", Bookmark],
+    [isEn ? "By Test" : "Theo đề thi", BookOpen],
+    [isEn ? "By Topic" : "Theo chủ đề", LayoutGrid],
+    [isEn ? "High-Frequency" : "Từ hay gặp", TrendingUp],
+    [isEn ? "Saved" : "Đã lưu", Bookmark],
   ];
   const all = [
     test ? lessons.filter((l) => l.testNumber === test) : lessons,
@@ -608,22 +991,59 @@ function Library() {
     const ref = d.testNumber
       ? `Cambridge 21 Test ${d.testNumber} Passage ${d.p} Cam 21 Test ${d.testNumber} Passage ${d.p} Cam21 T${d.testNumber} P${d.p}`
       : "";
-    return normal([d.title, d.label, d.short, d.subtitle, d.heading, ref].join(" ")).includes(normal(q));
+    return normal(
+      [d.title, d.titleEn, d.label, d.short, d.topicEn, d.subtitle, d.heading, ref].join(" "),
+    ).includes(normal(q));
   });
-  const results = normal(q)
-    ? [...new Set(all.flatMap((d) => d.items))].filter((w) => search(w, q))
+  const normQ = normal(q);
+  const results = normQ
+    ? Array.from(
+        new Map(
+          all
+            .flatMap((d) => d.items)
+            .filter((w) => search(w, q))
+            .map((w) => [w.id, w]),
+        ).values(),
+      )
     : [];
+  const hasGlobalMatch =
+    Boolean(normQ) &&
+    tab === 0 &&
+    test !== 0 &&
+    !filtered.length &&
+    !results.length &&
+    (lessons.some((d) =>
+      normal(
+        [
+          d.title,
+          d.label,
+          d.short,
+          d.topicEn,
+          `Cambridge 21 Test ${d.testNumber} Passage ${d.p}`,
+        ].join(" "),
+      ).includes(normQ),
+    ) ||
+      words.some((w) => search(w, q)));
   return (
     <div className="bound home">
       <Banner />
       <section className="library" id="library">
         <div className="spread lib-title">
-          <h2>Bộ sưu tập từ vựng</h2>
-          <Find q={q} setQ={setQ} placeholder="Tìm bộ từ hoặc từ vựng…" />
+          <h2>{isEn ? "Vocabulary Collections" : "Bộ sưu tập từ vựng"}</h2>
+          <Find
+            q={q}
+            setQ={setQ}
+            placeholder={
+              isEn
+                ? "Search decks or vocabulary…"
+                : "Tìm bộ từ hoặc từ vựng…"
+            }
+          />
         </div>
         <div className="row filters">
           {options.map(([name, Icon], i) => (
             <button
+              type="button"
               key={name}
               aria-pressed={tab === i}
               onClick={() => {
@@ -639,29 +1059,57 @@ function Library() {
             </button>
           ))}
         </div>
-        {tab === 0 && <TestLinks value={test} />}
+        {tab === 0 && <TestLinks value={test} onSelect={selectTest} />}
         {tab === 2 && (
           <p className="explain">
-            Mỗi bộ chọn 20 mục trong 4 đề Cambridge 21 theo số bài có mặt từ này trong 786
-            bài đọc. Tần suất tính cả biến thể và từ đồng hình khác nghĩa.
+            {isEn
+              ? "Each deck selects the top 20 Cambridge 21 entries ranked by how many of 786 IELTS Reading passages contain that word family."
+              : "Mỗi bộ chọn 20 mục trong 4 đề Cambridge 21 theo số bài có mặt từ này trong 786 bài đọc. Tần suất tính cả biến thể và từ đồng hình khác nghĩa."}
           </p>
         )}
         {filtered.length > 0 && <Decks all={filtered} />}
         {results.length > 0 && (
           <section className="results">
-            <h3>{results.length} từ phù hợp</h3>
-            <WordList key={test + "-" + q} list={results} compact />
+            <h3>
+              {results.length}{" "}
+              {isEn ? "matching words" : "từ phù hợp"}
+            </h3>
+            <WordList key={`${tab}-${test}-${q}`} list={results} compact />
           </section>
         )}
         {!results.length && !filtered.length && (
           <Empty
             text={
               tab === 3 && !q
-                ? "Bấm biểu tượng đánh dấu trên bìa để lưu bộ từ đầu tiên."
-                : "Không tìm thấy mục phù hợp. Thử từ khóa khác nhé."
+                ? isEn
+                  ? "Tap the bookmark icon on any deck cover to save your first collection."
+                  : "Bấm biểu tượng đánh dấu trên bìa để lưu bộ từ đầu tiên."
+                : hasGlobalMatch
+                  ? isEn
+                    ? `No matches in Test ${test}, but we found results across all 4 Cambridge 21 tests.`
+                    : `Không có kết quả trong Test ${test}, nhưng tìm thấy trong các đề Cambridge 21 khác.`
+                  : isEn
+                    ? "No matching entries found. Try another keyword."
+                    : "Không tìm thấy mục phù hợp. Thử từ khóa khác nhé."
             }
-            action={tab === 3 ? "Xem các bộ từ" : "Xóa tìm kiếm"}
+            action={
+              tab === 3
+                ? isEn
+                  ? "Browse all decks"
+                  : "Xem các bộ từ"
+                : hasGlobalMatch
+                  ? isEn
+                    ? `Search “${q}” across all 4 tests`
+                    : `Tìm “${q}” trong cả 4 đề`
+                  : isEn
+                    ? "Clear search"
+                    : "Xóa tìm kiếm"
+            }
             onClick={() => {
+              if (hasGlobalMatch) {
+                selectTest(0);
+                return;
+              }
               setQ("");
               if (tab === 3) setTab(0);
             }}
@@ -671,15 +1119,21 @@ function Library() {
       <section className="feature">
         <div>
           <div className="eyebrow">
-            <Lightbulb /> ĐỌC CÙNG ONIE
+            <Lightbulb /> {isEn ? "READ WITH ONIE" : "ĐỌC CÙNG ONIE"}
           </div>
-          <h2>“Champion” có phải lúc nào cũng là nhà vô địch?</h2>
+          <h2>
+            {isEn
+              ? "Does “champion” always mean a winner?"
+              : "“Champion” có phải lúc nào cũng là nhà vô địch?"}
+          </h2>
           <p>
-            Khám phá hai nghĩa của một từ qua câu chuyện sưu tầm tranh của chị
-            em Davies.
+            {isEn
+              ? "Explore the academic meaning of “champion” through the art-collecting story of the Davies sisters."
+              : "Khám phá hai nghĩa của một từ qua câu chuyện sưu tầm tranh của chị em Davies."}
           </p>
-          <button className="link" onClick={() => go(1)}>
-            Đọc bài tương tác <ArrowRight />
+          <button type="button" className="link" onClick={() => go(1)}>
+            {isEn ? "Read interactive lesson" : "Đọc bài tương tác"}{" "}
+            <ArrowRight />
           </button>
         </div>
         <div className="sample">
@@ -687,10 +1141,14 @@ function Library() {
             <b>champion</b>
             <Speak word="champion" />
           </div>
-          <div className="example">
+          <div className="example" lang="en">
             a <mark>champion</mark> of contemporary French art
           </div>
-          <span>người nhiệt thành ủng hộ</span>
+          <span lang="vi">
+            {isEn
+              ? "an enthusiastic supporter · người nhiệt thành ủng hộ"
+              : "người nhiệt thành ủng hộ"}
+          </span>
         </div>
       </section>
     </div>
@@ -701,7 +1159,7 @@ function Empty({ text, action, onClick }) {
     <div className="empty">
       <BookMarked />
       <p>{text}</p>
-      <button className="link" onClick={onClick}>
+      <button type="button" className="link" onClick={onClick}>
         {action}
         <ArrowRight />
       </button>
@@ -709,21 +1167,33 @@ function Empty({ text, action, onClick }) {
   );
 }
 function Speak({ word }) {
-  const { speak } = useStudy();
+  const { isEn, speak } = useStudy();
+  const label = (isEn ? "Listen to " : "Nghe ") + word;
   return (
     <button
+      type="button"
       className="speak"
-      onClick={() => speak(word)}
-      title={"Nghe " + word}
-      aria-label={"Nghe " + word}
+      onClick={(e) => {
+        e.stopPropagation();
+        speak(word);
+      }}
+      title={label}
+      aria-label={label}
     >
       <Volume2 />
     </button>
   );
 }
 function Notebook() {
-  const { profile, present, go, authenticated, syncingLoop, syncToVocabLoop } =
-    useStudy();
+  const {
+    isEn,
+    profile,
+    present,
+    go,
+    authenticated,
+    syncingLoop,
+    syncToVocabLoop,
+  } = useStudy();
   const list = profile.saved.map(get).filter(Boolean),
     sets = profile.sets
       .map((id) => decks.find((d) => d.id === id))
@@ -733,46 +1203,71 @@ function Notebook() {
       <div className="eyebrow">
         <NotebookPen /> VOCABULARY
       </div>
-      <h1>Sổ tay của mình</h1>
+      <h1>{isEn ? "My Vocabulary Notebook" : "Sổ tay của mình"}</h1>
       <p>
-        {sets.length} bộ từ &nbsp;·&nbsp; {list.length} từ đã lưu
-        {authenticated
-          ? " · Tự động đồng bộ sang VocabLoop khi lưu từ mới"
-          : " trên trình duyệt này"}
+        {isEn ? (
+          <>
+            {sets.length} decks &nbsp;·&nbsp; {list.length} saved words
+            {authenticated
+              ? " · Auto-syncs new saved words to VocabLoop"
+              : " in this browser"}
+          </>
+        ) : (
+          <>
+            {sets.length} bộ từ &nbsp;·&nbsp; {list.length} từ đã lưu
+            {authenticated
+              ? " · Tự động đồng bộ sang VocabLoop khi lưu từ mới"
+              : " trên trình duyệt này"}
+          </>
+        )}
       </p>
       {!!sets.length && <Decks all={sets} />}
       <div className="spread shelf">
-        <h2>Từ đã lưu</h2>
+        <h2>{isEn ? "Saved words" : "Từ đã lưu"}</h2>
         <div className="row">
           {!!list.length && (
             <>
               <button
+                type="button"
                 className="btn solid"
-                onClick={() => present("cards", list, "Sổ tay của mình")}
+                onClick={() =>
+                  present(
+                    "cards",
+                    list,
+                    isEn ? "My Notebook" : "Sổ tay của mình",
+                  )
+                }
               >
                 <Layers3 />
-                Lật thẻ 3D
+                {isEn ? "3D Flashcards" : "Lật thẻ 3D"}
               </button>
               <button
+                type="button"
                 className="btn outline"
                 disabled={syncingLoop}
                 onClick={() =>
                   void syncToVocabLoop({
                     wordIds: list.map((w) => w.id),
-                    setTitle: "Săn từ cùng Onie · Sổ tay",
+                    setTitle: NOTEBOOK_VOCABLOOP_TITLE,
                     openAfter: true,
                   })
                 }
               >
                 <Zap />
-                {syncingLoop ? "Đang nạp..." : "Ôn FSRS trong VocabLoop"}
+                {syncingLoop
+                  ? isEn
+                    ? "Syncing..."
+                    : "Đang nạp..."
+                  : isEn
+                    ? "Review FSRS in VocabLoop"
+                    : "Ôn FSRS trong VocabLoop"}
               </button>
             </>
           )}
           {!list.length && (
             <Link href="/flashcards" prefetch={false} className="btn outline">
               <Zap />
-              Mở VocabLoop (FSRS)
+              {isEn ? "Open VocabLoop (FSRS)" : "Mở VocabLoop (FSRS)"}
             </Link>
           )}
         </div>
@@ -781,8 +1276,12 @@ function Notebook() {
         <WordList list={list} />
       ) : (
         <Empty
-          text="Bấm biểu tượng đánh dấu bên cạnh một từ trong bài để lưu vào đây (tự đồng bộ sang VocabLoop khi đã đăng nhập)."
-          action="Chọn bài để học"
+          text={
+            isEn
+              ? "Tap the bookmark icon next to any word to save it here (auto-syncs to VocabLoop when signed in)."
+              : "Bấm biểu tượng đánh dấu bên cạnh một từ trong bài để lưu vào đây (tự đồng bộ sang VocabLoop khi đã đăng nhập)."
+          }
+          action={isEn ? "Browse lessons" : "Chọn bài để học"}
           onClick={() => go(0)}
         />
       )}
@@ -790,22 +1289,47 @@ function Notebook() {
   );
 }
 function Known({ w, full = false }) {
-  const { profile, toggle } = useStudy(),
+  const { isEn, profile, toggle } = useStudy(),
     on = profile.known.includes(w.id);
   return (
     <button
+      type="button"
       className={"known " + (on ? "yes" : "")}
       aria-pressed={on}
-      aria-label={(on ? "Đã thuộc " : "Đánh dấu đã thuộc ") + w.word}
-      title={on ? "Bỏ đánh dấu đã thuộc" : "Đánh dấu đã thuộc"}
+      aria-label={
+        (isEn
+          ? on
+            ? "Known "
+            : "Mark as known "
+          : on
+            ? "Đã thuộc "
+            : "Đánh dấu đã thuộc ") + w.word
+      }
+      title={
+        isEn
+          ? on
+            ? "Unmark as known"
+            : "Mark as known"
+          : on
+            ? "Bỏ đánh dấu đã thuộc"
+            : "Đánh dấu đã thuộc"
+      }
       onClick={() => toggle("known", w.id)}
     >
       {on ? <CheckCircle2 /> : <Check />}
-      {full && (on ? "Đã thuộc" : "Đánh dấu đã thuộc")}
+      {full &&
+        (isEn
+          ? on
+            ? "Known"
+            : "Mark as known"
+          : on
+            ? "Đã thuộc"
+            : "Đánh dấu đã thuộc")}
     </button>
   );
 }
 function highlight(text, term) {
+  if (!text || !term) return text;
   const i = text.toLowerCase().indexOf(term.toLowerCase());
   return i < 0 ? (
     text
@@ -830,10 +1354,12 @@ function Synonyms({ w }) {
   );
 }
 function WordLine({ w, close }) {
+  const { isEn } = useStudy();
   const ref = useRef();
   useEffect(() => {
     const el = ref.current,
-      b = el.getBoundingClientRect();
+      b = el?.getBoundingClientRect();
+    if (!b) return;
     if (b.bottom > innerHeight - 12) {
       const y = Math.min(b.bottom - innerHeight + 20, b.top - 205);
       if (y > 0)
@@ -849,18 +1375,19 @@ function WordLine({ w, close }) {
     <div className="word-info" ref={ref}>
       <div className="split">
         <div className="row wordhead">
-          <b>{w.word}</b>
+          <b lang="en">{w.word}</b>
           <Speak word={w.word} />
           <span className="ipa">/{w.ipa}/</span>
-          <span className="pos">{labels[w.pos]}</span>
+          <span className="pos">{posLabel(w.pos, isEn)}</span>
         </div>
         <div className="row tight">
           <Save id={w.id} />
           <Known w={w} />
           {close && (
             <button
+              type="button"
               className="round"
-              aria-label="Đóng nghĩa từ"
+              aria-label={isEn ? "Close word details" : "Đóng nghĩa từ"}
               onClick={close}
             >
               <X />
@@ -868,9 +1395,11 @@ function WordLine({ w, close }) {
           )}
         </div>
       </div>
-      <p className="meaning">{w.meaning}</p>
+      <p className="meaning" lang="vi">
+        {w.meaning}
+      </p>
       <Synonyms w={w} />
-      <div className="note">
+      <div className="note" lang="vi">
         <Lightbulb />
         <span>{w.note}</span>
       </div>
@@ -878,22 +1407,34 @@ function WordLine({ w, close }) {
   );
 }
 function PassageStop({ info, first }) {
+  const { isEn } = useStudy();
   const [id, title, intro, sentence] = info,
     w = get(id);
   const [selected, select] = useState(null),
     [vi, setVi] = useState(false);
   return (
     <section className="stop">
-      <h3>{title}</h3>
-      <p>{intro}</p>
+      <h3 lang="vi">{title}</h3>
+      <p lang="vi">{intro}</p>
       <div className="reading-box">
         <div className="split">
           <span>
-            <Quote size={17} /> {paragraphLabel(w)}
+            <Quote size={17} /> {paragraphLabel(w, isEn)}
           </span>
-          <button className="link" aria-pressed={vi} onClick={() => setVi(!vi)}>
+          <button
+            type="button"
+            className="link"
+            aria-pressed={vi}
+            onClick={() => setVi(!vi)}
+          >
             <Languages />
-            {vi ? "Ẩn bản dịch" : "Xem bản dịch"}
+            {vi
+              ? isEn
+                ? "Hide translation"
+                : "Ẩn bản dịch"
+              : isEn
+                ? "Show translation"
+                : "Xem bản dịch"}
           </button>
         </div>
         <div className="excerpt" lang="en">
@@ -903,6 +1444,7 @@ function PassageStop({ info, first }) {
             const n = +m[1];
             return (
               <button
+                type="button"
                 key={i}
                 className="inlineWord"
                 aria-pressed={selected === n}
@@ -913,14 +1455,20 @@ function PassageStop({ info, first }) {
             );
           })}
         </div>
-        {vi && <div className="translation">{w.translation}</div>}
+        {vi && (
+          <div className="translation" lang="vi">
+            {w.translation}
+          </div>
+        )}
         {selected ? (
           <WordLine w={get(selected)} close={() => select(null)} />
         ) : (
           first && (
             <div className="hint">
               <MousePointerClick />
-              Bấm vào từ được tô màu để xem nghĩa và ba cách diễn đạt gần nghĩa.
+              {isEn
+                ? "Tap any highlighted word to see its meaning and 3 paraphrases."
+                : "Bấm vào từ được tô màu để xem nghĩa và ba cách diễn đạt gần nghĩa."}
             </div>
           )
         )}
@@ -929,11 +1477,13 @@ function PassageStop({ info, first }) {
   );
 }
 function WordRow({ w }) {
+  const { isEn } = useStudy();
   const [open, setOpen] = useState(false);
   return (
     <div className={"wordrow " + (open ? "expanded" : "")}>
       <div className="wordtop">
         <button
+          type="button"
           className="wtitle"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
@@ -946,20 +1496,22 @@ function WordRow({ w }) {
         </button>
         <Speak word={w.word} />
         <button
+          type="button"
           className="def"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
-          <span>{w.meaning}</span>
-          <small>{w.synonyms.map((a) => a.en).join(" · ")}</small>
+          <span lang="vi">{w.meaning}</span>
+          <small lang="en">{w.synonyms.map((a) => a.en).join(" · ")}</small>
         </button>
         <div className="row tight">
           <Save id={w.id} />
           <Known w={w} />
           <button
+            type="button"
             className="round more"
             aria-expanded={open}
-            aria-label={"Xem chi tiết " + w.word}
+            aria-label={(isEn ? "View details for " : "Xem chi tiết ") + w.word}
             onClick={() => setOpen(!open)}
           >
             <ChevronDown />
@@ -969,20 +1521,30 @@ function WordRow({ w }) {
       {open && (
         <div className="detail">
           <div className="row tags">
-            <span className="pos">{labels[w.pos]}</span>
+            <span className="pos">{posLabel(w.pos, isEn)}</span>
             <span>
-              Test {w.testNumber} · Passage {w.passage} · {paragraphLabel(w)}
+              Test {w.testNumber} · Passage {w.passage} ·{" "}
+              {paragraphLabel(w, isEn)}
             </span>
-            <span title={"Các dạng được tính gồm " + w.forms.join(", ")}>
-              Có trong {w.frequency}/786 bài
+            <span
+              title={
+                (isEn ? "Counted forms: " : "Các dạng được tính gồm ") +
+                w.forms.join(", ")
+              }
+            >
+              {isEn
+                ? `In ${w.frequency}/786 passages`
+                : `Có trong ${w.frequency}/786 bài`}
             </span>
           </div>
           <Synonyms w={w} />
           <div className="excerpt" lang="en">
             {highlight(w.source, w.phrase)}
           </div>
-          <div className="translation">{w.translation}</div>
-          <div className="note">
+          <div className="translation" lang="vi">
+            {w.translation}
+          </div>
+          <div className="note" lang="vi">
             <Lightbulb />
             <span>{w.note}</span>
           </div>
@@ -996,7 +1558,7 @@ function WordList({ list, compact = false }) {
     [sort, order] = useState("all"),
     [page, setPage] = useState(0),
     ref = useRef();
-  const { profile } = useStudy();
+  const { isEn, profile } = useStudy();
   const filtered = list.filter(
     (w) =>
       search(w, q) &&
@@ -1005,10 +1567,14 @@ function WordList({ list, compact = false }) {
   );
   if (sort === "freq") filtered.sort((a, b) => b.frequency - a.frequency);
   const count = Math.ceil(filtered.length / 10),
-    cur = Math.min(page, Math.max(count - 1, 0));
+    maxPage = Math.max(count - 1, 0),
+    cur = Math.min(page, maxPage);
+  if (page > maxPage) {
+    setPage(maxPage);
+  }
   function goto(n) {
     setPage(n);
-    ref.current.scrollIntoView({ block: "start" });
+    ref.current?.scrollIntoView({ block: "start" });
   }
   return (
     <div ref={ref} className="wordlist">
@@ -1020,20 +1586,26 @@ function WordList({ list, compact = false }) {
               setQ(s);
               setPage(0);
             }}
-            placeholder="Tìm từ trong danh sách…"
+            placeholder={
+              isEn ? "Search words in this list…" : "Tìm từ trong danh sách…"
+            }
           />
           <select
             value={sort}
-            aria-label="Lọc và sắp xếp"
+            aria-label={isEn ? "Filter and sort" : "Lọc và sắp xếp"}
             onChange={(e) => {
               order(e.target.value);
               setPage(0);
             }}
           >
-            <option value="all">Tất cả từ</option>
-            <option value="new">Chưa thuộc</option>
-            <option value="freq">Hay gặp trước</option>
-            <option value="q">Liên hệ câu hỏi</option>
+            <option value="all">{isEn ? "All words" : "Tất cả từ"}</option>
+            <option value="new">{isEn ? "Not learned yet" : "Chưa thuộc"}</option>
+            <option value="freq">
+              {isEn ? "Most frequent first" : "Hay gặp trước"}
+            </option>
+            <option value="q">
+              {isEn ? "Linked to questions" : "Liên hệ câu hỏi"}
+            </option>
           </select>
         </div>
       )}
@@ -1045,10 +1617,14 @@ function WordList({ list, compact = false }) {
           <Empty
             text={
               sort === "new" && !q
-                ? "Bạn đã thuộc hết các từ trong bộ này."
-                : "Chưa có từ phù hợp."
+                ? isEn
+                  ? "You have mastered all words in this collection."
+                  : "Bạn đã thuộc hết các từ trong bộ này."
+                : isEn
+                  ? "No matching words."
+                  : "Chưa có từ phù hợp."
             }
-            action="Xem tất cả"
+            action={isEn ? "Show all" : "Xem tất cả"}
             onClick={() => {
               order("all");
               setQ("");
@@ -1060,7 +1636,8 @@ function WordList({ list, compact = false }) {
       {count > 1 && (
         <div className="pages">
           <button
-            aria-label="Trang trước"
+            type="button"
+            aria-label={isEn ? "Previous page" : "Trang trước"}
             disabled={!cur}
             onClick={() => goto(cur - 1)}
           >
@@ -1070,6 +1647,7 @@ function WordList({ list, compact = false }) {
             .filter((i) => Math.abs(cur - i) < 3 || count <= 5)
             .map((i) => (
               <button
+                type="button"
                 key={i}
                 onClick={() => goto(i)}
                 aria-current={i === cur ? "page" : undefined}
@@ -1078,7 +1656,8 @@ function WordList({ list, compact = false }) {
               </button>
             ))}
           <button
-            aria-label="Trang sau"
+            type="button"
+            aria-label={isEn ? "Next page" : "Trang sau"}
             disabled={cur + 1 >= count}
             onClick={() => goto(cur + 1)}
           >
@@ -1090,15 +1669,20 @@ function WordList({ list, compact = false }) {
   );
 }
 function Ring({ known, size }) {
+  const pct = size > 0 ? Math.round((known / size) * 100) : 0;
   return (
-    <div className="ring" style={{ "--fill": (known / size) * 100 + "%" }}>
-      <b>{Math.round((known / size) * 100)}%</b>
+    <div
+      className="ring"
+      style={{ "--fill": (size > 0 ? (known / size) * 100 : 0) + "%" }}
+    >
+      <b>{pct}%</b>
     </div>
   );
 }
 function Jump({ active, idx, children }) {
   return (
     <button
+      type="button"
       className={idx === active ? "current" : ""}
       onClick={() =>
         document
@@ -1112,7 +1696,8 @@ function Jump({ active, idx, children }) {
   );
 }
 function Article({ lesson: l }) {
-  const { go, present, profile, syncingLoop, syncToVocabLoop } = useStudy();
+  const { isEn, go, present, profile, syncingLoop, syncToVocabLoop } =
+    useStudy();
   const [section, setSection] = useState(1),
     n = l.items.filter((w) => profile.known.includes(w.id)).length;
   useEffect(() => {
@@ -1121,7 +1706,7 @@ function Article({ lesson: l }) {
       for (let i = 1; i <= 4; i++)
         if (
           (document.getElementById("part-" + i)?.getBoundingClientRect().top ??
-            Infinity) < 180
+            Infinity) < 200
         )
           s = i;
       if (innerHeight + scrollY > document.body.scrollHeight - 15) s = 4;
@@ -1137,14 +1722,21 @@ function Article({ lesson: l }) {
   return (
     <div className={"bound article " + l.tone}>
       <div className="crumb">
-        <button onClick={() => go(0)}>
+        <button type="button" onClick={() => go(0, false, { resetTab: true })}>
           <ArrowLeft />
           Vocabulary
         </button>
         <ChevronRight />
-        <button onClick={() => go(0)}>Cambridge 21</button>
+        <button type="button" onClick={() => go(0, false, { resetTab: true })}>
+          Cambridge 21
+        </button>
         <ChevronRight />
-        <span>Test {l.testNumber}</span>
+        <button
+          type="button"
+          onClick={() => go(0, false, { testFilter: l.testNumber })}
+        >
+          Test {l.testNumber}
+        </button>
         <ChevronRight />
         <b>Passage {l.p}</b>
       </div>
@@ -1153,20 +1745,23 @@ function Article({ lesson: l }) {
           <div className="storyTitle">
             <div className="eyebrow">
               <BookOpen />
-              IELTS READING <i /> {l.short}
+              IELTS READING <i /> {isEn ? l.topicEn || l.short : l.short}
             </div>
-            <h1 className={l.title.length > 42 ? "longtitle" : undefined}>{l.title}</h1>
-            <p>{l.lead}</p>
+            <h1 className={l.title.length > 42 ? "longtitle" : undefined} lang="en">
+              {l.title}
+            </h1>
+            <p lang="vi">{l.lead}</p>
             <div className="row act">
-              <button className="btn solid" onClick={flash}>
+              <button type="button" className="btn solid" onClick={flash}>
                 <Layers3 />
-                Lật thẻ 3D
+                {isEn ? "3D Flashcards" : "Lật thẻ 3D"}
               </button>
-              <button className="btn light" onClick={quiz}>
+              <button type="button" className="btn light" onClick={quiz}>
                 <Zap color="#ce7904" fill="#ffc334" />
-                Quiz nhanh
+                {isEn ? "Quick Quiz" : "Quiz nhanh"}
               </button>
               <button
+                type="button"
                 className="btn light"
                 disabled={syncingLoop}
                 onClick={() =>
@@ -1177,7 +1772,13 @@ function Article({ lesson: l }) {
                 }
               >
                 <ArrowUpRight />
-                {syncingLoop ? "Đang nạp..." : "Nạp VocabLoop"}
+                {syncingLoop
+                  ? isEn
+                    ? "Syncing..."
+                    : "Đang nạp..."
+                  : isEn
+                    ? "Sync to VocabLoop"
+                    : "Nạp VocabLoop"}
               </button>
               <Save set id={l.id} />
             </div>
@@ -1190,10 +1791,10 @@ function Article({ lesson: l }) {
           <div className="prose">
             <section className="block" id="part-1">
               <div className="section-kicker">
-                01 <i /> Đọc tương tác
+                01 <i /> {isEn ? "Interactive Reading" : "Đọc tương tác"}
               </div>
-              <h2>{l.heading}</h2>
-              <p>{l.intro}</p>
+              <h2 lang="vi">{l.heading}</h2>
+              <p lang="vi">{l.intro}</p>
               {l.stops.map((s, i) => (
                 <PassageStop key={s[0]} info={s} first={i === 0} />
               ))}
@@ -1202,58 +1803,77 @@ function Article({ lesson: l }) {
               <div className="section-kicker">
                 02 <i /> Paraphrase
               </div>
-              <h2>Đề bài đã đổi từ thế nào?</h2>
+              <h2>
+                {isEn
+                  ? "How the questions paraphrase the text"
+                  : "Đề bài đã đổi từ thế nào?"}
+              </h2>
               <p>
-                Đọc hai cách diễn đạt rồi thử đoán mối liên hệ. Bấm vào từng cặp
-                để kiểm tra suy luận của bạn.
+                {isEn
+                  ? "Compare each pair and guess the connection. Tap any row to check the explanation."
+                  : "Đọc hai cách diễn đạt rồi thử đoán mối liên hệ. Bấm vào từng cặp để kiểm tra suy luận của bạn."}
               </p>
               <div className="pairs">
                 {l.pairs.map(([no, a, b, ex]) => (
-                  <details key={a}>
+                  <details key={`${no}-${a}-${b}`}>
                     <summary>
-                      <small>Câu {no}</small>
-                      <span>{a}</span>
+                      <small>{isEn ? `Q${no}` : `Câu ${no}`}</small>
+                      <span lang="en">{a}</span>
                       <ArrowLeftRight />
-                      <b>{b}</b>
+                      <b lang="en">{b}</b>
                       <ChevronDown />
                     </summary>
-                    <p>{ex}</p>
+                    <p lang="vi">{ex}</p>
                   </details>
                 ))}
               </div>
             </section>
             <section className="block" id="part-3">
               <div className="section-kicker">
-                03 <i /> Từ vựng theo bài
+                03 <i /> {isEn ? "Passage Vocabulary" : "Từ vựng theo bài"}
               </div>
-              <h2>50 từ và cụm từ cần nhớ</h2>
+              <h2>
+                {isEn
+                  ? `${l.items.length} key words & phrases`
+                  : `${l.items.length} từ và cụm từ cần nhớ`}
+              </h2>
               <p>
-                Mở từng mục để xem câu gốc và cách dùng. Ba gợi ý gần nghĩa có
-                thể khác nhau về sắc thái hoặc cấu trúc.
+                {isEn
+                  ? "Expand any entry to inspect the original sentence and context. The three suggested paraphrases may differ in register or structure."
+                  : "Mở từng mục để xem câu gốc và cách dùng. Ba gợi ý gần nghĩa có thể khác nhau về sắc thái hoặc cấu trúc."}
               </p>
               <WordList list={l.items} />
             </section>
             <section className="block" id="part-4">
               <div className="section-kicker">
-                04 <i /> Tự kiểm tra
+                04 <i /> {isEn ? "Self-Check" : "Tự kiểm tra"}
               </div>
               <div className="quiz-call">
                 <div>
-                  <h2>Bạn nhớ được bao nhiêu?</h2>
+                  <h2>
+                    {isEn
+                      ? "How much do you remember?"
+                      : "Bạn nhớ được bao nhiêu?"}
+                  </h2>
                   <p>
-                    Chọn cách diễn đạt gần nghĩa trong 5 cụm trích từ bài vừa
-                    đọc.
+                    {isEn
+                      ? `Match the closest meaning for ${l.test.length} phrases taken directly from this passage.`
+                      : `Chọn cách diễn đạt gần nghĩa trong ${l.test.length} cụm trích từ bài vừa đọc.`}
                   </p>
-                  <button className="btn solid" onClick={quiz}>
-                    Làm quiz ngay
+                  <button type="button" className="btn solid" onClick={quiz}>
+                    {isEn ? "Start quiz now" : "Làm quiz ngay"}
                     <ArrowRight />
                   </button>
                 </div>
                 <div className="mini-onie" />
               </div>
               <div className="next-lesson">
-                <span>Đọc tiếp</span>
-                <button className="link" onClick={() => go(next.ordinal)}>
+                <span>{isEn ? "Up next" : "Đọc tiếp"}</span>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => go(next.ordinal)}
+                >
                   Test {next.testNumber} · Passage {next.p} · {next.label}
                   <ArrowRight />
                 </button>
@@ -1263,25 +1883,31 @@ function Article({ lesson: l }) {
           <aside className="side">
             <div className="aside-card">
               <div className="row">
-                <Ring known={n} size={50} />
+                <Ring known={n} size={l.items.length} />
                 <div>
-                  <b>Tiến độ của bạn</b>
-                  <span>Đã thuộc {n}/50 từ</span>
+                  <b>{isEn ? "Your progress" : "Tiến độ của bạn"}</b>
+                  <span>
+                    {isEn
+                      ? `Known ${n}/${l.items.length} words`
+                      : `Đã thuộc ${n}/${l.items.length} từ`}
+                  </span>
                 </div>
               </div>
               <div className="toc">
-                <h4>Nội dung bài học</h4>
+                <h4>{isEn ? "Lesson sections" : "Nội dung bài học"}</h4>
                 <Jump idx={1} active={section}>
-                  Đọc tương tác
+                  {isEn ? "Interactive reading" : "Đọc tương tác"}
                 </Jump>
                 <Jump idx={2} active={section}>
-                  Nhận diện paraphrase
+                  {isEn ? "Paraphrase pairs" : "Nhận diện paraphrase"}
                 </Jump>
                 <Jump idx={3} active={section}>
-                  Danh sách 50 từ
+                  {isEn
+                    ? `${l.items.length}-word list`
+                    : `Danh sách ${l.items.length} từ`}
                 </Jump>
                 <Jump idx={4} active={section}>
-                  Quiz cuối bài
+                  {isEn ? "Quick quiz" : "Quiz cuối bài"}
                 </Jump>
               </div>
               <a
@@ -1290,15 +1916,15 @@ function Article({ lesson: l }) {
                 download={l.pdf}
               >
                 <Download />
-                Tải bộ từ PDF
+                {isEn ? "Download PDF deck" : "Tải bộ từ PDF"}
               </a>
               <a
                 className="btn external"
                 href={`/tests/${l.source}?mode=part&part=${l.p}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
               >
-                Mở đề trên onielts.vn
+                {isEn ? "Open full test on Ôn IELTS" : "Mở đề trên onielts.vn"}
                 <ArrowUpRight />
               </a>
             </div>
@@ -1417,26 +2043,30 @@ const trials = {
   ],
 };
 function Modal({ data: d }) {
-  const { close, present, toast, syncingLoop, syncToVocabLoop } = useStudy();
+  const { isEn, close, present, toast, syncingLoop, syncToVocabLoop } =
+    useStudy();
   const ref = useRef();
   useEffect(() => {
     let el = ref.current,
       prev = document.activeElement,
       overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    el.showModal();
-    el.querySelector(".flip-card, .flip-target")?.focus({ preventScroll: true });
+    el?.showModal();
+    el?.querySelector(".flip-card, .flip-target")?.focus({
+      preventScroll: true,
+    });
     return () => {
-      el.close();
+      stopVocabAudio();
+      el?.close();
       document.body.style.overflow = overflow;
       if (prev?.isConnected) prev.focus({ preventScroll: true });
     };
   }, []);
   const info = {
-    training: ["Luyện tập", Zap],
-    progress: ["Tiến độ học tập", ChartNoAxesColumn],
+    training: [isEn ? "Quick Practice" : "Luyện tập", Zap],
+    progress: [isEn ? "Study Progress" : "Tiến độ học tập", ChartNoAxesColumn],
     cards: ["Flashcard", Layers3],
-    quiz: ["Quiz nhanh", Zap],
+    quiz: [isEn ? "Quick Quiz" : "Quiz nhanh", Zap],
     set: [d.title, LibraryBig],
   };
   const [name, Icon] = info[d.name];
@@ -1459,7 +2089,12 @@ function Modal({ data: d }) {
             <Icon />
             {name}
           </h3>
-          <button aria-label="Đóng" className="round" onClick={close}>
+          <button
+            type="button"
+            aria-label={isEn ? "Close" : "Đóng"}
+            className="round"
+            onClick={close}
+          >
             <X />
           </button>
         </div>
@@ -1471,15 +2106,20 @@ function Modal({ data: d }) {
           <>
             <div className="row set-actions">
               <button
+                type="button"
                 className="btn solid"
+                disabled={!d.list.length}
                 onClick={() => present("cards", d.list, d.title)}
               >
                 <Layers3 />
-                Lật {d.list.length} thẻ 3D
+                {isEn
+                  ? `Flip ${d.list.length} 3D cards`
+                  : `Lật ${d.list.length} thẻ 3D`}
               </button>
               <button
+                type="button"
                 className="btn outline"
-                disabled={syncingLoop}
+                disabled={syncingLoop || !d.deck?.id}
                 onClick={() =>
                   void syncToVocabLoop({
                     deckId: d.deck.id,
@@ -1488,70 +2128,92 @@ function Modal({ data: d }) {
                 }
               >
                 <Zap />
-                {syncingLoop ? "Đang nạp..." : "Nạp vào VocabLoop"}
+                {syncingLoop
+                  ? isEn
+                    ? "Syncing..."
+                    : "Đang nạp..."
+                  : isEn
+                    ? "Sync to VocabLoop"
+                    : "Nạp vào VocabLoop"}
               </button>
               <Save set id={d.deck.id} />
             </div>
             <WordList list={d.list} />
           </>
         )}
-        {toast && (
-          <div className="toast" role="status">
-            <CheckCircle2 />
-            {toast}
-          </div>
-        )}
+        {toast && <Toast toast={toast} />}
       </div>
     </dialog>
   );
 }
 function Training() {
-  const { present, active, profile } = useStudy();
+  const { isEn, present, active, profile, vault } = useStudy();
+  const savedItems = profile.saved.map(get).filter(Boolean);
   const [test, setTest] = useState(active.testNumber);
-  const [selected, select] = useState(active.id);
+  const [selected, select] = useState(
+    vault && savedItems.length > 0 ? "saved" : active.id,
+  );
   const options = [
     ...lessons.filter((l) => l.testNumber === test),
-    { id: "saved", title: "Từ trong sổ tay", items: profile.saved.map(get).filter(Boolean) },
+    {
+      id: "saved",
+      title: isEn ? "Saved Notebook words" : "Từ trong sổ tay",
+      items: savedItems,
+    },
   ];
-  const set = options.find((l) => l.id === selected) ?? options[0];
+  const matched = options.find((l) => l.id === selected && l.items.length > 0);
+  const set = matched ?? options[0];
   return (
     <div className="exercise">
-      <h2>Hôm nay bạn muốn học gì?</h2>
-      <TestTabs value={test} onSelect={(t) => {
-        setTest(t);
-        select(lessons.find((l) => l.testNumber === t).id);
-      }} />
+      <h2>
+        {isEn
+          ? "What would you like to review today?"
+          : "Hôm nay bạn muốn học gì?"}
+      </h2>
+      <TestTabs
+        value={test}
+        onSelect={(t) => {
+          setTest(t);
+          select(lessons.find((l) => l.testNumber === t).id);
+        }}
+      />
       <div className="choices">
         {options.map((l) => (
           <button
+            type="button"
             key={l.id}
             disabled={!l.items.length}
             onClick={() => select(l.id)}
-            aria-pressed={l.id === selected}
+            aria-pressed={l.id === set.id}
           >
             {l.p ? <span>{two(l.p)}</span> : <Bookmark />}
             {l.label || l.title}
-            <small>{l.items.length} từ</small>
+            <small>
+              {l.items.length} {isEn ? "words" : "từ"}
+            </small>
           </button>
         ))}
       </div>
       <div className="row">
         <button
+          type="button"
           className="btn solid"
+          disabled={!set?.items?.length}
           onClick={() => present("cards", set.items, set.label || set.title)}
         >
           <Layers3 />
           Flashcard
         </button>
-        {set.test && (
+        {set?.test && (
           <button
+            type="button"
             className="btn outline"
             onClick={() =>
               present("quiz", set.test.map(get), set.label, { fixed: true })
             }
           >
             <Zap />
-            Quiz 5 câu
+            {isEn ? "5-Question Quiz" : "Quiz 5 câu"}
           </button>
         )}
       </div>
@@ -1559,36 +2221,50 @@ function Training() {
   );
 }
 function Progress() {
-  const { profile, go } = useStudy();
+  const { isEn, profile, go, authenticated } = useStudy();
+  const streakCount = streak(profile.days);
   return (
     <div className="progress-modal-content">
       <div className="row status">
         <Ring known={profile.known.length} size={words.length} />
         <div>
-          <h3>Đã thuộc {profile.known.length}/{words.length} từ</h3>
+          <h3>
+            {isEn
+              ? `Known ${profile.known.length}/${words.length} words`
+              : `Đã thuộc ${profile.known.length}/${words.length} từ`}
+          </h3>
           <span>
-            {streak(profile.days)} ngày liên tiếp · {profile.saved.length} từ đã
-            lưu
+            {isEn
+              ? `${streakCount}-day streak · ${profile.saved.length} saved`
+              : `${streakCount} ngày liên tiếp · ${profile.saved.length} từ đã lưu`}
           </span>
         </div>
       </div>
       {lessons.map((l) => {
         const n = l.items.filter((w) => profile.known.includes(w.id)).length;
+        const pct = l.items.length
+          ? Math.round((n / l.items.length) * 100)
+          : 0;
         return (
-          <button key={l.id} className="meter" onClick={() => go(l.ordinal)}>
+          <button
+            type="button"
+            key={l.id}
+            className="meter"
+            onClick={() => go(l.ordinal)}
+          >
             <span className="split">
               T{l.testNumber} · P{l.p} · {l.label}
               <small>
-                {n}/50 <ChevronRight />
+                {n}/{l.items.length} <ChevronRight />
               </small>
             </span>
             <i>
-              <em style={{ width: n * 2 + "%" }} />
+              <em style={{ width: pct + "%" }} />
             </i>
           </button>
         );
       })}
-      <h4>Kết quả quiz gần đây</h4>
+      <h4>{isEn ? "Recent quiz scores" : "Kết quả quiz gần đây"}</h4>
       {profile.quiz.length ? (
         profile.quiz.slice(0, 4).map((r, i) => (
           <div key={i} className="split score-line">
@@ -1599,13 +2275,22 @@ function Progress() {
           </div>
         ))
       ) : (
-        <p>Bạn chưa làm quiz nào. Hoàn thành 5 câu để xem kết quả ở đây.</p>
+        <p>
+          {isEn
+            ? "No quiz attempts yet. Complete a 5-question quiz to track your scores here."
+            : "Bạn chưa làm quiz nào. Hoàn thành 5 câu để xem kết quả ở đây."}
+        </p>
       )}
       <div className="note">
         <Flame />
         <span>
-          Tính một ngày học khi bạn lật thẻ, lưu từ, đánh dấu đã thuộc hoặc hoàn
-          thành quiz. Tiến độ được lưu trên trình duyệt này.
+          {isEn
+            ? authenticated
+              ? "A study day is logged whenever you flip cards, save words, mark words as known, or finish a quiz. Progress syncs automatically to your account."
+              : "A study day is logged whenever you flip cards, save words, mark words as known, or finish a quiz. Progress is saved in this browser."
+            : authenticated
+              ? "Tính một ngày học khi bạn lật thẻ, lưu từ, đánh dấu đã thuộc hoặc hoàn thành quiz. Tiến độ tự động đồng bộ theo tài khoản của bạn."
+              : "Tính một ngày học khi bạn lật thẻ, lưu từ, đánh dấu đã thuộc hoặc hoàn thành quiz. Tiến độ được lưu trên trình duyệt này."}
         </span>
       </div>
     </div>
@@ -1613,39 +2298,64 @@ function Progress() {
 }
 function Cards({ d }) {
   const {
+    isEn,
     profile,
     set,
     toggle,
     close,
     speak,
+    alert,
     syncingLoop,
     syncToVocabLoop,
     audioSettings,
     updateAudioSettings,
   } = useStudy();
-  const [list, update] = useState(d.list),
+  const [list, update] = useState(() => (d.list ?? []).filter(Boolean)),
     [i, at] = useState(0),
     [flip, turn] = useState(false),
     [reverseMode, setReverseMode] = useState(false),
     [end, finish] = useState(false);
   const swipeStartRef = useRef(null);
+  const didSwipeAtRef = useRef(0);
+  const lastAutoSpokenKeyRef = useRef("");
   const w = list[i],
     remaining = list.filter((r) => !profile.known.includes(r.id));
+
   useEffect(() => {
-    if (end || !w || !audioSettings.autoPlay) return;
-    if (reverseMode && !flip) return;
+    if (end || !w || !audioSettings.autoPlay) {
+      lastAutoSpokenKeyRef.current = "";
+      return;
+    }
+    const shouldSpeak = !reverseMode || flip;
+    if (!shouldSpeak) {
+      lastAutoSpokenKeyRef.current = "";
+      stopVocabAudio();
+      return;
+    }
+    const speakKey = `${i}:${w.id}:${reverseMode ? "rev" : "norm"}:${audioSettings.accent}:${audioSettings.rate}`;
+    if (lastAutoSpokenKeyRef.current === speakKey) return;
+    lastAutoSpokenKeyRef.current = speakKey;
     speak(w.word, { isAutoPlay: true });
-    return () => stopVocabAudio();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, end, w?.id, reverseMode, flip, audioSettings.autoPlay, audioSettings.accent, audioSettings.rate]);
-  function reset(a) {
+
+  useEffect(() => () => stopVocabAudio(), []);
+
+  function reset(a, notifyShuffle = false) {
+    stopVocabAudio();
+    lastAutoSpokenKeyRef.current = "";
     update(a);
     at(0);
     turn(false);
     finish(false);
+    if (notifyShuffle) {
+      alert(isEn ? "Cards shuffled" : "Đã trộn thứ tự thẻ");
+    }
   }
   function move(j) {
     if (j < 0) return;
+    stopVocabAudio();
+    lastAutoSpokenKeyRef.current = "";
     if (j >= list.length) {
       finish(true);
       return;
@@ -1654,16 +2364,18 @@ function Cards({ d }) {
     at(j);
   }
   function reverse() {
+    if (Date.now() - didSwipeAtRef.current < 300) return;
     if (!flip) set({}, true);
     turn((prev) => !prev);
   }
   function rate(yes) {
+    if (!w) return;
     if (profile.known.includes(w.id) !== yes) toggle("known", w.id);
     move(i + 1);
   }
   useEffect(() => {
     function key(e) {
-      if (end || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (end || !w || e.altKey || e.metaKey || e.ctrlKey) return;
       const tag = e.target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.code === "Space") {
@@ -1681,25 +2393,27 @@ function Cards({ d }) {
         move(i - 1);
         return;
       }
-      if (e.key.toLowerCase() === "a" && w) {
+      if (e.key.toLowerCase() === "a") {
         e.preventDefault();
         speak(w.word);
         return;
       }
-      if (e.key.toLowerCase() === "e" && w?.source) {
+      if (e.key.toLowerCase() === "e" && w.source) {
         e.preventDefault();
         speak(w.source);
         return;
       }
       if (e.key.toLowerCase() === "r") {
         e.preventDefault();
+        stopVocabAudio();
+        lastAutoSpokenKeyRef.current = "";
         turn(false);
         setReverseMode((prev) => !prev);
         return;
       }
       if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        reset(mix(list));
+        reset(mix(list), true);
         return;
       }
       if (flip && e.key === "1") {
@@ -1715,21 +2429,41 @@ function Cards({ d }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  if (end)
+
+  if (!list.length) {
+    return (
+      <Empty
+        text={
+          isEn
+            ? "There are no words in this deck to practice yet."
+            : "Bộ thẻ này chưa có từ nào để luyện tập."
+        }
+        action={isEn ? "Close" : "Đóng"}
+        onClick={close}
+      />
+    );
+  }
+
+  if (end || !w)
     return (
       <div className="ending">
         <div className="mini-onie" />
-        <h2>Hoàn thành lượt ôn!</h2>
+        <h2>{isEn ? "Session complete!" : "Hoàn thành lượt ôn!"}</h2>
         <p>
-          Bạn đã thuộc {list.length - remaining.length}/{list.length} từ trong
-          lượt này.
+          {isEn
+            ? `You know ${list.length - remaining.length}/${list.length} words in this session.`
+            : `Bạn đã thuộc ${list.length - remaining.length}/${list.length} từ trong lượt này.`}
         </p>
-        <div className="row" style={{ flexWrap: "wrap", justifyContent: "center" }}>
-          <button className="btn outline" onClick={close}>
-            Kết thúc
+        <div
+          className="row"
+          style={{ flexWrap: "wrap", justifyContent: "center" }}
+        >
+          <button type="button" className="btn outline" onClick={close}>
+            {isEn ? "Finish" : "Kết thúc"}
           </button>
           {remaining.length > 0 && (
             <button
+              type="button"
               className="btn outline"
               disabled={syncingLoop}
               onClick={() =>
@@ -1742,18 +2476,27 @@ function Cards({ d }) {
             >
               <Zap />
               {syncingLoop
-                ? "Đang nạp..."
-                : `Đưa ${remaining.length} từ chưa nhớ vào VocabLoop`}
+                ? isEn
+                  ? "Syncing..."
+                  : "Đang nạp..."
+                : isEn
+                  ? `Send ${remaining.length} tricky words to VocabLoop`
+                  : `Đưa ${remaining.length} từ chưa nhớ vào VocabLoop`}
             </button>
           )}
           <button
+            type="button"
             className="btn solid"
             onClick={() => reset(remaining.length ? remaining : d.list)}
           >
             <RotateCcw />
             {remaining.length
-              ? "Ôn " + remaining.length + " từ còn lại"
-              : "Học lại"}
+              ? isEn
+                ? `Review ${remaining.length} remaining`
+                : "Ôn " + remaining.length + " từ còn lại"
+              : isEn
+                ? "Study again"
+                : "Học lại"}
           </button>
         </div>
       </div>
@@ -1762,12 +2505,16 @@ function Cards({ d }) {
     <div className="practice">
       <div className="split deck-caption">
         <span>{d.title}</span>
-        <button onClick={() => reset(mix(list))}>
+        <button type="button" onClick={() => reset(mix(list), true)}>
           <Shuffle />
-          Trộn thẻ
+          {isEn ? "Shuffle" : "Trộn thẻ"}
         </button>
       </div>
-      <div className="audio-bar" role="group" aria-label="Cài đặt âm thanh">
+      <div
+        className="audio-bar"
+        role="group"
+        aria-label={isEn ? "Audio settings" : "Cài đặt âm thanh"}
+      >
         <button
           type="button"
           className={"audio-pill" + (audioSettings.autoPlay ? " active" : "")}
@@ -1777,21 +2524,35 @@ function Cards({ d }) {
           }
         >
           <Volume2 size={14} />
-          Tự động đọc: {audioSettings.autoPlay ? "Bật" : "Tắt"}
+          {isEn
+            ? `Auto-read: ${audioSettings.autoPlay ? "On" : "Off"}`
+            : `Tự động đọc: ${audioSettings.autoPlay ? "Bật" : "Tắt"}`}
         </button>
         <button
           type="button"
           className={"audio-pill" + (reverseMode ? " active" : "")}
           aria-pressed={reverseMode}
           onClick={() => {
+            stopVocabAudio();
+            lastAutoSpokenKeyRef.current = "";
             turn(false);
             setReverseMode((v) => !v);
           }}
         >
           <ArrowLeftRight size={14} />
-          {reverseMode ? "Việt → Anh" : "Anh → Việt"}
+          {reverseMode
+            ? isEn
+              ? "VI → EN"
+              : "Việt → Anh"
+            : isEn
+              ? "EN → VI"
+              : "Anh → Việt"}
         </button>
-        <div className="audio-seg" role="group" aria-label="Chọn giọng">
+        <div
+          className="audio-seg"
+          role="group"
+          aria-label={isEn ? "Select accent" : "Chọn giọng"}
+        >
           <button
             type="button"
             className={audioSettings.accent === "en-GB" ? "active" : ""}
@@ -1807,7 +2568,11 @@ function Cards({ d }) {
             US
           </button>
         </div>
-        <div className="audio-seg" role="group" aria-label="Tốc độ đọc">
+        <div
+          className="audio-seg"
+          role="group"
+          aria-label={isEn ? "Playback speed" : "Tốc độ đọc"}
+        >
           <button
             type="button"
             className={audioSettings.rate === 0.8 ? "active" : ""}
@@ -1830,8 +2595,22 @@ function Cards({ d }) {
           role="button"
           tabIndex={0}
           aria-pressed={flip}
-          aria-label={flip ? "Đang xem mặt sau — nhấn Space để lật về mặt trước" : "Nhấn Space hoặc bấm vào thẻ để lật xem nghĩa"}
+          aria-label={
+            flip
+              ? isEn
+                ? "Showing back — press Space to flip to front"
+                : "Đang xem mặt sau — nhấn Space để lật về mặt trước"
+              : isEn
+                ? "Press Space or tap card to flip"
+                : "Nhấn Space hoặc bấm vào thẻ để lật xem nghĩa"
+          }
           onClick={reverse}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target === e.currentTarget) {
+              e.preventDefault();
+              reverse();
+            }
+          }}
           onTouchStart={(e) => {
             const t = e.touches[0];
             if (t) swipeStartRef.current = { x: t.clientX, y: t.clientY };
@@ -1844,52 +2623,62 @@ function Cards({ d }) {
             const dx = t.clientX - start.x;
             const dy = t.clientY - start.y;
             if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              didSwipeAtRef.current = Date.now();
               if (dx < 0) move(i + 1);
               else move(i - 1);
             }
           }}
         >
-          <div className="flip-face flip-front">
+          <div className="flip-face flip-front" aria-hidden={flip}>
             <div className="split" onClick={(e) => e.stopPropagation()}>
               <span className="pos">
-                {labels[w.pos]} · {paragraphLabel(w)}
+                {posLabel(w.pos, isEn)} · {paragraphLabel(w, isEn)}
               </span>
               <Save id={w.id} />
             </div>
             <div className="flip-body">
               {reverseMode ? (
                 <>
-                  <p className="answerTitle" style={{ marginBottom: 10 }}>
+                  <p className="answerTitle" style={{ marginBottom: 10 }} lang="vi">
                     {w.meaning}
                   </p>
                   <Synonyms w={w} />
                 </>
               ) : (
                 <>
-                  <div className="flip-target">
+                  <div className="flip-target" lang="en">
                     <b>{w.word}</b>
                   </div>
-                  <div className="row center" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="row center"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <span className="ipa">/{w.ipa}/</span>
                     <Speak word={w.word} />
                   </div>
-                  <div className="example">{highlight(w.phrase, w.asRead)}</div>
+                  <div className="example" lang="en">
+                    {highlight(w.phrase, w.asRead)}
+                  </div>
                 </>
               )}
             </div>
             <div className="flip-prompt">
               <RotateCcw size={15} />
-              {reverseMode
-                ? "Bấm thẻ hoặc nhấn "
-                : "Bấm thẻ hoặc nhấn "}
+              {isEn ? "Tap card or press " : "Bấm thẻ hoặc nhấn "}
               <kbd>Space</kbd>{" "}
-              {reverseMode ? "để xem từ tiếng Anh" : "để lật xem nghĩa"}
+              {reverseMode
+                ? isEn
+                  ? "to reveal English word"
+                  : "để xem từ tiếng Anh"
+                : isEn
+                  ? "to reveal meaning"
+                  : "để lật xem nghĩa"}
             </div>
           </div>
 
-          <div className="flip-face flip-back">
+          <div className="flip-face flip-back" aria-hidden={!flip}>
             <div className="split" onClick={(e) => e.stopPropagation()}>
-              <span className="pos">
+              <span className="pos" lang="en">
                 {w.word} · /{w.ipa}/
               </span>
               <div className="row tight">
@@ -1900,66 +2689,90 @@ function Cards({ d }) {
             <div className="flip-body flip-back-body">
               {reverseMode ? (
                 <>
-                  <div className="flip-target" style={{ margin: "4px auto 2px" }}>
+                  <div
+                    className="flip-target"
+                    style={{ margin: "4px auto 2px" }}
+                    lang="en"
+                  >
                     <b>{w.word}</b>
                   </div>
-                  <p className="answerTitle">{w.meaning}</p>
+                  <p className="answerTitle" lang="vi">
+                    {w.meaning}
+                  </p>
                 </>
               ) : (
                 <>
-                  <p className="answerTitle">{w.meaning}</p>
+                  <p className="answerTitle" lang="vi">
+                    {w.meaning}
+                  </p>
                   <Synonyms w={w} />
                 </>
               )}
               {w.source && (
-                <div className="flip-context" onClick={(e) => e.stopPropagation()}>
+                <div
+                  className="flip-context"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="flip-context-head">
-                    <span>Câu gốc trong bài</span>
+                    <span>
+                      {isEn ? "Original passage sentence" : "Câu gốc trong bài"}
+                    </span>
                     <button
                       type="button"
                       className="flip-listen-btn"
                       onClick={() => speak(w.source)}
                     >
                       <Volume2 size={14} />
-                      Nghe câu ví dụ
+                      {isEn ? "Listen" : "Nghe câu ví dụ"}
                     </button>
                   </div>
                   <p lang="en">{highlight(w.source, w.asRead)}</p>
-                  {w.translation && <small>{w.translation}</small>}
+                  {w.translation && <small lang="vi">{w.translation}</small>}
                 </div>
               )}
             </div>
             <div className="flip-prompt">
               <RotateCcw size={15} />
-              Nhấn <kbd>Space</kbd> để lật về mặt trước
+              {isEn ? "Press " : "Nhấn "}
+              <kbd>Space</kbd>{" "}
+              {isEn ? "to flip back to front" : "để lật về mặt trước"}
             </div>
           </div>
         </div>
       </div>
       {flip ? (
         <div className="row rating">
-          <button className="btn outline" onClick={() => rate(false)}>
-            <kbd>1</kbd> Cần ôn lại
+          <button
+            type="button"
+            className="btn outline"
+            onClick={() => rate(false)}
+          >
+            <kbd>1</kbd> {isEn ? "Review again" : "Cần ôn lại"}
           </button>
-          <button className="btn solid" onClick={() => rate(true)}>
+          <button
+            type="button"
+            className="btn solid"
+            onClick={() => rate(true)}
+          >
             <Check />
-            <kbd>2</kbd> Đã thuộc
+            <kbd>2</kbd> {isEn ? "Got it" : "Đã thuộc"}
           </button>
         </div>
       ) : (
         <div className="row rating">
-          <button className="btn solid" onClick={reverse}>
+          <button type="button" className="btn solid" onClick={reverse}>
             <RotateCcw />
-            Lật thẻ (<kbd>Space</kbd>)
+            {isEn ? "Flip card" : "Lật thẻ"} (<kbd>Space</kbd>)
           </button>
         </div>
       )}
       <div className="split controls">
         <button
+          type="button"
           className="round"
           disabled={!i}
           onClick={() => move(i - 1)}
-          aria-label="Thẻ trước"
+          aria-label={isEn ? "Previous card" : "Thẻ trước"}
         >
           <ChevronLeft />
         </button>
@@ -1967,42 +2780,71 @@ function Cards({ d }) {
           {i + 1} / {list.length}
         </span>
         <button
+          type="button"
           className="round"
           onClick={() => move(i + 1)}
-          aria-label="Thẻ tiếp"
+          aria-label={isEn ? "Next card" : "Thẻ tiếp"}
         >
           <ChevronRight />
         </button>
       </div>
       <div className="flip-kbd-hints">
-        <span><kbd>Space</kbd> Lật thẻ</span>
-        <span><kbd>←</kbd><kbd>→</kbd> Chuyển thẻ</span>
-        <span><kbd>A</kbd> Đọc từ</span>
-        <span><kbd>E</kbd> Đọc ví dụ</span>
-        <span><kbd>R</kbd> Đảo mặt</span>
-        <span><kbd>1</kbd>/<kbd>2</kbd> Chấm nhớ</span>
+        <span>
+          <kbd>Space</kbd> {isEn ? "Flip" : "Lật thẻ"}
+        </span>
+        <span>
+          <kbd>←</kbd>
+          <kbd>→</kbd> {isEn ? "Prev/Next" : "Chuyển thẻ"}
+        </span>
+        <span>
+          <kbd>A</kbd> {isEn ? "Speak word" : "Đọc từ"}
+        </span>
+        <span>
+          <kbd>E</kbd> {isEn ? "Speak example" : "Đọc ví dụ"}
+        </span>
+        <span>
+          <kbd>R</kbd> {isEn ? "Reverse" : "Đảo mặt"}
+        </span>
+        <span>
+          <kbd>S</kbd> {isEn ? "Shuffle" : "Trộn"}
+        </span>
+        <span>
+          <kbd>1</kbd>/<kbd>2</kbd> {isEn ? "Rate" : "Chấm nhớ"}
+        </span>
       </div>
     </div>
   );
 }
 function Quiz({ d }) {
-  const { set, close, present, syncingLoop, syncToVocabLoop } = useStudy();
+  const { isEn, set, close, present, syncingLoop, syncToVocabLoop } =
+    useStudy();
   const build = () =>
-    (d.fixed ? d.list : mix(words.filter((w) => trials[w.id])).slice(0, 5)).map(
-      (w) => ({ w, answers: mix(trials[w.id].slice(0, 4)) }),
-    );
+    (d.fixed
+      ? (d.list ?? []).filter((w) => w && trials[w.id])
+      : mix(words.filter((w) => trials[w.id])).slice(0, 5)
+    ).map((w) => ({ w, answers: mix(trials[w.id].slice(0, 4)) }));
   const [pool, generate] = useState(build),
     [i, at] = useState(0),
     [given, answer] = useState([]),
     [done, end] = useState(false);
-  const { w, answers } = pool[i],
-    right = trials[w.id][0],
-    a = given[i];
+
+  const current = pool[i];
+  const w = current?.w;
+  const answers = current?.answers ?? [];
+  const right = w ? trials[w.id][0] : "";
+  const a = given[i];
   let missed = pool
-      .filter(({ w }, j) => given[j] !== trials[w.id][0])
-      .map(({ w }) => w),
+      .filter(({ w: item }, j) => given[j] !== trials[item.id][0])
+      .map(({ w: item }) => item),
     score = pool.length - missed.length;
+
+  function choose(option) {
+    if (a || !option) return;
+    answer((prev) => (prev[i] ? prev : [...prev, option]));
+  }
+
   function next() {
+    if (!a) return;
     if (i < pool.length - 1) at(i + 1);
     else {
       end(true);
@@ -2017,20 +2859,71 @@ function Quiz({ d }) {
       );
     }
   }
+
+  useEffect(() => {
+    if (done || !w) return;
+    function onKey(e) {
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!a) {
+        const lower = e.key.toLowerCase();
+        const idx = ["1", "2", "3", "4"].indexOf(e.key);
+        const letterIdx = ["a", "b", "c", "d"].indexOf(lower);
+        const pick = idx >= 0 ? idx : letterIdx;
+        if (pick >= 0 && answers[pick]) {
+          e.preventDefault();
+          choose(answers[pick]);
+        }
+        return;
+      }
+      if (e.key === "Enter" || e.key === "ArrowRight") {
+        e.preventDefault();
+        next();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!pool.length || !w) {
+    return (
+      <Empty
+        text={
+          isEn
+            ? "No quiz questions are available for this selection."
+            : "Chưa có câu hỏi quiz cho mục này."
+        }
+        action={isEn ? "Close" : "Đóng"}
+        onClick={close}
+      />
+    );
+  }
+
   if (done)
     return (
       <div className="ending">
         <div className="mini-onie" />
         <h2>
-          {score} / {pool.length} câu chính xác
+          {score} / {pool.length} {isEn ? "correct" : "câu chính xác"}
         </h2>
         <p>
           {missed.length
-            ? "Cùng ôn lại " + missed.map((w) => w.word).join(", ") + " nhé."
-            : "Bạn đã nhận ra cả năm cách diễn đạt trong bài."}
+            ? isEn
+              ? `Let's review ${missed.map((item) => item.word).join(", ")}.`
+              : "Cùng ôn lại " +
+                missed.map((item) => item.word).join(", ") +
+                " nhé."
+            : isEn
+              ? `You nailed all ${pool.length}/${pool.length} expressions in this quiz!`
+              : `Bạn đã nhận ra trọn vẹn ${pool.length}/${pool.length} cách diễn đạt trong bài.`}
         </p>
-        <div className="row" style={{ flexWrap: "wrap", justifyContent: "center" }}>
+        <div
+          className="row"
+          style={{ flexWrap: "wrap", justifyContent: "center" }}
+        >
           <button
+            type="button"
             className="btn outline"
             onClick={() => {
               end(false);
@@ -2040,11 +2933,12 @@ function Quiz({ d }) {
             }}
           >
             <RotateCcw />
-            Làm lại
+            {isEn ? "Try again" : "Làm lại"}
           </button>
           {missed.length ? (
             <>
               <button
+                type="button"
                 className="btn outline"
                 disabled={syncingLoop}
                 onClick={() =>
@@ -2056,18 +2950,31 @@ function Quiz({ d }) {
                 }
               >
                 <Zap />
-                {syncingLoop ? "Đang nạp..." : "Đưa câu sai vào VocabLoop"}
+                {syncingLoop
+                  ? isEn
+                    ? "Syncing..."
+                    : "Đang nạp..."
+                  : isEn
+                    ? "Send missed words to VocabLoop"
+                    : "Đưa câu sai vào VocabLoop"}
               </button>
               <button
+                type="button"
                 className="btn solid"
-                onClick={() => present("cards", missed, "Ôn câu sai")}
+                onClick={() =>
+                  present(
+                    "cards",
+                    missed,
+                    isEn ? "Review missed words" : "Ôn câu sai",
+                  )
+                }
               >
-                Ôn câu sai
+                {isEn ? "Review missed" : "Ôn câu sai"}
               </button>
             </>
           ) : (
-            <button className="btn solid" onClick={close}>
-              Hoàn thành
+            <button type="button" className="btn solid" onClick={close}>
+              {isEn ? "Done" : "Hoàn thành"}
             </button>
           )}
         </div>
@@ -2078,16 +2985,16 @@ function Quiz({ d }) {
       <div className="split deck-caption">
         <span>{d.title}</span>
         <b>
-          Câu {i + 1} / {pool.length}
+          {isEn ? "Question" : "Câu"} {i + 1} / {pool.length}
         </b>
       </div>
       <div className="steps">
-        {pool.map(({ w }, j) => (
+        {pool.map(({ w: item }, j) => (
           <i
-            key={w.id}
+            key={item.id}
             className={
               given[j]
-                ? given[j] === trials[w.id][0]
+                ? given[j] === trials[item.id][0]
                   ? "correct"
                   : "incorrect"
                 : j === i
@@ -2097,20 +3004,27 @@ function Quiz({ d }) {
           />
         ))}
       </div>
-      <h3>Cách diễn đạt nào gần nghĩa nhất với từ được tô màu?</h3>
-      <div className="quiz-q">{highlight(w.phrase, w.asRead)}</div>
+      <h3>
+        {isEn
+          ? "Which expression is closest in meaning to the highlighted word?"
+          : "Cách diễn đạt nào gần nghĩa nhất với từ được tô màu?"}
+      </h3>
+      <div className="quiz-q" lang="en">
+        {highlight(w.phrase, w.asRead)}
+      </div>
       <div className="choicegrid">
         {answers.map((o, j) => (
           <button
+            type="button"
             key={j}
             disabled={!!a}
             className={
               a && o === right ? "correct" : a === o ? "incorrect" : ""
             }
-            onClick={() => answer([...given, o])}
+            onClick={() => choose(o)}
           >
             <b>{"ABCD"[j]}</b>
-            {o}
+            <span lang="en">{o}</span>
             {a && o === right && <Check />}
             {a === o && o !== right && <X />}
           </button>
@@ -2119,15 +3033,41 @@ function Quiz({ d }) {
       {a && (
         <div className="feedback" role="status">
           <b>
-            {a === right ? "Chính xác!" : "Đáp án đúng là “" + right + "”."}
+            {a === right
+              ? isEn
+                ? "Correct!"
+                : "Chính xác!"
+              : isEn
+                ? `The correct answer is “${right}”.`
+                : "Đáp án đúng là “" + right + "”."}
           </b>{" "}
-          {trials[w.id][4]}
+          <span lang="vi">{trials[w.id][4]}</span>
         </div>
       )}
-      <button className="btn solid continue" disabled={!a} onClick={next}>
-        {i === pool.length - 1 ? "Xem kết quả" : "Câu tiếp theo"}
+      <button
+        type="button"
+        className="btn solid continue"
+        disabled={!a}
+        onClick={next}
+      >
+        {i === pool.length - 1
+          ? isEn
+            ? "See results"
+            : "Xem kết quả"
+          : isEn
+            ? "Next question"
+            : "Câu tiếp theo"}
         <ArrowRight />
       </button>
+      <div className="flip-kbd-hints">
+        <span>
+          <kbd>A</kbd>–<kbd>D</kbd> / <kbd>1</kbd>–<kbd>4</kbd>{" "}
+          {isEn ? "Pick answer" : "Chọn đáp án"}
+        </span>
+        <span>
+          <kbd>Enter</kbd> {isEn ? "Continue" : "Tiếp tục"}
+        </span>
+      </div>
     </div>
   );
 }

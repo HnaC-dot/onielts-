@@ -209,6 +209,9 @@ export async function playVocabAudio(
     try {
       const audio = new Audio(src);
       audio.playbackRate = rate;
+      audio.onended = () => {
+        if (activeAudioEl === audio) activeAudioEl = null;
+      };
       activeAudioEl = audio;
       await audio.play();
       return true;

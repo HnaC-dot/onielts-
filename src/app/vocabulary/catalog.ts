@@ -1,8 +1,8 @@
 // Shared by the article routes, sitemap and VocabLoop without loading the word lists.
 const entries = [
-  { title: "The Davies Sisters", short: "Nghệ thuật" },
-  { title: "Why we need silence", short: "Sức khỏe" },
-  { title: "The World of Sugar", short: "Kinh tế" },
+  { title: "The Davies Sisters", short: "Nghệ thuật", topicEn: "Art" },
+  { title: "Why we need silence", short: "Sức khỏe", topicEn: "Health" },
+  { title: "The World of Sugar", short: "Kinh tế", topicEn: "Economy" },
   { title: "Do animals dream?", short: "Giấc ngủ", topicEn: "Sleep" },
   { title: "Mapungubwe", short: "Khảo cổ học", topicEn: "Archaeology" },
   {
