@@ -1,0 +1,2802 @@
+#vocabulary-app {
+  color-scheme: light;
+  min-height: 100svh;
+}
+#vocabulary-app :is(h1, h2, h3, h4) {
+  font-weight: 700;
+}
+#vocabulary-app .ring {
+  box-shadow: none;
+}
+#vocabulary-app .logo {
+  display: inline-flex;
+}
+#vocabulary-app button {
+  text-transform: none;
+}
+#vocabulary-app .deck h3 a {
+  display: inline-block;
+}
+#vocabulary-app * {
+  box-sizing: border-box;
+}
+#vocabulary-app {
+  --g: #058362;
+  --gd: #04684e;
+  --mint: #e6f7ef;
+  --ink: #14283a;
+  --muted: #566679;
+  --light: #667789;
+  --line: #e1e8eb;
+  --white: #fff;
+  --shadow: 0 3px 10px #163e4110;
+  --avatar: url(/images/vocabulary/celebrate.webp);
+}
+#vocabulary-app {
+  font:
+    400 15px/1.6 var(--font-be-vietnam-pro),
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: #f8fafb;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+#vocabulary-app,
+#vocabulary-app button,
+#vocabulary-app a,
+#vocabulary-app input,
+#vocabulary-app select {
+  -webkit-tap-highlight-color: transparent;
+}
+#vocabulary-app button,
+#vocabulary-app input,
+#vocabulary-app select {
+  font: inherit;
+  color: inherit;
+}
+#vocabulary-app button,
+#vocabulary-app a {
+  text-decoration: none;
+  color: inherit;
+}
+#vocabulary-app button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+#vocabulary-app button:disabled {
+  cursor: default;
+}
+#vocabulary-app button:focus-visible,
+#vocabulary-app a:focus-visible,
+#vocabulary-app input:focus-visible,
+#vocabulary-app summary:focus-visible,
+#vocabulary-app select:focus-visible {
+  outline: 3px solid #18bc98;
+  outline-offset: 3px;
+}
+#vocabulary-app svg {
+  flex: none;
+  vertical-align: middle;
+}
+#vocabulary-app svg.lucide {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.95;
+}
+#vocabulary-app h1,
+#vocabulary-app h2,
+#vocabulary-app h3,
+#vocabulary-app h4,
+#vocabulary-app p {
+  margin: 0;
+}
+#vocabulary-app h1,
+#vocabulary-app h2,
+#vocabulary-app h3,
+#vocabulary-app h4 {
+  line-height: 1.27;
+  letter-spacing: -0.038em;
+}
+#vocabulary-app h1 {
+  font-size: 46px;
+}
+#vocabulary-app h2 {
+  font-size: 28px;
+}
+#vocabulary-app h3 {
+  font-size: 20px;
+}
+#vocabulary-app h4 {
+  font-size: 17px;
+}
+#vocabulary-app strong,
+#vocabulary-app b {
+  font-weight: 700;
+}
+#vocabulary-app .bound {
+  width: min(1160px, 90%);
+  margin: 0 auto;
+}
+#vocabulary-app .row,
+#vocabulary-app .split,
+#vocabulary-app .spread,
+#vocabulary-app .header,
+#vocabulary-app .nav,
+#vocabulary-app nav,
+#vocabulary-app .logo,
+#vocabulary-app .account,
+#vocabulary-app .streak,
+#vocabulary-app nav button,
+#vocabulary-app .btn,
+#vocabulary-app .eyebrow,
+#vocabulary-app .hero-cta,
+#vocabulary-app .link,
+#vocabulary-app .bits,
+#vocabulary-app .bits span,
+#vocabulary-app .cardfoot,
+#vocabulary-app .open,
+#vocabulary-app .tiny-progress,
+#vocabulary-app .crumb,
+#vocabulary-app .crumb button,
+#vocabulary-app .note,
+#vocabulary-app .tags,
+#vocabulary-app .hint,
+#vocabulary-app .section-kicker,
+#vocabulary-app .steps,
+#vocabulary-app .deck-caption button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#vocabulary-app .center {
+  justify-content: center;
+}
+#vocabulary-app .split,
+#vocabulary-app .spread,
+#vocabulary-app .cardfoot {
+  justify-content: space-between;
+}
+#vocabulary-app .tight {
+  gap: 3px;
+}
+#vocabulary-app .header {
+  height: 73px;
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  border-bottom: 1px solid var(--line);
+  background: #fffffff7;
+  backdrop-filter: blur(16px);
+}
+#vocabulary-app .nav,
+#vocabulary-app .nav nav {
+  height: 100%;
+}
+#vocabulary-app .logo {
+  font-size: 23px;
+  letter-spacing: -1.1px;
+  gap: 9px;
+  font-weight: 700;
+}
+#vocabulary-app .logo b {
+  color: var(--g);
+}
+#vocabulary-app .nav {
+  justify-content: space-between;
+}
+#vocabulary-app .nav nav {
+  gap: 36px;
+}
+#vocabulary-app .nav nav button {
+  height: 100%;
+  position: relative;
+  color: #465567;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+  white-space: nowrap;
+}
+#vocabulary-app .nav nav button:hover,
+#vocabulary-app .nav nav button.here {
+  color: var(--g);
+}
+#vocabulary-app .nav nav .here:after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  left: 0;
+  right: 0;
+  background: var(--g);
+  border-radius: 4px 4px 0 0;
+}
+#vocabulary-app .nav nav small {
+  background: var(--mint);
+  color: var(--g);
+  padding: 0 5px;
+  border-radius: 6px;
+}
+#vocabulary-app .account {
+  gap: 20px;
+}
+#vocabulary-app .avatar {
+  width: 41px;
+  height: 41px;
+  border-radius: 50%;
+  background: #e1f5ed var(--avatar) center 35%/94% no-repeat;
+  border: 1px solid #c8e9db;
+}
+#vocabulary-app .streak {
+  font-size: 14px;
+  font-weight: 600;
+  color: #935112;
+  gap: 5px;
+  border: 1px solid #ffe5ba;
+  background: #fff7e7;
+  padding: 6px 12px;
+  border-radius: 30px;
+}
+#vocabulary-app .home {
+  padding-top: 29px;
+  min-height: 83vh;
+}
+#vocabulary-app .banner {
+  min-height: 280px;
+  padding: 38px 5% 40px;
+  overflow: hidden;
+  border-radius: 26px;
+  position: relative;
+  background: linear-gradient(108deg, #e4f8ec 2%, #e2f8ed 37%, #c8f0e5 100%);
+  isolation: isolate;
+}
+#vocabulary-app .banner:before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  opacity: 0.38;
+  background-image: radial-gradient(#41bf9e 1px, transparent 1px);
+  background-size: 15px 15px;
+  mask-image: linear-gradient(110deg, transparent 40%, #333);
+  z-index: -2;
+}
+#vocabulary-app .hero-text {
+  position: relative;
+  z-index: 2;
+  max-width: 57%;
+}
+#vocabulary-app .eyebrow,
+#vocabulary-app .section-kicker {
+  font-size: 12px;
+  color: var(--g);
+  font-weight: 700;
+  letter-spacing: 1.55px;
+  text-transform: uppercase;
+  gap: 8px;
+}
+#vocabulary-app .eyebrow svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+#vocabulary-app .banner h1 {
+  margin: 8px 0 13px;
+  letter-spacing: -0.055em;
+  font-size: clamp(42px, 4.1vw, 57px);
+  line-height: 1.18;
+  color: #0c3033;
+}
+#vocabulary-app .banner h1 span {
+  display: inline-block;
+  color: var(--g);
+  position: relative;
+}
+#vocabulary-app .banner h1 svg {
+  position: absolute;
+  width: 103%;
+  left: 0;
+  bottom: -7px;
+}
+#vocabulary-app .banner p {
+  font-size: 16px;
+  color: #3b5657;
+  line-height: 1.7;
+}
+#vocabulary-app .hero-cta {
+  gap: 12px;
+  margin-top: 23px;
+}
+#vocabulary-app .btn {
+  display: inline-flex;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px 19px;
+  min-height: 46px;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition:
+    background 0.16s,
+    box-shadow 0.18s,
+    transform 0.2s;
+  gap: 9px;
+  white-space: nowrap;
+}
+#vocabulary-app .btn.solid {
+  color: white;
+  background: var(--g);
+  box-shadow:
+    0 3px 0 var(--gd),
+    0 5px 9px #0d63471a;
+}
+#vocabulary-app .btn.light,
+#vocabulary-app .btn.outline {
+  background: white;
+  border-color: #d7e5e2;
+  box-shadow: 0 2px 0 #d4e5dd;
+}
+#vocabulary-app .btn.outline {
+  box-shadow: none;
+  color: var(--gd);
+}
+#vocabulary-app .btn:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+#vocabulary-app .btn.solid:hover:not(:disabled) {
+  background: var(--gd);
+  transform: translateY(-1px);
+}
+#vocabulary-app .btn.light:hover,
+#vocabulary-app .btn.outline:hover {
+  background: #f0fff8;
+  border-color: #a4d4c8;
+  transform: translateY(-1px);
+}
+#vocabulary-app .btn:active {
+  transform: translateY(1px);
+}
+#vocabulary-app .hero-art {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 47%;
+  z-index: 1;
+  pointer-events: none;
+}
+#vocabulary-app .orbit {
+  position: absolute;
+  width: 84%;
+  aspect-ratio: 1;
+  right: 8%;
+  top: 12%;
+  border-radius: 50%;
+  background: linear-gradient(125deg, #a1eed3, #72dbbb);
+  box-shadow:
+    0 0 0 36px #fff4,
+    0 0 0 37px #f0fffaaa,
+    0 0 0 72px #ffffff24;
+  opacity: 0.74;
+}
+#vocabulary-app .onie,
+#vocabulary-app .mini-onie {
+  background: url(/images/vocabulary/onie.webp) no-repeat center/contain;
+}
+#vocabulary-app .onie {
+  position: absolute;
+  inset: 4% 6% 3% 6%;
+  filter: drop-shadow(0 8px 4px #12584012);
+}
+#vocabulary-app .flight {
+  position: absolute;
+  width: 33%;
+  left: -15%;
+  top: 10%;
+  transform: rotate(-6deg);
+}
+#vocabulary-app .abc {
+  position: absolute;
+  color: #128a6b;
+  font-weight: 700;
+  letter-spacing: -1px;
+  background: #ffffffeb;
+  right: 7%;
+  top: 18%;
+  width: 63px;
+  height: 53px;
+  display: grid;
+  place-items: center;
+  transform: rotate(13deg);
+  border-radius: 11px;
+  font-size: 27px;
+  border: 2px solid #65c8a5;
+  box-shadow: 1px 4px #99d5bf;
+}
+#vocabulary-app .shine {
+  position: absolute;
+  color: #008c65;
+  bottom: 18%;
+  left: 1%;
+  font-size: 30px;
+}
+#vocabulary-app .library {
+  margin-top: 35px;
+}
+#vocabulary-app .lib-title {
+  margin: 0 0 15px;
+}
+#vocabulary-app .lib-title h2 {
+  font-size: 28px;
+}
+#vocabulary-app .find {
+  width: 315px;
+  background: white;
+  border: 1px solid #d8e1e5;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 10px;
+  border-radius: 12px;
+  min-height: 44px;
+  color: #6c7c8e;
+  box-shadow: 0 1px 2px #11343d05;
+}
+#vocabulary-app .find:focus-within {
+  border-color: #65c1a7;
+  box-shadow: 0 0 0 3px #13826512;
+}
+#vocabulary-app .find input {
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-size: 14px;
+  padding: 0;
+}
+#vocabulary-app .find input::placeholder {
+  color: #718092;
+}
+#vocabulary-app .find input::-webkit-search-cancel-button {
+  display: none;
+}
+#vocabulary-app .filters {
+  gap: 9px;
+  flex-wrap: wrap;
+  padding-bottom: 21px;
+}
+#vocabulary-app .filters button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  line-height: 1.25;
+  font-size: 14px;
+  border-radius: 50px;
+  border: 1px solid var(--line);
+  padding: 9px 16px;
+  color: #47586b;
+  font-weight: 600;
+  background: #fff;
+}
+#vocabulary-app .filters button:hover {
+  border-color: #429e88;
+}
+#vocabulary-app .filters button[aria-pressed="true"] {
+  background: var(--g);
+  border-color: var(--g);
+  color: #fff;
+}
+#vocabulary-app .filters svg.lucide,
+#vocabulary-app .bits svg.lucide,
+#vocabulary-app .tiny-progress svg.lucide,
+#vocabulary-app .open svg.lucide {
+  width: 17px;
+  height: 17px;
+}
+#vocabulary-app .decks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+#vocabulary-app .deck {
+  position: relative;
+  background: #fff;
+  border: 1px solid #e0e7ea;
+  box-shadow:
+    0 2px 3px #0b2e3904,
+    0 6px 16px #0b2e3905;
+  border-radius: 19px;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+  display: flex;
+  flex-direction: column;
+}
+#vocabulary-app .cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.13;
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+  background: #f6ebd2;
+}
+#vocabulary-app .art {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+#vocabulary-app .art:before {
+  content: "";
+  position: absolute;
+  background-image: url(/images/vocabulary/paintings.webp);
+  background-position: center var(--pos);
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+  width: 100%;
+  aspect-ratio: 2.025;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(1.007);
+  transition: transform 0.38s;
+}
+#vocabulary-app .scene1 {
+  --pos: 0.2%;
+}
+#vocabulary-app .scene2 {
+  --pos: 50%;
+}
+#vocabulary-app .scene3 {
+  --pos: 99.8%;
+}
+#vocabulary-app .p-num,
+#vocabulary-app .save,
+#vocabulary-app .round,
+#vocabulary-app .known,
+#vocabulary-app .speak {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+  flex: none;
+}
+#vocabulary-app .save,
+#vocabulary-app .round,
+#vocabulary-app .known {
+  color: #617488;
+  transition: background-color 0.2s;
+}
+#vocabulary-app .save.saved,
+#vocabulary-app .save:hover,
+#vocabulary-app .round:hover,
+#vocabulary-app .known:hover {
+  color: var(--g);
+  background: var(--mint);
+}
+#vocabulary-app .p-num,
+#vocabulary-app .cover .save {
+  position: absolute;
+  top: 14px;
+  box-shadow: 0 1px 6px #12263825;
+  background: #ffffffef;
+  color: var(--ink);
+}
+#vocabulary-app .cover .save {
+  right: 14px;
+  z-index: 3;
+}
+#vocabulary-app .cover .saved,
+#vocabulary-app .cover .save:hover {
+  color: var(--g);
+  background: #f3fff8;
+}
+#vocabulary-app .p-num {
+  left: 15px;
+  border-radius: 8px;
+  min-height: 26px;
+  width: auto;
+  height: auto;
+  padding: 4px 10px;
+  letter-spacing: 0.1px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#vocabulary-app .deck-text {
+  padding: 18px 20px 15px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+#vocabulary-app .deck-label {
+  color: var(--g);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.35px;
+}
+#vocabulary-app .deck h3 {
+  margin: 6px 0 11px;
+  font-size: 21px;
+  letter-spacing: -0.65px;
+}
+#vocabulary-app .deck h3 :is(button, a) {
+  text-align: left;
+  letter-spacing: inherit;
+}
+#vocabulary-app .deck h3 :is(button, a):after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 19px;
+}
+#vocabulary-app .deck:hover,
+#vocabulary-app .deck:focus-within {
+  box-shadow: 0 9px 25px #142f4215;
+  transform: translateY(-3px);
+}
+#vocabulary-app .deck:hover .art:before {
+  transform: translate(-50%, -50%) scale(1.055);
+}
+#vocabulary-app .bits {
+  gap: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  padding-bottom: 17px;
+}
+#vocabulary-app .bits span {
+  gap: 6px;
+}
+#vocabulary-app .cardfoot {
+  border-top: 1px solid #eaf0f3;
+  padding-top: 13px;
+  margin-top: auto;
+}
+#vocabulary-app .open {
+  color: var(--g);
+  font-weight: 700;
+  font-size: 13px;
+  gap: 6px;
+}
+#vocabulary-app .tiny-progress {
+  font-size: 12px;
+  color: #627184;
+  gap: 9px;
+}
+#vocabulary-app .tiny-progress div,
+#vocabulary-app .meter > i {
+  display: block;
+  width: 86px;
+  height: 6px;
+  border-radius: 6px;
+  background: #e9eff1;
+  overflow: hidden;
+}
+#vocabulary-app .tiny-progress i,
+#vocabulary-app .meter em {
+  height: 100%;
+  background: var(--g);
+  display: block;
+}
+#vocabulary-app .explain {
+  font-size: 14px;
+  color: var(--muted);
+  margin: -4px 0 20px;
+}
+#vocabulary-app .feature {
+  margin: 35px 0 50px;
+  background: #fef4df;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 45px;
+  justify-content: space-between;
+  padding: 34px 5%;
+}
+#vocabulary-app .feature > div:first-child {
+  max-width: 550px;
+}
+#vocabulary-app .feature h2 {
+  margin: 8px 0 10px;
+}
+#vocabulary-app .feature .eyebrow {
+  color: #926618;
+}
+#vocabulary-app .feature p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 17px;
+}
+#vocabulary-app .link {
+  color: var(--g);
+  font-weight: 600;
+  font-size: 14px;
+  gap: 7px;
+}
+#vocabulary-app .link:hover {
+  text-decoration: underline;
+}
+#vocabulary-app .sample {
+  background: #fff;
+  padding: 20px 25px 24px;
+  box-shadow: 5px 6px #f1d59f;
+  border-radius: 13px;
+  transform: rotate(1.7deg);
+  min-width: 34%;
+}
+#vocabulary-app .sample b {
+  font-size: 21px;
+}
+#vocabulary-app .sample span {
+  font-size: 14px;
+  color: #526377;
+}
+#vocabulary-app .speak {
+  background: #e8f8f2;
+  width: 31px;
+  height: 31px;
+  color: var(--g);
+}
+#vocabulary-app .speak:hover {
+  background: #cbf3e4;
+}
+#vocabulary-app .speak svg.lucide {
+  width: 17px;
+}
+#vocabulary-app mark {
+  background: #ffe9a5;
+  color: inherit;
+  padding: 0 0.1em;
+  border-radius: 3px;
+}
+#vocabulary-app footer {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  background: white;
+}
+#vocabulary-app footer > .bound {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 0;
+  gap: 15px;
+}
+#vocabulary-app footer i {
+  margin: 0 5px;
+  color: #97a5ae;
+}
+#vocabulary-app footer button {
+  font-weight: 600;
+  color: var(--g);
+}
+#vocabulary-app .vault {
+  min-height: 82vh;
+  padding: 45px 0;
+}
+#vocabulary-app .vault h1 {
+  margin: 10px 0;
+}
+#vocabulary-app .vault p {
+  color: var(--muted);
+}
+#vocabulary-app .vault .decks,
+#vocabulary-app .shelf,
+#vocabulary-app .results {
+  margin-top: 30px;
+}
+#vocabulary-app .empty {
+  padding: 40px 20px;
+  text-align: center;
+  background: white;
+  border-radius: 16px;
+}
+#vocabulary-app .empty .lucide:first-child {
+  height: 32px;
+  width: 32px;
+  margin-bottom: 10px;
+  color: var(--g);
+}
+#vocabulary-app .empty button {
+  margin: 15px auto 0;
+}
+#vocabulary-app .empty p {
+  color: var(--muted);
+}
+/* Reading article */
+#vocabulary-app:has(.article) {
+  background: white;
+}
+#vocabulary-app .article {
+  padding-bottom: 64px;
+}
+#vocabulary-app .crumb {
+  margin: 25px 0 23px;
+  font-size: 13px;
+  color: var(--muted);
+  gap: 10px;
+}
+#vocabulary-app .crumb .lucide {
+  width: 14px;
+  height: 14px;
+  color: #8996a5;
+}
+#vocabulary-app .crumb button:first-child,
+#vocabulary-app .crumb button:first-child svg {
+  color: var(--g);
+  font-weight: 600;
+}
+#vocabulary-app .crumb button:first-child svg {
+  width: 17px;
+  height: 17px;
+}
+#vocabulary-app .crumb button:hover {
+  text-decoration: underline;
+}
+#vocabulary-app .crumb b {
+  color: #324658;
+}
+#vocabulary-app .storyHead {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 4%;
+  align-items: center;
+  padding: 0 0 32px;
+  border-bottom: 1px solid var(--line);
+}
+#vocabulary-app .storyTitle {
+  padding: 10px 0;
+}
+#vocabulary-app .storyTitle h1 {
+  margin: 13px 0 15px;
+  font-size: clamp(34px, 3.45vw, 49px);
+  line-height: 1.2;
+  letter-spacing: -0.047em;
+}
+#vocabulary-app .storyTitle .eyebrow i,
+#vocabulary-app .section-kicker i {
+  background: currentColor;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  margin: 0 3px;
+}
+#vocabulary-app .storyTitle p {
+  color: #475d70;
+  font-size: 16px;
+  line-height: 1.78;
+  max-width: 540px;
+}
+#vocabulary-app .storyCover {
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #faf3e5;
+  position: relative;
+}
+#vocabulary-app .storyCover .art {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+#vocabulary-app .storyCover .art:before {
+  width: max(100%, 204cqh);
+}
+#vocabulary-app .act {
+  margin: 24px 0 2px;
+  gap: 13px;
+}
+#vocabulary-app .act .btn {
+  padding-inline: 18px;
+}
+#vocabulary-app .act .save {
+  border-radius: 12px;
+  border: 1px solid #d9e2e6;
+  width: 46px;
+  height: 46px;
+  box-shadow: 0 2px 0 #edf2f4;
+}
+#vocabulary-app .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 307px;
+  gap: 6.7%;
+  margin: 37px auto 0;
+  align-items: start;
+}
+#vocabulary-app .prose {
+  min-width: 0;
+}
+#vocabulary-app .prose .block,
+#vocabulary-app .wordlist {
+  scroll-margin-top: 97px;
+}
+#vocabulary-app .block:not(:first-child) {
+  border-top: 1px solid var(--line);
+  margin-top: 41px;
+  padding-top: 33px;
+}
+#vocabulary-app .section-kicker {
+  color: var(--g);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+#vocabulary-app .section-kicker i {
+  width: 26px;
+  height: 2px;
+  border-radius: 0;
+  opacity: 0.6;
+}
+#vocabulary-app .prose h2 {
+  font-size: 30px;
+  margin: 10px 0 14px;
+}
+#vocabulary-app .prose p {
+  font-size: 16px;
+  line-height: 1.85;
+  color: #354b5c;
+}
+#vocabulary-app .stop {
+  margin-top: 29px;
+}
+#vocabulary-app .stop h3 {
+  font-size: 20px;
+  margin: 0 0 9px;
+}
+#vocabulary-app .reading-box {
+  margin-top: 15px;
+  padding: 18px 23px 22px;
+  background: #f2faf6;
+  border: 1px solid #ccebdc;
+  border-radius: 16px;
+}
+#vocabulary-app .reading-box > .split > span,
+#vocabulary-app .reading-box .link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gd);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#vocabulary-app .reading-box .link svg {
+  width: 17px;
+}
+#vocabulary-app .reading-box .lucide-quote {
+  fill: #08856222;
+  transform: rotate(180deg);
+}
+#vocabulary-app .excerpt {
+  font:
+    21px/1.8 Georgia,
+    serif;
+  letter-spacing: 0.002em;
+  margin: 12px 0;
+  color: #142e3c;
+}
+#vocabulary-app .inlineWord {
+  background: #c1f2da;
+  color: #075c48;
+  line-height: 1.15;
+  border-radius: 5px;
+  text-decoration: underline dotted #099169;
+  text-underline-offset: 4px;
+  padding: 2px 4px;
+  font-weight: 600;
+  text-align: left;
+}
+#vocabulary-app .inlineWord:hover,
+#vocabulary-app .inlineWord[aria-pressed="true"] {
+  background: #08785c;
+  color: white;
+  text-decoration: none;
+}
+#vocabulary-app .hint {
+  font-size: 12px;
+  color: #547069;
+  gap: 6px;
+  padding-top: 3px;
+}
+#vocabulary-app .translation {
+  font-size: 15px;
+  line-height: 1.77;
+  color: #465b68;
+  margin-top: 10px;
+}
+#vocabulary-app .word-info {
+  background: white;
+  border: 1px solid #d7ebe1;
+  border-radius: 13px;
+  padding: 16px 18px 18px;
+  margin-top: 16px;
+  box-shadow: var(--shadow);
+}
+#vocabulary-app .wordhead {
+  flex-wrap: wrap;
+}
+#vocabulary-app .wordhead b,
+#vocabulary-app .wtitle strong {
+  color: var(--ink);
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+#vocabulary-app .ipa {
+  color: var(--muted);
+  font:
+    15px/1.4 Arial,
+    sans-serif;
+}
+#vocabulary-app .pos {
+  font-size: 12px;
+  line-height: 1.4;
+  display: inline-block;
+  border-radius: 6px;
+  background: var(--mint);
+  color: #06614b;
+  font-weight: 600;
+  padding: 3px 9px;
+}
+#vocabulary-app .prose .meaning {
+  margin: 3px 0 6px;
+  font-size: 16px;
+}
+#vocabulary-app .equiv {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0;
+  gap: 10px;
+  text-align: left;
+}
+#vocabulary-app .equiv div {
+  padding: 11px 12px;
+  background: #f1f6f9;
+  border-radius: 10px;
+}
+#vocabulary-app .equiv b,
+#vocabulary-app .equiv small {
+  display: block;
+  line-height: 1.38;
+}
+#vocabulary-app .equiv b {
+  font-size: 15px;
+  color: #14546a;
+}
+#vocabulary-app .equiv small {
+  font-size: 13px;
+  color: #455769;
+  margin-top: 3px;
+}
+#vocabulary-app .note {
+  align-items: flex-start;
+  margin-top: 14px;
+  gap: 9px;
+  color: #795121;
+  background: #fff7e6;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#vocabulary-app .note .lucide {
+  margin-top: 1px;
+  color: #bb770e;
+  width: 17px;
+}
+#vocabulary-app .side {
+  position: sticky;
+  top: 101px;
+}
+#vocabulary-app .aside-card {
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  padding: 22px;
+  box-shadow: 0 3px 14px #29394209;
+}
+#vocabulary-app .aside-card > .row {
+  gap: 14px;
+}
+#vocabulary-app .aside-card > .row span,
+#vocabulary-app .progress-modal-content .status span {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+#vocabulary-app .ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: conic-gradient(var(--g) var(--fill), #e7f1ee 0);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+#vocabulary-app .ring:before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: white;
+  border-radius: 50%;
+}
+#vocabulary-app .ring b {
+  position: relative;
+  font-size: 15px;
+  color: var(--g);
+}
+#vocabulary-app .toc {
+  border-block: 1px solid #e8edef;
+  padding: 18px 0 14px;
+  margin: 20px 0 18px;
+}
+#vocabulary-app .toc h4 {
+  margin-bottom: 11px;
+  font-size: 16px;
+  letter-spacing: -0.35px;
+}
+#vocabulary-app .toc button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  border-radius: 9px;
+  text-align: left;
+  color: #42576a;
+}
+#vocabulary-app .toc button span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #798996;
+}
+#vocabulary-app .toc .current,
+#vocabulary-app .toc button:hover {
+  color: var(--gd);
+  background: var(--mint);
+  font-weight: 600;
+}
+#vocabulary-app .toc .current span {
+  color: var(--g);
+}
+#vocabulary-app .aside-card .btn {
+  width: 100%;
+  padding: 10px 0;
+  min-height: 39px;
+  font-size: 14px;
+}
+#vocabulary-app .aside-card .pdf {
+  border: 1px solid #b7dacf;
+  color: var(--gd);
+}
+#vocabulary-app .aside-card .external {
+  margin: 6px 0 -7px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+#vocabulary-app .aside-card .btn:hover {
+  background: var(--mint);
+  color: var(--g);
+}
+#vocabulary-app .aside-card .btn svg {
+  width: 17px;
+}
+#vocabulary-app .pairs {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+#vocabulary-app .pairs details + details {
+  border-top: 1px solid var(--line);
+}
+#vocabulary-app .pairs summary {
+  padding: 18px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 61px 1fr 24px 1fr 20px;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+#vocabulary-app .pairs summary::-webkit-details-marker {
+  display: none;
+}
+#vocabulary-app .pairs summary b {
+  color: var(--gd);
+  font-weight: 600;
+}
+#vocabulary-app .pairs summary small {
+  background: #edf1f4;
+  padding: 4px;
+  border-radius: 7px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--muted);
+}
+#vocabulary-app .pairs summary svg {
+  color: #748795;
+  width: 17px;
+}
+#vocabulary-app .pairs summary:hover,
+#vocabulary-app .pairs details[open] summary {
+  background: #f4fbf8;
+}
+#vocabulary-app .pairs details[open] .lucide-chevron-down,
+#vocabulary-app .expanded .more svg {
+  transform: rotate(180deg);
+}
+#vocabulary-app .pairs p {
+  padding: 13px 18px 18px;
+  font-size: 14px;
+}
+#vocabulary-app .word-tools,
+#vocabulary-app .set-actions,
+#vocabulary-app .pages,
+#vocabulary-app .end-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 19px 0 15px;
+}
+#vocabulary-app .word-tools .find {
+  flex: 1;
+  min-width: 0;
+}
+#vocabulary-app .word-tools select {
+  border-radius: 11px;
+  border: 1px solid #d8e1e5;
+  min-height: 44px;
+  padding: 0 13px;
+  background: white;
+  font-size: 14px;
+}
+#vocabulary-app .wordtable {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  min-width: 0;
+}
+#vocabulary-app .wordrow + .wordrow {
+  border-top: 1px solid var(--line);
+}
+#vocabulary-app .wordtop {
+  display: grid;
+  grid-template-columns: 25% 35px minmax(0, 1fr) auto;
+  gap: 13px;
+  align-items: center;
+  padding: 14px 15px;
+  position: relative;
+}
+#vocabulary-app .wordtop:hover,
+#vocabulary-app .expanded > .wordtop {
+  background: #f6fbf9;
+}
+#vocabulary-app .ordinal {
+  font-size: 13px;
+  color: #7b899a;
+  font-weight: 600;
+}
+#vocabulary-app .wtitle,
+#vocabulary-app .def {
+  text-align: left;
+  min-width: 0;
+}
+#vocabulary-app .wtitle {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+#vocabulary-app .wtitle strong {
+  font-size: 16px;
+  line-height: 1.35;
+  display: block;
+}
+#vocabulary-app .wtitle .ipa {
+  display: block;
+  font-size: 14px;
+  margin-top: 4px;
+}
+#vocabulary-app .wtitle > span:last-child {
+  overflow-wrap: anywhere;
+}
+#vocabulary-app .def span,
+#vocabulary-app .def small {
+  display: block;
+}
+#vocabulary-app .def span {
+  font-weight: 600;
+  font-size: 14px;
+}
+#vocabulary-app .def small {
+  font-size: 13px;
+  color: #607383;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+#vocabulary-app .wordrow .known.yes,
+#vocabulary-app .known.yes {
+  background: var(--mint);
+  color: var(--g);
+}
+#vocabulary-app .known:not(.yes) {
+  color: #7e90a1;
+}
+#vocabulary-app .known:not(.yes):hover {
+  color: var(--g);
+}
+#vocabulary-app .known:not(.yes) svg {
+  border: 1px solid;
+  border-radius: 100%;
+  padding: 2px;
+}
+#vocabulary-app .detail {
+  padding: 18px 21px 22px;
+  border-top: 1px dashed var(--line);
+}
+#vocabulary-app .tags {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+#vocabulary-app .detail .excerpt {
+  font-size: 18px;
+  line-height: 1.6;
+}
+#vocabulary-app .detail .translation {
+  font-size: 14px;
+}
+#vocabulary-app .pages {
+  justify-content: center;
+  gap: 7px;
+}
+#vocabulary-app .pages button {
+  border: 1px solid var(--line);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#vocabulary-app .pages button[aria-current],
+#vocabulary-app .pages button:hover:not(:disabled) {
+  background: var(--g);
+  color: white;
+}
+#vocabulary-app .pages button:disabled {
+  opacity: 0.35;
+}
+#vocabulary-app .quiz-call {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(108deg, #e7f8ed, #ccf3e6);
+  padding: 20px 25px 26px;
+  gap: 16px;
+  margin-top: 14px;
+  border-radius: 18px;
+}
+#vocabulary-app .quiz-call h2 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+#vocabulary-app .quiz-call p {
+  font-size: 15px;
+  margin-bottom: 17px;
+}
+#vocabulary-app .mini-onie {
+  width: 170px;
+  aspect-ratio: 1.5;
+  flex: none;
+}
+#vocabulary-app .next-lesson {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  margin: 26px 0 0;
+}
+#vocabulary-app .results .wordlist {
+  margin: 13px 0;
+}
+#vocabulary-app .results .wordtop,
+#vocabulary-app .vault .wordtop {
+  padding: 15px 24px;
+  gap: 17px;
+}
+/* Study activities */
+#vocabulary-app .modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: 88dvh;
+  width: min(92vw, 580px);
+  max-width: none;
+  border: none;
+  box-shadow: 0 24px 100px #0b182e38;
+  background: white;
+  color: var(--ink);
+  border-radius: 23px;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+#vocabulary-app .modal::backdrop {
+  background: #0c26345e;
+  backdrop-filter: blur(4px);
+}
+#vocabulary-app .modal[open] {
+  animation: vocabularyEnter 0.18s ease-out;
+}
+#vocabulary-app .modal.set-modal {
+  width: min(93vw, 825px);
+}
+#vocabulary-app .inModal {
+  padding: 0 24px 26px;
+}
+#vocabulary-app .modal-title {
+  padding: 18px 0 13px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+#vocabulary-app .modal-title h3 svg {
+  color: var(--g);
+}
+#vocabulary-app .modal-title button {
+  background: #f3f6f7;
+}
+#vocabulary-app .practice .deck-caption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 15px 0;
+}
+#vocabulary-app .deck-caption button,
+#vocabulary-app .deck-caption b {
+  font-weight: 600;
+  color: var(--g);
+  gap: 6px;
+  flex-shrink: 0;
+}
+#vocabulary-app .deck-caption button svg {
+  width: 16px;
+}
+#vocabulary-app .flip {
+  border-radius: 17px;
+  background: linear-gradient(136deg, #ecf9f2, #fcfefc);
+  border: 1px solid #cce9df;
+  padding: 14px 18px;
+  text-align: center;
+}
+#vocabulary-app .flip .pos {
+  background: white;
+}
+#vocabulary-app .flip-target {
+  display: block;
+  text-align: center;
+  font-size: 35px;
+  font-weight: 700;
+  letter-spacing: -1.3px;
+  line-height: 1.25;
+  margin: 13px auto 6px;
+}
+#vocabulary-app .flip .ipa {
+  font-size: 18px;
+}
+#vocabulary-app .example {
+  font:
+    italic 18px/1.5 Georgia,
+    serif;
+  color: #385055;
+  margin: 12px 0;
+}
+#vocabulary-app .flip .showAnswer {
+  margin: 20px auto 18px;
+  padding-inline: 26px;
+}
+#vocabulary-app .flip .answerTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--gd);
+  margin-top: 15px;
+}
+#vocabulary-app .flip .equiv div {
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 10px;
+  text-align: center;
+}
+#vocabulary-app .flip .link {
+  margin: 12px auto 3px;
+  font-size: 13px;
+}
+#vocabulary-app .rating {
+  margin-top: 14px;
+}
+#vocabulary-app .rating button,
+#vocabulary-app .exercise .row .btn {
+  flex: 1;
+}
+#vocabulary-app .controls {
+  margin: 16px auto 0;
+  justify-content: center;
+  gap: 25px;
+}
+#vocabulary-app .controls span {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+#vocabulary-app .controls .round {
+  border: 1px solid var(--line);
+  width: 38px;
+  height: 38px;
+}
+#vocabulary-app .controls .round:disabled {
+  opacity: 0.35;
+}
+#vocabulary-app .ending {
+  text-align: center;
+  padding-block: 10px;
+}
+#vocabulary-app .ending .mini-onie {
+  margin: 15px auto 22px;
+}
+#vocabulary-app .ending p {
+  color: var(--muted);
+  margin: 14px auto 22px;
+}
+#vocabulary-app .ending .row {
+  justify-content: center;
+}
+#vocabulary-app .steps {
+  gap: 5px;
+  margin-bottom: 22px;
+}
+#vocabulary-app .steps i {
+  height: 5px;
+  flex: 1;
+  border-radius: 8px;
+  background: #e5eef1;
+}
+#vocabulary-app .steps i.current {
+  background: #9fd6c5;
+}
+#vocabulary-app .steps i.correct {
+  background: var(--g);
+}
+#vocabulary-app .steps i.incorrect {
+  background: #dd7456;
+}
+#vocabulary-app .quiz h3,
+#vocabulary-app .exercise h2 {
+  font-size: 19px;
+  line-height: 1.5;
+}
+#vocabulary-app .quiz-q {
+  font:
+    23px/1.4 Georgia,
+    serif;
+  padding: 16px 11px;
+  margin: 14px 0;
+  border-radius: 13px;
+  text-align: center;
+  background: #f4f8fa;
+}
+#vocabulary-app .choicegrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#vocabulary-app .choicegrid button,
+#vocabulary-app .choices button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-radius: 12px;
+  border: 1px solid #d9e3e8;
+  padding: 12px;
+  font-size: 15px;
+  text-align: left;
+}
+#vocabulary-app .choicegrid button b {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #f0f4f7;
+  color: #5a6b78;
+}
+#vocabulary-app .choicegrid button:not(:disabled):hover,
+#vocabulary-app .choices button:hover:not(:disabled),
+#vocabulary-app .choicegrid button.correct,
+#vocabulary-app .choices [aria-pressed="true"] {
+  background: #eaf9f0;
+  border-color: #15ac7b;
+  color: #027752;
+}
+#vocabulary-app .choicegrid button.incorrect {
+  background: #fff3ee;
+  color: #ae3e23;
+  border-color: #ed9e86;
+}
+#vocabulary-app .choicegrid button svg,
+#vocabulary-app .choices button small {
+  margin-left: auto;
+}
+#vocabulary-app .feedback {
+  padding: 14px 15px;
+  margin-top: 16px;
+  border-radius: 11px;
+  background: #f0f6fa;
+  font-size: 14px;
+}
+#vocabulary-app .continue {
+  margin-top: 18px;
+  width: 100%;
+}
+#vocabulary-app .exercise,
+#vocabulary-app .progress-modal-content {
+  padding-top: 21px;
+}
+#vocabulary-app .choices {
+  display: grid;
+  gap: 9px;
+  margin: 17px 0 24px;
+}
+#vocabulary-app .choices button span {
+  color: var(--g);
+  font-size: 13px;
+  font-weight: 700;
+}
+#vocabulary-app .choices button small {
+  color: var(--muted);
+}
+#vocabulary-app .choices button:disabled {
+  opacity: 0.54;
+}
+#vocabulary-app .status {
+  background: #f2faf6;
+  padding: 16px;
+  border-radius: 14px;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+#vocabulary-app .meter {
+  display: block;
+  text-align: left;
+  margin: auto;
+  width: 100%;
+  padding: 13px 0;
+  font-weight: 600;
+}
+#vocabulary-app .meter:hover {
+  color: var(--g);
+}
+#vocabulary-app .meter .split small {
+  font-size: 13px;
+  color: var(--muted);
+}
+#vocabulary-app .meter i {
+  width: 100%;
+  margin-top: 8px;
+  height: 7px;
+}
+#vocabulary-app .progress-modal-content h4 {
+  margin: 14px 0 10px;
+}
+#vocabulary-app .progress-modal-content p,
+#vocabulary-app .score-line {
+  color: var(--muted);
+  font-size: 14px;
+}
+#vocabulary-app .score-line b {
+  color: var(--g);
+}
+#vocabulary-app .toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #133a32;
+  border-radius: 14px;
+  z-index: 60;
+  color: white;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 20px;
+  max-width: 94%;
+  width: max-content;
+  pointer-events: none;
+}
+@keyframes vocabularyEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Readers on tablet and phone */
+#vocabulary-app .equiv b,
+#vocabulary-app .equiv small,
+#vocabulary-app .wordhead,
+#vocabulary-app .flip-target,
+#vocabulary-app .example,
+#vocabulary-app .excerpt,
+#vocabulary-app .note span,
+#vocabulary-app .def,
+#vocabulary-app .deck-caption span {
+  overflow-wrap: anywhere;
+}
+#vocabulary-app .wordhead {
+  min-width: 0;
+}
+#vocabulary-app .wordhead .ipa {
+  overflow-wrap: anywhere;
+}
+#vocabulary-app .meter small,
+#vocabulary-app .score-line b,
+#vocabulary-app .choices small {
+  white-space: nowrap;
+}
+@media (max-width: 1120px) {
+  #vocabulary-app .nav nav {
+    gap: 22px;
+  }
+  #vocabulary-app .account {
+    gap: 11px;
+  }
+  #vocabulary-app .logo {
+    font-size: 21px;
+  }
+  #vocabulary-app .banner p {
+    font-size: 15px;
+  }
+  #vocabulary-app .banner {
+    padding: 32px 4%;
+  }
+  #vocabulary-app .hero-text {
+    max-width: 60%;
+  }
+  #vocabulary-app .hero-art {
+    width: 44%;
+  }
+  #vocabulary-app .flight {
+    width: 29%;
+    left: -11%;
+  }
+  #vocabulary-app .abc {
+    width: 46px;
+    height: 40px;
+    font-size: 21px;
+  }
+  #vocabulary-app .decks {
+    gap: 15px;
+  }
+  #vocabulary-app .deck-text {
+    padding: 15px 16px 13px;
+  }
+  #vocabulary-app .deck h3 {
+    font-size: 19px;
+  }
+  #vocabulary-app .bits {
+    gap: 11px;
+    font-size: 12px;
+  }
+  #vocabulary-app .tiny-progress div {
+    width: 61px;
+  }
+  #vocabulary-app .columns {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 4%;
+  }
+  #vocabulary-app .aside-card {
+    padding: 16px;
+  }
+  #vocabulary-app .toc button {
+    font-size: 13px;
+    gap: 9px;
+    padding: 10px 9px;
+  }
+  #vocabulary-app .aside-card > .row {
+    gap: 10px;
+  }
+  #vocabulary-app .aside-card .ring {
+    width: 53px;
+    height: 53px;
+  }
+  #vocabulary-app .storyHead {
+    gap: 3%;
+  }
+  #vocabulary-app .act {
+    gap: 10px;
+  }
+  #vocabulary-app .act .btn {
+    padding-inline: 13px;
+  }
+  #vocabulary-app .storyTitle p {
+    font-size: 15px;
+  }
+  #vocabulary-app .wordtop {
+    gap: 8px;
+    grid-template-columns: 28% 32px minmax(0, 1fr) auto;
+    padding-inline: 10px;
+  }
+  #vocabulary-app .wtitle {
+    gap: 8px;
+  }
+  #vocabulary-app .equiv {
+    gap: 6px;
+  }
+  #vocabulary-app .pairs summary {
+    font-size: 14px;
+    gap: 7px;
+    padding: 14px;
+  }
+  #vocabulary-app .quiz-call .mini-onie {
+    width: 23%;
+  }
+}
+@media (max-width: 925px) {
+  #vocabulary-app .bound {
+    width: 92%;
+  }
+  #vocabulary-app .nav nav {
+    gap: 17px;
+  }
+  #vocabulary-app .nav nav button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  #vocabulary-app .nav nav button > svg {
+    display: none;
+  }
+  #vocabulary-app .streak {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  #vocabulary-app .avatar {
+    width: 36px;
+    height: 36px;
+  }
+  #vocabulary-app .banner {
+    padding: 29px 3.5%;
+    min-height: 0;
+  }
+  #vocabulary-app .banner h1 {
+    font-size: clamp(33px, 4.85vw, 43px);
+  }
+  #vocabulary-app .banner p {
+    font-size: 14px;
+  }
+  #vocabulary-app .desktop,
+  #vocabulary-app .flight,
+  #vocabulary-app .abc,
+  #vocabulary-app .shine {
+    display: none;
+  }
+  #vocabulary-app .hero-art {
+    width: 43%;
+  }
+  #vocabulary-app .onie {
+    inset: 0;
+  }
+  #vocabulary-app .orbit {
+    top: 18%;
+  }
+  #vocabulary-app .hero-cta {
+    gap: 10px;
+  }
+  #vocabulary-app .btn {
+    font-size: 13px;
+    padding: 10px 14px;
+    min-height: 43px;
+    gap: 6px;
+  }
+  #vocabulary-app .lib-title h2,
+  #vocabulary-app .feature h2 {
+    font-size: 24px;
+  }
+  #vocabulary-app .deck-text {
+    padding: 13px 12px;
+  }
+  #vocabulary-app .deck h3 {
+    font-size: 18px;
+  }
+  #vocabulary-app .deck-label {
+    font-size: 11.5px;
+  }
+  #vocabulary-app .bits {
+    gap: 9px;
+  }
+  #vocabulary-app .bits span {
+    gap: 4px;
+  }
+  #vocabulary-app .bits span svg.lucide {
+    width: 15px;
+  }
+  #vocabulary-app .tiny-progress div {
+    width: 42px;
+  }
+  #vocabulary-app .tiny-progress {
+    font-size: 11px;
+    gap: 6px;
+  }
+  #vocabulary-app .open {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #vocabulary-app .p-num {
+    font-size: 11px;
+    left: 11px;
+    top: 11px;
+  }
+  #vocabulary-app .cover .save {
+    top: 9px;
+    right: 9px;
+    width: 32px;
+    height: 32px;
+  }
+  #vocabulary-app .feature {
+    gap: 26px;
+    padding: 27px 4%;
+  }
+  #vocabulary-app .sample {
+    padding: 16px 19px;
+    min-width: 36%;
+  }
+  #vocabulary-app .storyHead {
+    grid-template-columns: 1.15fr 1fr;
+    padding-bottom: 20px;
+  }
+  #vocabulary-app .storyTitle h1 {
+    font-size: 32px;
+  }
+  #vocabulary-app .storyTitle p {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  #vocabulary-app .storyTitle {
+    padding-block: 3px;
+  }
+  #vocabulary-app .act {
+    gap: 8px;
+    margin-top: 17px;
+  }
+  #vocabulary-app .act .btn {
+    padding-inline: 10px;
+  }
+  #vocabulary-app .act .save {
+    width: 43px;
+    height: 43px;
+  }
+  #vocabulary-app .columns {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    margin-top: 20px;
+  }
+  #vocabulary-app .prose,
+  #vocabulary-app .side {
+    width: 100%;
+  }
+  #vocabulary-app .side {
+    position: static;
+    order: -1;
+  }
+  #vocabulary-app .aside-card {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 11px 16px;
+    padding: 13px 16px;
+  }
+  #vocabulary-app .aside-card > .row span {
+    margin-top: 0;
+  }
+  #vocabulary-app .aside-card .ring {
+    width: 46px;
+    height: 46px;
+  }
+  #vocabulary-app .ring b {
+    font-size: 13px;
+  }
+  #vocabulary-app .ring:before {
+    inset: 4px;
+  }
+  #vocabulary-app .aside-card .btn {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  #vocabulary-app .aside-card .external {
+    margin: 0;
+  }
+  #vocabulary-app .toc {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 0;
+    margin: 0;
+    padding: 9px 0 0;
+  }
+  #vocabulary-app .toc h4 {
+    display: none;
+  }
+  #vocabulary-app .toc button {
+    width: auto;
+    font-size: 12px;
+    gap: 6px;
+    padding: 8px 9px;
+  }
+  #vocabulary-app .prose h2 {
+    font-size: 26px;
+  }
+  #vocabulary-app .prose p {
+    font-size: 15px;
+  }
+  #vocabulary-app .pairs p {
+    font-size: 14px;
+  }
+  #vocabulary-app .results .wordtop,
+  #vocabulary-app .vault .wordtop {
+    padding: 13px;
+    gap: 9px;
+  }
+}
+@media (max-width: 730px) {
+  #vocabulary-app .bound {
+    width: min(92%, 590px);
+  }
+  #vocabulary-app .header {
+    height: 99px;
+  }
+  #vocabulary-app .nav {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 56px 42px;
+    gap: 0;
+  }
+  #vocabulary-app .nav nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  #vocabulary-app .logo {
+    font-size: 20px;
+    gap: 7px;
+  }
+  #vocabulary-app .logo svg {
+    width: 33px;
+    height: 33px;
+  }
+  #vocabulary-app .nav nav button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  #vocabulary-app .account {
+    gap: 10px;
+  }
+  #vocabulary-app .avatar {
+    width: 33px;
+    height: 33px;
+  }
+  #vocabulary-app .home {
+    padding-top: 16px;
+  }
+  #vocabulary-app .banner {
+    padding: 24px 19px;
+    border-radius: 19px;
+  }
+  #vocabulary-app .hero-text {
+    max-width: none;
+  }
+  #vocabulary-app .eyebrow,
+  #vocabulary-app .section-kicker {
+    font-size: 10.5px;
+    letter-spacing: 1.24px;
+  }
+  #vocabulary-app .banner h1 {
+    font-size: clamp(28px, 7.7vw, 39px);
+    margin: 7px 0 12px;
+  }
+  #vocabulary-app .banner h1 svg {
+    bottom: -5px;
+  }
+  #vocabulary-app .banner p {
+    width: 61%;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  #vocabulary-app .hero-art {
+    top: 21%;
+    bottom: 18%;
+    width: 43%;
+    right: -1%;
+  }
+  #vocabulary-app .orbit {
+    top: 10%;
+    width: 85%;
+    right: 5%;
+    box-shadow:
+      0 0 0 17px #fff4,
+      0 0 0 18px #f0fffaaa,
+      0 0 0 36px #ffffff20;
+  }
+  #vocabulary-app .hero-cta {
+    margin-top: 17px;
+    gap: 9px;
+  }
+  #vocabulary-app .hero-cta .btn {
+    min-height: 41px;
+    padding: 9px 13px;
+  }
+  #vocabulary-app .btn svg.lucide {
+    width: 17px;
+  }
+  #vocabulary-app .library {
+    margin-top: 25px;
+  }
+  #vocabulary-app .lib-title {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 13px;
+  }
+  #vocabulary-app .lib-title h2 {
+    font-size: 23px;
+  }
+  #vocabulary-app .lib-title .find {
+    width: 100%;
+  }
+  #vocabulary-app .find input {
+    font-size: 16px;
+  }
+  #vocabulary-app .find input::placeholder {
+    font-size: 14px;
+  }
+  #vocabulary-app .filters {
+    display: flex;
+    gap: 6px;
+    padding: 0 0 17px;
+  }
+  #vocabulary-app .filters button {
+    padding: 8px 12px;
+    flex: 1 0 auto;
+    font-size: 12px;
+    min-height: 37px;
+    gap: 4px;
+  }
+  #vocabulary-app .filters button svg.lucide {
+    display: none;
+  }
+  #vocabulary-app .decks {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  #vocabulary-app .deck-text {
+    padding: 16px 17px 14px;
+  }
+  #vocabulary-app .deck h3 {
+    font-size: 21px;
+  }
+  #vocabulary-app .deck-label {
+    font-size: 12px;
+  }
+  #vocabulary-app .p-num {
+    font-size: 12px;
+    left: 14px;
+    top: 14px;
+  }
+  #vocabulary-app .cover .save {
+    top: 12px;
+    right: 12px;
+    width: 37px;
+    height: 37px;
+  }
+  #vocabulary-app .bits {
+    font-size: 13px;
+    gap: 18px;
+    padding-bottom: 14px;
+  }
+  #vocabulary-app .bits span {
+    gap: 6px;
+  }
+  #vocabulary-app .bits span svg.lucide {
+    width: 17px;
+  }
+  #vocabulary-app .tiny-progress {
+    font-size: 12px;
+    gap: 8px;
+  }
+  #vocabulary-app .tiny-progress div {
+    width: 85px;
+  }
+  #vocabulary-app .open {
+    font-size: 13px;
+    gap: 6px;
+  }
+  #vocabulary-app .feature {
+    flex-direction: column;
+    gap: 17px;
+    padding: 23px 20px 27px;
+    margin: 24px 0 32px;
+  }
+  #vocabulary-app .feature h2 {
+    font-size: 22px;
+  }
+  #vocabulary-app .sample {
+    width: 98%;
+    transform: rotate(0.8deg);
+  }
+  #vocabulary-app .sample .example {
+    font-size: 17px;
+  }
+  #vocabulary-app footer > .bound {
+    padding: 18px 0;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #vocabulary-app .footNote {
+    order: 3;
+    width: 100%;
+    font-size: 12px;
+  }
+  #vocabulary-app .vault {
+    padding-block: 26px;
+  }
+  #vocabulary-app .vault h1 {
+    font-size: 32px;
+  }
+  #vocabulary-app .vault p {
+    font-size: 14px;
+  }
+  #vocabulary-app .shelf h2 {
+    font-size: 21px;
+  }
+  #vocabulary-app .article {
+    padding-bottom: 36px;
+  }
+  #vocabulary-app .crumb {
+    font-size: 12px;
+    gap: 5px;
+    margin: 17px 0;
+  }
+  #vocabulary-app .crumb button {
+    gap: 5px;
+  }
+  #vocabulary-app .crumb button:first-child svg {
+    width: 15px;
+  }
+  #vocabulary-app .crumb .lucide {
+    width: 12px;
+  }
+  #vocabulary-app .storyHead {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  #vocabulary-app .storyTitle h1 {
+    font-size: clamp(29px, 8.5vw, 38px);
+    margin: 9px 0 10px;
+  }
+  #vocabulary-app .storyTitle p {
+    line-height: 1.7;
+  }
+  #vocabulary-app .storyCover {
+    height: auto;
+    aspect-ratio: 2.054;
+    border-radius: 16px;
+  }
+  #vocabulary-app .act {
+    gap: 9px;
+  }
+  #vocabulary-app .act .btn {
+    flex: 1 0 auto;
+    padding: 10px 8px;
+  }
+  #vocabulary-app .columns {
+    margin-top: 15px;
+    gap: 25px;
+  }
+  #vocabulary-app .aside-card {
+    grid-template-columns: 1fr auto;
+    gap: 9px 6px;
+    padding: 11px;
+    border-radius: 14px;
+  }
+  #vocabulary-app .aside-card > .row {
+    gap: 8px;
+    font-size: 13px;
+  }
+  #vocabulary-app .aside-card > .row span {
+    font-size: 12px;
+  }
+  #vocabulary-app .aside-card .ring {
+    width: 39px;
+    height: 39px;
+  }
+  #vocabulary-app .ring b {
+    font-size: 12px;
+  }
+  #vocabulary-app .aside-card .btn {
+    font-size: 12px;
+    padding: 7px 8px;
+    gap: 5px;
+    min-height: 36px;
+  }
+  #vocabulary-app .aside-card .external {
+    grid-column: 1/-1;
+    grid-row: 3;
+    font-size: 12px;
+    min-height: 31px;
+    padding: 4px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    margin-bottom: -4px;
+  }
+  #vocabulary-app .toc {
+    display: grid;
+    grid-template-columns: 1fr 1.13fr;
+    gap: 3px;
+  }
+  #vocabulary-app .toc button {
+    width: 100%;
+    font-size: 12px;
+    padding: 7px 5px;
+    gap: 6px;
+  }
+  #vocabulary-app .toc button span {
+    font-size: 11px;
+  }
+  #vocabulary-app .prose .block,
+  #vocabulary-app .wordlist {
+    scroll-margin-top: 114px;
+  }
+  #vocabulary-app .block:not(:first-child) {
+    margin-top: 30px;
+    padding-top: 26px;
+  }
+  #vocabulary-app .prose h2 {
+    font-size: 24px;
+    margin: 8px 0 12px;
+  }
+  #vocabulary-app .prose p {
+    font-size: 15px;
+    line-height: 1.77;
+  }
+  #vocabulary-app .stop h3 {
+    font-size: 18px;
+  }
+  #vocabulary-app .stop {
+    margin-top: 24px;
+  }
+  #vocabulary-app .reading-box {
+    padding: 14px 13px 15px;
+    border-radius: 14px;
+  }
+  #vocabulary-app .excerpt {
+    font-size: 19px;
+    line-height: 1.7;
+  }
+  #vocabulary-app .translation {
+    font-size: 14px;
+  }
+  #vocabulary-app .hint {
+    align-items: flex-start;
+  }
+  #vocabulary-app .word-info {
+    padding: 13px;
+    margin-inline: -4px;
+  }
+  #vocabulary-app .word-info > .split {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  #vocabulary-app .wordhead {
+    gap: 7px;
+  }
+  #vocabulary-app .wordhead b {
+    font-size: 20px;
+  }
+  #vocabulary-app .word-info .tight {
+    margin-left: -5px;
+  }
+  #vocabulary-app .prose .meaning {
+    font-size: 15px;
+  }
+  #vocabulary-app .equiv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #vocabulary-app .equiv div,
+  #vocabulary-app .flip .equiv div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 9px 10px;
+  }
+  #vocabulary-app .equiv b {
+    font-size: 14px;
+    text-align: left;
+  }
+  #vocabulary-app .equiv small {
+    margin: 0;
+    text-align: right;
+    font-size: 12px;
+  }
+  #vocabulary-app .note {
+    padding: 11px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  #vocabulary-app .pairs summary {
+    grid-template-columns: 48px minmax(0, 1fr) 16px;
+    gap: 4px 10px;
+    padding: 12px;
+    font-size: 14px;
+  }
+  #vocabulary-app .pairs summary small {
+    grid-row: 1/3;
+    font-size: 11px;
+  }
+  #vocabulary-app .pairs summary b {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  #vocabulary-app .pairs summary .lucide-arrow-left-right {
+    display: none;
+  }
+  #vocabulary-app .pairs summary .lucide-chevron-down {
+    grid-row: 1/3;
+    grid-column: 3;
+  }
+  #vocabulary-app .pairs p {
+    padding: 12px 15px;
+    font-size: 14px;
+  }
+  #vocabulary-app .word-tools {
+    gap: 7px;
+    margin: 14px 0 10px;
+  }
+  #vocabulary-app .word-tools .find {
+    padding: 0 9px;
+    gap: 5px;
+  }
+  #vocabulary-app .word-tools input::placeholder {
+    font-size: 13px;
+  }
+  #vocabulary-app .word-tools select {
+    padding: 0 6px;
+    font-size: 12px;
+    max-width: 39%;
+  }
+  #vocabulary-app .wordtop,
+  #vocabulary-app .results .wordtop,
+  #vocabulary-app .vault .wordtop {
+    grid-template-columns: minmax(0, 1fr) 32px auto;
+    gap: 6px;
+    padding: 13px 10px;
+  }
+  #vocabulary-app .wordtop .def {
+    grid-row: 2;
+    grid-column: 1/-1;
+    margin: 1px 0 0 25px;
+  }
+  #vocabulary-app .wordtop .tight {
+    grid-column: 3;
+    grid-row: 1;
+    gap: 0;
+  }
+  #vocabulary-app .wtitle {
+    gap: 8px;
+  }
+  #vocabulary-app .wtitle strong {
+    font-size: 15px;
+  }
+  #vocabulary-app .wtitle .ipa {
+    font-size: 13px;
+  }
+  #vocabulary-app .ordinal {
+    font-size: 12px;
+    width: 17px;
+    flex: none;
+  }
+  #vocabulary-app .detail {
+    padding: 13px 12px 16px;
+  }
+  #vocabulary-app .detail .excerpt {
+    font-size: 17px;
+  }
+  #vocabulary-app .tags {
+    gap: 6px 10px;
+  }
+  #vocabulary-app .pages {
+    gap: 5px;
+  }
+  #vocabulary-app .pages button {
+    width: min(10.9vw, 36px);
+  }
+  #vocabulary-app .quiz-call {
+    padding: 15px 18px 22px;
+  }
+  #vocabulary-app .quiz-call .mini-onie {
+    display: none;
+  }
+  #vocabulary-app .next-lesson {
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  #vocabulary-app .next-lesson .link {
+    text-align: left;
+    font-size: 13px;
+  }
+  #vocabulary-app .modal {
+    max-height: 92dvh;
+    border-radius: 17px;
+  }
+  #vocabulary-app .inModal {
+    padding: 0 15px 18px;
+  }
+  #vocabulary-app .modal-title {
+    padding: 13px 0 10px;
+  }
+  #vocabulary-app .modal-title h3 {
+    font-size: 18px;
+  }
+  #vocabulary-app .flip {
+    padding: 12px;
+  }
+  #vocabulary-app .flip-target {
+    font-size: 29px;
+  }
+  #vocabulary-app .flip .answerTitle {
+    font-size: 16px;
+  }
+  #vocabulary-app .flip .ipa {
+    font-size: 16px;
+  }
+  #vocabulary-app .practice .deck-caption {
+    font-size: 12px;
+    margin: 13px 0;
+  }
+  #vocabulary-app .rating .btn,
+  #vocabulary-app .exercise .btn,
+  #vocabulary-app .ending .btn {
+    padding-inline: 10px;
+  }
+  #vocabulary-app .ending .row {
+    flex-wrap: wrap;
+  }
+  #vocabulary-app .ending h2 {
+    font-size: 22px;
+  }
+  #vocabulary-app .ending .mini-onie {
+    width: 135px;
+  }
+  #vocabulary-app .quiz h3,
+  #vocabulary-app .exercise h2 {
+    font-size: 17px;
+  }
+  #vocabulary-app .quiz-q {
+    font-size: 20px;
+  }
+  #vocabulary-app .steps {
+    margin-bottom: 15px;
+  }
+  #vocabulary-app .choicegrid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  #vocabulary-app .choicegrid button,
+  #vocabulary-app .choices button {
+    font-size: 14px;
+    padding: 9px 11px;
+    gap: 7px;
+  }
+  #vocabulary-app .feedback {
+    font-size: 13px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+  #vocabulary-app .continue {
+    margin-top: 12px;
+  }
+  #vocabulary-app .choices button small {
+    white-space: nowrap;
+  }
+  #vocabulary-app .status {
+    gap: 10px;
+    padding: 12px;
+  }
+  #vocabulary-app .status h3 {
+    font-size: 17px;
+  }
+  #vocabulary-app .status .ring {
+    width: 51px;
+    height: 51px;
+  }
+  #vocabulary-app .meter {
+    font-size: 14px;
+  }
+  #vocabulary-app .toast {
+    font-size: 13px;
+    bottom: 15px;
+    padding: 12px 16px;
+  }
+}
+@media (max-width: 480px) {
+  #vocabulary-app .hero-cta .btn {
+    flex: 1 0 auto;
+  }
+  #vocabulary-app .filters button {
+    font-size: 11.5px;
+    padding: 8px 6px;
+  }
+  #vocabulary-app .hero-art {
+    top: 27%;
+    bottom: 21%;
+    width: 43%;
+  }
+  #vocabulary-app .hero-art .onie {
+    inset: -5% -1%;
+  }
+  #vocabulary-app .banner p {
+    width: 56.5%;
+  }
+}
+@media (max-width: 389px) {
+  #vocabulary-app .nav nav button {
+    font-size: 12px;
+  }
+  #vocabulary-app .nav nav small {
+    font-size: 9px;
+    padding: 0 3px;
+  }
+  #vocabulary-app .banner {
+    padding: 18px 14px 20px;
+  }
+  #vocabulary-app .hero-cta .btn,
+  #vocabulary-app .act .btn {
+    font-size: 12px;
+    padding: 9px 6px;
+    gap: 5px;
+  }
+  #vocabulary-app .hero-art {
+    right: -1%;
+    width: 42%;
+  }
+  #vocabulary-app .banner p {
+    font-size: 12px;
+  }
+  #vocabulary-app .filters {
+    gap: 4px;
+  }
+  #vocabulary-app .filters button {
+    font-size: 11px;
+    padding: 8px 5px;
+  }
+  #vocabulary-app .crumb {
+    gap: 3px;
+    font-size: 11px;
+  }
+  #vocabulary-app .toc button {
+    font-size: 11px;
+    gap: 4px;
+  }
+  #vocabulary-app .aside-card {
+    padding: 9px;
+  }
+  #vocabulary-app .aside-card .btn {
+    font-size: 11px;
+  }
+  #vocabulary-app .aside-card > .row {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #vocabulary-app .aside-card > .row span {
+    font-size: 11px;
+  }
+  #vocabulary-app .wordtop .tight button {
+    width: 31px;
+  }
+  #vocabulary-app .reading-box > .split > span,
+  #vocabulary-app .reading-box .link {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #vocabulary-app .word-tools {
+    flex-wrap: wrap;
+  }
+  #vocabulary-app .word-tools .find {
+    flex-basis: 100%;
+  }
+  #vocabulary-app .word-tools select {
+    max-width: 100%;
+    width: 100%;
+  }
+  #vocabulary-app .act {
+    gap: 6px;
+  }
+  #vocabulary-app .act .save {
+    width: 40px;
+  }
+  #vocabulary-app .exercise .row,
+  #vocabulary-app .rating {
+    gap: 6px;
+  }
+  #vocabulary-app .exercise .btn,
+  #vocabulary-app .rating .btn {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #vocabulary-app .inModal {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 352px) {
+  #vocabulary-app .nav nav button {
+    font-size: 11px;
+  }
+  #vocabulary-app .crumb button:first-child svg,
+  #vocabulary-app .toc button span,
+  #vocabulary-app .filters button svg.lucide {
+    display: none;
+  }
+  #vocabulary-app .crumb {
+    gap: 2px;
+  }
+  #vocabulary-app .act .btn svg {
+    display: none;
+  }
+  #vocabulary-app .aside-card .ring {
+    width: 34px;
+    height: 34px;
+  }
+  #vocabulary-app .filters button {
+    font-size: 10.5px;
+    letter-spacing: -0.2px;
+  }
+  #vocabulary-app .banner h1 {
+    font-size: 26px;
+  }
+  #vocabulary-app .hero-cta .btn {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #vocabulary-app * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

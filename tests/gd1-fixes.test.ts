@@ -159,7 +159,7 @@ describe("GĐ1 Bug Fixes Verification", () => {
     expect(toolsPage).toContain("TOTAL_TOOLS_HUB_COUNT");
 
     const homePage = read("src/app/page.tsx");
-    expect(homePage).toContain("getPlatformCounts");
+    expect(homePage).toContain("computeTestCounts");
     expect(homePage).toContain("maxObjectiveQuestionsPerTest");
   });
 

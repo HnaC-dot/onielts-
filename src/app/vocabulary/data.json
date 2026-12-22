@@ -1,0 +1,5564 @@
+{
+ "source": "cambridge-ielts-21-academic-reading-test-1",
+ "passageTitles": [
+  "The Davies Sisters",
+  "Why we need silence",
+  "Book review: The World of Sugar by Ulbe Bosma"
+ ],
+ "corpus": {
+  "tests": 262,
+  "passages": 786,
+  "frequency": "Số bài đọc có ít nhất một dạng ở forms. Không phân biệt hoa thường, từ loại hoặc nghĩa. Các từ ghép có gạch nối được giữ nguyên. literalPassageCount chỉ đếm nguyên dạng ghi ở cột en, không mở rộng biến thể."
+ },
+ "items": [
+  {
+   "id": 101,
+   "passage": 1,
+   "number": 1,
+   "word": "amass",
+   "ipa": "əˈmæs",
+   "pos": "v",
+   "meaning": "tích lũy được nhiều",
+   "paragraph": "1",
+   "asRead": "amassed",
+   "phrase": "amassed a fortune",
+   "source": "Gwendoline (1882-1951) and Margaret (1884-1963) Davies were the granddaughters of David Davies, a Welshman who amassed a fortune in the shipping and mining industries.",
+   "translation": "Gwendoline (1882-1951) và Margaret (1884-1963) Davies là cháu gái của David Davies, một người xứ Wales đã tích lũy được khối tài sản lớn nhờ ngành vận tải biển và khai mỏ.",
+   "synonyms": [
+    {
+     "en": "accumulate",
+     "vi": "tích lũy",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "build up",
+     "vi": "gây dựng",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "gather",
+     "vi": "gom góp",
+     "literalPassageCount": 17
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "amass",
+    "amassed",
+    "amassing"
+   ],
+   "note": "Câu 1 • Chú ý động từ amass thường đi với fortune, wealth hoặc evidence. Nó gợi ý quá trình tích lũy dần."
+  },
+  {
+   "id": 102,
+   "passage": 1,
+   "number": 2,
+   "word": "fortune",
+   "ipa": "ˈfɔːtʃuːn",
+   "pos": "n",
+   "meaning": "khối tài sản lớn",
+   "paragraph": "1",
+   "asRead": "fortune",
+   "phrase": "amassed a fortune",
+   "source": "Gwendoline (1882-1951) and Margaret (1884-1963) Davies were the granddaughters of David Davies, a Welshman who amassed a fortune in the shipping and mining industries.",
+   "translation": "Gwendoline (1882-1951) và Margaret (1884-1963) Davies là cháu gái của David Davies, một người xứ Wales đã tích lũy được khối tài sản lớn nhờ ngành vận tải biển và khai mỏ.",
+   "synonyms": [
+    {
+     "en": "wealth",
+     "vi": "của cải",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "riches",
+     "vi": "của cải kếch xù",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "a large sum",
+     "vi": "khoản tiền lớn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "fortune",
+    "fortunes"
+   ],
+   "note": "Câu 1 • Cụm amassed a fortune được diễn đạt lại bằng wealth. Ở đây fortune mang nghĩa tài sản, khác với good fortune (may mắn)."
+  },
+  {
+   "id": 103,
+   "passage": 1,
+   "number": 3,
+   "word": "wealthy",
+   "ipa": "ˈwelθi",
+   "pos": "adj",
+   "meaning": "giàu có",
+   "paragraph": "1",
+   "asRead": "wealthiest",
+   "phrase": "wealthiest unmarried women",
+   "source": "In 1907, when Gwendoline came into her inheritance (Margaret would follow in 1909), the sisters were said to be the wealthiest unmarried women in Britain.",
+   "translation": "Năm 1907, khi Gwendoline nhận phần thừa kế của mình (Margaret nhận sau đó vào năm 1909), hai chị em được cho là những phụ nữ chưa kết hôn giàu nhất nước Anh.",
+   "synonyms": [
+    {
+     "en": "rich",
+     "vi": "giàu",
+     "literalPassageCount": 67
+    },
+    {
+     "en": "affluent",
+     "vi": "sung túc",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "well-off",
+     "vi": "khá giả",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 38,
+   "forms": [
+    "wealthy",
+    "wealthier",
+    "wealthiest"
+   ],
+   "note": "Wealthiest là dạng so sánh nhất. “Khá giả” nhẹ hơn “giàu có”."
+  },
+  {
+   "id": 104,
+   "passage": 1,
+   "number": 4,
+   "word": "upbringing",
+   "ipa": "ˈʌpbrɪŋɪŋ",
+   "pos": "n",
+   "meaning": "cách được nuôi dạy từ nhỏ",
+   "paragraph": "1",
+   "asRead": "upbringing",
+   "phrase": "religious upbringing",
+   "source": "Their religious upbringing in rural Wales gave them a deep sense of social responsibility and they chose to use their inheritance for cultural and philanthropic purposes.",
+   "translation": "Được nuôi dạy trong một gia đình sùng đạo ở vùng nông thôn xứ Wales, hai chị em ý thức sâu sắc về trách nhiệm xã hội và quyết định dùng tài sản thừa kế cho các hoạt động văn hóa và thiện nguyện.",
+   "synonyms": [
+    {
+     "en": "childhood",
+     "vi": "tuổi thơ",
+     "literalPassageCount": 35
+    },
+    {
+     "en": "early training",
+     "vi": "sự rèn dạy từ nhỏ",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "early education",
+     "vi": "giáo dục thuở nhỏ",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "upbringing"
+   ],
+   "note": "Câu 8 • Childhood chỉ cả thời thơ ấu. Upbringing nhấn mạnh cách người lớn nuôi dạy một đứa trẻ trong giai đoạn đó."
+  },
+  {
+   "id": 105,
+   "passage": 1,
+   "number": 5,
+   "word": "philanthropic",
+   "ipa": "ˌfɪlənˈθrɒpɪk",
+   "pos": "adj",
+   "meaning": "vì mục đích thiện nguyện",
+   "paragraph": "1",
+   "asRead": "philanthropic",
+   "phrase": "philanthropic purposes",
+   "source": "Their religious upbringing in rural Wales gave them a deep sense of social responsibility and they chose to use their inheritance for cultural and philanthropic purposes.",
+   "translation": "Được nuôi dạy trong một gia đình sùng đạo ở vùng nông thôn xứ Wales, hai chị em ý thức sâu sắc về trách nhiệm xã hội và quyết định dùng tài sản thừa kế cho các hoạt động văn hóa và thiện nguyện.",
+   "synonyms": [
+    {
+     "en": "charitable",
+     "vi": "từ thiện",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "humanitarian",
+     "vi": "nhân đạo",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "benevolent",
+     "vi": "nhân ái",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "philanthropic"
+   ],
+   "note": "Charitable nhấn mạnh giúp người khó khăn. Humanitarian thường gắn với việc giảm bớt đau khổ."
+  },
+  {
+   "id": 106,
+   "passage": 1,
+   "number": 6,
+   "word": "rigorously",
+   "ipa": "ˈrɪɡərəsli",
+   "pos": "adv",
+   "meaning": "một cách nghiêm ngặt",
+   "paragraph": "2",
+   "asRead": "rigorously",
+   "phrase": "rigorously geared toward",
+   "source": "While there was no real family history of art collecting, the sisters' education was rigorously geared toward such pursuits.",
+   "translation": "Dù gia đình hầu như không có truyền thống sưu tầm nghệ thuật, hai chị em được giáo dục một cách bài bản theo hướng khuyến khích những thú vui như vậy.",
+   "synonyms": [
+    {
+     "en": "strictly",
+     "vi": "nghiêm ngặt",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "carefully",
+     "vi": "cẩn trọng",
+     "literalPassageCount": 56
+    },
+    {
+     "en": "thoroughly",
+     "vi": "kỹ lưỡng",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "rigorously"
+   ],
+   "note": "Rigorously diễn tả mức độ chặt chẽ trong cách giáo dục hai chị em."
+  },
+  {
+   "id": 107,
+   "passage": 1,
+   "number": 7,
+   "word": "pursuit",
+   "ipa": "pəˈsjuːt",
+   "pos": "n",
+   "meaning": "hoạt động theo đuổi vì yêu thích",
+   "paragraph": "2",
+   "asRead": "pursuits",
+   "phrase": "such pursuits",
+   "source": "While there was no real family history of art collecting, the sisters' education was rigorously geared toward such pursuits.",
+   "translation": "Dù gia đình hầu như không có truyền thống sưu tầm nghệ thuật, hai chị em được giáo dục một cách bài bản theo hướng khuyến khích những thú vui như vậy.",
+   "synonyms": [
+    {
+     "en": "activity",
+     "vi": "hoạt động",
+     "literalPassageCount": 91
+    },
+    {
+     "en": "interest",
+     "vi": "sở thích",
+     "literalPassageCount": 106
+    },
+    {
+     "en": "pastime",
+     "vi": "thú tiêu khiển",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "pursuit",
+    "pursuits"
+   ],
+   "note": "Câu 2 • Such pursuits chỉ các hoạt động như art collecting. Trong pursuit of a goal, pursuit lại mang nghĩa sự theo đuổi."
+  },
+  {
+   "id": 108,
+   "passage": 1,
+   "number": 8,
+   "word": "extensive",
+   "ipa": "ɪkˈstensɪv",
+   "pos": "adj",
+   "meaning": "chi tiết và bao quát",
+   "paragraph": "2",
+   "asRead": "extensive",
+   "phrase": "extensive notes",
+   "source": "Their London school focused on cultural rather than academic study, and they travelled extensively with their governess, Jane Blaker, visiting art galleries and making extensive notes on the collections there.",
+   "translation": "Trường của họ ở London chú trọng bồi dưỡng văn hóa hơn là học thuật. Họ cùng cô gia sư Jane Blaker đi nhiều nơi, thăm các phòng tranh và ghi chép rất kỹ về những bộ sưu tập ở đó.",
+   "synonyms": [
+    {
+     "en": "detailed",
+     "vi": "chi tiết",
+     "literalPassageCount": 36
+    },
+    {
+     "en": "comprehensive",
+     "vi": "toàn diện",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "lengthy",
+     "vi": "dài",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 56,
+   "forms": [
+    "extensive"
+   ],
+   "note": "Câu 3 • Cụm extensive notes ứng với lengthy notes. Extensive nhấn mạnh độ bao quát, lengthy nhấn mạnh độ dài."
+  },
+  {
+   "id": 109,
+   "passage": 1,
+   "number": 9,
+   "word": "roughly",
+   "ipa": "ˈrʌfli",
+   "pos": "adv",
+   "meaning": "xấp xỉ, gần như",
+   "paragraph": "3",
+   "asRead": "roughly",
+   "phrase": "roughly coincided",
+   "source": "The sisters began to make regular art purchases from 1908, which roughly coincided with the dates of their inheritance.",
+   "translation": "Hai chị em bắt đầu mua tác phẩm nghệ thuật thường xuyên từ năm 1908, gần trùng với thời điểm họ nhận thừa kế.",
+   "synonyms": [
+    {
+     "en": "approximately",
+     "vi": "xấp xỉ",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "more or less",
+     "vi": "ít nhiều",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "almost",
+     "vi": "gần như",
+     "literalPassageCount": 229
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "roughly"
+   ],
+   "note": "Roughly là tín hiệu ước lượng. Hai mốc thời gian có thể lệch nhau một chút."
+  },
+  {
+   "id": 110,
+   "passage": 1,
+   "number": 10,
+   "word": "coincide",
+   "ipa": "ˌkəʊɪnˈsaɪd",
+   "pos": "v",
+   "meaning": "trùng thời điểm",
+   "paragraph": "3",
+   "asRead": "coincided",
+   "phrase": "coincided with the dates",
+   "source": "The sisters began to make regular art purchases from 1908, which roughly coincided with the dates of their inheritance.",
+   "translation": "Hai chị em bắt đầu mua tác phẩm nghệ thuật thường xuyên từ năm 1908, gần trùng với thời điểm họ nhận thừa kế.",
+   "synonyms": [
+    {
+     "en": "correspond",
+     "vi": "tương ứng",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "match",
+     "vi": "trùng khớp",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "overlap",
+     "vi": "trùng một phần",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "coincide",
+    "coincides",
+    "coincided",
+    "coinciding"
+   ],
+   "note": "Dùng coincide with + mốc thời gian hoặc sự kiện. Overlap có thể chỉ trùng một phần."
+  },
+  {
+   "id": 111,
+   "passage": 1,
+   "number": 11,
+   "word": "various",
+   "ipa": "ˈveəriəs",
+   "pos": "adj",
+   "meaning": "nhiều người khác nhau",
+   "paragraph": "3",
+   "asRead": "various",
+   "phrase": "various people",
+   "source": "They took advice from various people, including the art dealer Hugh Blaker (the brother of Jane Blaker) and David Croal Thompson, who was also an art dealer.",
+   "translation": "Họ tham khảo ý kiến của nhiều người, trong đó có nhà buôn tranh Hugh Blaker (anh em ruột với Jane Blaker) và David Croal Thompson, cũng là một nhà buôn tranh.",
+   "synonyms": [
+    {
+     "en": "different",
+     "vi": "khác nhau",
+     "literalPassageCount": 370
+    },
+    {
+     "en": "several",
+     "vi": "một số",
+     "literalPassageCount": 227
+    },
+    {
+     "en": "a range of",
+     "vi": "nhiều đối tượng khác nhau",
+     "literalPassageCount": 39
+    }
+   ],
+   "frequency": 140,
+   "forms": [
+    "various"
+   ],
+   "note": "Sau various là một danh từ đếm được số nhiều. Several nhấn mạnh số lượng hơn sự đa dạng."
+  },
+  {
+   "id": 112,
+   "passage": 1,
+   "number": 12,
+   "word": "assume",
+   "ipa": "əˈsjuːm",
+   "pos": "v",
+   "meaning": "cho là đúng dù chưa kiểm chứng",
+   "paragraph": "3",
+   "asRead": "assumed",
+   "phrase": "long assumed",
+   "source": "While it was long assumed that these men were largely responsible for the nature of the sisters' collection, it has recently been accepted that Gwendoline and Margaret retained a far more active role in the process.",
+   "translation": "Từ lâu người ta vẫn cho rằng hai người đàn ông này có vai trò chính trong việc định hình bộ sưu tập. Gần đây, người ta mới công nhận rằng Gwendoline và Margaret giữ vai trò chủ động hơn nhiều trong quá trình ấy.",
+   "synonyms": [
+    {
+     "en": "suppose",
+     "vi": "cho rằng",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "presume",
+     "vi": "mặc nhiên cho rằng",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "believe",
+     "vi": "tin rằng",
+     "literalPassageCount": 138
+    }
+   ],
+   "frequency": 72,
+   "forms": [
+    "assume",
+    "assumes",
+    "assumed",
+    "assuming"
+   ],
+   "note": "Long assumed báo hiệu một nhận định từng được tin trong thời gian dài. Đọc tiếp để tìm thông tin điều chỉnh nhận định ấy."
+  },
+  {
+   "id": 113,
+   "passage": 1,
+   "number": 13,
+   "word": "largely",
+   "ipa": "ˈlɑːdʒli",
+   "pos": "adv",
+   "meaning": "phần lớn, chủ yếu",
+   "paragraph": "3",
+   "asRead": "largely",
+   "phrase": "largely responsible",
+   "source": "While it was long assumed that these men were largely responsible for the nature of the sisters' collection, it has recently been accepted that Gwendoline and Margaret retained a far more active role in the process.",
+   "translation": "Từ lâu người ta vẫn cho rằng hai người đàn ông này có vai trò chính trong việc định hình bộ sưu tập. Gần đây, người ta mới công nhận rằng Gwendoline và Margaret giữ vai trò chủ động hơn nhiều trong quá trình ấy.",
+   "synonyms": [
+    {
+     "en": "mainly",
+     "vi": "chủ yếu",
+     "literalPassageCount": 69
+    },
+    {
+     "en": "mostly",
+     "vi": "phần lớn",
+     "literalPassageCount": 63
+    },
+    {
+     "en": "primarily",
+     "vi": "chính yếu",
+     "literalPassageCount": 36
+    }
+   ],
+   "frequency": 85,
+   "forms": [
+    "largely"
+   ],
+   "note": "Largely vẫn để ngỏ những yếu tố khác cùng góp phần. Chú ý các từ tuyệt đối như entirely trong câu hỏi."
+  },
+  {
+   "id": 114,
+   "passage": 1,
+   "number": 14,
+   "word": "retain",
+   "ipa": "rɪˈteɪn",
+   "pos": "v",
+   "meaning": "tiếp tục giữ",
+   "paragraph": "3",
+   "asRead": "retained",
+   "phrase": "retained a far more active role",
+   "source": "While it was long assumed that these men were largely responsible for the nature of the sisters' collection, it has recently been accepted that Gwendoline and Margaret retained a far more active role in the process.",
+   "translation": "Từ lâu người ta vẫn cho rằng hai người đàn ông này có vai trò chính trong việc định hình bộ sưu tập. Gần đây, người ta mới công nhận rằng Gwendoline và Margaret giữ vai trò chủ động hơn nhiều trong quá trình ấy.",
+   "synonyms": [
+    {
+     "en": "keep",
+     "vi": "giữ",
+     "literalPassageCount": 156
+    },
+    {
+     "en": "maintain",
+     "vi": "duy trì",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "hold on to",
+     "vi": "giữ lấy",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "retain",
+    "retains",
+    "retained",
+    "retaining"
+   ],
+   "note": "Retain a role nghĩa là tiếp tục giữ vai trò vốn có. Take on a role lại cho biết một người bắt đầu đảm nhận vai trò đó."
+  },
+  {
+   "id": 115,
+   "passage": 1,
+   "number": 15,
+   "word": "reveal",
+   "ipa": "rɪˈviːl",
+   "pos": "v",
+   "meaning": "cho thấy điều trước đó chưa rõ",
+   "paragraph": "4",
+   "asRead": "reveal",
+   "phrase": "reveal their preference",
+   "source": "The sisters' journals reveal their preference for Old Master paintings.",
+   "translation": "Nhật ký của hai chị em cho thấy họ đặc biệt ưa thích tranh của các bậc thầy hội họa châu Âu thời trước.",
+   "synonyms": [
+    {
+     "en": "show",
+     "vi": "cho thấy",
+     "literalPassageCount": 158
+    },
+    {
+     "en": "indicate",
+     "vi": "chỉ ra",
+     "literalPassageCount": 49
+    },
+    {
+     "en": "demonstrate",
+     "vi": "cho thấy rõ",
+     "literalPassageCount": 29
+    }
+   ],
+   "frequency": 118,
+   "forms": [
+    "reveal",
+    "reveals",
+    "revealed",
+    "revealing"
+   ],
+   "note": "Câu 4 • Journals reveal tương ứng với journals showed. Dạng quá khứ trong câu hỏi không làm thay đổi quan hệ này."
+  },
+  {
+   "id": 116,
+   "passage": 1,
+   "number": 16,
+   "word": "preference",
+   "ipa": "ˈprefrəns",
+   "pos": "n",
+   "meaning": "sự ưa thích hơn",
+   "paragraph": "4",
+   "asRead": "preference",
+   "phrase": "preference for Old Master paintings",
+   "source": "The sisters' journals reveal their preference for Old Master paintings.",
+   "translation": "Nhật ký của hai chị em cho thấy họ đặc biệt ưa thích tranh của các bậc thầy hội họa châu Âu thời trước.",
+   "synonyms": [
+    {
+     "en": "liking",
+     "vi": "sự yêu thích",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "fondness",
+     "vi": "sự yêu mến",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "taste",
+     "vi": "gu ưa thích",
+     "literalPassageCount": 28
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "preference",
+    "preferences"
+   ],
+   "note": "Câu 4 • Reveal their preference for chuyển thành showed they liked. Preference còn gợi ý thích một thứ hơn thứ khác."
+  },
+  {
+   "id": 117,
+   "passage": 1,
+   "number": 17,
+   "word": "initially",
+   "ipa": "ɪˈnɪʃəli",
+   "pos": "adv",
+   "meaning": "lúc đầu",
+   "paragraph": "4",
+   "asRead": "initially",
+   "phrase": "initially made very few attempts",
+   "source": "Yet they initially made very few attempts to secure any such works.",
+   "translation": "Thế nhưng lúc đầu họ hiếm khi tìm cách mua những tác phẩm như vậy.",
+   "synonyms": [
+    {
+     "en": "at first",
+     "vi": "ban đầu",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "originally",
+     "vi": "thuở đầu",
+     "literalPassageCount": 49
+    },
+    {
+     "en": "to begin with",
+     "vi": "lúc mới bắt đầu",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 53,
+   "forms": [
+    "initially"
+   ],
+   "note": "Initially báo hiệu bức tranh ở giai đoạn đầu. Để thấy điều thay đổi, hãy tìm các mốc thời gian ở đoạn sau."
+  },
+  {
+   "id": 118,
+   "passage": 1,
+   "number": 18,
+   "word": "attempt",
+   "ipa": "əˈtempt",
+   "pos": "n",
+   "meaning": "nỗ lực làm điều gì",
+   "paragraph": "4",
+   "asRead": "attempts",
+   "phrase": "attempts to secure",
+   "source": "Yet they initially made very few attempts to secure any such works.",
+   "translation": "Thế nhưng lúc đầu họ hiếm khi tìm cách mua những tác phẩm như vậy.",
+   "synonyms": [
+    {
+     "en": "effort",
+     "vi": "nỗ lực",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "try",
+     "vi": "lần thử",
+     "literalPassageCount": 82
+    },
+    {
+     "en": "bid",
+     "vi": "nỗ lực nhằm đạt được",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 94,
+   "forms": [
+    "attempt",
+    "attempts"
+   ],
+   "note": "Make an attempt to do something = try to do something. An attempt chưa cho biết kết quả có thành công hay không."
+  },
+  {
+   "id": 119,
+   "passage": 1,
+   "number": 19,
+   "word": "secure",
+   "ipa": "sɪˈkjʊə",
+   "pos": "v",
+   "meaning": "tìm cách có được",
+   "paragraph": "4",
+   "asRead": "secure",
+   "phrase": "secure any such works",
+   "source": "Yet they initially made very few attempts to secure any such works.",
+   "translation": "Thế nhưng lúc đầu họ hiếm khi tìm cách mua những tác phẩm như vậy.",
+   "synonyms": [
+    {
+     "en": "obtain",
+     "vi": "có được",
+     "literalPassageCount": 28
+    },
+    {
+     "en": "acquire",
+     "vi": "sở hữu được",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "get",
+     "vi": "lấy được",
+     "literalPassageCount": 241
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "secure",
+    "secured",
+    "securing"
+   ],
+   "note": "Sau secure là works, tức các tác phẩm nghệ thuật. Nghĩa cần tìm là có được, khác với nghĩa giữ an toàn."
+  },
+  {
+   "id": 120,
+   "passage": 1,
+   "number": 20,
+   "word": "means",
+   "ipa": "miːnz",
+   "pos": "n",
+   "meaning": "khả năng tài chính",
+   "paragraph": "4",
+   "asRead": "means",
+   "phrase": "beyond their means",
+   "source": "Quite simply, high quality Old Master works were, if not beyond their means, then beyond what they were willing to pay for them.",
+   "translation": "Nói đơn giản, ngay cả khi đủ khả năng mua những tác phẩm chất lượng cao của các danh họa xưa, họ vẫn thấy giá tranh vượt quá mức mình sẵn lòng trả.",
+   "synonyms": [
+    {
+     "en": "resources",
+     "vi": "nguồn lực",
+     "literalPassageCount": 109
+    },
+    {
+     "en": "funds",
+     "vi": "tiền sẵn có",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "budget",
+     "vi": "ngân sách",
+     "literalPassageCount": 12
+    }
+   ],
+   "frequency": 194,
+   "forms": [
+    "means"
+   ],
+   "note": "Học cả cụm beyond one's means, tức vượt quá khả năng chi trả. Means trong a means of transport lại chỉ phương tiện."
+  },
+  {
+   "id": 121,
+   "passage": 1,
+   "number": 21,
+   "word": "willing",
+   "ipa": "ˈwɪlɪŋ",
+   "pos": "adj",
+   "meaning": "sẵn lòng làm gì",
+   "paragraph": "4",
+   "asRead": "willing",
+   "phrase": "willing to pay",
+   "source": "Quite simply, high quality Old Master works were, if not beyond their means, then beyond what they were willing to pay for them.",
+   "translation": "Nói đơn giản, ngay cả khi đủ khả năng mua những tác phẩm chất lượng cao của các danh họa xưa, họ vẫn thấy giá tranh vượt quá mức mình sẵn lòng trả.",
+   "synonyms": [
+    {
+     "en": "prepared",
+     "vi": "sẵn lòng",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "ready",
+     "vi": "sẵn sàng",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "inclined",
+     "vi": "có ý muốn",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "willing"
+   ],
+   "note": "Phân biệt willing to pay (sẵn lòng trả) và able to pay (có khả năng trả). Trong bài, người mua có thể đủ tiền mà vẫn thấy giá quá cao."
+  },
+  {
+   "id": 122,
+   "passage": 1,
+   "number": 22,
+   "word": "fashionable",
+   "ipa": "ˈfæʃənəbl",
+   "pos": "adj",
+   "meaning": "đang được ưa chuộng",
+   "paragraph": "4",
+   "asRead": "fashionable",
+   "phrase": "the fashionable, safe variety",
+   "source": "Instead, their early purchases were of the fashionable, safe variety, and included, for example, paintings by the French artist Jean-Baptiste-Camille Corot.",
+   "translation": "Thay vào đó, ban đầu họ chọn mua những tác phẩm đang thịnh hành và ít rủi ro, chẳng hạn như tranh của họa sĩ Pháp Jean-Baptiste-Camille Corot.",
+   "synonyms": [
+    {
+     "en": "popular",
+     "vi": "được ưa chuộng",
+     "literalPassageCount": 103
+    },
+    {
+     "en": "in demand",
+     "vi": "được săn đón",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "in style",
+     "vi": "đang thịnh hành",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "fashionable"
+   ],
+   "note": "Trong bài, fashionable miêu tả kiểu tranh hợp thị hiếu của người mua đương thời."
+  },
+  {
+   "id": 123,
+   "passage": 1,
+   "number": 23,
+   "word": "champion",
+   "ipa": "ˈtʃæmpiən",
+   "pos": "n",
+   "meaning": "người nhiệt thành ủng hộ",
+   "paragraph": "5",
+   "asRead": "champion",
+   "phrase": "a champion of contemporary French art",
+   "source": "We know that Hugh Blaker, as a champion of contemporary French art, had a hand in the decision, and we know also that they would have seen examples on their various trips to Paris.",
+   "translation": "Ta biết rằng Hugh Blaker, một người nhiệt thành ủng hộ nghệ thuật Pháp đương thời, có góp phần vào quyết định ấy. Ta cũng biết hai chị em hẳn đã thấy những tác phẩm như thế trong nhiều chuyến đi Paris.",
+   "synonyms": [
+    {
+     "en": "supporter",
+     "vi": "người ủng hộ",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "advocate",
+     "vi": "người lên tiếng ủng hộ",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "defender",
+     "vi": "người bảo vệ",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "champion",
+    "champions"
+   ],
+   "note": "Câu 10 • Champion là danh từ chỉ người ủng hộ. Từ opposed trong câu hỏi diễn tả thái độ ngược lại."
+  },
+  {
+   "id": 124,
+   "passage": 1,
+   "number": 24,
+   "word": "have a hand in",
+   "ipa": "hæv ə ˈhænd ɪn",
+   "pos": "phr",
+   "meaning": "góp phần tác động đến",
+   "paragraph": "5",
+   "asRead": "had a hand in",
+   "phrase": "had a hand in the decision",
+   "source": "We know that Hugh Blaker, as a champion of contemporary French art, had a hand in the decision, and we know also that they would have seen examples on their various trips to Paris.",
+   "translation": "Ta biết rằng Hugh Blaker, một người nhiệt thành ủng hộ nghệ thuật Pháp đương thời, có góp phần vào quyết định ấy. Ta cũng biết hai chị em hẳn đã thấy những tác phẩm như thế trong nhiều chuyến đi Paris.",
+   "synonyms": [
+    {
+     "en": "influence",
+     "vi": "tác động đến",
+     "literalPassageCount": 91
+    },
+    {
+     "en": "contribute to",
+     "vi": "góp phần vào",
+     "literalPassageCount": 28
+    },
+    {
+     "en": "play a part in",
+     "vi": "có vai trò trong",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "had a hand in"
+   ],
+   "note": "Have a hand in chỉ sự góp phần. Cụm này chưa đủ để kết luận một người tự mình quyết định tất cả."
+  },
+  {
+   "id": 125,
+   "passage": 1,
+   "number": 25,
+   "word": "precise",
+   "ipa": "prɪˈsaɪs",
+   "pos": "adj",
+   "meaning": "chính xác, cụ thể",
+   "paragraph": "5",
+   "asRead": "precise",
+   "phrase": "the precise reason",
+   "source": "Whatever the precise reason for this change, their first purchases of Impressionist art, made in October 1912, were scenes of Venice by the French artist Claude Monet.",
+   "translation": "Dù lý do chính xác cho sự thay đổi ấy là gì thì những tác phẩm Ấn tượng đầu tiên họ mua vào tháng 10 năm 1912 là các bức họa phong cảnh Venice của họa sĩ Pháp Claude Monet.",
+   "synonyms": [
+    {
+     "en": "exact",
+     "vi": "chính xác",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "specific",
+     "vi": "cụ thể",
+     "literalPassageCount": 115
+    },
+    {
+     "en": "particular",
+     "vi": "riêng biệt",
+     "literalPassageCount": 193
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "precise"
+   ],
+   "note": "Whatever the precise reason cho biết nguyên nhân cụ thể vẫn để ngỏ, dù tác giả biết rõ thời điểm mua tranh."
+  },
+  {
+   "id": 126,
+   "passage": 1,
+   "number": 26,
+   "word": "bulk",
+   "ipa": "bʌlk",
+   "pos": "n",
+   "meaning": "phần lớn của tổng thể",
+   "paragraph": "5",
+   "asRead": "bulk",
+   "phrase": "the bulk of their Impressionist collection",
+   "source": "Over the next 12 years, the sisters amassed the bulk of their Impressionist collection, including six further works by Monet, two more by Manet, and three by Renoir, including his well-known painting La Parisienne.",
+   "translation": "Trong 12 năm tiếp theo, hai chị em đã tập hợp được phần lớn bộ sưu tập tranh Ấn tượng của mình, gồm sáu tác phẩm nữa của Monet, hai của Manet và ba của Renoir, trong đó có bức La Parisienne nổi tiếng.",
+   "synonyms": [
+    {
+     "en": "most",
+     "vi": "phần lớn",
+     "literalPassageCount": 591
+    },
+    {
+     "en": "the majority",
+     "vi": "đa số",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "the greater part",
+     "vi": "phần nhiều hơn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "bulk"
+   ],
+   "note": "The bulk of = most of. Ở đây bulk chỉ phần lớn bộ sưu tập, không liên quan đến kích thước tranh."
+  },
+  {
+   "id": 127,
+   "passage": 1,
+   "number": 27,
+   "word": "finance",
+   "ipa": "ˈfaɪnæns",
+   "pos": "v",
+   "meaning": "đài thọ chi phí",
+   "paragraph": "6",
+   "asRead": "finance",
+   "phrase": "finance the safe passage",
+   "source": "Their initial response to the war effort was to finance the safe passage of artists from occupied Belgium to Wales, as a humanitarian act, but also with the hope of establishing a vibrant artists' community in the area.",
+   "translation": "Ban đầu, để góp sức trong thời chiến, họ đài thọ chi phí đưa các nghệ sĩ từ nước Bỉ bị chiếm đóng đến xứ Wales an toàn. Họ làm vậy vì lý do nhân đạo và vì mong muốn xây dựng một cộng đồng nghệ sĩ sôi nổi tại đây.",
+   "synonyms": [
+    {
+     "en": "fund",
+     "vi": "cấp kinh phí",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "pay for",
+     "vi": "chi trả",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "sponsor",
+     "vi": "tài trợ",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 12,
+   "forms": [
+    "finance",
+    "financed",
+    "financing"
+   ],
+   "note": "Finance đứng sau to nên là động từ. Finance a project có nghĩa là cấp tiền để thực hiện một dự án."
+  },
+  {
+   "id": 128,
+   "passage": 1,
+   "number": 28,
+   "word": "establish",
+   "ipa": "ɪˈstæblɪʃ",
+   "pos": "v",
+   "meaning": "thành lập, gây dựng",
+   "paragraph": "6",
+   "asRead": "establishing",
+   "phrase": "establishing a vibrant artists' community",
+   "source": "Their initial response to the war effort was to finance the safe passage of artists from occupied Belgium to Wales, as a humanitarian act, but also with the hope of establishing a vibrant artists' community in the area.",
+   "translation": "Ban đầu, để góp sức trong thời chiến, họ đài thọ chi phí đưa các nghệ sĩ từ nước Bỉ bị chiếm đóng đến xứ Wales an toàn. Họ làm vậy vì lý do nhân đạo và vì mong muốn xây dựng một cộng đồng nghệ sĩ sôi nổi tại đây.",
+   "synonyms": [
+    {
+     "en": "create",
+     "vi": "tạo ra",
+     "literalPassageCount": 180
+    },
+    {
+     "en": "found",
+     "vi": "sáng lập",
+     "literalPassageCount": 418
+    },
+    {
+     "en": "set up",
+     "vi": "lập nên",
+     "literalPassageCount": 55
+    }
+   ],
+   "frequency": 128,
+   "forms": [
+    "establish",
+    "establishes",
+    "established",
+    "establishing"
+   ],
+   "note": "Found ở nghĩa sáng lập có quá khứ là founded. Đừng nhầm với found là quá khứ của find."
+  },
+  {
+   "id": 129,
+   "passage": 1,
+   "number": 29,
+   "word": "vibrant",
+   "ipa": "ˈvaɪbrənt",
+   "pos": "adj",
+   "meaning": "đầy sức sống",
+   "paragraph": "6",
+   "asRead": "vibrant",
+   "phrase": "a vibrant artists' community",
+   "source": "Their initial response to the war effort was to finance the safe passage of artists from occupied Belgium to Wales, as a humanitarian act, but also with the hope of establishing a vibrant artists' community in the area.",
+   "translation": "Ban đầu, để góp sức trong thời chiến, họ đài thọ chi phí đưa các nghệ sĩ từ nước Bỉ bị chiếm đóng đến xứ Wales an toàn. Họ làm vậy vì lý do nhân đạo và vì mong muốn xây dựng một cộng đồng nghệ sĩ sôi nổi tại đây.",
+   "synonyms": [
+    {
+     "en": "lively",
+     "vi": "sôi nổi",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "dynamic",
+     "vi": "năng động",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "energetic",
+     "vi": "tràn đầy năng lượng",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "vibrant"
+   ],
+   "note": "A vibrant community là cộng đồng có nhiều hoạt động và tràn đầy sức sống. Vibrant cũng có thể tả màu sắc rực rỡ."
+  },
+  {
+   "id": 130,
+   "passage": 1,
+   "number": 30,
+   "word": "conflict",
+   "ipa": "ˈkɒnflɪkt",
+   "pos": "n",
+   "meaning": "xung đột vũ trang",
+   "paragraph": "6",
+   "asRead": "conflict",
+   "phrase": "Later in the conflict",
+   "source": "Later in the conflict, both sisters decided to volunteer at a canteen for troops at Troyes, in northern France; Gwendoline in 1916, followed by Margaret in 1917.",
+   "translation": "Về sau trong chiến tranh, cả hai chị em quyết định tình nguyện làm việc tại một căng tin dành cho binh sĩ ở Troyes, miền bắc nước Pháp. Gwendoline đến năm 1916 và Margaret theo sau năm 1917.",
+   "synonyms": [
+    {
+     "en": "war",
+     "vi": "chiến tranh",
+     "literalPassageCount": 63
+    },
+    {
+     "en": "fighting",
+     "vi": "giao tranh",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "struggle",
+     "vi": "cuộc đấu tranh",
+     "literalPassageCount": 33
+    }
+   ],
+   "frequency": 38,
+   "forms": [
+    "conflict",
+    "conflicts"
+   ],
+   "note": "Câu 6 • Later in the conflict nối lại ý về Chiến tranh thế giới thứ nhất ở đầu đoạn."
+  },
+  {
+   "id": 131,
+   "passage": 1,
+   "number": 31,
+   "word": "tedious",
+   "ipa": "ˈtiːdiəs",
+   "pos": "adj",
+   "meaning": "tẻ nhạt, gây chán nản",
+   "paragraph": "7",
+   "asRead": "tedious",
+   "phrase": "tedious and distressing work",
+   "source": "It was tedious and distressing work, which would have a permanent effect on Gwendoline's health.",
+   "translation": "Đó là công việc vừa tẻ nhạt vừa gây đau lòng, để lại ảnh hưởng lâu dài đến sức khỏe của Gwendoline.",
+   "synonyms": [
+    {
+     "en": "boring",
+     "vi": "nhàm chán",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "dull",
+     "vi": "tẻ nhạt",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "monotonous",
+     "vi": "đơn điệu",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "tedious"
+   ],
+   "note": "Tedious nhấn mạnh cảm giác chán khi công việc kéo dài hoặc lặp lại. Distressing trong cùng câu nói đến cảm xúc đau buồn."
+  },
+  {
+   "id": 132,
+   "passage": 1,
+   "number": 32,
+   "word": "distressing",
+   "ipa": "dɪˈstresɪŋ",
+   "pos": "adj",
+   "meaning": "gây đau buồn hoặc bất an",
+   "paragraph": "7",
+   "asRead": "distressing",
+   "phrase": "distressing work",
+   "source": "It was tedious and distressing work, which would have a permanent effect on Gwendoline's health.",
+   "translation": "Đó là công việc vừa tẻ nhạt vừa gây đau lòng, để lại ảnh hưởng lâu dài đến sức khỏe của Gwendoline.",
+   "synonyms": [
+    {
+     "en": "upsetting",
+     "vi": "gây buồn phiền",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "disturbing",
+     "vi": "gây bất an",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "painful",
+     "vi": "gây đau lòng",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "distressing"
+   ],
+   "note": "So sánh với upsetting trong câu 22 của Passage 2. Cả hai có thể miêu tả tình huống khiến người ta buồn hoặc bất an."
+  },
+  {
+   "id": 133,
+   "passage": 1,
+   "number": 33,
+   "word": "permanent",
+   "ipa": "ˈpɜːmənənt",
+   "pos": "adj",
+   "meaning": "vĩnh viễn, không mất đi",
+   "paragraph": "7",
+   "asRead": "permanent",
+   "phrase": "a permanent effect",
+   "source": "It was tedious and distressing work, which would have a permanent effect on Gwendoline's health.",
+   "translation": "Đó là công việc vừa tẻ nhạt vừa gây đau lòng, để lại ảnh hưởng lâu dài đến sức khỏe của Gwendoline.",
+   "synonyms": [
+    {
+     "en": "lasting",
+     "vi": "lâu dài",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "enduring",
+     "vi": "bền lâu",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "long-term",
+     "vi": "dài hạn",
+     "literalPassageCount": 41
+    }
+   ],
+   "frequency": 19,
+   "forms": [
+    "permanent"
+   ],
+   "note": "Permanent mạnh hơn long-term. Một ảnh hưởng lâu dài vẫn có thể chấm dứt."
+  },
+  {
+   "id": 134,
+   "passage": 1,
+   "number": 34,
+   "word": "numerous",
+   "ipa": "ˈnjuːmərəs",
+   "pos": "adj",
+   "meaning": "rất nhiều",
+   "paragraph": "7",
+   "asRead": "numerous",
+   "phrase": "numerous trips",
+   "source": "Yet on one of numerous trips to nearby Paris, she visited the Bernheim-Jeune Gallery.",
+   "translation": "Tuy vậy, trong một lần đến thăm Paris gần đó, nơi bà thường lui tới, bà đã ghé thăm phòng tranh Bernheim-Jeune.",
+   "synonyms": [
+    {
+     "en": "many",
+     "vi": "nhiều",
+     "literalPassageCount": 590
+    },
+    {
+     "en": "multiple",
+     "vi": "nhiều lần",
+     "literalPassageCount": 40
+    },
+    {
+     "en": "a large number of",
+     "vi": "một số lượng lớn",
+     "literalPassageCount": 16
+    }
+   ],
+   "frequency": 73,
+   "forms": [
+    "numerous"
+   ],
+   "note": "Numerous đi ngay trước danh từ số nhiều. Nếu dùng a large number, cần thêm of trước danh từ."
+  },
+  {
+   "id": 135,
+   "passage": 1,
+   "number": 35,
+   "word": "acquire",
+   "ipa": "əˈkwaɪə",
+   "pos": "v",
+   "meaning": "mua hoặc có được",
+   "paragraph": "7",
+   "asRead": "acquired",
+   "phrase": "acquired two works",
+   "source": "Here she acquired two works by Cézanne - Provençal Landscape and The François Zola Dam.",
+   "translation": "Tại đây bà mua hai tác phẩm của Cézanne là Provençal Landscape và The François Zola Dam.",
+   "synonyms": [
+    {
+     "en": "obtain",
+     "vi": "có được",
+     "literalPassageCount": 28
+    },
+    {
+     "en": "purchase",
+     "vi": "mua",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "secure",
+     "vi": "tìm cách có được",
+     "literalPassageCount": 20
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "acquire",
+    "acquired",
+    "acquiring"
+   ],
+   "note": "Acquire chỉ việc có được hoặc trở thành chủ sở hữu. Purchase nói rõ là đã bỏ tiền ra mua."
+  },
+  {
+   "id": 136,
+   "passage": 1,
+   "number": 36,
+   "word": "ship",
+   "ipa": "ʃɪp",
+   "pos": "v",
+   "meaning": "gửi hàng đi xa",
+   "paragraph": "7",
+   "asRead": "shipped",
+   "phrase": "shipped directly to Bath",
+   "source": "The paintings were shipped directly to Bath, England, where they became the first works by Cézanne to go on display in a public gallery in Britain.",
+   "translation": "Các bức tranh được chuyển thẳng đến Bath, Anh. Tại đó, chúng trở thành những tác phẩm đầu tiên của Cézanne được trưng bày tại một phòng tranh công cộng ở Anh.",
+   "synonyms": [
+    {
+     "en": "send",
+     "vi": "gửi",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "transport",
+     "vi": "vận chuyển",
+     "literalPassageCount": 52
+    },
+    {
+     "en": "deliver",
+     "vi": "giao tới",
+     "literalPassageCount": 31
+    }
+   ],
+   "frequency": 73,
+   "forms": [
+    "ship",
+    "ships",
+    "shipped",
+    "shipping"
+   ],
+   "note": "Ship là động từ chuyển hàng. Từ này không tự xác định phương tiện vận chuyển."
+  },
+  {
+   "id": 137,
+   "passage": 1,
+   "number": 37,
+   "word": "isolation",
+   "ipa": "ˌaɪsəˈleɪʃən",
+   "pos": "n",
+   "meaning": "tình trạng sống tách biệt",
+   "paragraph": "8",
+   "asRead": "isolation",
+   "phrase": "isolation in rural Wales",
+   "source": "Much is made of their isolation in rural Wales and the fact that they didn't make friends with artists or gallery owners.",
+   "translation": "Người ta thường nhấn mạnh việc hai chị em sống tách biệt ở vùng nông thôn xứ Wales và không kết bạn với các nghệ sĩ hay chủ phòng tranh.",
+   "synonyms": [
+    {
+     "en": "separation",
+     "vi": "sự tách biệt",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "remoteness",
+     "vi": "sự xa cách",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "seclusion",
+     "vi": "cảnh sống biệt lập",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "isolation"
+   ],
+   "note": "Câu 7 • Isolation mô tả tình trạng sống tách biệt. Remoteness nhấn mạnh khoảng cách địa lý."
+  },
+  {
+   "id": 138,
+   "passage": 1,
+   "number": 38,
+   "word": "obliged",
+   "ipa": "əˈblaɪdʒd",
+   "pos": "adj",
+   "meaning": "cảm thấy buộc phải làm",
+   "paragraph": "8",
+   "asRead": "obliged",
+   "phrase": "feel obliged to follow",
+   "source": "Yet they didn't feel obliged to follow fashionable tastes and were free to pursue their own preferences.",
+   "translation": "Tuy nhiên, họ không thấy mình buộc phải chạy theo thị hiếu thời thượng và có thể tự do theo đuổi sở thích riêng.",
+   "synonyms": [
+    {
+     "en": "bound",
+     "vi": "có bổn phận",
+     "literalPassageCount": 18
+    },
+    {
+     "en": "compelled",
+     "vi": "buộc phải",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "required",
+     "vi": "được yêu cầu",
+     "literalPassageCount": 110
+    }
+   ],
+   "frequency": 5,
+   "forms": [
+    "obliged"
+   ],
+   "note": "Theo sau feel obliged là to + động từ. Khi đọc, chú ý didn't phủ định cảm giác bị bắt buộc."
+  },
+  {
+   "id": 139,
+   "passage": 1,
+   "number": 39,
+   "word": "follow",
+   "ipa": "ˈfɒləʊ",
+   "pos": "v",
+   "meaning": "làm theo xu hướng",
+   "paragraph": "8",
+   "asRead": "follow",
+   "phrase": "follow fashionable tastes",
+   "source": "Yet they didn't feel obliged to follow fashionable tastes and were free to pursue their own preferences.",
+   "translation": "Tuy nhiên, họ không thấy mình buộc phải chạy theo thị hiếu thời thượng và có thể tự do theo đuổi sở thích riêng.",
+   "synonyms": [
+    {
+     "en": "conform to",
+     "vi": "tuân theo",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "go along with",
+     "vi": "làm theo",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "adopt",
+     "vi": "tiếp nhận",
+     "literalPassageCount": 27
+    }
+   ],
+   "frequency": 226,
+   "forms": [
+    "follow",
+    "follows",
+    "followed",
+    "following"
+   ],
+   "note": "Follow fashionable tastes nghĩa là làm theo thị hiếu đang thịnh hành. Đặt cạnh their own preferences để thấy sự đối lập."
+  },
+  {
+   "id": 140,
+   "passage": 1,
+   "number": 40,
+   "word": "rely on",
+   "ipa": "rɪˈlaɪ ɒn",
+   "pos": "v",
+   "meaning": "dựa vào, trông cậy",
+   "paragraph": "8",
+   "asRead": "relied on",
+   "phrase": "relied on a trusted circle",
+   "source": "Although they relied on a trusted circle of advisers, they made frequent trips to London and Paris, and also regularly had paintings sent to their home for consideration.",
+   "translation": "Dù dựa vào một nhóm cố vấn thân tín, họ vẫn thường xuyên đến London và Paris, đồng thời thường cho gửi tranh về nhà để cân nhắc.",
+   "synonyms": [
+    {
+     "en": "depend on",
+     "vi": "phụ thuộc vào",
+     "literalPassageCount": 38
+    },
+    {
+     "en": "count on",
+     "vi": "trông cậy vào",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "trust",
+     "vi": "tin tưởng",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 81,
+   "forms": [
+    "rely on",
+    "relies on",
+    "relied on",
+    "relying on"
+   ],
+   "note": "Sau rely và depend cần có on. Trust đi thẳng với tân ngữ."
+  },
+  {
+   "id": 141,
+   "passage": 1,
+   "number": 41,
+   "word": "frequent",
+   "ipa": "ˈfriːkwənt",
+   "pos": "adj",
+   "meaning": "xảy ra thường xuyên",
+   "paragraph": "8",
+   "asRead": "frequent",
+   "phrase": "frequent trips",
+   "source": "Although they relied on a trusted circle of advisers, they made frequent trips to London and Paris, and also regularly had paintings sent to their home for consideration.",
+   "translation": "Dù dựa vào một nhóm cố vấn thân tín, họ vẫn thường xuyên đến London và Paris, đồng thời thường cho gửi tranh về nhà để cân nhắc.",
+   "synonyms": [
+    {
+     "en": "regular",
+     "vi": "đều đặn",
+     "literalPassageCount": 50
+    },
+    {
+     "en": "repeated",
+     "vi": "lặp đi lặp lại",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "numerous",
+     "vi": "nhiều",
+     "literalPassageCount": 73
+    }
+   ],
+   "frequency": 26,
+   "forms": [
+    "frequent"
+   ],
+   "note": "Frequent diễn tả tần suất cao. Numerous chỉ số lượng nhiều, dù các chuyến đi có thể cách xa nhau."
+  },
+  {
+   "id": 142,
+   "passage": 1,
+   "number": 42,
+   "word": "consideration",
+   "ipa": "kənˌsɪdəˈreɪʃən",
+   "pos": "n",
+   "meaning": "sự cân nhắc kỹ",
+   "paragraph": "8",
+   "asRead": "consideration",
+   "phrase": "for consideration",
+   "source": "Although they relied on a trusted circle of advisers, they made frequent trips to London and Paris, and also regularly had paintings sent to their home for consideration.",
+   "translation": "Dù dựa vào một nhóm cố vấn thân tín, họ vẫn thường xuyên đến London và Paris, đồng thời thường cho gửi tranh về nhà để cân nhắc.",
+   "synonyms": [
+    {
+     "en": "review",
+     "vi": "sự xem xét",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "assessment",
+     "vi": "sự đánh giá",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "examination",
+     "vi": "sự xem xét kỹ",
+     "literalPassageCount": 16
+    }
+   ],
+   "frequency": 22,
+   "forms": [
+    "consideration",
+    "considerations"
+   ],
+   "note": "Send something for consideration nghĩa là gửi một món đồ để người nhận xem xét trước khi quyết định."
+  },
+  {
+   "id": 143,
+   "passage": 1,
+   "number": 43,
+   "word": "upheaval",
+   "ipa": "ʌpˈhiːvəl",
+   "pos": "n",
+   "meaning": "biến động lớn gây xáo trộn",
+   "paragraph": "9",
+   "asRead": "upheaval",
+   "phrase": "social upheaval",
+   "source": "By the early 1920s, Gwendoline felt increasingly uncomfortable buying art works when faced with the poverty and social upheaval created by the First World War.",
+   "translation": "Đến đầu những năm 1920, Gwendoline ngày càng cảm thấy áy náy khi mua tác phẩm nghệ thuật trước cảnh nghèo đói và những biến động xã hội do Chiến tranh thế giới thứ nhất gây ra.",
+   "synonyms": [
+    {
+     "en": "disruption",
+     "vi": "sự xáo trộn",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "turmoil",
+     "vi": "tình trạng rối ren",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "unrest",
+     "vi": "bất ổn",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 4,
+   "forms": [
+    "upheaval",
+    "upheavals"
+   ],
+   "note": "Câu 12 • Social upheaval chỉ những xáo trộn lớn sau chiến tranh. Hãy nối nguyên nhân này với thay đổi trong việc mua tranh."
+  },
+  {
+   "id": 144,
+   "passage": 1,
+   "number": 44,
+   "word": "exclusively",
+   "ipa": "ɪkˈskluːsɪvli",
+   "pos": "adv",
+   "meaning": "chỉ dành riêng cho",
+   "paragraph": "9",
+   "asRead": "exclusively",
+   "phrase": "almost exclusively",
+   "source": "Her philanthropic pursuits then became focused almost exclusively on social causes and the development of the sisters' home at Gregynog Hall into a conference center and venue for the Gregynog Festival of Music and Poetry.",
+   "translation": "Các hoạt động thiện nguyện của Gwendoline khi ấy hầu như chỉ tập trung vào những mục tiêu xã hội và việc biến tư gia Gregynog Hall của hai chị em thành trung tâm hội nghị kiêm địa điểm tổ chức Lễ hội Âm nhạc và Thơ ca Gregynog.",
+   "synonyms": [
+    {
+     "en": "solely",
+     "vi": "chỉ riêng",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "entirely",
+     "vi": "hoàn toàn",
+     "literalPassageCount": 69
+    },
+    {
+     "en": "only",
+     "vi": "chỉ",
+     "literalPassageCount": 572
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "exclusively"
+   ],
+   "note": "Almost exclusively nghĩa là gần như chỉ tập trung vào một việc. Almost để ngỏ khả năng có ngoại lệ."
+  },
+  {
+   "id": 145,
+   "passage": 1,
+   "number": 45,
+   "word": "venue",
+   "ipa": "ˈvenjuː",
+   "pos": "n",
+   "meaning": "địa điểm tổ chức sự kiện",
+   "paragraph": "9",
+   "asRead": "venue",
+   "phrase": "venue for the Gregynog Festival",
+   "source": "Her philanthropic pursuits then became focused almost exclusively on social causes and the development of the sisters' home at Gregynog Hall into a conference center and venue for the Gregynog Festival of Music and Poetry.",
+   "translation": "Các hoạt động thiện nguyện của Gwendoline khi ấy hầu như chỉ tập trung vào những mục tiêu xã hội và việc biến tư gia Gregynog Hall của hai chị em thành trung tâm hội nghị kiêm địa điểm tổ chức Lễ hội Âm nhạc và Thơ ca Gregynog.",
+   "synonyms": [
+    {
+     "en": "location",
+     "vi": "địa điểm",
+     "literalPassageCount": 44
+    },
+    {
+     "en": "site",
+     "vi": "nơi tổ chức",
+     "literalPassageCount": 86
+    },
+    {
+     "en": "setting",
+     "vi": "không gian diễn ra",
+     "literalPassageCount": 53
+    }
+   ],
+   "frequency": 12,
+   "forms": [
+    "venue",
+    "venues"
+   ],
+   "note": "Venue nhấn mạnh nơi tổ chức một sự kiện. Ta thường gặp a venue for a festival hoặc a conference venue."
+  },
+  {
+   "id": 146,
+   "passage": 1,
+   "number": 46,
+   "word": "routinely",
+   "ipa": "ruːˈtiːnli",
+   "pos": "adv",
+   "meaning": "thường xuyên, như một thông lệ",
+   "paragraph": "10",
+   "asRead": "routinely",
+   "phrase": "routinely ignored",
+   "source": "The sisters collected French Impressionist paintings at a time when such art was routinely ignored by individuals and institutions alike.",
+   "translation": "Hai chị em sưu tầm tranh Ấn tượng Pháp vào thời điểm cả cá nhân lẫn tổ chức đều thường bỏ qua dòng tranh này.",
+   "synonyms": [
+    {
+     "en": "regularly",
+     "vi": "thường xuyên",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "commonly",
+     "vi": "thường thấy",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "typically",
+     "vi": "thông thường",
+     "literalPassageCount": 68
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "routinely"
+   ],
+   "note": "Câu 13 • Routinely chỉ một xu hướng thường thấy, không có nghĩa mọi người đều làm như vậy."
+  },
+  {
+   "id": 147,
+   "passage": 1,
+   "number": 47,
+   "word": "ignore",
+   "ipa": "ɪɡˈnɔː",
+   "pos": "v",
+   "meaning": "không để tâm đến",
+   "paragraph": "10",
+   "asRead": "ignored",
+   "phrase": "routinely ignored",
+   "source": "The sisters collected French Impressionist paintings at a time when such art was routinely ignored by individuals and institutions alike.",
+   "translation": "Hai chị em sưu tầm tranh Ấn tượng Pháp vào thời điểm cả cá nhân lẫn tổ chức đều thường bỏ qua dòng tranh này.",
+   "synonyms": [
+    {
+     "en": "overlook",
+     "vi": "bỏ qua",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "disregard",
+     "vi": "phớt lờ",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "neglect",
+     "vi": "bỏ bê",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 51,
+   "forms": [
+    "ignore",
+    "ignores",
+    "ignored",
+    "ignoring"
+   ],
+   "note": "Câu 13 • Routinely ignored và very few people were doing so diễn tả cùng một xu hướng từ hai hướng khác nhau."
+  },
+  {
+   "id": 148,
+   "passage": 1,
+   "number": 48,
+   "word": "leading",
+   "ipa": "ˈliːdɪŋ",
+   "pos": "adj",
+   "meaning": "hàng đầu trong lĩnh vực",
+   "paragraph": "10",
+   "asRead": "leading",
+   "phrase": "leading French Impressionists",
+   "source": "The Gwendoline and Margaret Davies collection, donated in 1951 and 1963 respectively to the National Museum Wales, contains major examples of work by leading French Impressionists.",
+   "translation": "Bộ sưu tập của Gwendoline và Margaret Davies, được hai người lần lượt hiến tặng cho Bảo tàng Quốc gia xứ Wales vào các năm 1951 và 1963, có những tác phẩm tiêu biểu của các họa sĩ Ấn tượng hàng đầu nước Pháp.",
+   "synonyms": [
+    {
+     "en": "prominent",
+     "vi": "nổi bật",
+     "literalPassageCount": 34
+    },
+    {
+     "en": "major",
+     "vi": "quan trọng",
+     "literalPassageCount": 198
+    },
+    {
+     "en": "foremost",
+     "vi": "hàng đầu",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 91,
+   "forms": [
+    "leading"
+   ],
+   "note": "Leading đứng trước danh từ chỉ người để nói về vị trí hàng đầu trong một lĩnh vực. Leading cause ở bài 3 chỉ nguyên nhân chính."
+  },
+  {
+   "id": 149,
+   "passage": 1,
+   "number": 49,
+   "word": "meaningful",
+   "ipa": "ˈmiːnɪŋfəl",
+   "pos": "adj",
+   "meaning": "có ý nghĩa đối với người khác",
+   "paragraph": "10",
+   "asRead": "meaningful",
+   "phrase": "meaningful cultural legacy",
+   "source": "In collecting paintings that they loved, the sisters created a lasting and meaningful cultural legacy for the people of Wales and beyond.",
+   "translation": "Qua việc sưu tầm những bức tranh mình yêu thích, hai chị em đã tạo nên một di sản văn hóa bền lâu và có ý nghĩa cho người dân xứ Wales và cả những nơi khác.",
+   "synonyms": [
+    {
+     "en": "significant",
+     "vi": "có ý nghĩa lớn",
+     "literalPassageCount": 147
+    },
+    {
+     "en": "valuable",
+     "vi": "đáng quý",
+     "literalPassageCount": 78
+    },
+    {
+     "en": "important",
+     "vi": "quan trọng",
+     "literalPassageCount": 300
+    }
+   ],
+   "frequency": 24,
+   "forms": [
+    "meaningful"
+   ],
+   "note": "Meaningful nói đến giá trị của di sản. Lasting ngay trước đó lại nói đến thời gian di sản tồn tại."
+  },
+  {
+   "id": 150,
+   "passage": 1,
+   "number": 50,
+   "word": "legacy",
+   "ipa": "ˈleɡəsi",
+   "pos": "n",
+   "meaning": "di sản để lại cho đời sau",
+   "paragraph": "10",
+   "asRead": "legacy",
+   "phrase": "cultural legacy",
+   "source": "In collecting paintings that they loved, the sisters created a lasting and meaningful cultural legacy for the people of Wales and beyond.",
+   "translation": "Qua việc sưu tầm những bức tranh mình yêu thích, hai chị em đã tạo nên một di sản văn hóa bền lâu và có ý nghĩa cho người dân xứ Wales và cả những nơi khác.",
+   "synonyms": [
+    {
+     "en": "heritage",
+     "vi": "di sản",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "inheritance",
+     "vi": "gia tài được truyền lại",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "lasting contribution",
+     "vi": "đóng góp lâu dài",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 21,
+   "forms": [
+    "legacy",
+    "legacies"
+   ],
+   "note": "Legacy ở đây là giá trị văn hóa để lại cho thế hệ sau. Inheritance ở đoạn đầu là phần tài sản hai chị em nhận được."
+  },
+  {
+   "id": 201,
+   "passage": 2,
+   "number": 1,
+   "word": "attuned",
+   "ipa": "əˈtjuːnd",
+   "pos": "adj",
+   "meaning": "nhạy với âm thanh",
+   "paragraph": "A",
+   "asRead": "attuned",
+   "phrase": "finely attuned to noise",
+   "source": "Humans are finely attuned to noise, and for good reason.",
+   "translation": "Con người rất nhạy với tiếng động và điều này có lý do chính đáng.",
+   "synonyms": [
+    {
+     "en": "sensitive",
+     "vi": "nhạy cảm",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "responsive",
+     "vi": "có phản ứng nhanh",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "alert",
+     "vi": "cảnh giác, để ý",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "attuned"
+   ],
+   "note": "Học cả cụm be attuned to. Trong câu này noise là tín hiệu mà con người có thể nhận biết rất nhạy."
+  },
+  {
+   "id": 202,
+   "passage": 2,
+   "number": 2,
+   "word": "perspective",
+   "ipa": "pəˈspektɪv",
+   "pos": "n",
+   "meaning": "góc nhìn để xem xét vấn đề",
+   "paragraph": "A",
+   "asRead": "perspective",
+   "phrase": "an evolutionary perspective",
+   "source": "From an evolutionary perspective, sounds give us vital information, helping us navigate the world and avoid danger.",
+   "translation": "Xét từ góc độ tiến hóa, âm thanh cung cấp thông tin thiết yếu giúp chúng ta định hướng trong thế giới xung quanh và tránh nguy hiểm.",
+   "synonyms": [
+    {
+     "en": "viewpoint",
+     "vi": "quan điểm",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "standpoint",
+     "vi": "lập trường",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "angle",
+     "vi": "góc độ",
+     "literalPassageCount": 12
+    }
+   ],
+   "frequency": 46,
+   "forms": [
+    "perspective",
+    "perspectives"
+   ],
+   "note": "Cấu trúc from a … perspective báo hiệu góc nhìn được dùng để giải thích một hiện tượng."
+  },
+  {
+   "id": 203,
+   "passage": 2,
+   "number": 3,
+   "word": "vital",
+   "ipa": "ˈvaɪtəl",
+   "pos": "adj",
+   "meaning": "cực kỳ quan trọng",
+   "paragraph": "A",
+   "asRead": "vital",
+   "phrase": "vital information",
+   "source": "From an evolutionary perspective, sounds give us vital information, helping us navigate the world and avoid danger.",
+   "translation": "Xét từ góc độ tiến hóa, âm thanh cung cấp thông tin thiết yếu giúp chúng ta định hướng trong thế giới xung quanh và tránh nguy hiểm.",
+   "synonyms": [
+    {
+     "en": "essential",
+     "vi": "thiết yếu",
+     "literalPassageCount": 90
+    },
+    {
+     "en": "crucial",
+     "vi": "then chốt",
+     "literalPassageCount": 76
+    },
+    {
+     "en": "critical",
+     "vi": "có tính quyết định",
+     "literalPassageCount": 76
+    }
+   ],
+   "frequency": 68,
+   "forms": [
+    "vital"
+   ],
+   "note": "Vital nhấn mạnh tính thiết yếu. Động từ đi sau giải thích âm thanh giúp con người tránh nguy hiểm ra sao."
+  },
+  {
+   "id": 204,
+   "passage": 2,
+   "number": 4,
+   "word": "avoid",
+   "ipa": "əˈvɔɪd",
+   "pos": "v",
+   "meaning": "tránh gặp điều bất lợi",
+   "paragraph": "A",
+   "asRead": "avoid",
+   "phrase": "avoid danger",
+   "source": "From an evolutionary perspective, sounds give us vital information, helping us navigate the world and avoid danger.",
+   "translation": "Xét từ góc độ tiến hóa, âm thanh cung cấp thông tin thiết yếu giúp chúng ta định hướng trong thế giới xung quanh và tránh nguy hiểm.",
+   "synonyms": [
+    {
+     "en": "escape",
+     "vi": "thoát khỏi",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "evade",
+     "vi": "né tránh",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "stay away from",
+     "vi": "tránh xa",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 81,
+   "forms": [
+    "avoid",
+    "avoids",
+    "avoided",
+    "avoiding"
+   ],
+   "note": "Sau avoid có thể dùng danh từ hoặc động từ thêm -ing. Trong bài, danger là điều con người muốn tránh."
+  },
+  {
+   "id": 205,
+   "passage": 2,
+   "number": 5,
+   "word": "ensure",
+   "ipa": "ɪnˈʃʊə",
+   "pos": "v",
+   "meaning": "đảm bảo điều gì xảy ra",
+   "paragraph": "A",
+   "asRead": "ensure",
+   "phrase": "help ensure",
+   "source": "To help ensure loud or unexpected noises get the attention they deserve, our internal chemistry alters in response to them.",
+   "translation": "Để ta chú ý đúng mức đến những tiếng động lớn hoặc bất ngờ, các quá trình hóa học bên trong cơ thể thay đổi nhằm đáp lại những âm thanh đó.",
+   "synonyms": [
+    {
+     "en": "make sure",
+     "vi": "đảm bảo",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "guarantee",
+     "vi": "bảo đảm chắc chắn",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "make certain",
+     "vi": "đảm bảo chắc chắn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 92,
+   "forms": [
+    "ensure",
+    "ensures",
+    "ensured",
+    "ensuring"
+   ],
+   "note": "Sau ensure có thể là một mệnh đề lược bỏ that. Ở đây chủ ngữ của mệnh đề đó là loud or unexpected noises."
+  },
+  {
+   "id": 206,
+   "passage": 2,
+   "number": 6,
+   "word": "unexpected",
+   "ipa": "ˌʌnɪkˈspektɪd",
+   "pos": "adj",
+   "meaning": "xuất hiện ngoài dự kiến",
+   "paragraph": "A",
+   "asRead": "unexpected",
+   "phrase": "unexpected noises",
+   "source": "To help ensure loud or unexpected noises get the attention they deserve, our internal chemistry alters in response to them.",
+   "translation": "Để ta chú ý đúng mức đến những tiếng động lớn hoặc bất ngờ, các quá trình hóa học bên trong cơ thể thay đổi nhằm đáp lại những âm thanh đó.",
+   "synonyms": [
+    {
+     "en": "unanticipated",
+     "vi": "không được dự liệu",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "surprising",
+     "vi": "gây bất ngờ",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "unforeseen",
+     "vi": "không lường trước",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 42,
+   "forms": [
+    "unexpected"
+   ],
+   "note": "Câu 16 • Sudden nhấn mạnh sự đột ngột còn unexpected nhấn mạnh sự bất ngờ. Chúng cùng giúp xác định đoạn cần tìm."
+  },
+  {
+   "id": 207,
+   "passage": 2,
+   "number": 7,
+   "word": "alter",
+   "ipa": "ˈɔːltə",
+   "pos": "v",
+   "meaning": "thay đổi, biến đổi",
+   "paragraph": "A",
+   "asRead": "alters",
+   "phrase": "chemistry alters",
+   "source": "To help ensure loud or unexpected noises get the attention they deserve, our internal chemistry alters in response to them.",
+   "translation": "Để ta chú ý đúng mức đến những tiếng động lớn hoặc bất ngờ, các quá trình hóa học bên trong cơ thể thay đổi nhằm đáp lại những âm thanh đó.",
+   "synonyms": [
+    {
+     "en": "change",
+     "vi": "thay đổi",
+     "literalPassageCount": 226
+    },
+    {
+     "en": "shift",
+     "vi": "chuyển biến",
+     "literalPassageCount": 44
+    },
+    {
+     "en": "vary",
+     "vi": "biến đổi",
+     "literalPassageCount": 31
+    }
+   ],
+   "frequency": 61,
+   "forms": [
+    "alter",
+    "alters",
+    "altered",
+    "altering"
+   ],
+   "note": "Câu 16 • Chemistry alters là một biểu hiện của physiological changes. Alter có thể dùng mà không cần tân ngữ."
+  },
+  {
+   "id": 208,
+   "passage": 2,
+   "number": 8,
+   "word": "release",
+   "ipa": "rɪˈliːs",
+   "pos": "v",
+   "meaning": "tiết ra, giải phóng",
+   "paragraph": "A",
+   "asRead": "release",
+   "phrase": "release hormones",
+   "source": "Our blood pressure goes up, muscles tense and glands release hormones that prepare us for fight or flight.",
+   "translation": "Huyết áp tăng lên, cơ bắp căng ra và các tuyến tiết hormone giúp chúng ta sẵn sàng chiến đấu hoặc bỏ chạy.",
+   "synonyms": [
+    {
+     "en": "secrete",
+     "vi": "tiết ra",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "give off",
+     "vi": "phát ra",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "send out",
+     "vi": "đưa ra ngoài",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 67,
+   "forms": [
+    "release",
+    "releases",
+    "released",
+    "releasing"
+   ],
+   "note": "Glands secrete hormones chính xác hơn về mặt sinh học. Give off còn hay đi với heat hoặc light."
+  },
+  {
+   "id": 209,
+   "passage": 2,
+   "number": 9,
+   "word": "multitude",
+   "ipa": "ˈmʌltɪtjuːd",
+   "pos": "n",
+   "meaning": "số lượng rất lớn",
+   "paragraph": "A",
+   "asRead": "multitude",
+   "phrase": "a multitude of health issues",
+   "source": "When we are exposed to too much noise over the long term, however, those responses can lead to a multitude of health issues, from sleep disturbance to even cardiovascular disease.",
+   "translation": "Tuy nhiên, khi ta tiếp xúc với quá nhiều tiếng ồn trong thời gian dài, những phản ứng ấy có thể dẫn đến hàng loạt vấn đề sức khỏe, từ rối loạn giấc ngủ cho tới cả bệnh tim mạch.",
+   "synonyms": [
+    {
+     "en": "large number",
+     "vi": "số lượng lớn",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "host",
+     "vi": "vô số",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "great many",
+     "vi": "rất nhiều",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "multitude"
+   ],
+   "note": "Ghi nhớ cả cấu trúc a multitude of + danh từ số nhiều. Tương tự, dùng a host of hoặc a great many + danh từ số nhiều."
+  },
+  {
+   "id": 210,
+   "passage": 2,
+   "number": 10,
+   "word": "disturbance",
+   "ipa": "dɪˈstɜːbəns",
+   "pos": "n",
+   "meaning": "sự gián đoạn, rối loạn",
+   "paragraph": "A",
+   "asRead": "disturbance",
+   "phrase": "sleep disturbance",
+   "source": "When we are exposed to too much noise over the long term, however, those responses can lead to a multitude of health issues, from sleep disturbance to even cardiovascular disease.",
+   "translation": "Tuy nhiên, khi ta tiếp xúc với quá nhiều tiếng ồn trong thời gian dài, những phản ứng ấy có thể dẫn đến hàng loạt vấn đề sức khỏe, từ rối loạn giấc ngủ cho tới cả bệnh tim mạch.",
+   "synonyms": [
+    {
+     "en": "disruption",
+     "vi": "sự gián đoạn",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "interruption",
+     "vi": "sự ngắt quãng",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "disorder",
+     "vi": "tình trạng rối loạn",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "disturbance",
+    "disturbances"
+   ],
+   "note": "Sleep disturbance là giấc ngủ bị ảnh hưởng. Sleep disorder có thể chỉ một tình trạng bệnh lý cụ thể hơn."
+  },
+  {
+   "id": 211,
+   "passage": 2,
+   "number": 11,
+   "word": "designate",
+   "ipa": "ˈdezɪɡneɪt",
+   "pos": "v",
+   "meaning": "chính thức xác định là",
+   "paragraph": "B",
+   "asRead": "designated",
+   "phrase": "designated excessive noise",
+   "source": "The World Health Organization has recently designated excessive noise as an 'underestimated threat' to public health, and has said that people living in cities such as Mumbai, Tokyo and Buenos Aires are being exposed to far more than the recommended 40 decibels of noise at night.",
+   "translation": "Tổ chức Y tế Thế giới gần đây đã xếp tiếng ồn quá mức vào nhóm những mối đe dọa bị đánh giá thấp đối với sức khỏe cộng đồng. Tổ chức này cho biết cư dân ở các thành phố như Mumbai, Tokyo và Buenos Aires đang phải chịu tiếng ồn ban đêm cao hơn nhiều so với mức khuyến nghị 40 decibel.",
+   "synonyms": [
+    {
+     "en": "classify",
+     "vi": "xếp loại",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "identify",
+     "vi": "xác định",
+     "literalPassageCount": 76
+    },
+    {
+     "en": "label",
+     "vi": "gán nhãn",
+     "literalPassageCount": 14
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "designate",
+    "designated",
+    "designating"
+   ],
+   "note": "Designate A as B dùng khi một cơ quan chính thức xếp A vào nhóm B."
+  },
+  {
+   "id": 212,
+   "passage": 2,
+   "number": 12,
+   "word": "excessive",
+   "ipa": "ɪkˈsesɪv",
+   "pos": "adj",
+   "meaning": "vượt quá mức cho phép",
+   "paragraph": "B",
+   "asRead": "excessive",
+   "phrase": "excessive noise",
+   "source": "The World Health Organization has recently designated excessive noise as an 'underestimated threat' to public health, and has said that people living in cities such as Mumbai, Tokyo and Buenos Aires are being exposed to far more than the recommended 40 decibels of noise at night.",
+   "translation": "Tổ chức Y tế Thế giới gần đây đã xếp tiếng ồn quá mức vào nhóm những mối đe dọa bị đánh giá thấp đối với sức khỏe cộng đồng. Tổ chức này cho biết cư dân ở các thành phố như Mumbai, Tokyo và Buenos Aires đang phải chịu tiếng ồn ban đêm cao hơn nhiều so với mức khuyến nghị 40 decibel.",
+   "synonyms": [
+    {
+     "en": "too much",
+     "vi": "quá nhiều",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "extreme",
+     "vi": "ở mức rất cao",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "undue",
+     "vi": "quá mức cần thiết",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "excessive"
+   ],
+   "note": "Câu 15 • Excessive noise hàm ý mức ồn vượt ngưỡng phù hợp. Xem thêm các con số ở đoạn B."
+  },
+  {
+   "id": 213,
+   "passage": 2,
+   "number": 13,
+   "word": "threat",
+   "ipa": "θret",
+   "pos": "n",
+   "meaning": "mối đe dọa",
+   "paragraph": "B",
+   "asRead": "threat",
+   "phrase": "underestimated threat",
+   "source": "The World Health Organization has recently designated excessive noise as an 'underestimated threat' to public health, and has said that people living in cities such as Mumbai, Tokyo and Buenos Aires are being exposed to far more than the recommended 40 decibels of noise at night.",
+   "translation": "Tổ chức Y tế Thế giới gần đây đã xếp tiếng ồn quá mức vào nhóm những mối đe dọa bị đánh giá thấp đối với sức khỏe cộng đồng. Tổ chức này cho biết cư dân ở các thành phố như Mumbai, Tokyo và Buenos Aires đang phải chịu tiếng ồn ban đêm cao hơn nhiều so với mức khuyến nghị 40 decibel.",
+   "synonyms": [
+    {
+     "en": "risk",
+     "vi": "nguy cơ",
+     "literalPassageCount": 93
+    },
+    {
+     "en": "danger",
+     "vi": "mối nguy",
+     "literalPassageCount": 32
+    },
+    {
+     "en": "hazard",
+     "vi": "tác nhân gây hại",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 73,
+   "forms": [
+    "threat",
+    "threats"
+   ],
+   "note": "Dùng a threat to + đối tượng bị đe dọa. Hazard thường chỉ tác nhân nguy hiểm, còn risk nhấn mạnh khả năng xảy ra tổn hại."
+  },
+  {
+   "id": 214,
+   "passage": 2,
+   "number": 14,
+   "word": "ongoing",
+   "ipa": "ˈɒnɡəʊɪŋ",
+   "pos": "adj",
+   "meaning": "vẫn đang tiếp diễn",
+   "paragraph": "B",
+   "asRead": "ongoing",
+   "phrase": "an ongoing and widespread issue",
+   "source": "A report from the European Environment Agency concluded that noise was an ongoing and widespread issue in Europe, with at least 1 in 5 people consistently exposed to levels considered harmful to health.",
+   "translation": "Một báo cáo của Cơ quan Môi trường châu Âu kết luận rằng tiếng ồn là vấn đề dai dẳng và phổ biến ở châu Âu. Cứ năm người thì ít nhất một người thường xuyên tiếp xúc với mức ồn được coi là có hại cho sức khỏe.",
+   "synonyms": [
+    {
+     "en": "continuing",
+     "vi": "tiếp diễn",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "persistent",
+     "vi": "dai dẳng",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "long-running",
+     "vi": "kéo dài",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 21,
+   "forms": [
+    "ongoing"
+   ],
+   "note": "Ongoing cho biết vấn đề chưa chấm dứt. Widespread nói về phạm vi ảnh hưởng."
+  },
+  {
+   "id": 215,
+   "passage": 2,
+   "number": 15,
+   "word": "widespread",
+   "ipa": "ˈwaɪdspred",
+   "pos": "adj",
+   "meaning": "phổ biến trên diện rộng",
+   "paragraph": "B",
+   "asRead": "widespread",
+   "phrase": "widespread issue",
+   "source": "A report from the European Environment Agency concluded that noise was an ongoing and widespread issue in Europe, with at least 1 in 5 people consistently exposed to levels considered harmful to health.",
+   "translation": "Một báo cáo của Cơ quan Môi trường châu Âu kết luận rằng tiếng ồn là vấn đề dai dẳng và phổ biến ở châu Âu. Cứ năm người thì ít nhất một người thường xuyên tiếp xúc với mức ồn được coi là có hại cho sức khỏe.",
+   "synonyms": [
+    {
+     "en": "common",
+     "vi": "thường gặp",
+     "literalPassageCount": 184
+    },
+    {
+     "en": "prevalent",
+     "vi": "phổ biến",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "extensive",
+     "vi": "rộng khắp",
+     "literalPassageCount": 56
+    }
+   ],
+   "frequency": 62,
+   "forms": [
+    "widespread"
+   ],
+   "note": "Câu 15 • Dữ liệu về tỷ lệ người phơi nhiễm giúp minh họa mức độ phổ biến của vấn đề."
+  },
+  {
+   "id": 216,
+   "passage": 2,
+   "number": 16,
+   "word": "consistently",
+   "ipa": "kənˈsɪstəntli",
+   "pos": "adv",
+   "meaning": "đều đặn trong thời gian dài",
+   "paragraph": "B",
+   "asRead": "consistently",
+   "phrase": "consistently exposed",
+   "source": "A report from the European Environment Agency concluded that noise was an ongoing and widespread issue in Europe, with at least 1 in 5 people consistently exposed to levels considered harmful to health.",
+   "translation": "Một báo cáo của Cơ quan Môi trường châu Âu kết luận rằng tiếng ồn là vấn đề dai dẳng và phổ biến ở châu Âu. Cứ năm người thì ít nhất một người thường xuyên tiếp xúc với mức ồn được coi là có hại cho sức khỏe.",
+   "synonyms": [
+    {
+     "en": "regularly",
+     "vi": "thường xuyên",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "repeatedly",
+     "vi": "nhiều lần",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "continually",
+     "vi": "liên tục tái diễn",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "consistently"
+   ],
+   "note": "Consistently mô tả sự tiếp diễn đều đặn. Từ này không nhất thiết có nghĩa liên tục từng giây."
+  },
+  {
+   "id": 217,
+   "passage": 2,
+   "number": 17,
+   "word": "harmful",
+   "ipa": "ˈhɑːmfəl",
+   "pos": "adj",
+   "meaning": "có hại",
+   "paragraph": "B",
+   "asRead": "harmful",
+   "phrase": "harmful to health",
+   "source": "A report from the European Environment Agency concluded that noise was an ongoing and widespread issue in Europe, with at least 1 in 5 people consistently exposed to levels considered harmful to health.",
+   "translation": "Một báo cáo của Cơ quan Môi trường châu Âu kết luận rằng tiếng ồn là vấn đề dai dẳng và phổ biến ở châu Âu. Cứ năm người thì ít nhất một người thường xuyên tiếp xúc với mức ồn được coi là có hại cho sức khỏe.",
+   "synonyms": [
+    {
+     "en": "damaging",
+     "vi": "gây tổn hại",
+     "literalPassageCount": 25
+    },
+    {
+     "en": "detrimental",
+     "vi": "bất lợi",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "dangerous",
+     "vi": "nguy hiểm",
+     "literalPassageCount": 43
+    }
+   ],
+   "frequency": 26,
+   "forms": [
+    "harmful"
+   ],
+   "note": "Harmful to health có thể viết lại thành damage people's health. Khi dùng động từ damage, ta bỏ giới từ to."
+  },
+  {
+   "id": 218,
+   "passage": 2,
+   "number": 18,
+   "word": "recommendation",
+   "ipa": "ˌrekəmenˈdeɪʃən",
+   "pos": "n",
+   "meaning": "đề xuất về cách cải thiện",
+   "paragraph": "C",
+   "asRead": "recommendations",
+   "phrase": "recommendations for quieter buses",
+   "source": "'By providing recommendations for quieter buses, reducing noise from roads and also controlling noise from aircraft, they were able to make the city quieter,' says Antonio.",
+   "translation": "Antonio cho biết nhờ đề xuất cách giúp xe buýt vận hành êm hơn, giảm tiếng ồn từ đường bộ và kiểm soát tiếng ồn từ máy bay, họ đã khiến thành phố yên tĩnh hơn.",
+   "synonyms": [
+    {
+     "en": "suggestion",
+     "vi": "gợi ý",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "proposal",
+     "vi": "đề xuất",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "advice",
+     "vi": "lời khuyên",
+     "literalPassageCount": 38
+    }
+   ],
+   "frequency": 20,
+   "forms": [
+    "recommendation",
+    "recommendations"
+   ],
+   "note": "Recommendation là danh từ đếm được. Khi dùng advice, hãy viết some advice hoặc a piece of advice."
+  },
+  {
+   "id": 219,
+   "passage": 2,
+   "number": 19,
+   "word": "reduce",
+   "ipa": "rɪˈdjuːs",
+   "pos": "v",
+   "meaning": "làm giảm mức độ",
+   "paragraph": "C",
+   "asRead": "reducing",
+   "phrase": "reducing noise",
+   "source": "'By providing recommendations for quieter buses, reducing noise from roads and also controlling noise from aircraft, they were able to make the city quieter,' says Antonio.",
+   "translation": "Antonio cho biết nhờ đề xuất cách giúp xe buýt vận hành êm hơn, giảm tiếng ồn từ đường bộ và kiểm soát tiếng ồn từ máy bay, họ đã khiến thành phố yên tĩnh hơn.",
+   "synonyms": [
+    {
+     "en": "decrease",
+     "vi": "làm giảm",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "lower",
+     "vi": "hạ xuống",
+     "literalPassageCount": 96
+    },
+    {
+     "en": "cut",
+     "vi": "cắt giảm",
+     "literalPassageCount": 72
+    }
+   ],
+   "frequency": 160,
+   "forms": [
+    "reduce",
+    "reduces",
+    "reduced",
+    "reducing"
+   ],
+   "note": "Câu 14 • Reduce trong bài được thay bằng decrease trong câu hỏi."
+  },
+  {
+   "id": 220,
+   "passage": 2,
+   "number": 20,
+   "word": "control",
+   "ipa": "kənˈtrəʊl",
+   "pos": "v",
+   "meaning": "kiểm soát trong giới hạn",
+   "paragraph": "C",
+   "asRead": "controlling",
+   "phrase": "controlling noise",
+   "source": "'By providing recommendations for quieter buses, reducing noise from roads and also controlling noise from aircraft, they were able to make the city quieter,' says Antonio.",
+   "translation": "Antonio cho biết nhờ đề xuất cách giúp xe buýt vận hành êm hơn, giảm tiếng ồn từ đường bộ và kiểm soát tiếng ồn từ máy bay, họ đã khiến thành phố yên tĩnh hơn.",
+   "synonyms": [
+    {
+     "en": "regulate",
+     "vi": "điều tiết",
+     "literalPassageCount": 22
+    },
+    {
+     "en": "limit",
+     "vi": "hạn chế",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "manage",
+     "vi": "kiểm soát",
+     "literalPassageCount": 35
+    }
+   ],
+   "frequency": 171,
+   "forms": [
+    "control",
+    "controls",
+    "controlled",
+    "controlling"
+   ],
+   "note": "Control noise có thể là giới hạn mức tiếng ồn, chưa chắc là loại bỏ hoàn toàn tiếng ồn."
+  },
+  {
+   "id": 221,
+   "passage": 2,
+   "number": 21,
+   "word": "introduce",
+   "ipa": "ˌɪntrəˈdjuːs",
+   "pos": "v",
+   "meaning": "đưa vào sử dụng",
+   "paragraph": "C",
+   "asRead": "introduced",
+   "phrase": "introduced noise-reducing road coatings",
+   "source": "Other cities have introduced noise-reducing road coatings, for instance, alongside greenery that muffles sound.",
+   "translation": "Chẳng hạn, các thành phố khác đã đưa vào sử dụng lớp phủ mặt đường giảm ồn, đồng thời trồng cây xanh để làm dịu âm thanh.",
+   "synonyms": [
+    {
+     "en": "adopt",
+     "vi": "áp dụng",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "bring in",
+     "vi": "đưa vào",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "use",
+     "vi": "sử dụng",
+     "literalPassageCount": 378
+    }
+   ],
+   "frequency": 107,
+   "forms": [
+    "introduce",
+    "introduced",
+    "introducing"
+   ],
+   "note": "Ở đây introduce đi với một vật liệu mới. Ý chính là các thành phố đã bắt đầu sử dụng vật liệu ấy."
+  },
+  {
+   "id": 222,
+   "passage": 2,
+   "number": 22,
+   "word": "muffle",
+   "ipa": "ˈmʌfəl",
+   "pos": "v",
+   "meaning": "làm âm thanh nhỏ đi",
+   "paragraph": "C",
+   "asRead": "muffles",
+   "phrase": "muffles sound",
+   "source": "Other cities have introduced noise-reducing road coatings, for instance, alongside greenery that muffles sound.",
+   "translation": "Chẳng hạn, các thành phố khác đã đưa vào sử dụng lớp phủ mặt đường giảm ồn, đồng thời trồng cây xanh để làm dịu âm thanh.",
+   "synonyms": [
+    {
+     "en": "dampen",
+     "vi": "làm yếu đi",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "soften",
+     "vi": "làm dịu",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "reduce",
+     "vi": "làm giảm",
+     "literalPassageCount": 75
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "muffles"
+   ],
+   "note": "Cây xanh làm âm thanh nhỏ đi. Muffle vẫn cho phép người nghe nhận ra âm thanh."
+  },
+  {
+   "id": 223,
+   "passage": 2,
+   "number": 23,
+   "word": "specific",
+   "ipa": "spəˈsɪfɪk",
+   "pos": "adj",
+   "meaning": "nhắm vào vấn đề cụ thể",
+   "paragraph": "C",
+   "asRead": "specific",
+   "phrase": "more specific",
+   "source": "Some solutions are more specific: Washington DC's ban on petrol-powered leaf blowers came into effect recently, while in New York City, legislation has been approved to fine people who modify their vehicles to make them noisier.",
+   "translation": "Một số giải pháp nhắm vào đối tượng cụ thể hơn. Lệnh cấm máy thổi lá chạy xăng của Washington DC mới có hiệu lực gần đây, còn thành phố New York đã thông qua quy định phạt tiền những người cải tạo xe để xe phát ra tiếng ồn lớn hơn.",
+   "synonyms": [
+    {
+     "en": "targeted",
+     "vi": "có mục tiêu",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "focused",
+     "vi": "tập trung",
+     "literalPassageCount": 46
+    },
+    {
+     "en": "particular",
+     "vi": "cụ thể",
+     "literalPassageCount": 193
+    }
+   ],
+   "frequency": 115,
+   "forms": [
+    "specific"
+   ],
+   "note": "Sau more specific, tác giả nêu hai biện pháp nhắm vào từng nguồn gây ồn. Chú ý dấu hai chấm báo hiệu ví dụ."
+  },
+  {
+   "id": 224,
+   "passage": 2,
+   "number": 24,
+   "word": "come into effect",
+   "ipa": "kʌm ˌɪntu ɪˈfekt",
+   "pos": "phr",
+   "meaning": "bắt đầu có hiệu lực",
+   "paragraph": "C",
+   "asRead": "came into effect",
+   "phrase": "came into effect recently",
+   "source": "Some solutions are more specific: Washington DC's ban on petrol-powered leaf blowers came into effect recently, while in New York City, legislation has been approved to fine people who modify their vehicles to make them noisier.",
+   "translation": "Một số giải pháp nhắm vào đối tượng cụ thể hơn. Lệnh cấm máy thổi lá chạy xăng của Washington DC mới có hiệu lực gần đây, còn thành phố New York đã thông qua quy định phạt tiền những người cải tạo xe để xe phát ra tiếng ồn lớn hơn.",
+   "synonyms": [
+    {
+     "en": "take effect",
+     "vi": "bắt đầu có hiệu lực",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "come into force",
+     "vi": "bắt đầu có hiệu lực pháp lý",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "be introduced",
+     "vi": "được đưa vào áp dụng",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "came into effect"
+   ],
+   "note": "Một lệnh cấm có thể đã được phê duyệt từ trước rồi mới come into effect."
+  },
+  {
+   "id": 225,
+   "passage": 2,
+   "number": 25,
+   "word": "approve",
+   "ipa": "əˈpruːv",
+   "pos": "v",
+   "meaning": "chấp thuận chính thức",
+   "paragraph": "C",
+   "asRead": "approved",
+   "phrase": "legislation has been approved",
+   "source": "Some solutions are more specific: Washington DC's ban on petrol-powered leaf blowers came into effect recently, while in New York City, legislation has been approved to fine people who modify their vehicles to make them noisier.",
+   "translation": "Một số giải pháp nhắm vào đối tượng cụ thể hơn. Lệnh cấm máy thổi lá chạy xăng của Washington DC mới có hiệu lực gần đây, còn thành phố New York đã thông qua quy định phạt tiền những người cải tạo xe để xe phát ra tiếng ồn lớn hơn.",
+   "synonyms": [
+    {
+     "en": "pass",
+     "vi": "thông qua",
+     "literalPassageCount": 54
+    },
+    {
+     "en": "accept",
+     "vi": "chấp thuận",
+     "literalPassageCount": 38
+    },
+    {
+     "en": "adopt",
+     "vi": "thông qua để áp dụng",
+     "literalPassageCount": 27
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "approve",
+    "approves",
+    "approved",
+    "approving"
+   ],
+   "note": "Approve nhấn mạnh việc chấp thuận. Với luật, pass có nghĩa là thông qua."
+  },
+  {
+   "id": 226,
+   "passage": 2,
+   "number": 26,
+   "word": "modify",
+   "ipa": "ˈmɒdɪfaɪ",
+   "pos": "v",
+   "meaning": "chỉnh sửa, thay đổi cấu tạo",
+   "paragraph": "C",
+   "asRead": "modify",
+   "phrase": "modify their vehicles",
+   "source": "Some solutions are more specific: Washington DC's ban on petrol-powered leaf blowers came into effect recently, while in New York City, legislation has been approved to fine people who modify their vehicles to make them noisier.",
+   "translation": "Một số giải pháp nhắm vào đối tượng cụ thể hơn. Lệnh cấm máy thổi lá chạy xăng của Washington DC mới có hiệu lực gần đây, còn thành phố New York đã thông qua quy định phạt tiền những người cải tạo xe để xe phát ra tiếng ồn lớn hơn.",
+   "synonyms": [
+    {
+     "en": "alter",
+     "vi": "thay đổi",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "adjust",
+     "vi": "điều chỉnh",
+     "literalPassageCount": 24
+    },
+    {
+     "en": "adapt",
+     "vi": "cải biến",
+     "literalPassageCount": 36
+    }
+   ],
+   "frequency": 20,
+   "forms": [
+    "modify",
+    "modifies",
+    "modified",
+    "modifying"
+   ],
+   "note": "Modify thường chỉ thay đổi một số đặc điểm của vật đã có."
+  },
+  {
+   "id": 227,
+   "passage": 2,
+   "number": 27,
+   "word": "aspect",
+   "ipa": "ˈæspekt",
+   "pos": "n",
+   "meaning": "khía cạnh của một trải nghiệm",
+   "paragraph": "D",
+   "asRead": "aspects",
+   "phrase": "aspects of silent experiences",
+   "source": "Researchers are also seeking to understand what aspects of silent experiences are most beneficial to our health.",
+   "translation": "Các nhà nghiên cứu cũng đang tìm hiểu những khía cạnh nào của trải nghiệm im lặng có lợi nhất cho sức khỏe.",
+   "synonyms": [
+    {
+     "en": "feature",
+     "vi": "đặc điểm",
+     "literalPassageCount": 44
+    },
+    {
+     "en": "element",
+     "vi": "yếu tố",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "dimension",
+     "vi": "phương diện",
+     "literalPassageCount": 6
+    }
+   ],
+   "frequency": 127,
+   "forms": [
+    "aspect",
+    "aspects"
+   ],
+   "note": "One aspect of là một khía cạnh của vấn đề. Đề có thể tách một trải nghiệm thành nhiều yếu tố để so sánh."
+  },
+  {
+   "id": 228,
+   "passage": 2,
+   "number": 28,
+   "word": "beneficial",
+   "ipa": "ˌbenɪˈfɪʃəl",
+   "pos": "adj",
+   "meaning": "mang lại lợi ích",
+   "paragraph": "D",
+   "asRead": "beneficial",
+   "phrase": "beneficial to our health",
+   "source": "Researchers are also seeking to understand what aspects of silent experiences are most beneficial to our health.",
+   "translation": "Các nhà nghiên cứu cũng đang tìm hiểu những khía cạnh nào của trải nghiệm im lặng có lợi nhất cho sức khỏe.",
+   "synonyms": [
+    {
+     "en": "helpful",
+     "vi": "hữu ích",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "good",
+     "vi": "tốt",
+     "literalPassageCount": 269
+    },
+    {
+     "en": "advantageous",
+     "vi": "có lợi",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 41,
+   "forms": [
+    "beneficial"
+   ],
+   "note": "Câu 17 • Beneficial to đi với đối tượng hưởng lợi. So sánh với benefit from khi chủ ngữ là người nhận lợi ích."
+  },
+  {
+   "id": 229,
+   "passage": 2,
+   "number": 29,
+   "word": "subtle",
+   "ipa": "ˈsʌtl",
+   "pos": "adj",
+   "meaning": "rất nhẹ, khó nhận ra",
+   "paragraph": "D",
+   "asRead": "subtle",
+   "phrase": "subtle humming sounds",
+   "source": "While some people experience altered perception in the tanks, involving subtle humming sounds and visual effects, these effects are benign and do not detract from the benefits of the experience, says Justin Feinstein, a clinical neuropsychologist.",
+   "translation": "Theo nhà tâm lý thần kinh lâm sàng Justin Feinstein, dù một số người có những thay đổi về cảm nhận trong bể nổi, như nghe tiếng vo ve rất khẽ hay thấy các hiệu ứng thị giác, những hiện tượng đó vô hại và không làm giảm lợi ích của trải nghiệm.",
+   "synonyms": [
+    {
+     "en": "faint",
+     "vi": "rất khẽ",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "slight",
+     "vi": "rất nhẹ",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "delicate",
+     "vi": "nhẹ và tinh tế",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 34,
+   "forms": [
+    "subtle"
+   ],
+   "note": "Chữ b trong subtle không được phát âm. Trong bài, tính từ này nói về âm thanh rất khẽ."
+  },
+  {
+   "id": 230,
+   "passage": 2,
+   "number": 30,
+   "word": "benign",
+   "ipa": "bɪˈnaɪn",
+   "pos": "adj",
+   "meaning": "không gây hại",
+   "paragraph": "D",
+   "asRead": "benign",
+   "phrase": "these effects are benign",
+   "source": "While some people experience altered perception in the tanks, involving subtle humming sounds and visual effects, these effects are benign and do not detract from the benefits of the experience, says Justin Feinstein, a clinical neuropsychologist.",
+   "translation": "Theo nhà tâm lý thần kinh lâm sàng Justin Feinstein, dù một số người có những thay đổi về cảm nhận trong bể nổi, như nghe tiếng vo ve rất khẽ hay thấy các hiệu ứng thị giác, những hiện tượng đó vô hại và không làm giảm lợi ích của trải nghiệm.",
+   "synonyms": [
+    {
+     "en": "harmless",
+     "vi": "vô hại",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "safe",
+     "vi": "an toàn",
+     "literalPassageCount": 39
+    },
+    {
+     "en": "innocuous",
+     "vi": "không gây hại",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 11,
+   "forms": [
+    "benign"
+   ],
+   "note": "Benign cho biết hiện tượng vô hại. Innocuous có sắc thái trang trọng và cũng chỉ điều không gây tổn hại."
+  },
+  {
+   "id": 231,
+   "passage": 2,
+   "number": 31,
+   "word": "detract from",
+   "ipa": "dɪˈtrækt frəm",
+   "pos": "v",
+   "meaning": "làm giảm giá trị hoặc lợi ích",
+   "paragraph": "D",
+   "asRead": "detract from",
+   "phrase": "detract from the benefits",
+   "source": "While some people experience altered perception in the tanks, involving subtle humming sounds and visual effects, these effects are benign and do not detract from the benefits of the experience, says Justin Feinstein, a clinical neuropsychologist.",
+   "translation": "Theo nhà tâm lý thần kinh lâm sàng Justin Feinstein, dù một số người có những thay đổi về cảm nhận trong bể nổi, như nghe tiếng vo ve rất khẽ hay thấy các hiệu ứng thị giác, những hiện tượng đó vô hại và không làm giảm lợi ích của trải nghiệm.",
+   "synonyms": [
+    {
+     "en": "diminish",
+     "vi": "làm giảm",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "reduce",
+     "vi": "giảm bớt",
+     "literalPassageCount": 75
+    },
+    {
+     "en": "undermine",
+     "vi": "làm suy giảm",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "detract from"
+   ],
+   "note": "Cụm do not detract from cho biết các hiện tượng này không làm giảm lợi ích."
+  },
+  {
+   "id": 232,
+   "passage": 2,
+   "number": 32,
+   "word": "focus on",
+   "ipa": "ˈfəʊkəs ɒn",
+   "pos": "v",
+   "meaning": "tập trung sự chú ý vào",
+   "paragraph": "D",
+   "asRead": "focus on",
+   "phrase": "focus on the breath",
+   "source": "'But it is the ability to focus on the breath that helps people reach a relaxed or meditative state.'",
+   "translation": "Nhưng chính khả năng tập trung vào hơi thở giúp con người đạt tới trạng thái thư giãn hoặc tĩnh tâm như khi thiền.",
+   "synonyms": [
+    {
+     "en": "concentrate on",
+     "vi": "tập trung vào",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "pay attention to",
+     "vi": "chú ý đến",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "attend to",
+     "vi": "để tâm tới",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 117,
+   "forms": [
+    "focus on",
+    "focuses on",
+    "focused on",
+    "focusing on"
+   ],
+   "note": "Câu 18 • Focus on tương ứng trực tiếp với concentrate on. Cả hai cụm đều giữ giới từ on."
+  },
+  {
+   "id": 233,
+   "passage": 2,
+   "number": 33,
+   "word": "explore",
+   "ipa": "ɪkˈsplɔː",
+   "pos": "v",
+   "meaning": "tìm hiểu sâu hơn",
+   "paragraph": "E",
+   "asRead": "explore",
+   "phrase": "further explore flotation tanks",
+   "source": "To further explore flotation tanks as a therapeutic tool, Feinstein and his colleagues recruited 50 people with a variety of conditions related to stress and had them answer a questionnaire prior to and following a flotation session.",
+   "translation": "Để tìm hiểu sâu hơn về công dụng trị liệu của bể nổi, Feinstein và các đồng nghiệp đã tuyển 50 người mắc các chứng bệnh khác nhau liên quan đến căng thẳng và yêu cầu họ trả lời bảng hỏi trước và sau một buổi thả nổi.",
+   "synonyms": [
+    {
+     "en": "investigate",
+     "vi": "nghiên cứu",
+     "literalPassageCount": 30
+    },
+    {
+     "en": "examine",
+     "vi": "xem xét",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "study",
+     "vi": "tìm hiểu",
+     "literalPassageCount": 264
+    }
+   ],
+   "frequency": 96,
+   "forms": [
+    "explore",
+    "explores",
+    "explored",
+    "exploring"
+   ],
+   "note": "Explore trong văn bản nghiên cứu có nghĩa tìm hiểu một vấn đề. Cụm as a therapeutic tool cho biết mục đích nghiên cứu."
+  },
+  {
+   "id": 234,
+   "passage": 2,
+   "number": 34,
+   "word": "recruit",
+   "ipa": "rɪˈkruːt",
+   "pos": "v",
+   "meaning": "tuyển người tham gia nghiên cứu",
+   "paragraph": "E",
+   "asRead": "recruited",
+   "phrase": "recruited 50 people",
+   "source": "To further explore flotation tanks as a therapeutic tool, Feinstein and his colleagues recruited 50 people with a variety of conditions related to stress and had them answer a questionnaire prior to and following a flotation session.",
+   "translation": "Để tìm hiểu sâu hơn về công dụng trị liệu của bể nổi, Feinstein và các đồng nghiệp đã tuyển 50 người mắc các chứng bệnh khác nhau liên quan đến căng thẳng và yêu cầu họ trả lời bảng hỏi trước và sau một buổi thả nổi.",
+   "synonyms": [
+    {
+     "en": "enrol",
+     "vi": "ghi danh cho",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "sign up",
+     "vi": "đăng ký cho",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "enlist",
+     "vi": "mời tham gia",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 16,
+   "forms": [
+    "recruit",
+    "recruited",
+    "recruiting"
+   ],
+   "note": "Chủ ngữ là các nhà nghiên cứu tuyển người. Participants sign up còn có thể mang nghĩa người tham gia tự đăng ký."
+  },
+  {
+   "id": 235,
+   "passage": 2,
+   "number": 35,
+   "word": "prior to",
+   "ipa": "ˈpraɪə tə",
+   "pos": "prep",
+   "meaning": "trước một thời điểm",
+   "paragraph": "E",
+   "asRead": "prior to",
+   "phrase": "prior to and following a flotation session",
+   "source": "To further explore flotation tanks as a therapeutic tool, Feinstein and his colleagues recruited 50 people with a variety of conditions related to stress and had them answer a questionnaire prior to and following a flotation session.",
+   "translation": "Để tìm hiểu sâu hơn về công dụng trị liệu của bể nổi, Feinstein và các đồng nghiệp đã tuyển 50 người mắc các chứng bệnh khác nhau liên quan đến căng thẳng và yêu cầu họ trả lời bảng hỏi trước và sau một buổi thả nổi.",
+   "synonyms": [
+    {
+     "en": "before",
+     "vi": "trước",
+     "literalPassageCount": 322
+    },
+    {
+     "en": "ahead of",
+     "vi": "trước lúc",
+     "literalPassageCount": 19
+    },
+    {
+     "en": "in advance of",
+     "vi": "trước khi",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "prior to"
+   ],
+   "note": "Câu 19 • Prior to and following được viết lại thành before and after. Cần nhận ra đủ hai mốc thời gian."
+  },
+  {
+   "id": 236,
+   "passage": 2,
+   "number": 36,
+   "word": "wellbeing",
+   "ipa": "ˌwelˈbiːɪŋ",
+   "pos": "n",
+   "meaning": "trạng thái khỏe khoắn, dễ chịu",
+   "paragraph": "E",
+   "asRead": "wellbeing",
+   "phrase": "overall wellbeing",
+   "source": "Participants reported decreases in muscle tension, pain and symptoms of their conditions after a single, 1-hour float, alongside an increase in feelings of relaxation and overall wellbeing.",
+   "translation": "Chỉ sau một buổi thả nổi kéo dài một giờ, người tham gia cho biết họ bớt căng cơ, bớt đau và giảm các triệu chứng bệnh, đồng thời cảm thấy thư giãn hơn và khỏe khoắn hơn về tổng thể.",
+   "synonyms": [
+    {
+     "en": "health",
+     "vi": "sức khỏe",
+     "literalPassageCount": 113
+    },
+    {
+     "en": "wellness",
+     "vi": "tình trạng khỏe mạnh",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "quality of life",
+     "vi": "chất lượng cuộc sống",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 27,
+   "forms": [
+    "wellbeing",
+    "well-being"
+   ],
+   "note": "Câu 20 • Overall và general cùng mô tả sức khỏe xét trên tổng thể, gồm cả cảm giác tinh thần."
+  },
+  {
+   "id": 237,
+   "passage": 2,
+   "number": 37,
+   "word": "decrease",
+   "ipa": "ˈdiːkriːs",
+   "pos": "n",
+   "meaning": "sự giảm về mức độ",
+   "paragraph": "E",
+   "asRead": "decreases",
+   "phrase": "decreases in muscle tension",
+   "source": "Participants reported decreases in muscle tension, pain and symptoms of their conditions after a single, 1-hour float, alongside an increase in feelings of relaxation and overall wellbeing.",
+   "translation": "Chỉ sau một buổi thả nổi kéo dài một giờ, người tham gia cho biết họ bớt căng cơ, bớt đau và giảm các triệu chứng bệnh, đồng thời cảm thấy thư giãn hơn và khỏe khoắn hơn về tổng thể.",
+   "synonyms": [
+    {
+     "en": "reduction",
+     "vi": "sự giảm bớt",
+     "literalPassageCount": 29
+    },
+    {
+     "en": "decline",
+     "vi": "mức suy giảm",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "drop",
+     "vi": "mức sụt giảm",
+     "literalPassageCount": 29
+    }
+   ],
+   "frequency": 28,
+   "forms": [
+    "decrease",
+    "decreases"
+   ],
+   "note": "Câu 19–20 • Decreases trong bài được viết lại thành a reduction. Danh từ decrease nhấn âm đầu, động từ nhấn âm sau."
+  },
+  {
+   "id": 238,
+   "passage": 2,
+   "number": 38,
+   "word": "participate in",
+   "ipa": "pɑːˈtɪsɪpeɪt ɪn",
+   "pos": "v",
+   "meaning": "tham gia hoạt động",
+   "paragraph": "E",
+   "asRead": "participate in",
+   "phrase": "48 people participate in",
+   "source": "To investigate, Feinstein's team had 48 people participate in either three 90-minute float sessions or three 90-minute periods of relaxing on a chair which reclined.",
+   "translation": "Để tìm hiểu, nhóm của Feinstein cho 48 người tham gia một trong hai hoạt động là thả nổi hoặc thư giãn trên ghế ngả lưng. Cả hai nhóm đều tham gia ba buổi, mỗi buổi 90 phút.",
+   "synonyms": [
+    {
+     "en": "take part in",
+     "vi": "tham gia",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "engage in",
+     "vi": "tham gia vào",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "be involved in",
+     "vi": "có tham gia vào",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 23,
+   "forms": [
+    "participate in",
+    "participates in",
+    "participated in",
+    "participating in"
+   ],
+   "note": "Câu 21 • Sau participate cần có in. Cả câu phân người tham gia vào một trong hai nhóm thử nghiệm."
+  },
+  {
+   "id": 239,
+   "passage": 2,
+   "number": 39,
+   "word": "trial",
+   "ipa": "ˈtraɪəl",
+   "pos": "n",
+   "meaning": "thử nghiệm khoa học",
+   "paragraph": "E",
+   "asRead": "trial",
+   "phrase": "end of the trial",
+   "source": "Participants had their brains scanned using functional magnetic resonance imaging at the beginning and end of the trial.",
+   "translation": "Người tham gia được chụp não bằng phương pháp cộng hưởng từ chức năng vào đầu và cuối thử nghiệm.",
+   "synonyms": [
+    {
+     "en": "experiment",
+     "vi": "thí nghiệm",
+     "literalPassageCount": 89
+    },
+    {
+     "en": "study",
+     "vi": "nghiên cứu",
+     "literalPassageCount": 264
+    },
+    {
+     "en": "test",
+     "vi": "phép thử",
+     "literalPassageCount": 84
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "trial",
+    "trials"
+   ],
+   "note": "Câu 21 • Trial là thử nghiệm trong nghiên cứu. Experiment là cách câu hỏi gọi lại thử nghiệm này."
+  },
+  {
+   "id": 240,
+   "passage": 2,
+   "number": 40,
+   "word": "linked with",
+   "ipa": "lɪŋkt wɪð",
+   "pos": "adj",
+   "meaning": "có liên hệ với",
+   "paragraph": "E",
+   "asRead": "linked with",
+   "phrase": "linked with depression",
+   "source": "Float sessions uniquely decreased activity in the default mode network (DMN), a collection of brain regions commonly linked with depression.",
+   "translation": "Chỉ các buổi thả nổi mới làm giảm hoạt động trong mạng lưới chế độ mặc định (DMN), một nhóm vùng não thường được cho là có liên hệ với chứng trầm cảm.",
+   "synonyms": [
+    {
+     "en": "associated with",
+     "vi": "có liên quan đến",
+     "literalPassageCount": 102
+    },
+    {
+     "en": "related to",
+     "vi": "liên hệ với",
+     "literalPassageCount": 54
+    },
+    {
+     "en": "connected with",
+     "vi": "có kết nối với",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "linked with"
+   ],
+   "note": "Câu 21 • Linked with được thay bằng associated with. Cả hai chỉ mối liên hệ, chưa đủ để suy ra quan hệ nhân quả."
+  },
+  {
+   "id": 241,
+   "passage": 2,
+   "number": 41,
+   "word": "prevent",
+   "ipa": "prɪˈvent",
+   "pos": "v",
+   "meaning": "ngăn điều gì xảy ra",
+   "paragraph": "E",
+   "asRead": "prevent",
+   "phrase": "prevent it from getting out of balance",
+   "source": "Feinstein says it is an exciting finding, because flotation tanks seem to offer a way of 'resetting' our nervous system to prevent it from getting out of balance.",
+   "translation": "Feinstein cho biết đây là một phát hiện thú vị vì dường như bể nổi giúp chúng ta thiết lập lại hệ thần kinh để hệ này không bị mất cân bằng.",
+   "synonyms": [
+    {
+     "en": "stop",
+     "vi": "ngăn lại",
+     "literalPassageCount": 62
+    },
+    {
+     "en": "keep",
+     "vi": "giữ cho khỏi",
+     "literalPassageCount": 156
+    },
+    {
+     "en": "avoid",
+     "vi": "tránh",
+     "literalPassageCount": 51
+    }
+   ],
+   "frequency": 91,
+   "forms": [
+    "prevent",
+    "prevents",
+    "prevented",
+    "preventing"
+   ],
+   "note": "Prevent A from doing B = keep A from doing B. Avoid đi với điều cần tránh hoặc động từ thêm -ing."
+  },
+  {
+   "id": 242,
+   "passage": 2,
+   "number": 42,
+   "word": "advocate",
+   "ipa": "ˈædvəkət",
+   "pos": "n",
+   "meaning": "người ủng hộ một phương pháp",
+   "paragraph": "F",
+   "asRead": "advocate",
+   "phrase": "an advocate of silence",
+   "source": "Neurobiologist Tal Dotan Ben-Soussan is also an advocate of silence as a therapy.",
+   "translation": "Nhà sinh học thần kinh Tal Dotan Ben-Soussan cũng ủng hộ việc dùng sự im lặng như một liệu pháp.",
+   "synonyms": [
+    {
+     "en": "supporter",
+     "vi": "người ủng hộ",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "proponent",
+     "vi": "người tán thành",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "champion",
+     "vi": "người tích cực ủng hộ",
+     "literalPassageCount": 5
+    }
+   ],
+   "frequency": 11,
+   "forms": [
+    "advocate",
+    "advocates"
+   ],
+   "note": "Advocate ở đây là danh từ chỉ người. So sánh với champion ở Passage 1. Động từ advocate có âm cuối /keɪt/."
+  },
+  {
+   "id": 243,
+   "passage": 2,
+   "number": 43,
+   "word": "aware",
+   "ipa": "əˈweə",
+   "pos": "adj",
+   "meaning": "nhận biết điều đang diễn ra",
+   "paragraph": "F",
+   "asRead": "aware",
+   "phrase": "aware of what is happening",
+   "source": "'This allows us to be more aware of what is happening around us and what the situation may require from us so we can provide [a more] adequate response.'",
+   "translation": "Điều này giúp chúng ta nhận biết rõ hơn những gì diễn ra xung quanh và những gì tình huống có thể đòi hỏi ở mình, từ đó có thể phản ứng phù hợp hơn.",
+   "synonyms": [
+    {
+     "en": "conscious",
+     "vi": "ý thức được",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "alert",
+     "vi": "chú ý, cảnh giác",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "mindful",
+     "vi": "lưu tâm",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "aware"
+   ],
+   "note": "Câu 26 • Aware of tương ứng với conscious of. Sau alert thường dùng to."
+  },
+  {
+   "id": 244,
+   "passage": 2,
+   "number": 44,
+   "word": "adequate",
+   "ipa": "ˈædɪkwət",
+   "pos": "adj",
+   "meaning": "đủ tốt để đáp ứng tình huống",
+   "paragraph": "F",
+   "asRead": "adequate",
+   "phrase": "adequate response",
+   "source": "'This allows us to be more aware of what is happening around us and what the situation may require from us so we can provide [a more] adequate response.'",
+   "translation": "Điều này giúp chúng ta nhận biết rõ hơn những gì diễn ra xung quanh và những gì tình huống có thể đòi hỏi ở mình, từ đó có thể phản ứng phù hợp hơn.",
+   "synonyms": [
+    {
+     "en": "satisfactory",
+     "vi": "đạt yêu cầu",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "appropriate",
+     "vi": "phù hợp",
+     "literalPassageCount": 43
+    },
+    {
+     "en": "suitable",
+     "vi": "thích hợp",
+     "literalPassageCount": 47
+    }
+   ],
+   "frequency": 24,
+   "forms": [
+    "adequate"
+   ],
+   "note": "Câu 26 • Provide an adequate response tương ứng với react appropriately. Câu hỏi chuyển từ danh từ sang động từ."
+  },
+  {
+   "id": 245,
+   "passage": 2,
+   "number": 45,
+   "word": "extent",
+   "ipa": "ɪkˈstent",
+   "pos": "n",
+   "meaning": "mức độ",
+   "paragraph": "F",
+   "asRead": "extent",
+   "phrase": "to the same extent",
+   "source": "Not everyone will benefit from silence to the same extent, but Ben-Soussan says one characteristic is key: the person needs to want to engage in the experience.",
+   "translation": "Mỗi người hưởng lợi từ sự im lặng ở mức độ khác nhau, nhưng Ben-Soussan cho rằng có một đặc điểm then chốt là bản thân người đó phải muốn tham gia trải nghiệm.",
+   "synonyms": [
+    {
+     "en": "degree",
+     "vi": "mức độ",
+     "literalPassageCount": 61
+    },
+    {
+     "en": "level",
+     "vi": "mức",
+     "literalPassageCount": 141
+    },
+    {
+     "en": "measure",
+     "vi": "mức độ",
+     "literalPassageCount": 48
+    }
+   ],
+   "frequency": 61,
+   "forms": [
+    "extent"
+   ],
+   "note": "To the same extent nói về mức độ hưởng lợi. Phủ định not everyone chỉ sự khác biệt giữa các cá nhân."
+  },
+  {
+   "id": 246,
+   "passage": 2,
+   "number": 46,
+   "word": "characteristic",
+   "ipa": "ˌkærəktəˈrɪstɪk",
+   "pos": "n",
+   "meaning": "đặc điểm nổi bật",
+   "paragraph": "F",
+   "asRead": "characteristic",
+   "phrase": "one characteristic is key",
+   "source": "Not everyone will benefit from silence to the same extent, but Ben-Soussan says one characteristic is key: the person needs to want to engage in the experience.",
+   "translation": "Mỗi người hưởng lợi từ sự im lặng ở mức độ khác nhau, nhưng Ben-Soussan cho rằng có một đặc điểm then chốt là bản thân người đó phải muốn tham gia trải nghiệm.",
+   "synonyms": [
+    {
+     "en": "feature",
+     "vi": "đặc điểm",
+     "literalPassageCount": 44
+    },
+    {
+     "en": "trait",
+     "vi": "nét đặc trưng",
+     "literalPassageCount": 12
+    },
+    {
+     "en": "quality",
+     "vi": "đặc tính",
+     "literalPassageCount": 101
+    }
+   ],
+   "frequency": 72,
+   "forms": [
+    "characteristic",
+    "characteristics"
+   ],
+   "note": "Sau one characteristic is key, tác giả nêu điều kiện then chốt là người tham gia thực sự muốn trải nghiệm sự im lặng."
+  },
+  {
+   "id": 247,
+   "passage": 2,
+   "number": 47,
+   "word": "concede",
+   "ipa": "kənˈsiːd",
+   "pos": "v",
+   "meaning": "thừa nhận dù có phần miễn cưỡng",
+   "paragraph": "G",
+   "asRead": "concedes",
+   "phrase": "also concedes",
+   "source": "Eric Pfeifer, a psychotherapy researcher, also concedes that some people may not benefit from silence, particularly those who are in a heightened state of stress.",
+   "translation": "Eric Pfeifer, một nhà nghiên cứu tâm lý trị liệu, cũng thừa nhận rằng một số người có thể không được lợi từ sự im lặng, nhất là những người đang rất căng thẳng.",
+   "synonyms": [
+    {
+     "en": "admit",
+     "vi": "thừa nhận",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "acknowledge",
+     "vi": "công nhận",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "accept",
+     "vi": "chấp nhận",
+     "literalPassageCount": 38
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "concede",
+    "concedes",
+    "conceded",
+    "conceding"
+   ],
+   "note": "Concede gợi ý người nói công nhận một điểm có thể đi ngược với lập luận của mình."
+  },
+  {
+   "id": 248,
+   "passage": 2,
+   "number": 48,
+   "word": "heightened",
+   "ipa": "ˈhaɪtənd",
+   "pos": "adj",
+   "meaning": "tăng cao hơn bình thường",
+   "paragraph": "G",
+   "asRead": "heightened",
+   "phrase": "a heightened state of stress",
+   "source": "Eric Pfeifer, a psychotherapy researcher, also concedes that some people may not benefit from silence, particularly those who are in a heightened state of stress.",
+   "translation": "Eric Pfeifer, một nhà nghiên cứu tâm lý trị liệu, cũng thừa nhận rằng một số người có thể không được lợi từ sự im lặng, nhất là những người đang rất căng thẳng.",
+   "synonyms": [
+    {
+     "en": "increased",
+     "vi": "gia tăng",
+     "literalPassageCount": 121
+    },
+    {
+     "en": "elevated",
+     "vi": "ở mức cao",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "intensified",
+     "vi": "trở nên mạnh hơn",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 9,
+   "forms": [
+    "heightened"
+   ],
+   "note": "A heightened state of stress là trạng thái căng thẳng tăng cao. Chú ý cụm đi kèm để xác định điều gì đang tăng."
+  },
+  {
+   "id": 249,
+   "passage": 2,
+   "number": 49,
+   "word": "gradually",
+   "ipa": "ˈɡrædʒuəli",
+   "pos": "adv",
+   "meaning": "dần dần theo thời gian",
+   "paragraph": "G",
+   "asRead": "gradually",
+   "phrase": "gradually enjoy the benefits",
+   "source": "Professional guidance can be useful, he adds, allowing people to approach silence slowly so that they can gradually enjoy the benefits.",
+   "translation": "Ông nói thêm rằng sự hướng dẫn của chuyên gia có thể giúp ích, cho phép mọi người làm quen từ từ với sự im lặng để dần cảm nhận được lợi ích.",
+   "synonyms": [
+    {
+     "en": "slowly",
+     "vi": "chậm rãi",
+     "literalPassageCount": 50
+    },
+    {
+     "en": "progressively",
+     "vi": "từng bước",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "over time",
+     "vi": "theo thời gian",
+     "literalPassageCount": 47
+    }
+   ],
+   "frequency": 73,
+   "forms": [
+    "gradually"
+   ],
+   "note": "Gradually mô tả thay đổi từng chút một. Over time nhấn mạnh diễn biến theo thời gian và thường đứng đầu hoặc cuối câu."
+  },
+  {
+   "id": 250,
+   "passage": 2,
+   "number": 50,
+   "word": "attainable",
+   "ipa": "əˈteɪnəbl",
+   "pos": "adj",
+   "meaning": "có thể đạt được",
+   "paragraph": "G",
+   "asRead": "attainable",
+   "phrase": "more attainable in everyday life",
+   "source": "And Pfeifer is convinced that silence is more attainable in everyday life than people think.",
+   "translation": "Pfeifer tin chắc rằng con người có thể tìm được sự tĩnh lặng trong cuộc sống hằng ngày dễ dàng hơn họ tưởng.",
+   "synonyms": [
+    {
+     "en": "achievable",
+     "vi": "có thể đạt được",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "possible",
+     "vi": "khả thi",
+     "literalPassageCount": 210
+    },
+    {
+     "en": "within reach",
+     "vi": "trong tầm tay",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "attainable"
+   ],
+   "note": "Attainable diễn đạt khả năng đạt được. So sánh với available, tức có sẵn để dùng."
+  },
+  {
+   "id": 301,
+   "passage": 3,
+   "number": 1,
+   "word": "genuinely",
+   "ipa": "ˈdʒenjuɪnli",
+   "pos": "adv",
+   "meaning": "thực sự, đúng nghĩa",
+   "paragraph": "1",
+   "asRead": "genuinely",
+   "phrase": "a genuinely global history",
+   "source": "Ulbe Bosma's The World of Sugar is a genuinely global history.",
+   "translation": "Cuốn The World of Sugar của Ulbe Bosma thực sự là một công trình lịch sử mang tầm toàn cầu.",
+   "synonyms": [
+    {
+     "en": "truly",
+     "vi": "thực sự",
+     "literalPassageCount": 37
+    },
+    {
+     "en": "really",
+     "vi": "thật sự",
+     "literalPassageCount": 138
+    },
+    {
+     "en": "in fact",
+     "vi": "trên thực tế",
+     "literalPassageCount": 145
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "genuinely"
+   ],
+   "note": "Genuinely là lời đánh giá của người viết bài điểm sách. In fact thường đứng đầu một mệnh đề khi diễn đạt lại."
+  },
+  {
+   "id": 302,
+   "passage": 3,
+   "number": 2,
+   "word": "global",
+   "ipa": "ˈɡləʊbəl",
+   "pos": "adj",
+   "meaning": "trên phạm vi toàn thế giới",
+   "paragraph": "1",
+   "asRead": "global",
+   "phrase": "global history",
+   "source": "Ulbe Bosma's The World of Sugar is a genuinely global history.",
+   "translation": "Cuốn The World of Sugar của Ulbe Bosma thực sự là một công trình lịch sử mang tầm toàn cầu.",
+   "synonyms": [
+    {
+     "en": "worldwide",
+     "vi": "trên toàn thế giới",
+     "literalPassageCount": 41
+    },
+    {
+     "en": "international",
+     "vi": "quốc tế",
+     "literalPassageCount": 100
+    },
+    {
+     "en": "world",
+     "vi": "thế giới, dùng trước danh từ",
+     "literalPassageCount": 434
+    }
+   ],
+   "frequency": 100,
+   "forms": [
+    "global"
+   ],
+   "note": "Trong world history, world là danh từ bổ nghĩa. International có phạm vi hẹp hơn global vì có thể chỉ liên quan đến vài nước."
+  },
+  {
+   "id": 303,
+   "passage": 3,
+   "number": 3,
+   "word": "discuss",
+   "ipa": "dɪˈskʌs",
+   "pos": "v",
+   "meaning": "bàn về một chủ đề",
+   "paragraph": "1",
+   "asRead": "discusses",
+   "phrase": "discusses all the sugar-growing places",
+   "source": "Bosma discusses all the sugar-growing places of the world, beginning with Cuba and Java, the largest exporters of the early 20th century.",
+   "translation": "Bosma bàn về tất cả các vùng trồng cây lấy đường trên thế giới, mở đầu bằng Cuba và Java, hai nơi xuất khẩu đường nhiều nhất vào đầu thế kỷ 20.",
+   "synonyms": [
+    {
+     "en": "examine",
+     "vi": "xem xét",
+     "literalPassageCount": 21
+    },
+    {
+     "en": "explore",
+     "vi": "tìm hiểu",
+     "literalPassageCount": 44
+    },
+    {
+     "en": "cover",
+     "vi": "đề cập đến",
+     "literalPassageCount": 42
+    }
+   ],
+   "frequency": 39,
+   "forms": [
+    "discuss",
+    "discusses",
+    "discussed",
+    "discussing"
+   ],
+   "note": "Discuss đi trực tiếp với chủ đề. Có thể viết discuss sugar production hoặc talk about sugar production."
+  },
+  {
+   "id": 304,
+   "passage": 3,
+   "number": 4,
+   "word": "equally",
+   "ipa": "ˈiːkwəli",
+   "pos": "adv",
+   "meaning": "cũng ở mức độ tương đương",
+   "paragraph": "1",
+   "asRead": "equally",
+   "phrase": "equally important",
+   "source": "But this is a history not just of cane sugar but also of beet sugar, an equally important form of traded sugar over the last hundred years.",
+   "translation": "Cuốn sách viết về lịch sử của cả đường mía lẫn đường củ cải. Trong một trăm năm qua, đường củ cải cũng là một mặt hàng đường quan trọng không kém trong giao thương.",
+   "synonyms": [
+    {
+     "en": "just as",
+     "vi": "cũng ngang bằng",
+     "literalPassageCount": 74
+    },
+    {
+     "en": "to the same extent",
+     "vi": "ở cùng mức độ",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "every bit as",
+     "vi": "ngang bằng về mức độ",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 59,
+   "forms": [
+    "equally"
+   ],
+   "note": "Equally important có thể viết lại thành just as important. Tác giả đang so sánh vai trò của hai loại đường."
+  },
+  {
+   "id": 305,
+   "passage": 3,
+   "number": 5,
+   "word": "mainly",
+   "ipa": "ˈmeɪnli",
+   "pos": "adv",
+   "meaning": "chủ yếu",
+   "paragraph": "1",
+   "asRead": "mainly",
+   "phrase": "grown mainly in Europe",
+   "source": "Beet sugar is grown mainly in Europe and the United States.",
+   "translation": "Củ cải đường được trồng chủ yếu ở châu Âu và Hoa Kỳ.",
+   "synonyms": [
+    {
+     "en": "primarily",
+     "vi": "chủ yếu",
+     "literalPassageCount": 36
+    },
+    {
+     "en": "largely",
+     "vi": "phần lớn",
+     "literalPassageCount": 85
+    },
+    {
+     "en": "mostly",
+     "vi": "đa phần",
+     "literalPassageCount": 63
+    }
+   ],
+   "frequency": 69,
+   "forms": [
+    "mainly"
+   ],
+   "note": "Mainly chỉ nơi sản xuất chủ yếu. Nó vẫn để ngỏ khả năng một phần sản lượng đến từ những khu vực khác."
+  },
+  {
+   "id": 306,
+   "passage": 3,
+   "number": 6,
+   "word": "massively",
+   "ipa": "ˈmæsɪvli",
+   "pos": "adv",
+   "meaning": "ở mức rất lớn",
+   "paragraph": "1",
+   "asRead": "massively",
+   "phrase": "massively subsidised",
+   "source": "It has also been massively subsidised and sold at artificially low prices on world markets, threatening the livelihood of producers of cane sugar.",
+   "translation": "Đường củ cải cũng được trợ cấp rất nhiều và bán trên thị trường thế giới với mức giá bị đẩy xuống thấp một cách giả tạo, đe dọa sinh kế của những người sản xuất đường mía.",
+   "synonyms": [
+    {
+     "en": "heavily",
+     "vi": "ở mức cao",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "substantially",
+     "vi": "đáng kể",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "greatly",
+     "vi": "rất nhiều",
+     "literalPassageCount": 51
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "massively"
+   ],
+   "note": "Massively bổ nghĩa cho subsidised. Học thêm cụm heavily subsidised, tức được trợ cấp ở mức cao."
+  },
+  {
+   "id": 307,
+   "passage": 3,
+   "number": 7,
+   "word": "subsidise",
+   "ipa": "ˈsʌbsɪdaɪz",
+   "pos": "v",
+   "meaning": "trợ cấp một phần chi phí",
+   "paragraph": "1",
+   "asRead": "subsidised",
+   "phrase": "massively subsidised",
+   "source": "It has also been massively subsidised and sold at artificially low prices on world markets, threatening the livelihood of producers of cane sugar.",
+   "translation": "Đường củ cải cũng được trợ cấp rất nhiều và bán trên thị trường thế giới với mức giá bị đẩy xuống thấp một cách giả tạo, đe dọa sinh kế của những người sản xuất đường mía.",
+   "synonyms": [
+    {
+     "en": "fund",
+     "vi": "cấp kinh phí",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "finance",
+     "vi": "tài trợ",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "support",
+     "vi": "hỗ trợ",
+     "literalPassageCount": 131
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "subsidise",
+    "subsidises",
+    "subsidised",
+    "subsidising",
+    "subsidize",
+    "subsidizes",
+    "subsidized"
+   ],
+   "note": "Câu 27 • Subsidise thường là hỗ trợ một phần chi phí. Fund có nghĩa rộng hơn. Hãy nối ý này với artificially low prices."
+  },
+  {
+   "id": 308,
+   "passage": 3,
+   "number": 8,
+   "word": "threaten",
+   "ipa": "ˈθretən",
+   "pos": "v",
+   "meaning": "đặt vào tình thế nguy hiểm",
+   "paragraph": "1",
+   "asRead": "threatening",
+   "phrase": "threatening the livelihood",
+   "source": "It has also been massively subsidised and sold at artificially low prices on world markets, threatening the livelihood of producers of cane sugar.",
+   "translation": "Đường củ cải cũng được trợ cấp rất nhiều và bán trên thị trường thế giới với mức giá bị đẩy xuống thấp một cách giả tạo, đe dọa sinh kế của những người sản xuất đường mía.",
+   "synonyms": [
+    {
+     "en": "endanger",
+     "vi": "gây nguy hiểm cho",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "put at risk",
+     "vi": "đặt vào thế rủi ro",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "jeopardise",
+     "vi": "đe dọa nghiêm trọng",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 65,
+   "forms": [
+    "threaten",
+    "threatens",
+    "threatened",
+    "threatening"
+   ],
+   "note": "Put somebody's livelihood at risk là cách viết lại cụm threaten somebody's livelihood."
+  },
+  {
+   "id": 309,
+   "passage": 3,
+   "number": 9,
+   "word": "livelihood",
+   "ipa": "ˈlaɪvlihʊd",
+   "pos": "n",
+   "meaning": "kế sinh nhai",
+   "paragraph": "1",
+   "asRead": "livelihood",
+   "phrase": "the livelihood of producers",
+   "source": "It has also been massively subsidised and sold at artificially low prices on world markets, threatening the livelihood of producers of cane sugar.",
+   "translation": "Đường củ cải cũng được trợ cấp rất nhiều và bán trên thị trường thế giới với mức giá bị đẩy xuống thấp một cách giả tạo, đe dọa sinh kế của những người sản xuất đường mía.",
+   "synonyms": [
+    {
+     "en": "living",
+     "vi": "kế sinh nhai",
+     "literalPassageCount": 157
+    },
+    {
+     "en": "source of income",
+     "vi": "nguồn thu nhập",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "income",
+     "vi": "thu nhập",
+     "literalPassageCount": 36
+    }
+   ],
+   "frequency": 16,
+   "forms": [
+    "livelihood",
+    "livelihoods"
+   ],
+   "note": "Liên hệ với make a living ở đoạn cuối. Cả hai đều nói đến nguồn sống của người dân."
+  },
+  {
+   "id": 310,
+   "passage": 3,
+   "number": 10,
+   "word": "range",
+   "ipa": "reɪndʒ",
+   "pos": "n",
+   "meaning": "phạm vi đề cập",
+   "paragraph": "2",
+   "asRead": "range",
+   "phrase": "the book's range",
+   "source": "Bosma's discussion of the sugar market in Britain gives a sense of the book's range.",
+   "translation": "Phần Bosma bàn về thị trường đường ở Anh giúp người đọc hình dung được phạm vi bao quát của cuốn sách.",
+   "synonyms": [
+    {
+     "en": "scope",
+     "vi": "phạm vi",
+     "literalPassageCount": 16
+    },
+    {
+     "en": "breadth",
+     "vi": "độ bao quát",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "coverage",
+     "vi": "phạm vi nội dung",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 156,
+   "forms": [
+    "range",
+    "ranges"
+   ],
+   "note": "Câu 28 • Range mô tả phạm vi cuốn sách đề cập. Ở đây không phải một dãy số."
+  },
+  {
+   "id": 311,
+   "passage": 3,
+   "number": 11,
+   "word": "abolition",
+   "ipa": "ˌæbəˈlɪʃən",
+   "pos": "n",
+   "meaning": "việc chính thức bãi bỏ",
+   "paragraph": "2",
+   "asRead": "abolition",
+   "phrase": "the abolition of slavery",
+   "source": "Following the abolition of slavery in the British Empire, cane sugar was imported to Britain from places which retained the practice, such as Cuba and Brazil.",
+   "translation": "Sau khi chế độ nô lệ bị bãi bỏ trong Đế quốc Anh, Anh nhập đường mía từ những nơi vẫn duy trì chế độ này, như Cuba và Brazil.",
+   "synonyms": [
+    {
+     "en": "end",
+     "vi": "sự chấm dứt",
+     "literalPassageCount": 214
+    },
+    {
+     "en": "elimination",
+     "vi": "sự loại bỏ",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "removal",
+     "vi": "việc loại bỏ",
+     "literalPassageCount": 8
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "abolition"
+   ],
+   "note": "Abolition thường đi với luật hoặc một chế độ. Trong bài, người viết đang nói đến việc bãi bỏ chế độ nô lệ."
+  },
+  {
+   "id": 312,
+   "passage": 3,
+   "number": 12,
+   "word": "regime",
+   "ipa": "reɪˈʒiːm",
+   "pos": "n",
+   "meaning": "chế độ, hệ thống tổ chức",
+   "paragraph": "3",
+   "asRead": "regimes",
+   "phrase": "labour regimes",
+   "source": "The book provides a global labour history, investigating the wide range of labour regimes associated with growing sugar.",
+   "translation": "Cuốn sách trình bày lịch sử lao động trên toàn cầu qua việc khảo sát nhiều chế độ lao động gắn với việc trồng cây lấy đường.",
+   "synonyms": [
+    {
+     "en": "system",
+     "vi": "hệ thống",
+     "literalPassageCount": 221
+    },
+    {
+     "en": "arrangement",
+     "vi": "cách tổ chức",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "structure",
+     "vi": "cơ cấu",
+     "literalPassageCount": 83
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "regime",
+    "regimes"
+   ],
+   "note": "Labour regimes ở đây là các cách tổ chức lao động. Regime không nhất thiết chỉ một chính quyền."
+  },
+  {
+   "id": 313,
+   "passage": 3,
+   "number": 13,
+   "word": "contrary to",
+   "ipa": "ˈkɒntrəri tə",
+   "pos": "prep",
+   "meaning": "trái với",
+   "paragraph": "3",
+   "asRead": "Contrary to",
+   "phrase": "Contrary to popular belief",
+   "source": "Contrary to popular belief, cane sugar production was never just restricted to large, dedicated plantations owned by rich men.",
+   "translation": "Trái với quan niệm phổ biến, việc sản xuất đường mía chưa bao giờ chỉ giới hạn ở các đồn điền chuyên canh quy mô lớn thuộc sở hữu của những người giàu có.",
+   "synonyms": [
+    {
+     "en": "in contrast to",
+     "vi": "tương phản với",
+     "literalPassageCount": 10
+    },
+    {
+     "en": "at odds with",
+     "vi": "mâu thuẫn với",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "in opposition to",
+     "vi": "trái ngược với",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 14,
+   "forms": [
+    "contrary to"
+   ],
+   "note": "Câu 29 • Contrary to popular belief báo hiệu tác giả sắp đính chính một quan niệm phổ biến."
+  },
+  {
+   "id": 314,
+   "passage": 3,
+   "number": 14,
+   "word": "restrict",
+   "ipa": "rɪˈstrɪkt",
+   "pos": "v",
+   "meaning": "giới hạn trong một phạm vi",
+   "paragraph": "3",
+   "asRead": "restricted",
+   "phrase": "restricted to large, dedicated plantations",
+   "source": "Contrary to popular belief, cane sugar production was never just restricted to large, dedicated plantations owned by rich men.",
+   "translation": "Trái với quan niệm phổ biến, việc sản xuất đường mía chưa bao giờ chỉ giới hạn ở các đồn điền chuyên canh quy mô lớn thuộc sở hữu của những người giàu có.",
+   "synonyms": [
+    {
+     "en": "limit",
+     "vi": "giới hạn",
+     "literalPassageCount": 26
+    },
+    {
+     "en": "confine",
+     "vi": "bó hẹp",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "constrain",
+     "vi": "hạn chế",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 32,
+   "forms": [
+    "restrict",
+    "restricted",
+    "restricting"
+   ],
+   "note": "Cụm never just restricted to bác bỏ ý rằng mía chỉ được trồng ở đồn điền lớn."
+  },
+  {
+   "id": 315,
+   "passage": 3,
+   "number": 15,
+   "word": "belief",
+   "ipa": "bɪˈliːf",
+   "pos": "n",
+   "meaning": "quan niệm được nhiều người tin",
+   "paragraph": "3",
+   "asRead": "belief",
+   "phrase": "popular belief",
+   "source": "Contrary to popular belief, cane sugar production was never just restricted to large, dedicated plantations owned by rich men.",
+   "translation": "Trái với quan niệm phổ biến, việc sản xuất đường mía chưa bao giờ chỉ giới hạn ở các đồn điền chuyên canh quy mô lớn thuộc sở hữu của những người giàu có.",
+   "synonyms": [
+    {
+     "en": "view",
+     "vi": "quan điểm",
+     "literalPassageCount": 123
+    },
+    {
+     "en": "notion",
+     "vi": "ý niệm",
+     "literalPassageCount": 48
+    },
+    {
+     "en": "assumption",
+     "vi": "điều được cho là đúng",
+     "literalPassageCount": 21
+    }
+   ],
+   "frequency": 67,
+   "forms": [
+    "belief",
+    "beliefs"
+   ],
+   "note": "Câu 29 • Belief chỉ một niềm tin. Toàn bộ cấu trúc contrary to popular belief mới giúp người đọc liên hệ với misconception."
+  },
+  {
+   "id": 316,
+   "passage": 3,
+   "number": 16,
+   "word": "extraordinarily",
+   "ipa": "ɪkˈstrɔːdənərɪli",
+   "pos": "adv",
+   "meaning": "ở mức cao khác thường",
+   "paragraph": "3",
+   "asRead": "extraordinarily",
+   "phrase": "extraordinarily labour-intensive",
+   "source": "For example, in Java, a huge exporter of sugar in the early 20th century, sugar cane was grown together with rice in an extraordinarily labour-intensive way by small farmers.",
+   "translation": "Chẳng hạn, trên đảo Java, một trong những nơi xuất khẩu rất nhiều đường vào đầu thế kỷ 20, các hộ nông dân nhỏ trồng mía cùng với lúa theo một phương thức đòi hỏi lượng nhân công đặc biệt lớn.",
+   "synonyms": [
+    {
+     "en": "extremely",
+     "vi": "cực kỳ",
+     "literalPassageCount": 86
+    },
+    {
+     "en": "exceptionally",
+     "vi": "đặc biệt",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "unusually",
+     "vi": "khác thường",
+     "literalPassageCount": 11
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "extraordinarily"
+   ],
+   "note": "Trong extraordinarily labour-intensive, trạng từ nhấn mạnh mức độ cần nhiều nhân công. Có thể viết lại thành required a great deal of labour."
+  },
+  {
+   "id": 317,
+   "passage": 3,
+   "number": 17,
+   "word": "similarity",
+   "ipa": "ˌsɪməˈlærəti",
+   "pos": "n",
+   "meaning": "điểm tương đồng",
+   "paragraph": "4",
+   "asRead": "similarity",
+   "phrase": "similarity and continuity",
+   "source": "The World of Sugar is also a story of similarity and continuity in sugar cultivation.",
+   "translation": "The World of Sugar cũng là câu chuyện về những nét tương đồng và tính liên tục trong việc canh tác cây lấy đường.",
+   "synonyms": [
+    {
+     "en": "resemblance",
+     "vi": "sự giống nhau",
+     "literalPassageCount": 13
+    },
+    {
+     "en": "likeness",
+     "vi": "nét giống nhau",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "parallel",
+     "vi": "điểm tương đồng",
+     "literalPassageCount": 15
+    }
+   ],
+   "frequency": 15,
+   "forms": [
+    "similarity",
+    "similarities"
+   ],
+   "note": "Dùng similarity between A and B khi so sánh hai đối tượng. Dùng similarity to khi chọn một đối tượng làm mốc so sánh."
+  },
+  {
+   "id": 318,
+   "passage": 3,
+   "number": 18,
+   "word": "cultivation",
+   "ipa": "ˌkʌltɪˈveɪʃən",
+   "pos": "n",
+   "meaning": "việc trồng trọt",
+   "paragraph": "4",
+   "asRead": "cultivation",
+   "phrase": "sugar cultivation",
+   "source": "The World of Sugar is also a story of similarity and continuity in sugar cultivation.",
+   "translation": "The World of Sugar cũng là câu chuyện về những nét tương đồng và tính liên tục trong việc canh tác cây lấy đường.",
+   "synonyms": [
+    {
+     "en": "growing",
+     "vi": "việc trồng",
+     "literalPassageCount": 148
+    },
+    {
+     "en": "farming",
+     "vi": "việc canh tác",
+     "literalPassageCount": 60
+    },
+    {
+     "en": "crop production",
+     "vi": "sản xuất cây trồng",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 27,
+   "forms": [
+    "cultivation"
+   ],
+   "note": "Câu 31 • Cultivation, cultivated và farming giúp nối thông tin trong bài với phần tóm tắt."
+  },
+  {
+   "id": 319,
+   "passage": 3,
+   "number": 19,
+   "word": "large-scale",
+   "ipa": "ˌlɑːdʒ ˈskeɪl",
+   "pos": "adj",
+   "meaning": "quy mô lớn",
+   "paragraph": "4",
+   "asRead": "large-scale",
+   "phrase": "large-scale production",
+   "source": "For example, imported labour has been used for much large-scale production.",
+   "translation": "Chẳng hạn, nhiều hoạt động sản xuất quy mô lớn đã sử dụng lao động từ nước ngoài.",
+   "synonyms": [
+    {
+     "en": "mass",
+     "vi": "hàng loạt",
+     "literalPassageCount": 66
+    },
+    {
+     "en": "extensive",
+     "vi": "trên diện rộng",
+     "literalPassageCount": 56
+    },
+    {
+     "en": "high-volume",
+     "vi": "sản lượng lớn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 35,
+   "forms": [
+    "large-scale"
+   ],
+   "note": "Câu 31 • Large-scale production tương ứng với ý big industries. Khi đặt trước danh từ, large-scale có gạch nối."
+  },
+  {
+   "id": 320,
+   "passage": 3,
+   "number": 20,
+   "word": "employ",
+   "ipa": "ɪmˈplɔɪ",
+   "pos": "v",
+   "meaning": "thuê người làm việc",
+   "paragraph": "4",
+   "asRead": "employed",
+   "phrase": "employed Polish workers",
+   "source": "German beet fields employed Polish workers; Mexicans and many others, including Sicilians, were vital to US sugar production.",
+   "translation": "Các cánh đồng củ cải đường ở Đức thuê lao động Ba Lan. Người Mexico và nhiều nhóm khác, trong đó có người Sicily, giữ vai trò thiết yếu đối với ngành sản xuất đường ở Mỹ.",
+   "synonyms": [
+    {
+     "en": "hire",
+     "vi": "thuê",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "take on",
+     "vi": "nhận vào làm",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "recruit",
+     "vi": "tuyển dụng",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "employ",
+    "employs",
+    "employed",
+    "employing"
+   ],
+   "note": "Câu 31 • Employ đi với workers mang nghĩa thuê người. Khi đi với a method, nó thường có nghĩa sử dụng."
+  },
+  {
+   "id": 321,
+   "passage": 3,
+   "number": 21,
+   "word": "brutal",
+   "ipa": "ˈbruːtəl",
+   "pos": "adj",
+   "meaning": "vô cùng khắc nghiệt",
+   "paragraph": "4",
+   "asRead": "brutal",
+   "phrase": "a poorly paid and brutal business",
+   "source": "Cane cutting, Bosma shows, remains a poorly paid and brutal business to this day in many places in the world.",
+   "translation": "Bosma chỉ ra rằng ở nhiều nơi trên thế giới, cho đến tận ngày nay, chặt mía vẫn là công việc khắc nghiệt với mức thù lao thấp.",
+   "synonyms": [
+    {
+     "en": "harsh",
+     "vi": "khắc nghiệt",
+     "literalPassageCount": 23
+    },
+    {
+     "en": "demanding",
+     "vi": "đòi hỏi nhiều công sức",
+     "literalPassageCount": 27
+    },
+    {
+     "en": "tough",
+     "vi": "gian khổ",
+     "literalPassageCount": 24
+    }
+   ],
+   "frequency": 6,
+   "forms": [
+    "brutal"
+   ],
+   "note": "Brutal trong ngữ cảnh công việc nói tới điều kiện cực nhọc. Đây là cách đánh giá mạnh hơn demanding."
+  },
+  {
+   "id": 322,
+   "passage": 3,
+   "number": 22,
+   "word": "traditional",
+   "ipa": "trəˈdɪʃənəl",
+   "pos": "adj",
+   "meaning": "theo cách làm lâu đời",
+   "paragraph": "4",
+   "asRead": "traditional",
+   "phrase": "traditional methods",
+   "source": "But as well as this, the book is about the continuity of the use of traditional methods on small farms.",
+   "translation": "Bên cạnh đó, cuốn sách cũng đề cập đến việc các trang trại nhỏ tiếp tục sử dụng những phương pháp truyền thống.",
+   "synonyms": [
+    {
+     "en": "conventional",
+     "vi": "thông thường",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "established",
+     "vi": "đã có từ lâu",
+     "literalPassageCount": 78
+    },
+    {
+     "en": "customary",
+     "vi": "theo tập quán",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 118,
+   "forms": [
+    "traditional"
+   ],
+   "note": "Câu 32 • Traditional diễn tả phương pháp có từ lâu. Outdated thêm ý đánh giá rằng phương pháp đã lỗi thời."
+  },
+  {
+   "id": 323,
+   "passage": 3,
+   "number": 23,
+   "word": "dominate",
+   "ipa": "ˈdɒmɪneɪt",
+   "pos": "v",
+   "meaning": "chiếm ưu thế",
+   "paragraph": "4",
+   "asRead": "dominated",
+   "phrase": "dominated in South Asia",
+   "source": "In the mid 20th-century, this type of sugar production dominated in South Asia and Latin America.",
+   "translation": "Vào giữa thế kỷ 20, phương thức sản xuất đường này chiếm ưu thế ở Nam Á và Mỹ Latinh.",
+   "synonyms": [
+    {
+     "en": "prevail",
+     "vi": "chiếm ưu thế",
+     "literalPassageCount": 5
+    },
+    {
+     "en": "predominate",
+     "vi": "phổ biến hơn cả",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "be widespread",
+     "vi": "phổ biến rộng rãi",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 55,
+   "forms": [
+    "dominate",
+    "dominates",
+    "dominated",
+    "dominating"
+   ],
+   "note": "Dominate cho biết một cách làm chiếm ưu thế. Widespread chỉ nói đến độ phổ biến, chưa thể hiện sự vượt trội."
+  },
+  {
+   "id": 324,
+   "passage": 3,
+   "number": 24,
+   "word": "influential",
+   "ipa": "ˌɪnfluˈenʃəl",
+   "pos": "adj",
+   "meaning": "có sức ảnh hưởng lớn",
+   "paragraph": "5",
+   "asRead": "influential",
+   "phrase": "remained influential",
+   "source": "This is also a history of capitalists and sugar dynasties, as well as corporations that in some cases have remained influential over very long periods.",
+   "translation": "Đây cũng là lịch sử của các nhà tư bản, các gia tộc kinh doanh đường và những tập đoàn mà trong một số trường hợp đã duy trì được tầm ảnh hưởng trong thời gian rất dài.",
+   "synonyms": [
+    {
+     "en": "powerful",
+     "vi": "có thế lực",
+     "literalPassageCount": 71
+    },
+    {
+     "en": "important",
+     "vi": "quan trọng",
+     "literalPassageCount": 300
+    },
+    {
+     "en": "prominent",
+     "vi": "có vị thế nổi bật",
+     "literalPassageCount": 34
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "influential"
+   ],
+   "note": "Câu 33 • Influential có thể được diễn đạt bằng powerful khi nói về khả năng tác động đến quyết định."
+  },
+  {
+   "id": 325,
+   "passage": 3,
+   "number": 25,
+   "word": "profound",
+   "ipa": "prəˈfaʊnd",
+   "pos": "adj",
+   "meaning": "sâu sắc, có tác động lớn",
+   "paragraph": "5",
+   "asRead": "profound",
+   "phrase": "profound influence",
+   "source": "Great firms and great interests have had profound influence on the policies of states.",
+   "translation": "Các công ty lớn và các nhóm lợi ích lớn đã tác động sâu sắc đến chính sách của các quốc gia.",
+   "synonyms": [
+    {
+     "en": "deep",
+     "vi": "sâu sắc",
+     "literalPassageCount": 79
+    },
+    {
+     "en": "significant",
+     "vi": "đáng kể",
+     "literalPassageCount": 147
+    },
+    {
+     "en": "far-reaching",
+     "vi": "sâu rộng",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 25,
+   "forms": [
+    "profound"
+   ],
+   "note": "Câu 34 • Profound influence và major influence đều nhấn mạnh mức độ tác động lớn."
+  },
+  {
+   "id": 326,
+   "passage": 3,
+   "number": 26,
+   "word": "consequently",
+   "ipa": "ˈkɒnsɪkwəntli",
+   "pos": "adv",
+   "meaning": "do đó, vì thế",
+   "paragraph": "5",
+   "asRead": "consequently",
+   "phrase": "consequently protected",
+   "source": "In many places - not just the British Caribbean but Cuba and the Philippines too - a powerful sugar bourgeoisie played a major role in politics and their interests were consequently protected by trade barriers and subsidies.",
+   "translation": "Ở nhiều nơi, từ vùng Caribe thuộc Anh đến Cuba và Philippines, tầng lớp tư sản ngành đường đầy thế lực có vai trò lớn trong chính trị. Do đó, quyền lợi của họ được bảo vệ bằng các rào cản thương mại và trợ cấp.",
+   "synonyms": [
+    {
+     "en": "therefore",
+     "vi": "vì vậy",
+     "literalPassageCount": 111
+    },
+    {
+     "en": "thus",
+     "vi": "do đó",
+     "literalPassageCount": 129
+    },
+    {
+     "en": "as a result",
+     "vi": "kết quả là",
+     "literalPassageCount": 118
+    }
+   ],
+   "frequency": 31,
+   "forms": [
+    "consequently"
+   ],
+   "note": "Câu 34 • Consequently và therefore cùng báo hiệu kết quả. Đọc lùi lại để tìm nguyên nhân."
+  },
+  {
+   "id": 327,
+   "passage": 3,
+   "number": 27,
+   "word": "barrier",
+   "ipa": "ˈbæriə",
+   "pos": "n",
+   "meaning": "rào cản đối với hoạt động",
+   "paragraph": "5",
+   "asRead": "barriers",
+   "phrase": "trade barriers",
+   "source": "In many places - not just the British Caribbean but Cuba and the Philippines too - a powerful sugar bourgeoisie played a major role in politics and their interests were consequently protected by trade barriers and subsidies.",
+   "translation": "Ở nhiều nơi, từ vùng Caribe thuộc Anh đến Cuba và Philippines, tầng lớp tư sản ngành đường đầy thế lực có vai trò lớn trong chính trị. Do đó, quyền lợi của họ được bảo vệ bằng các rào cản thương mại và trợ cấp.",
+   "synonyms": [
+    {
+     "en": "obstacle",
+     "vi": "trở ngại",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "restriction",
+     "vi": "biện pháp hạn chế",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "impediment",
+     "vi": "yếu tố cản trở",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 37,
+   "forms": [
+    "barrier",
+    "barriers"
+   ],
+   "note": "Câu 35 • Trade barriers chỉ những biện pháp hạn chế thương mại. Barrier ở đây mang nghĩa trừu tượng."
+  },
+  {
+   "id": 328,
+   "passage": 3,
+   "number": 28,
+   "word": "protect",
+   "ipa": "prəˈtekt",
+   "pos": "v",
+   "meaning": "bảo vệ quyền lợi",
+   "paragraph": "5",
+   "asRead": "protected",
+   "phrase": "their interests were consequently protected",
+   "source": "In many places - not just the British Caribbean but Cuba and the Philippines too - a powerful sugar bourgeoisie played a major role in politics and their interests were consequently protected by trade barriers and subsidies.",
+   "translation": "Ở nhiều nơi, từ vùng Caribe thuộc Anh đến Cuba và Philippines, tầng lớp tư sản ngành đường đầy thế lực có vai trò lớn trong chính trị. Do đó, quyền lợi của họ được bảo vệ bằng các rào cản thương mại và trợ cấp.",
+   "synonyms": [
+    {
+     "en": "defend",
+     "vi": "bảo vệ",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "safeguard",
+     "vi": "bảo toàn",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "preserve",
+     "vi": "gìn giữ",
+     "literalPassageCount": 40
+    }
+   ],
+   "frequency": 131,
+   "forms": [
+    "protect",
+    "protects",
+    "protected",
+    "protecting"
+   ],
+   "note": "Câu 33 • Their interests were protected là cấu trúc bị động. Hãy xác định nhóm nào hưởng lợi từ các biện pháp bảo hộ."
+  },
+  {
+   "id": 329,
+   "passage": 3,
+   "number": 29,
+   "word": "come off worse",
+   "ipa": "kʌm ɒf ˈwɜːs",
+   "pos": "phr",
+   "meaning": "chịu phần thiệt hơn",
+   "paragraph": "5",
+   "asRead": "came off worse",
+   "phrase": "came off worse",
+   "source": "In the battle for control of the industry, it was inevitably the poor countries which came off worse.",
+   "translation": "Trong cuộc chiến giành quyền kiểm soát ngành đường, các nước nghèo tất yếu là bên chịu thiệt hơn.",
+   "synonyms": [
+    {
+     "en": "lose out",
+     "vi": "chịu thiệt",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "fare worse",
+     "vi": "có kết quả tệ hơn",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "suffer more",
+     "vi": "chịu thiệt hại nhiều hơn",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 1,
+   "forms": [
+    "came off worse"
+   ],
+   "note": "Câu 36 • Came off worse mô tả kết quả bất lợi. Đây là manh mối cho từ penalised trong phần tóm tắt."
+  },
+  {
+   "id": 330,
+   "passage": 3,
+   "number": 30,
+   "word": "extraction",
+   "ipa": "ɪkˈstrækʃən",
+   "pos": "n",
+   "meaning": "quá trình lấy một chất ra",
+   "paragraph": "6",
+   "asRead": "extraction",
+   "phrase": "involved the extraction",
+   "source": "It also involved the extraction, close to the place of harvest, of sucrose from the sugar plant, a process which required machinery powered by humans, animals, wind or steam.",
+   "translation": "Việc sản xuất đường còn bao gồm công đoạn tách sucrose từ cây nguyên liệu ở gần nơi thu hoạch. Quá trình này cần máy móc vận hành bằng sức người, sức vật, sức gió hoặc hơi nước.",
+   "synonyms": [
+    {
+     "en": "removal",
+     "vi": "việc lấy ra",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "separation",
+     "vi": "sự tách ra",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "isolation",
+     "vi": "việc tách riêng",
+     "literalPassageCount": 13
+    }
+   ],
+   "frequency": 13,
+   "forms": [
+    "extraction"
+   ],
+   "note": "Cấu trúc extraction of A from B chỉ việc tách chất A khỏi nguyên liệu B."
+  },
+  {
+   "id": 331,
+   "passage": 3,
+   "number": 31,
+   "word": "require",
+   "ipa": "rɪˈkwaɪə",
+   "pos": "v",
+   "meaning": "đòi hỏi phải có",
+   "paragraph": "6",
+   "asRead": "required",
+   "phrase": "required machinery",
+   "source": "It also involved the extraction, close to the place of harvest, of sucrose from the sugar plant, a process which required machinery powered by humans, animals, wind or steam.",
+   "translation": "Việc sản xuất đường còn bao gồm công đoạn tách sucrose từ cây nguyên liệu ở gần nơi thu hoạch. Quá trình này cần máy móc vận hành bằng sức người, sức vật, sức gió hoặc hơi nước.",
+   "synonyms": [
+    {
+     "en": "need",
+     "vi": "cần",
+     "literalPassageCount": 300
+    },
+    {
+     "en": "call for",
+     "vi": "đòi hỏi",
+     "literalPassageCount": 8
+    },
+    {
+     "en": "demand",
+     "vi": "yêu cầu",
+     "literalPassageCount": 75
+    }
+   ],
+   "frequency": 220,
+   "forms": [
+    "require",
+    "requires",
+    "required",
+    "requiring"
+   ],
+   "note": "Require machinery có thể đổi thành need machinery. Nếu chuyển sang bị động, machinery sẽ đứng đầu mệnh đề."
+  },
+  {
+   "id": 332,
+   "passage": 3,
+   "number": 32,
+   "word": "consumption",
+   "ipa": "kənˈsʌmpʃən",
+   "pos": "n",
+   "meaning": "việc tiêu thụ đường",
+   "paragraph": "7",
+   "asRead": "consumption",
+   "phrase": "the consumption of sugar",
+   "source": "But as the consumption of sugar has increased, so has the harm it does, whether to people's teeth or weight.",
+   "translation": "Nhưng khi con người tiêu thụ nhiều đường hơn, tác hại mà đường gây ra cũng tăng theo, dù là đối với răng hay cân nặng.",
+   "synonyms": [
+    {
+     "en": "intake",
+     "vi": "lượng ăn vào",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "use",
+     "vi": "việc sử dụng",
+     "literalPassageCount": 378
+    },
+    {
+     "en": "amount eaten",
+     "vi": "lượng ăn",
+     "literalPassageCount": 0
+    }
+   ],
+   "frequency": 36,
+   "forms": [
+    "consumption"
+   ],
+   "note": "Consumption of sugar là lượng đường được tiêu thụ. Intake phù hợp khi tập trung vào lượng một người ăn vào."
+  },
+  {
+   "id": 333,
+   "passage": 3,
+   "number": 33,
+   "word": "entail",
+   "ipa": "ɪnˈteɪl",
+   "pos": "v",
+   "meaning": "kéo theo như một phần tất yếu",
+   "paragraph": "6",
+   "asRead": "entailed",
+   "phrase": "entailed a very rapid diffusion",
+   "source": "The growth of the industry entailed a very rapid diffusion of ideas and techniques from one country to another.",
+   "translation": "Sự phát triển của ngành đường kéo theo quá trình lan truyền rất nhanh các ý tưởng và kỹ thuật từ nước này sang nước khác.",
+   "synonyms": [
+    {
+     "en": "involve",
+     "vi": "bao gồm",
+     "literalPassageCount": 47
+    },
+    {
+     "en": "require",
+     "vi": "đòi hỏi",
+     "literalPassageCount": 62
+    },
+    {
+     "en": "bring about",
+     "vi": "dẫn đến",
+     "literalPassageCount": 10
+    }
+   ],
+   "frequency": 10,
+   "forms": [
+    "entail",
+    "entails",
+    "entailed"
+   ],
+   "note": "Entail gợi ý một hệ quả hoặc yêu cầu đi kèm. Bring about nhấn mạnh quan hệ nguyên nhân và kết quả."
+  },
+  {
+   "id": 334,
+   "passage": 3,
+   "number": 34,
+   "word": "rapid",
+   "ipa": "ˈræpɪd",
+   "pos": "adj",
+   "meaning": "diễn ra rất nhanh",
+   "paragraph": "6",
+   "asRead": "rapid",
+   "phrase": "rapid diffusion",
+   "source": "The growth of the industry entailed a very rapid diffusion of ideas and techniques from one country to another.",
+   "translation": "Sự phát triển của ngành đường kéo theo quá trình lan truyền rất nhanh các ý tưởng và kỹ thuật từ nước này sang nước khác.",
+   "synonyms": [
+    {
+     "en": "fast",
+     "vi": "nhanh",
+     "literalPassageCount": 65
+    },
+    {
+     "en": "swift",
+     "vi": "nhanh chóng",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "quick",
+     "vi": "mau lẹ",
+     "literalPassageCount": 20
+    }
+   ],
+   "frequency": 59,
+   "forms": [
+    "rapid"
+   ],
+   "note": "Đổi tính từ thành trạng từ khi chuyển từ rapid diffusion sang ideas spread rapidly."
+  },
+  {
+   "id": 335,
+   "passage": 3,
+   "number": 35,
+   "word": "diffusion",
+   "ipa": "dɪˈfjuːʒən",
+   "pos": "n",
+   "meaning": "sự lan truyền",
+   "paragraph": "6",
+   "asRead": "diffusion",
+   "phrase": "diffusion of ideas and techniques",
+   "source": "The growth of the industry entailed a very rapid diffusion of ideas and techniques from one country to another.",
+   "translation": "Sự phát triển của ngành đường kéo theo quá trình lan truyền rất nhanh các ý tưởng và kỹ thuật từ nước này sang nước khác.",
+   "synonyms": [
+    {
+     "en": "spread",
+     "vi": "sự lan rộng",
+     "literalPassageCount": 104
+    },
+    {
+     "en": "circulation",
+     "vi": "sự lưu truyền",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "dissemination",
+     "vi": "sự phổ biến",
+     "literalPassageCount": 4
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "diffusion"
+   ],
+   "note": "Diffusion ở đây mô tả sự phổ biến của ý tưởng và kỹ thuật qua biên giới."
+  },
+  {
+   "id": 336,
+   "passage": 3,
+   "number": 36,
+   "word": "transport",
+   "ipa": "trænˈspɔːt",
+   "pos": "v",
+   "meaning": "chuyên chở người và hàng",
+   "paragraph": "6",
+   "asRead": "transport",
+   "phrase": "transport workers and cane",
+   "source": "Cuba, for example, developed an extraordinarily dense system of railways to transport workers and cane, as well as steam-powered sugar factories.",
+   "translation": "Chẳng hạn, Cuba đã phát triển một mạng lưới đường sắt dày đặc khác thường để vận chuyển công nhân và mía, đồng thời xây dựng các nhà máy đường chạy bằng hơi nước.",
+   "synonyms": [
+    {
+     "en": "carry",
+     "vi": "chuyên chở",
+     "literalPassageCount": 66
+    },
+    {
+     "en": "move",
+     "vi": "di chuyển",
+     "literalPassageCount": 83
+    },
+    {
+     "en": "take",
+     "vi": "đưa đến nơi khác",
+     "literalPassageCount": 274
+    }
+   ],
+   "frequency": 73,
+   "forms": [
+    "transport",
+    "transported",
+    "transporting"
+   ],
+   "note": "Transport là động từ nhấn âm sau trong câu này. Danh từ transport thường nhấn âm đầu."
+  },
+  {
+   "id": 337,
+   "passage": 3,
+   "number": 37,
+   "word": "in accordance with",
+   "ipa": "ɪn əˈkɔːdəns wɪð",
+   "pos": "prep",
+   "meaning": "phù hợp với",
+   "paragraph": "6",
+   "asRead": "in accordance with",
+   "phrase": "in accordance with local needs",
+   "source": "Particular varieties of cane sugar and beet sugar spread very rapidly across the world, in accordance with local needs and demands.",
+   "translation": "Một số giống cây nguyên liệu sản xuất đường mía và đường củ cải lan đi rất nhanh trên khắp thế giới, phù hợp với nhu cầu và đòi hỏi của từng địa phương.",
+   "synonyms": [
+    {
+     "en": "in line with",
+     "vi": "theo đúng",
+     "literalPassageCount": 7
+    },
+    {
+     "en": "in keeping with",
+     "vi": "phù hợp với",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "consistent with",
+     "vi": "nhất quán với",
+     "literalPassageCount": 16
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "in accordance with"
+   ],
+   "note": "Dùng in accordance with + danh từ. Trong bài, giống cây được lựa chọn sao cho phù hợp với nhu cầu từng nơi."
+  },
+  {
+   "id": 338,
+   "passage": 3,
+   "number": 38,
+   "word": "quantity",
+   "ipa": "ˈkwɒntəti",
+   "pos": "n",
+   "meaning": "lượng, số lượng",
+   "paragraph": "7",
+   "asRead": "quantities",
+   "phrase": "tiny quantities of sugar",
+   "source": "Where once only tiny quantities of sugar could be produced, now new techniques, varieties, fertilisers, irrigation systems and much more have turned gleaming white sugar into a ubiquitous chemical.",
+   "translation": "Trước kia người ta chỉ sản xuất được một lượng đường rất nhỏ. Ngày nay, kỹ thuật mới, giống cây mới, phân bón, hệ thống tưới tiêu và nhiều yếu tố khác đã biến đường trắng tinh thành một chất có mặt khắp nơi.",
+   "synonyms": [
+    {
+     "en": "amount",
+     "vi": "lượng",
+     "literalPassageCount": 132
+    },
+    {
+     "en": "volume",
+     "vi": "khối lượng",
+     "literalPassageCount": 33
+    },
+    {
+     "en": "measure",
+     "vi": "một lượng",
+     "literalPassageCount": 48
+    }
+   ],
+   "frequency": 56,
+   "forms": [
+    "quantity",
+    "quantities"
+   ],
+   "note": "Câu 37 • Đối chiếu tiny quantities trong quá khứ với large quantities ở hiện tại."
+  },
+  {
+   "id": 339,
+   "passage": 3,
+   "number": 39,
+   "word": "ubiquitous",
+   "ipa": "juːˈbɪkwɪtəs",
+   "pos": "adj",
+   "meaning": "có mặt ở hầu như mọi nơi",
+   "paragraph": "7",
+   "asRead": "ubiquitous",
+   "phrase": "a ubiquitous chemical",
+   "source": "Where once only tiny quantities of sugar could be produced, now new techniques, varieties, fertilisers, irrigation systems and much more have turned gleaming white sugar into a ubiquitous chemical.",
+   "translation": "Trước kia người ta chỉ sản xuất được một lượng đường rất nhỏ. Ngày nay, kỹ thuật mới, giống cây mới, phân bón, hệ thống tưới tiêu và nhiều yếu tố khác đã biến đường trắng tinh thành một chất có mặt khắp nơi.",
+   "synonyms": [
+    {
+     "en": "widespread",
+     "vi": "phổ biến rộng rãi",
+     "literalPassageCount": 62
+    },
+    {
+     "en": "commonplace",
+     "vi": "rất thường gặp",
+     "literalPassageCount": 9
+    },
+    {
+     "en": "common",
+     "vi": "phổ biến",
+     "literalPassageCount": 184
+    }
+   ],
+   "frequency": 7,
+   "forms": [
+    "ubiquitous"
+   ],
+   "note": "Câu 37 • Ubiquitous nhấn mạnh độ phổ biến khắp nơi. Widespread thường có sắc thái nhẹ hơn."
+  },
+  {
+   "id": 340,
+   "passage": 3,
+   "number": 40,
+   "word": "massive",
+   "ipa": "ˈmæsɪv",
+   "pos": "adj",
+   "meaning": "rất lớn về quy mô",
+   "paragraph": "7",
+   "asRead": "massive",
+   "phrase": "a massive increase",
+   "source": "Over the same time, there has been a massive increase in consumption.",
+   "translation": "Trong cùng khoảng thời gian ấy, mức tiêu thụ tăng rất mạnh.",
+   "synonyms": [
+    {
+     "en": "huge",
+     "vi": "rất lớn",
+     "literalPassageCount": 145
+    },
+    {
+     "en": "enormous",
+     "vi": "khổng lồ",
+     "literalPassageCount": 56
+    },
+    {
+     "en": "substantial",
+     "vi": "đáng kể",
+     "literalPassageCount": 30
+    }
+   ],
+   "frequency": 53,
+   "forms": [
+    "massive"
+   ],
+   "note": "A massive increase có thể viết lại thành increased dramatically. Cả hai nhấn mạnh mức độ tăng."
+  },
+  {
+   "id": 341,
+   "passage": 3,
+   "number": 41,
+   "word": "regard as",
+   "ipa": "rɪˈɡɑːd æz",
+   "pos": "v",
+   "meaning": "xem là, coi là",
+   "paragraph": "7",
+   "asRead": "regarded as",
+   "phrase": "regarded as a luxury",
+   "source": "Once regarded as a luxury, sugar came to be promoted as a valuable source of energy.",
+   "translation": "Từng được coi là hàng xa xỉ, về sau đường được quảng bá như một nguồn năng lượng quý giá.",
+   "synonyms": [
+    {
+     "en": "view as",
+     "vi": "xem là",
+     "literalPassageCount": 3
+    },
+    {
+     "en": "see as",
+     "vi": "nhìn nhận là",
+     "literalPassageCount": 4
+    },
+    {
+     "en": "consider",
+     "vi": "coi là",
+     "literalPassageCount": 86
+    }
+   ],
+   "frequency": 45,
+   "forms": [
+    "regard as",
+    "regarded as"
+   ],
+   "note": "Câu 38 • Regarded as là được coi là. Promoted as là được chủ động quảng bá như một thứ gì đó. Hai ý này có thể thuộc hai thời kỳ khác nhau."
+  },
+  {
+   "id": 342,
+   "passage": 3,
+   "number": 42,
+   "word": "promote",
+   "ipa": "prəˈməʊt",
+   "pos": "v",
+   "meaning": "quảng bá một sản phẩm",
+   "paragraph": "7",
+   "asRead": "promoted",
+   "phrase": "promoted as a valuable source of energy",
+   "source": "Once regarded as a luxury, sugar came to be promoted as a valuable source of energy.",
+   "translation": "Từng được coi là hàng xa xỉ, về sau đường được quảng bá như một nguồn năng lượng quý giá.",
+   "synonyms": [
+    {
+     "en": "market",
+     "vi": "tiếp thị",
+     "literalPassageCount": 95
+    },
+    {
+     "en": "advertise",
+     "vi": "quảng cáo",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "publicise",
+     "vi": "quảng bá rộng rãi",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 85,
+   "forms": [
+    "promote",
+    "promotes",
+    "promoted",
+    "promoting"
+   ],
+   "note": "Câu 38 • Market và promote đều mô tả hành động quảng bá. Chú ý người viết gắn hành động đó với lợi ích nào của đường."
+  },
+  {
+   "id": 343,
+   "passage": 3,
+   "number": 43,
+   "word": "harm",
+   "ipa": "hɑːm",
+   "pos": "n",
+   "meaning": "tác hại",
+   "paragraph": "7",
+   "asRead": "harm",
+   "phrase": "the harm it does",
+   "source": "But as the consumption of sugar has increased, so has the harm it does, whether to people's teeth or weight.",
+   "translation": "Nhưng khi con người tiêu thụ nhiều đường hơn, tác hại mà đường gây ra cũng tăng theo, dù là đối với răng hay cân nặng.",
+   "synonyms": [
+    {
+     "en": "damage",
+     "vi": "sự tổn hại",
+     "literalPassageCount": 72
+    },
+    {
+     "en": "negative impact",
+     "vi": "tác động tiêu cực",
+     "literalPassageCount": 2
+    },
+    {
+     "en": "adverse effect",
+     "vi": "ảnh hưởng bất lợi",
+     "literalPassageCount": 2
+    }
+   ],
+   "frequency": 29,
+   "forms": [
+    "harm",
+    "harms"
+   ],
+   "note": "The harm it does có thể diễn đạt bằng the damage it causes. Chú ý hai cặp do harm và cause damage."
+  },
+  {
+   "id": 344,
+   "passage": 3,
+   "number": 44,
+   "word": "appalling",
+   "ipa": "əˈpɔːlɪŋ",
+   "pos": "adj",
+   "meaning": "tồi tệ đến mức khó chấp nhận",
+   "paragraph": "7",
+   "asRead": "appalling",
+   "phrase": "appalling obstruction",
+   "source": "In the face of appalling obstruction from the sugar industry to attempts to reduce consumption, some countries have been forced to tax sugar in order to bring that about.",
+   "translation": "Trước sự cản trở đáng lên án của ngành đường đối với những nỗ lực giảm tiêu thụ, một số nước buộc phải đánh thuế đường để đạt được mục tiêu ấy.",
+   "synonyms": [
+    {
+     "en": "shocking",
+     "vi": "gây phẫn nộ",
+     "literalPassageCount": 6
+    },
+    {
+     "en": "terrible",
+     "vi": "tồi tệ",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "outrageous",
+     "vi": "quá đáng",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 2,
+   "forms": [
+    "appalling"
+   ],
+   "note": "Appalling bộc lộ thái độ phê phán rất mạnh của người điểm sách."
+  },
+  {
+   "id": 345,
+   "passage": 3,
+   "number": 45,
+   "word": "obstruction",
+   "ipa": "əbˈstrʌkʃən",
+   "pos": "n",
+   "meaning": "sự cản trở có chủ ý",
+   "paragraph": "7",
+   "asRead": "obstruction",
+   "phrase": "obstruction from the sugar industry",
+   "source": "In the face of appalling obstruction from the sugar industry to attempts to reduce consumption, some countries have been forced to tax sugar in order to bring that about.",
+   "translation": "Trước sự cản trở đáng lên án của ngành đường đối với những nỗ lực giảm tiêu thụ, một số nước buộc phải đánh thuế đường để đạt được mục tiêu ấy.",
+   "synonyms": [
+    {
+     "en": "resistance",
+     "vi": "sự chống lại",
+     "literalPassageCount": 31
+    },
+    {
+     "en": "opposition",
+     "vi": "sự phản đối",
+     "literalPassageCount": 15
+    },
+    {
+     "en": "interference",
+     "vi": "sự can thiệp cản trở",
+     "literalPassageCount": 3
+    }
+   ],
+   "frequency": 3,
+   "forms": [
+    "obstruction"
+   ],
+   "note": "Phân biệt obstruction (hành động ngăn trở) với obstacle (trở ngại). Opposition đôi khi chỉ dừng ở việc phản đối."
+  },
+  {
+   "id": 346,
+   "passage": 3,
+   "number": 46,
+   "word": "adopt",
+   "ipa": "əˈdɒpt",
+   "pos": "v",
+   "meaning": "bắt đầu sử dụng",
+   "paragraph": "7",
+   "asRead": "adopted",
+   "phrase": "adopted in the making of soft drinks",
+   "source": "It is now widely consumed, having been adopted in the making of soft drinks and a large number of processed foods, and is regarded as a leading cause of obesity.",
+   "translation": "Loại siro này hiện được tiêu thụ rộng rãi do được dùng để sản xuất nước ngọt và nhiều loại thực phẩm chế biến. Nó cũng được xem là một nguyên nhân hàng đầu gây béo phì.",
+   "synonyms": [
+    {
+     "en": "take up",
+     "vi": "bắt đầu dùng",
+     "literalPassageCount": 14
+    },
+    {
+     "en": "introduce",
+     "vi": "đưa vào",
+     "literalPassageCount": 17
+    },
+    {
+     "en": "use",
+     "vi": "sử dụng",
+     "literalPassageCount": 378
+    }
+   ],
+   "frequency": 72,
+   "forms": [
+    "adopt",
+    "adopts",
+    "adopted",
+    "adopting"
+   ],
+   "note": "Câu 40 • Adopted in the making of cho biết chất này được dùng trong quá trình sản xuất. Từ it ở đầu câu chỉ loại siro ở câu trước."
+  },
+  {
+   "id": 347,
+   "passage": 3,
+   "number": 47,
+   "word": "model",
+   "ipa": "ˈmɒdəl",
+   "pos": "n",
+   "meaning": "hình mẫu đáng noi theo",
+   "paragraph": "8",
+   "asRead": "model",
+   "phrase": "a model of global history",
+   "source": "This is a wonderfully rich book, a model of global history, the history of production and the history of capitalism.",
+   "translation": "Đây là một cuốn sách có nội dung vô cùng phong phú, một hình mẫu về cách viết lịch sử toàn cầu, lịch sử sản xuất và lịch sử chủ nghĩa tư bản.",
+   "synonyms": [
+    {
+     "en": "example",
+     "vi": "ví dụ điển hình",
+     "literalPassageCount": 389
+    },
+    {
+     "en": "standard",
+     "vi": "chuẩn mực",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "benchmark",
+     "vi": "mốc tham chiếu",
+     "literalPassageCount": 1
+    }
+   ],
+   "frequency": 102,
+   "forms": [
+    "model",
+    "models"
+   ],
+   "note": "Model ở đây mang nghĩa hình mẫu đáng học hỏi. Cách dùng này thể hiện đánh giá tích cực của người viết."
+  },
+  {
+   "id": 348,
+   "passage": 3,
+   "number": 48,
+   "word": "multiple",
+   "ipa": "ˈmʌltɪpəl",
+   "pos": "adj",
+   "meaning": "gồm nhiều trường hợp",
+   "paragraph": "8",
+   "asRead": "multiple",
+   "phrase": "multiple tragedies",
+   "source": "Bosma avoids outbursts of emotion, celebratory or critical, even if they might have made his analysis of the multiple tragedies involving sugar all the more powerful.",
+   "translation": "Bosma tránh bộc lộ cảm xúc mạnh mẽ, dù là ca ngợi hay phê phán, ngay cả khi điều đó có thể khiến phần phân tích của ông về nhiều bi kịch liên quan đến đường có sức lay động hơn nữa.",
+   "synonyms": [
+    {
+     "en": "many",
+     "vi": "nhiều",
+     "literalPassageCount": 590
+    },
+    {
+     "en": "numerous",
+     "vi": "rất nhiều",
+     "literalPassageCount": 73
+    },
+    {
+     "en": "several",
+     "vi": "một số",
+     "literalPassageCount": 227
+    }
+   ],
+   "frequency": 40,
+   "forms": [
+    "multiple"
+   ],
+   "note": "Multiple đứng trước danh từ số nhiều. Ở đây tác giả nhắc đến nhiều bi kịch khác nhau liên quan đến đường."
+  },
+  {
+   "id": 349,
+   "passage": 3,
+   "number": 49,
+   "word": "alternative",
+   "ipa": "ɔːlˈtɜːnətɪv",
+   "pos": "adj",
+   "meaning": "có thể dùng để thay thế",
+   "paragraph": "8",
+   "asRead": "alternative",
+   "phrase": "alternative sources of sweetness",
+   "source": "He shows that we could always have done without sugar and that today we have many alternative sources of sweetness.",
+   "translation": "Ông chỉ ra rằng từ trước đến nay con người vẫn có thể sống mà không cần đường và ngày nay chúng ta có nhiều nguồn tạo vị ngọt khác.",
+   "synonyms": [
+    {
+     "en": "other",
+     "vi": "khác",
+     "literalPassageCount": 670
+    },
+    {
+     "en": "substitute",
+     "vi": "thay thế",
+     "literalPassageCount": 11
+    },
+    {
+     "en": "replacement",
+     "vi": "dùng để thay thế",
+     "literalPassageCount": 7
+    }
+   ],
+   "frequency": 68,
+   "forms": [
+    "alternative"
+   ],
+   "note": "Câu 30 • Alternative sources giúp hiểu lập luận về khả năng thay đường bằng những nguồn tạo vị ngọt khác."
+  },
+  {
+   "id": 350,
+   "passage": 3,
+   "number": 50,
+   "word": "make a living",
+   "ipa": "meɪk ə ˈlɪvɪŋ",
+   "pos": "phr",
+   "meaning": "kiếm sống",
+   "paragraph": "8",
+   "asRead": "make a living",
+   "phrase": "make a living",
+   "source": "Yet many of the poorest people in the world still depend on it to make a living.",
+   "translation": "Thế nhưng nhiều người trong số những người nghèo nhất thế giới vẫn phụ thuộc vào đường để kiếm sống.",
+   "synonyms": [
+    {
+     "en": "earn a living",
+     "vi": "kiếm sống",
+     "literalPassageCount": 1
+    },
+    {
+     "en": "support oneself",
+     "vi": "tự nuôi sống mình",
+     "literalPassageCount": 0
+    },
+    {
+     "en": "make money",
+     "vi": "kiếm tiền",
+     "literalPassageCount": 9
+    }
+   ],
+   "frequency": 8,
+   "forms": [
+    "make a living",
+    "made a living"
+   ],
+   "note": "Câu 30 • Từ yet chuyển sang mặt khác của vấn đề. Vẫn còn nhiều người cần đến ngành đường để kiếm sống."
+  }
+ ]
+}

@@ -810,6 +810,22 @@ export default async function HomePage() {
 
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                     <Link
+                      href="/vocabulary"
+                      prefetch={false}
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 transition hover:border-emerald-500 sm:col-span-2 lg:col-span-3 dark:border-emerald-800 dark:bg-emerald-950/40"
+                    >
+                      <BookOpen className="h-6 w-6 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                      <div className="flex-1">
+                        <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                          {isEn ? "Reading Vocabulary with Onie" : "Săn từ cùng Onie"}
+                        </p>
+                        <p className="text-sm text-slate-700 dark:text-slate-300">
+                          {isEn ? "Cambridge 21 · 50 words per passage, flashcards and quizzes" : "Cambridge 21 · Mỗi bài đọc có 50 từ, flashcard và quiz."}
+                        </p>
+                      </div>
+                      <ArrowRight className="h-5 w-5 text-emerald-700 transition group-hover:translate-x-1 dark:text-emerald-300" />
+                    </Link>
+                    <Link
                       href="/he-ielts"
                       prefetch={false}
                       className="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-2xs transition hover:border-emerald-400 hover:bg-emerald-50/30 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700"

@@ -161,6 +161,7 @@ export default async function ReadingTestsPage({
         title={title}
         description={description}
         links={[
+          { href: "/vocabulary", label: isEn ? "Reading Vocabulary" : "Săn từ cùng Onie" },
           { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
           {
             href: "/blog/de-thi-ielts-reading-forecast-2026-co-dap-an",
