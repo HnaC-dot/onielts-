@@ -280,6 +280,7 @@ export function buildNextMetadata(params: {
   siteName?: string;
   twitterHandle?: string;
   noindex?: boolean;
+  robotsFollow?: boolean;
 }): Metadata {
   const baseUrl = getAppBaseUrl();
   const seo = params.seoMeta ?? {};
@@ -338,7 +339,12 @@ export function buildNextMetadata(params: {
   ].filter(Boolean);
 
   const allowIndex = params.noindex ? false : seo.robotsIndex !== false;
-  const allowFollow = params.noindex ? false : seo.robotsFollow !== false;
+  const allowFollow =
+    params.robotsFollow !== undefined
+      ? params.robotsFollow
+      : params.noindex
+      ? false
+      : seo.robotsFollow !== false;
 
   return {
     title: metaTitle,

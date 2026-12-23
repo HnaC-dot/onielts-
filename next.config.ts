@@ -60,6 +60,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/demo", destination: "/demo/writing", permanent: false },
       { source: "/demo/speaking", destination: "/demo/writing", permanent: false },
+      { source: "/tools/grammar-corrector", destination: "/tools/grammar-checker", permanent: true },
     ];
   },
   async rewrites() {

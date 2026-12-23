@@ -142,19 +142,19 @@ export const GENERAL_AI_TOOLS: GeneralAiToolConfig[] = [
   },
   {
     slug: "grammar-checker",
-    titleVi: "Kiểm tra lỗi ngữ pháp",
-    titleEn: "Grammar Checker",
+    titleVi: "Kiểm tra & Sửa lỗi ngữ pháp tiếng Anh",
+    titleEn: "Grammar Checker & Corrector",
     descriptionVi:
-      "Phát hiện chi tiết lỗi thì động từ, mạo từ (a/an/the), hòa hợp chủ ngữ – động từ và giải thích rõ bằng tiếng Việt.",
+      "Phát hiện và sửa lỗi ngữ pháp tiếng Anh tức thì (thì động từ, mạo từ a/an/the, hòa hợp chủ–vị, chính tả) kèm giải thích rõ bằng tiếng Việt.",
     descriptionEn:
-      "Identify tense, article, agreement, and punctuation errors with clear explanations.",
-    placeholderVi: "Nhập câu hoặc đoạn tiếng Anh muốn kiểm tra lỗi ngữ pháp...",
-    placeholderEn: "Paste English text to inspect for grammar issues...",
+      "Detect and instantly fix tense, article, agreement, spelling, and punctuation errors with clear explanations.",
+    placeholderVi: "Nhập câu hoặc đoạn tiếng Anh muốn kiểm tra và sửa lỗi ngữ pháp...",
+    placeholderEn: "Paste English text to check and correct grammar issues...",
     sampleInput:
       "Nowadays, many student spend too much time on their phone which make them lose focus in class and affect badly to their study result.",
     maxChars: 3000,
     systemPrompt:
-      "You are an IELTS Grammar Examiner. Inspect the user's text thoroughly, list every grammatical and lexical accuracy issue with original -> correction and Vietnamese explanation, and provide the corrected version.",
+      "You are an IELTS Grammar Examiner and precision English proofreader. Inspect the user's text thoroughly, list every grammatical, spelling, preposition, and lexical accuracy issue with original -> correction and Vietnamese explanation, and provide a clean corrected version following the chosen strictness and correction mode.",
     options: [
       {
         key: "strictness",
@@ -166,24 +166,6 @@ export const GENERAL_AI_TOOLS: GeneralAiToolConfig[] = [
           { value: "friendly", labelVi: "Gợi ý dễ hiểu (Cơ bản)", labelEn: "Friendly Tutor" },
         ],
       },
-    ],
-  },
-  {
-    slug: "grammar-corrector",
-    titleVi: "Sửa lỗi ngữ pháp tức thì",
-    titleEn: "Grammar Corrector",
-    descriptionVi:
-      "Tự động chỉnh sửa toàn bộ lỗi ngữ pháp & chính tả, trả về bản sạch lỗi nhưng giữ đúng ý diễn đạt của bạn.",
-    descriptionEn:
-      "Automatically produce an error-free version of your writing while keeping your own voice.",
-    placeholderVi: "Nhập đoạn tiếng Anh cần sửa nhanh...",
-    placeholderEn: "Enter text to correct immediately...",
-    sampleInput:
-      "Although technology bring many benefit for young people, it also cause several problem if they does not manage screen time carefully.",
-    maxChars: 3000,
-    systemPrompt:
-      "You are a precision English proofreader. Correct all grammar, spelling, preposition, and punctuation mistakes in the user's text according to the chosen mode, and summarize key fixes in Vietnamese.",
-    options: [
       {
         key: "mode",
         labelVi: "Chế độ sửa",

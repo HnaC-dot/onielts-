@@ -72,9 +72,9 @@ export interface ExamSeoLandingGateProps {
   relatedTests?: RelatedLink[];
 }
 
-function cleanPreviewSnippet(raw?: string, maxLen = 210): string {
+function cleanPlainPrompt(raw?: string): string {
   if (!raw) return "";
-  const plain = raw
+  return raw
     .replace(/<[^>]+>/g, " ")
     .replace(/\{\{\s*\d+\s*\}\}/g, "______")
     .replace(/\\\*/g, "*")
@@ -82,6 +82,11 @@ function cleanPreviewSnippet(raw?: string, maxLen = 210): string {
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function cleanPreviewSnippet(raw?: string, maxLen = 210): string {
+  const plain = cleanPlainPrompt(raw);
+  if (!plain) return "";
   const formatted = plain.replace(/^([A-H])\s+(?=[A-Z])/, "[$1] ");
   return truncateMetaDescription(formatted, maxLen);
 }
@@ -571,75 +576,132 @@ export function ExamSeoLandingGate({
         <section className="space-y-4">
           <h2 className="ht-tests-h2 text-xl font-bold text-slate-900 dark:text-white">
             {isEn
-              ? `Writing Tasks in ${titleEn}`
-              : `Nội dung Task 1 & Task 2 trong đề ${titleVi}`}
+              ? `Full Writing Prompts in ${titleEn} (Task 1 & Task 2)`
+              : `Đề bài đầy đủ Task 1 & Task 2 trong ${titleVi}`}
           </h2>
           <div className="grid gap-4 md:grid-cols-2">
-            {writingTest.tasks.map((task) => (
-              <Card key={task.partNumber} className="flex flex-col justify-between p-5 space-y-3">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="secondary">Writing Task {task.partNumber}</Badge>
-                    <span className="text-xs font-semibold text-slate-500">
-                      {task.minWords}+ {isEn ? "words" : "từ"} · {task.recommendedMinutes}{" "}
-                      {isEn ? "min" : "phút"}
-                    </span>
+            {writingTest.tasks.map((task) => {
+              const cleanedParagraphs = task.promptParagraphs
+                .map((p) => cleanPlainPrompt(p))
+                .filter(Boolean);
+              return (
+                <Card key={task.partNumber} className="flex flex-col justify-between p-5 space-y-3">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="secondary">Writing Task {task.partNumber}</Badge>
+                      <span className="text-xs font-semibold text-slate-500">
+                        {task.minWords}+ {isEn ? "words" : "từ"} · {task.recommendedMinutes}{" "}
+                        {isEn ? "min" : "phút"}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {task.partNumber === 1
+                        ? isEn
+                          ? "Task 1 — Visual Data & Report Writing"
+                          : "Task 1 — Mô tả biểu đồ / bản đồ / quy trình"
+                        : isEn
+                        ? "Task 2 — Academic Essay"
+                        : "Task 2 — Bài luận học thuật (Essay)"}
+                    </h3>
+                    {cleanedParagraphs.length > 0 && (
+                      <div className="space-y-1.5 rounded-xl bg-slate-50/90 p-3 text-xs leading-relaxed text-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
+                        {cleanedParagraphs.map((para, pIdx) => (
+                          <p key={pIdx}>{para}</p>
+                        ))}
+                      </div>
+                    )}
+                    {task.partNumber === 1 && task.imageUrl && (
+                      <figure className="pt-1">
+                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-white">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={task.imageUrl}
+                            alt={
+                              task.imageAlt ||
+                              `${displayTitle} — IELTS Writing Task 1`
+                            }
+                            loading="lazy"
+                            decoding="async"
+                            className="mx-auto max-h-56 w-full object-contain"
+                          />
+                        </div>
+                      </figure>
+                    )}
                   </div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <Link
+                    href={
+                      task.partNumber === 1
+                        ? `${pathname}?part=1`
+                        : `/auth?next=${encodeURIComponent(`${pathname}?part=${task.partNumber}`)}`
+                    }
+                    rel="nofollow"
+                    prefetch={false}
+                    className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  >
+                    {task.partNumber > 1 && <Lock className="h-3 w-3 shrink-0" />}
                     {task.partNumber === 1
                       ? isEn
-                        ? "Task 1 — Visual Data & Report Writing"
-                        : "Task 1 — Mô tả biểu đồ / bản đồ / quy trình"
+                        ? "Try Task 1 (No sign-in)"
+                        : "Viết thử Task 1 (Không cần đăng nhập)"
                       : isEn
-                      ? "Task 2 — Academic Essay"
-                      : "Task 2 — Bài luận học thuật (Essay)"}
-                  </h3>
-                  {task.promptParagraphs[0] && (
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {cleanPreviewSnippet(task.promptParagraphs.join(" "), 220)}
-                    </p>
-                  )}
-                  {task.partNumber === 1 && task.imageUrl && (
-                    <figure className="pt-1">
-                      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-white">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={task.imageUrl}
-                          alt={
-                            task.imageAlt ||
-                            `${displayTitle} — IELTS Writing Task 1`
-                          }
-                          loading="lazy"
-                          decoding="async"
-                          className="mx-auto max-h-56 w-full object-contain"
-                        />
-                      </div>
-                    </figure>
-                  )}
-                </div>
-                <Link
-                  href={
-                    task.partNumber === 1
-                      ? `${pathname}?part=1`
-                      : `/auth?next=${encodeURIComponent(`${pathname}?part=${task.partNumber}`)}`
-                  }
-                  rel="nofollow"
-                  prefetch={false}
-                  className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-                >
-                  {task.partNumber > 1 && <Lock className="h-3 w-3 shrink-0" />}
-                  {task.partNumber === 1
-                    ? isEn
-                      ? "Try Task 1 (No sign-in)"
-                      : "Viết thử Task 1 (Không cần đăng nhập)"
-                    : isEn
-                    ? `Sign in for Task ${task.partNumber}`
-                    : `Đăng nhập để viết Task ${task.partNumber}`}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </Card>
-            ))}
+                      ? `Sign in for Task ${task.partNumber}`
+                      : `Đăng nhập để viết Task ${task.partNumber}`}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Card>
+              );
+            })}
           </div>
+
+          <Card className="p-5 space-y-3 border-slate-200 dark:border-slate-800">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {isEn
+                ? `Band 8.0 Scoring Checklist for ${titleEn}`
+                : `Checklist đạt Band 7.5–8.0+ cho đề ${titleVi} (4 tiêu chí chấm điểm)`}
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn ? "1. Task Achievement / Task Response" : "1. Task Achievement / Task Response"}
+                </p>
+                <p className="mt-1">
+                  {isEn
+                    ? "Include a clear Overview highlighting key trends in Task 1 (150+ words) and answer every part of the Task 2 prompt with supported arguments (250+ words)."
+                    : "Task 1 (tối thiểu 150 từ) bắt buộc có đoạn Overview nêu xu hướng nổi bật nhất; Task 2 (tối thiểu 250 từ) trả lời trọn vẹn mọi vế câu hỏi với lập luận và ví dụ cụ thể."}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn ? "2. Coherence & Cohesion" : "2. Coherence & Cohesion (Mạch lạc & Liên kết)"}
+                </p>
+                <p className="mt-1">
+                  {isEn
+                    ? "Organise clear 4-paragraph essays with one central idea per body paragraph and natural referencing rather than mechanical linkers."
+                    : "Chia bố cục 4 đoạn rõ ràng (Intro – Overview/Body 1 – Body 2 – Conclusion), mỗi đoạn thân bài xoay quanh một luận điểm chính và dùng từ nối tự nhiên."}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn ? "3. Lexical Resource" : "3. Lexical Resource (Từ vựng & Paraphrase)"}
+                </p>
+                <p className="mt-1">
+                  {isEn
+                    ? "Paraphrase prompt keywords accurately using natural academic collocations instead of rare, forced vocabulary."
+                    : "Paraphrase khéo léo từ khóa đề bài và dùng collocation học thuật tự nhiên đúng ngữ cảnh, hạn chế lặp từ và tránh nhồi từ hiếm sai sắc thái."}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn ? "4. Grammatical Range & Accuracy" : "4. Grammatical Range & Accuracy (Ngữ pháp)"}
+                </p>
+                <p className="mt-1">
+                  {isEn
+                    ? "Mix complex clauses, passive structures, and concise comparisons while keeping tense, articles, and punctuation error-free."
+                    : "Kết hợp linh hoạt câu phức, mệnh đề quan hệ, câu bị động và so sánh số liệu; soát kỹ thì động từ, mạo từ (a/an/the) và hòa hợp chủ–vị trước khi nộp cho Onie chấm."}
+                </p>
+              </div>
+            </div>
+          </Card>
         </section>
       )}
 
@@ -647,13 +709,13 @@ export function ExamSeoLandingGate({
         <section className="space-y-4">
           <h2 className="ht-tests-h2 text-xl font-bold text-slate-900 dark:text-white">
             {isEn
-              ? `Speaking Topics in ${titleEn} (Parts 1–3)`
-              : `Chủ đề các phần thi Speaking trong ${titleVi}`}
+              ? `Full Speaking Questions & Cue Card in ${titleEn} (Parts 1–3)`
+              : `Bộ câu hỏi đầy đủ Part 1, Cue Card Part 2 & Part 3 trong ${titleVi}`}
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
             {speakingTest.parts.map((part) => (
               <Card key={part.partNumber} className="flex flex-col justify-between p-5 space-y-3">
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">Part {part.partNumber}</Badge>
                     <span className="text-xs font-semibold text-slate-500">
@@ -663,10 +725,34 @@ export function ExamSeoLandingGate({
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     {capitalizeHeading(speakingTopics?.[part.partNumber - 1] || part.topic || `Speaking Part ${part.partNumber}`)}
                   </h3>
-                  {part.questions[0]?.promptParagraphs?.[0] && (
-                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      {cleanPreviewSnippet(part.questions[0].promptParagraphs[0], 160)}
-                    </p>
+                  {part.questions.length > 0 && (
+                    <div className="rounded-xl bg-slate-50/90 p-3 text-xs leading-relaxed text-slate-700 space-y-2 dark:bg-slate-900/70 dark:text-slate-300">
+                      {part.partNumber === 2 ? (
+                        part.questions.map((q) => {
+                          const lines = q.promptParagraphs.map(cleanPlainPrompt).filter(Boolean);
+                          return (
+                            <div key={q.questionNumber} className="space-y-1">
+                              {lines.map((line, lIdx) => (
+                                <p
+                                  key={lIdx}
+                                  className={lIdx === 0 ? "font-semibold text-slate-900 dark:text-white" : ""}
+                                >
+                                  {line}
+                                </p>
+                              ))}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <ol className="list-decimal space-y-1.5 pl-4">
+                          {part.questions.map((q) => {
+                            const text = cleanPlainPrompt(q.promptParagraphs.join(" "));
+                            if (!text) return null;
+                            return <li key={q.questionNumber}>{text}</li>;
+                          })}
+                        </ol>
+                      )}
+                    </div>
                   )}
                 </div>
                 <Link
@@ -692,6 +778,36 @@ export function ExamSeoLandingGate({
               </Card>
             ))}
           </div>
+
+          <Card className="p-5 space-y-3 border-slate-200 dark:border-slate-800">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              {isEn
+                ? `How to score Band 7.5–8.0+ on ${titleEn}`
+                : `Gợi ý chiến thuật trả lời Band 7.5–8.0+ cho ${titleVi}`}
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn ? "1. Fluency & Coherence" : "1. Fluency & Coherence (Độ trôi chảy)"}
+                </p>
+                <p className="mt-1">
+                  {isEn
+                    ? "Expand Part 1 answers to 2–3 natural sentences, cover every bullet on the Part 2 Cue Card for 1.5–2 minutes, and structure Part 3 with Point → Reason → Example."
+                    : "Part 1 trả lời tự nhiên 2–3 câu; Part 2 triển khai đủ các ý Cue Card trong 1,5–2 phút; Part 3 đi theo khung Quan điểm → Lý do → Ví dụ cụ thể."}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/60">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn ? "2. Pronunciation & IPA Feedback" : "2. Pronunciation & Chấm phát âm IPA"}
+                </p>
+                <p className="mt-1">
+                  {isEn
+                    ? "Record directly in the room to receive word-level IPA accuracy, stress/intonation notes, and Band 8+ model answers unlocked right after submission."
+                    : "Thu âm trực tiếp trong phòng luyện nói để AI Onie phân tích độ chuẩn phát âm IPA từng từ, ngữ điệu và mở khóa bài mẫu tham khảo Band 8+ ngay sau khi nộp."}
+                </p>
+              </div>
+            </div>
+          </Card>
         </section>
       )}
 

@@ -40,5 +40,11 @@ export function catalogMetadata(skill: "Reading" | "Listening" | "Writing" | "Sp
   const answers = skill === "Reading" || skill === "Listening";
   const title = en ? count + "IELTS " + skill + " practice tests" + (answers ? " with answers" : "")
     : (count ? count + "đề" : "Đề") + " luyện thi IELTS " + skill + (answers ? " có đáp án" : " trên máy tính");
-  return { title: title + collection + page, description: range + copy[en ? 0 : 1], pathname: selected.canonical };
+  const isFiltered = selected.filter !== "all";
+  return {
+    title: title + collection + page,
+    description: range + copy[en ? 0 : 1],
+    pathname: selected.canonical,
+    ...(isFiltered ? { noindex: true, robotsFollow: true } : {}),
+  };
 }

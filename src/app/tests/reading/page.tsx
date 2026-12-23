@@ -164,8 +164,8 @@ export default async function ReadingTestsPage({
           { href: "/vocabulary", label: isEn ? "Reading Vocabulary" : "Săn từ cùng Onie" },
           { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
           {
-            href: "/blog/de-thi-ielts-reading-forecast-2026-co-dap-an",
-            label: isEn ? "Reading Forecast Q3 2026" : "Forecast Quý 3 2026",
+            href: "/blog/ielts-reading-forecast-quy-1-2027-de-thi-va-dap-an",
+            label: isEn ? "Reading Forecast Q1 2027" : "Forecast Q1 2027",
           },
           { href: "/band-calculator", label: isEn ? "Band Calculator" : "Tính Band" },
         ]}

@@ -26,7 +26,9 @@ import { extractTocAndInjectAnchors } from "@/lib/content-production-shared";
 import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import {
+  FORECAST_Q1_2027_MASTER_HUB,
   getForecastClusterByBlogSlug,
+  getForecastQ1_2027UpgradeLink,
   isForecastHubClusterSlug,
 } from "@/lib/seo-clusters";
 import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
@@ -142,6 +144,7 @@ export default async function BlogDetailPage({
   const articlePath = `/blog/${post.slug}`;
   const canonicalShareUrl = `${getAppBaseUrl()}${articlePath}`;
   const forecastPillar = getForecastClusterByBlogSlug(post.slug);
+  const forecastQ1Upgrade = getForecastQ1_2027UpgradeLink(post.slug);
   const showForecastCluster = isForecastHubClusterSlug(post.slug);
 
   const publishedDateLabel = new Date(post.published_at).toLocaleDateString(
@@ -305,6 +308,39 @@ export default async function BlogDetailPage({
                 ))}
               </ol>
             </nav>
+          )}
+
+          {forecastQ1Upgrade && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-800/70 dark:bg-amber-950/30">
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-amber-900 dark:text-amber-300">
+                  {isEn
+                    ? "New: Q1 2027 Forecast Update Available"
+                    : "Cập nhật mới nhất cho kỳ thi Quý 1 2027"}
+                </p>
+                <p className="text-xs text-slate-700 dark:text-slate-300">
+                  {isEn
+                    ? `Taking IELTS in Jan–Apr 2027? Switch to ${forecastQ1Upgrade.titleEn}.`
+                    : `Dự thi giai đoạn tháng 1–4/2027? Xem ngay ${forecastQ1Upgrade.titleVi} hoặc `}
+                  {!isEn && (
+                    <Link
+                      href={FORECAST_Q1_2027_MASTER_HUB.href}
+                      className="font-semibold text-emerald-700 underline dark:text-emerald-400"
+                    >
+                      trọn bộ 4 kỹ năng Q4 2026 – Q1 2027
+                    </Link>
+                  )}
+                  {!isEn ? "." : ""}
+                </p>
+              </div>
+              <Link
+                href={forecastQ1Upgrade.href}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-700"
+              >
+                <span>{isEn ? forecastQ1Upgrade.shortEn : `Xem ${forecastQ1Upgrade.shortVi}`}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           )}
 
           {forecastPillar && (

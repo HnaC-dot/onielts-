@@ -22,6 +22,7 @@ export async function buildPublicPageMetadata(params: {
   authors?: string[];
   keywords?: string[];
   noindex?: boolean;
+  robotsFollow?: boolean;
   /** Set true on homepage so title does not get wrapped by title.template */
   useAbsoluteTitle?: boolean;
 }): Promise<Metadata> {
@@ -46,6 +47,7 @@ export async function buildPublicPageMetadata(params: {
     siteName: general.siteName || "Ôn IELTS",
     twitterHandle: seo.twitterHandle,
     noindex: params.noindex,
+    robotsFollow: params.robotsFollow,
   });
 
   if (params.useAbsoluteTitle && typeof built.title === "string") {

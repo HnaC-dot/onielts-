@@ -123,8 +123,8 @@ export default async function ListeningTestsPage({
         links={[
           { href: "/tests", label: isEn ? "All IELTS tests" : "Tất cả đề IELTS" },
           {
-            href: "/blog/de-thi-ielts-listening-forecast-2026-co-dap-an",
-            label: isEn ? "Listening Forecast Q3 2026" : "Forecast Quý 3 2026",
+            href: "/blog/ielts-listening-forecast-quy-1-2027-audio-transcript-dap-an",
+            label: isEn ? "Listening Forecast Q1 2027" : "Forecast Q1 2027",
           },
           { href: "/luyen-nghe", label: isEn ? "Video Dictation" : "Video chép chính tả" },
           { href: "/band-calculator", label: isEn ? "Band Calculator" : "Tính Band" },

@@ -12,13 +12,19 @@ import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-export async function generateMetadata() {
-  const posts = await getBlogPosts(false);
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const [params, posts] = await Promise.all([searchParams, getBlogPosts(false)]);
+  const activeCategory = params.category?.trim() || "";
   return buildPublicPageMetadata({
     title: "Blog & Kinh nghiệm tự học IELTS",
     description: `${posts.length} bài viết nguyên bản hướng dẫn lộ trình ôn thi, quy tắc tính điểm Band, cách sửa lỗi phát âm và mẹo chinh phục IELTS cho người Việt.`,
     pathname: "/blog",
     type: "website",
+    ...(activeCategory ? { noindex: true, robotsFollow: true } : {}),
   });
 }
 

@@ -94,8 +94,8 @@ export default async function WritingCatalogPage({
                 {isEn ? "Sentence Upgrades" : "Nâng cấp câu"}
               </Link>
             )}
-            <Link href="/blog/de-thi-ielts-writing-forecast-2026-va-bai-mau" className={collectionLinkClass(false)}>
-              {isEn ? "Forecast Q3 2026" : "Forecast Quý 3 2026"}
+            <Link href="/blog/forecast-writing-quy-1-2027-de-thi-va-bai-mau-band-8" className={collectionLinkClass(false)}>
+              {isEn ? "Forecast Q1 2027" : "Forecast Q1 2027"}
             </Link>
             <Link href="/band-calculator" className={collectionLinkClass(false)}>
               {isEn ? "Band Calculator" : "Tính Band"}

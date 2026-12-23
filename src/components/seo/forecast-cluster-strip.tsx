@@ -1,7 +1,11 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Flame, Headphones, Mic, PenTool } from "lucide-react";
-import { FORECAST_PILLAR_LINKS } from "@/lib/seo-clusters";
+import {
+  FORECAST_PILLAR_LINKS,
+  FORECAST_Q1_2027_MASTER_HUB,
+  FORECAST_Q1_2027_PILLAR_LINKS,
+} from "@/lib/seo-clusters";
 import type { IeltsTest } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 
@@ -22,7 +26,7 @@ export function ForecastClusterStrip({
   variant?: "hub" | "blog";
 }) {
   const primary = activeSkill
-    ? FORECAST_PILLAR_LINKS.find((c) => c.skill === activeSkill)
+    ? FORECAST_Q1_2027_PILLAR_LINKS.find((c) => c.skill === activeSkill)
     : undefined;
 
   return (
@@ -33,8 +37,8 @@ export function ForecastClusterStrip({
             <p className="inline-flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
               <Flame className="h-4 w-4" />
               {isEn
-                ? "IELTS Forecast 2026 (Q3 & Q2) — 4 Skills"
-                : "Trọn bộ IELTS Forecast Quý 3 & Q2 2026 — 4 kỹ năng"}
+                ? "IELTS Forecast Q1 2027 — 4 Skills"
+                : "Trọn bộ IELTS Forecast Quý 1 2027 — 4 kỹ năng"}
             </p>
             <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
               {primary && variant === "hub"
@@ -42,8 +46,8 @@ export function ForecastClusterStrip({
                   ? primary.titleEn
                   : primary.titleVi
                 : isEn
-                ? "Explore all 4 IELTS Forecast 2026 study hubs"
-                : "Khám phá đủ 4 bài tổng hợp đề thi IELTS Forecast Quý 3 2026"}
+                ? "Explore all 4 IELTS Forecast Q1 2027 study hubs"
+                : "Khám phá đủ 4 bài tổng hợp đề thi IELTS Forecast Quý 1 2027"}
             </h2>
             {primary && variant === "hub" && (
               <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -51,20 +55,29 @@ export function ForecastClusterStrip({
               </p>
             )}
           </div>
-          {primary && variant === "hub" && (
+          {primary && variant === "hub" ? (
             <Link
               href={primary.href}
               prefetch={false}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
             >
-              <span>{isEn ? "Open Forecast Guide" : "Xem trọn bộ & bài mẫu"}</span>
+              <span>{isEn ? "Open Q1 2027 Guide" : "Xem bộ đề Q1 2027"}</span>
               <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : (
+            <Link
+              href={FORECAST_Q1_2027_MASTER_HUB.href}
+              prefetch={false}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+            >
+              <span>{isEn ? "Full Q4 2026 & Q1 2027 Hub" : "Tổng hợp Q4 2026 & Q1 2027"}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           )}
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {FORECAST_PILLAR_LINKS.map((item) => {
+          {FORECAST_Q1_2027_PILLAR_LINKS.map((item) => {
             const Icon = SKILL_ICON[item.skill];
             const isActive = item.skill === activeSkill;
             return (
@@ -86,6 +99,22 @@ export function ForecastClusterStrip({
               </Link>
             );
           })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-emerald-200/60 pt-3 text-xs text-slate-600 dark:border-emerald-900/50 dark:text-slate-400">
+          <span className="font-semibold text-slate-700 dark:text-slate-300">
+            {isEn ? "Archive 2026:" : "Kho Forecast 2026:"}
+          </span>
+          {FORECAST_PILLAR_LINKS.map((item) => (
+            <Link
+              key={item.slug}
+              href={item.href}
+              prefetch={false}
+              className="font-medium hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
+            >
+              {isEn ? item.shortEn : item.shortVi}
+            </Link>
+          ))}
         </div>
       </div>
     </Card>
