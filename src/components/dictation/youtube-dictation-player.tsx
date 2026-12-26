@@ -232,14 +232,23 @@ export function YouTubeDictationPlayer({
       if (!cue) return null;
       const prevCue = idx > 0 ? list[idx - 1] : null;
       const nextCue = list[idx + 1];
-      // Add subtle lead/tail cushion for YouTube IFrame seek latency without bleeding into adjacent sentences
-      const minStart = prevCue ? Math.max(0, prevCue.end - 0.02) : 0;
-      const start = Math.max(minStart, cue.start - 0.12);
-      const paddedEnd = cue.end + 0.16;
-      const end =
-        nextCue && nextCue.start > start + 0.4
-          ? Math.min(paddedEnd, Math.max(cue.end, nextCue.start - 0.04))
-          : Math.max(start + 0.5, paddedEnd);
+      // Keep start strictly after previous sentence's end and stop strictly before next sentence starts
+      const start =
+        prevCue && prevCue.end < cue.start
+          ? Math.max(prevCue.end + 0.02, cue.start - 0.06)
+          : Math.max(0, cue.start);
+
+      let end: number;
+      if (nextCue && nextCue.start > start + 0.4) {
+        if (nextCue.start > cue.end + 0.12) {
+          end = Math.min(cue.end + 0.08, nextCue.start - 0.12);
+        } else {
+          // Back-to-back sentences: keep hard boundary slightly before next sentence's first syllable
+          end = Math.max(start + 0.4, nextCue.start - 0.06);
+        }
+      } else {
+        end = Math.max(start + 0.5, cue.end + 0.12);
+      }
       return { start, end };
     },
     []
@@ -643,7 +652,10 @@ export function YouTubeDictationPlayer({
           }
         }
 
-        if (now >= endSec) {
+        // Compensate for YouTube IFrame getCurrentTime + pauseVideo audio buffer latency (~130–160ms)
+        // so back-to-back sentences never leak the first syllable of the following sentence.
+        const pauseLeadSec = Math.min(0.22, Math.max(0.1, 0.15 * speedRef.current));
+        if (now >= endSec - pauseLeadSec) {
           if (autoReplayRef.current) {
             const start = segmentStartRef.current;
             awaitingSeekRef.current = {
@@ -663,7 +675,7 @@ export function YouTubeDictationPlayer({
       } catch {
         // ignore transient player state errors
       }
-    }, 50);
+    }, 25);
     return () => clearInterval(interval);
   }, [playerReady, computeCueBounds]);
 
