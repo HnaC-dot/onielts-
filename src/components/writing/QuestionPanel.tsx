@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpenCheck,
-  Loader2,
   Lock,
   RotateCcw,
   Sparkles,
@@ -12,9 +11,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { useDialogA11y } from '@/components/ui/accessible-dialog';
-import { WritingTask2GuideView } from '@/components/writing/WritingTask2GuideView';
 import type { WritingSample, WritingTask } from '@/lib/writing.types';
 import type { WritingTask2Guide } from '@/lib/writing-task2-guide';
 
@@ -30,25 +27,15 @@ export interface QuestionPanelProps {
 
 export function QuestionPanel({
   task,
-  testSlug,
   isSubmitted,
   unlockedSamples,
-  cachedTask2Guide = null,
-  onTask2GuideLoaded,
-  onPaywallTriggered,
 }: QuestionPanelProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [imageError, setImageError] = useState(false);
   const [activeSampleIdx, setActiveSampleIdx] = useState(0);
-  const [localTask2Guide, setLocalTask2Guide] = useState<WritingTask2Guide | null>(null);
-  const [task2Cached, setTask2Cached] = useState(false);
-  const [task2Loading, setTask2Loading] = useState(false);
-  const [task2Error, setTask2Error] = useState('');
-  const task2Guide = cachedTask2Guide ?? localTask2Guide;
   const lightboxRef = useRef<HTMLDivElement | null>(null);
   const lightboxCloseBtnRef = useRef<HTMLButtonElement | null>(null);
-  const task2AbortRef = useRef<AbortController | null>(null);
 
   useDialogA11y({
     open: lightboxOpen,
@@ -56,54 +43,6 @@ export function QuestionPanel({
     initialFocusRef: lightboxCloseBtnRef,
     onClose: () => setLightboxOpen(false),
   });
-
-  useEffect(() => {
-    return () => {
-      task2AbortRef.current?.abort();
-    };
-  }, []);
-
-  const handleLoadTask2Guide = async () => {
-    if (!testSlug || task.partNumber !== 2 || task2Loading) return;
-    task2AbortRef.current?.abort();
-    const controller = new AbortController();
-    task2AbortRef.current = controller;
-    setTask2Loading(true);
-    setTask2Error('');
-    try {
-      const res = await fetch('/api/writing/task2-guide', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ testSlug }),
-        signal: controller.signal,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (controller.signal.aborted) return;
-      if (res.status === 402 && onPaywallTriggered) {
-        onPaywallTriggered();
-        return;
-      }
-      if (!res.ok || !data.guide) {
-        setTask2Error(
-          typeof data.error === 'string'
-            ? data.error
-            : 'Không thể tạo hướng dẫn & bài mẫu Task 2 lúc này.'
-        );
-        return;
-      }
-      const loaded = data.guide as WritingTask2Guide;
-      setLocalTask2Guide(loaded);
-      onTask2GuideLoaded?.(loaded);
-      setTask2Cached(Boolean(data.cached));
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setTask2Error('Lỗi kết nối máy chủ. Vui lòng thử lại.');
-    } finally {
-      if (task2AbortRef.current === controller) {
-        setTask2Loading(false);
-      }
-    }
-  };
 
   // Zoom keyboard shortcuts while Lightbox is open (Escape & focus trap handled by useDialogA11y)
   useEffect(() => {
@@ -308,52 +247,6 @@ export function QuestionPanel({
             </div>
           </div>
         ) : null}
-
-        {/* Structured Band 8.0–8.5 Task 2 Breakdown & Model Essay (DB-cached by testSlug) */}
-        {isSubmitted && task.partNumber === 2 && testSlug && (
-          <div className="mt-5 space-y-3 border-t border-slate-200 pt-5 dark:border-slate-800">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Chiến lược viết &amp; Bài mẫu Band 8.0–8.5 (Task 2)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Phân tích dạng đề, Mở bài Thesis, 2 Thân bài khác phương pháp và Kết bài 2 bước.
-                </p>
-              </div>
-              {!task2Guide && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => void handleLoadTask2Guide()}
-                  disabled={task2Loading}
-                >
-                  {task2Loading ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  {task2Loading ? 'Đang phân tích...' : 'Xem phân tích & bài mẫu với Onie'}
-                </Button>
-              )}
-            </div>
-
-            {task2Error && (
-              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                {task2Error}
-              </p>
-            )}
-
-            {task2Guide && (
-              <WritingTask2GuideView
-                guide={task2Guide}
-                cached={task2Cached}
-                cacheSlug={testSlug}
-                compact
-              />
-            )}
-          </div>
-        )}
       </div>
 
       {/* Lightbox Modal for Chart Zoom */}
