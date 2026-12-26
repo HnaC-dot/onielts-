@@ -547,32 +547,32 @@ export const AudioRecorderUploader = forwardRef<
 
   if (showCompactGradedBar) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+      <div className="space-y-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             Đã chấm câu này
           </span>
-          {playbackUrl && (
-            <audio
-              controls
-              src={playbackUrl}
-              aria-label="Nghe lại bài nói bạn vừa thu"
-              className="h-9 min-w-[200px] max-w-md flex-1"
-            />
-          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => setRetakeExpandedFor(savedAudioToken)}
+            className="h-8 shrink-0 px-2.5 text-xs"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Thu lại câu này
+          </Button>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={isSubmitting}
-          onClick={() => setRetakeExpandedFor(savedAudioToken)}
-          className="shrink-0"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          Thu lại câu này
-        </Button>
+        {playbackUrl && (
+          <audio
+            controls
+            src={playbackUrl}
+            aria-label="Nghe lại bài nói bạn vừa thu"
+            className="block h-10 w-full"
+          />
+        )}
       </div>
     );
   }

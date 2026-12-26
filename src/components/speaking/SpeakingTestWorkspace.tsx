@@ -156,10 +156,10 @@ function SamplesPanel({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <BookOpenCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+        <div className="flex items-center gap-1.5">
+          <BookOpenCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             Bài mẫu tham khảo — Câu {questionNumber}
           </h2>
@@ -182,7 +182,7 @@ function SamplesPanel({
                   setPlayingVoice(null);
                   setSelectedIdx(idx);
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
                   isSelected
                     ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
@@ -196,8 +196,8 @@ function SamplesPanel({
         </div>
       )}
 
-      <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/30 p-4 sm:p-5 space-y-4 dark:border-emerald-900/60 dark:bg-emerald-950/20">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/60 pb-3 dark:border-emerald-900/50">
+      <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/30 p-3.5 sm:p-4 space-y-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/60 pb-2.5 dark:border-emerald-900/50">
           <div>
             <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
               {activeSample.title || `Band ${activeSample.band.toFixed(1)} Sample`}
@@ -213,6 +213,7 @@ function SamplesPanel({
               size="sm"
               variant={playingVoice === 'female' ? 'default' : 'outline'}
               onClick={handlePlaySample}
+              className="h-8 px-2.5 text-xs"
             >
               {playingVoice === 'female' ? (
                 <Square className="h-3 w-3 fill-current" />
@@ -229,15 +230,15 @@ function SamplesPanel({
         </p>
 
         {activeSample.keyVocabulary && activeSample.keyVocabulary.length > 0 && (
-          <div className="border-t border-emerald-200/60 pt-3 dark:border-emerald-900/50">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+          <div className="border-t border-emerald-200/60 pt-2.5 dark:border-emerald-900/50">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
               Từ vựng &amp; Cụm từ ăn điểm
             </p>
             <div className="flex flex-wrap gap-1.5">
               {activeSample.keyVocabulary.map((vocab) => (
                 <span
                   key={vocab}
-                  className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+                  className="rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
                 >
                   {vocab}
                 </span>
@@ -1384,6 +1385,19 @@ export function SpeakingTestWorkspace({
         onActivityChange={setRecorderActivity}
       />
 
+      {/* Sample Answer placed directly under Question & Audio in the left pane for side-by-side reference */}
+      {currentResult && currentResult.samples.length > 0 && (
+        <div id="speaking-section-samples" className="scroll-mt-4">
+          <Card className="p-4">
+            <SamplesPanel
+              key={`samples-${currentQuestion.questionNumber}`}
+              questionNumber={currentQuestion.questionNumber}
+              samples={currentResult.samples}
+            />
+          </Card>
+        </div>
+      )}
+
       {/* Session Completion Summary Card when all visible questions are graded */}
       {allVisibleGraded && !usePilotGroq && averageBand !== null && (
         <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-4 shadow-xs dark:border-emerald-800/80 dark:from-emerald-950/50 dark:via-slate-900 dark:to-teal-950/30">
@@ -1519,15 +1533,6 @@ export function SpeakingTestWorkspace({
               >
                 Nâng Band
               </button>
-              {currentResult.samples.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => scrollToReviewSection('speaking-section-samples')}
-                  className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
-                >
-                  Bài mẫu
-                </button>
-              )}
             </div>
 
             <button
@@ -1616,18 +1621,6 @@ export function SpeakingTestWorkspace({
               }
             />
           </div>
-
-          {currentResult.samples.length > 0 && (
-            <div id="speaking-section-samples" className="scroll-mt-14">
-              <Card className="p-4 sm:p-5">
-                <SamplesPanel
-                  key={`samples-${currentQuestion.questionNumber}`}
-                  questionNumber={currentQuestion.questionNumber}
-                  samples={currentResult.samples}
-                />
-              </Card>
-            </div>
-          )}
 
           <StudyUpgrade skill="speaking" usage={gradeUsage} />
         </div>
@@ -1824,7 +1817,7 @@ export function SpeakingTestWorkspace({
 
         {/* Workspace Body: centered pre-grading, spacious 2-column studio split once graded */}
         {hasFeedback ? (
-          <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(310px,370px)_minmax(0,1fr)] xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:overflow-hidden">
+          <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(350px,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(390px,450px)_minmax(0,1fr)] lg:overflow-hidden">
             <aside className="min-w-0 border-b border-slate-200 bg-white/70 p-4 sm:p-5 lg:border-b-0 lg:border-r lg:overflow-y-auto exam-focus-pane dark:border-slate-800 dark:bg-slate-900/35">
               {questionAndRecorderColumn}
             </aside>
