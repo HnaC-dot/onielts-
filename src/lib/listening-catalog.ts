@@ -2,6 +2,11 @@ import type { DictationLesson, LearnVideo } from "./types";
 import { dictationLessonHref, type ListeningTab } from "./public-navigation";
 
 const videoTopics = [
+  {
+    pattern: /\b(?:mark tilbury|money|invest|investing|income|rich|poor|financial|dropshipping|side hustle|stock|trading|business|economy|price|prices|market)\b/iu,
+    vi: "Tài chính & Kinh doanh",
+    en: "Finance & Business",
+  },
   { pattern: /\b(?:listening|nghe)\b/iu, vi: "Luyện nghe", en: "Listening" },
   { pattern: /\b(?:pronunciation|ipa|phat am)\b/iu, vi: "Phát âm", en: "Pronunciation" },
   { pattern: /\b(?:speaking|luyen noi)\b/iu, vi: "Luyện nói", en: "Speaking" },

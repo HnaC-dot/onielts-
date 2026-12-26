@@ -5689,7 +5689,7 @@ export async function getLearnVideos(includeUnpublished = false): Promise<LearnV
           try {
             const cached = unstable_cache(
               loadPublishedLearnVideosCrossInstance,
-              ["catalog-videos-published-v2", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              ["catalog-videos-published-v3", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
               { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-videos"] }
             );
             return await cached();
@@ -5742,7 +5742,7 @@ export async function getLearnVideoBySlug(
           try {
             const cached = unstable_cache(
               () => loadPublishedLearnVideoBySlugCrossInstance(slug),
-              ["catalog-videos-slug-v2", slug, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+              ["catalog-videos-slug-v3", slug, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
               { revalidate: CATALOG_CACHE_REVALIDATE_SECONDS, tags: ["catalog-videos"] }
             );
             return await cached();
