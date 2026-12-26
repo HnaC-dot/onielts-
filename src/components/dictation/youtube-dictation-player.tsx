@@ -230,12 +230,16 @@ export function YouTubeDictationPlayer({
     (idx: number, list: DictationCue[] = cuesRef.current): { start: number; end: number } | null => {
       const cue = list[idx];
       if (!cue) return null;
+      const prevCue = idx > 0 ? list[idx - 1] : null;
       const nextCue = list[idx + 1];
-      const start = Math.max(0, cue.start);
+      // Add subtle lead/tail cushion for YouTube IFrame seek latency without bleeding into adjacent sentences
+      const minStart = prevCue ? Math.max(0, prevCue.end - 0.02) : 0;
+      const start = Math.max(minStart, cue.start - 0.12);
+      const paddedEnd = cue.end + 0.16;
       const end =
-        nextCue && nextCue.start > start + 0.5
-          ? Math.min(cue.end, nextCue.start)
-          : Math.max(start + 0.5, cue.end);
+        nextCue && nextCue.start > start + 0.4
+          ? Math.min(paddedEnd, Math.max(cue.end, nextCue.start - 0.04))
+          : Math.max(start + 0.5, paddedEnd);
       return { start, end };
     },
     []
@@ -626,7 +630,7 @@ export function YouTubeDictationPlayer({
           }
         }
 
-        if (now >= endSec - 0.05) {
+        if (now >= endSec) {
           if (autoReplayRef.current) {
             const start = segmentStartRef.current;
             awaitingSeekRef.current = {

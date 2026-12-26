@@ -464,10 +464,244 @@ export function repairCaptionProperNouns(text: string, contextText?: string): st
   return repaired;
 }
 
+const SENTENCE_ABBREVIATIONS = new Set([
+  "mr",
+  "mrs",
+  "ms",
+  "dr",
+  "prof",
+  "sr",
+  "jr",
+  "st",
+  "vs",
+  "etc",
+  "inc",
+  "ltd",
+  "corp",
+  "co",
+  "gov",
+  "sen",
+  "rep",
+  "gen",
+  "col",
+  "lt",
+  "sgt",
+  "capt",
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "sept",
+  "oct",
+  "nov",
+  "dec",
+  "no",
+  "fig",
+  "est",
+  "approx",
+  "u.s",
+  "u.k",
+  "u.n",
+  "u.s.a",
+  "e.g",
+  "i.e",
+  "a.m",
+  "p.m",
+]);
+
+function isAbbreviationBeforePeriod(text: string, periodIdx: number): boolean {
+  const before = text.slice(0, periodIdx);
+  // Decimal numbers like 86.2 or 3.5%
+  if (/\d$/.test(before) && /^\d/.test(text.slice(periodIdx + 1))) {
+    return true;
+  }
+  // Multi-dot acronyms like U.S. / U.K. / a.m. / e.g.
+  if (/(?:^|[\s("“‘])(?:[A-Za-z]\.){1,4}[A-Za-z]$/.test(before)) {
+    return true;
+  }
+  const wordMatch = before.match(/([A-Za-z.]+)$/);
+  if (!wordMatch) return false;
+  const token = wordMatch[1].toLowerCase().replace(/^\.+/, "");
+  if (token.length === 1 && /^[a-z]$/.test(token)) {
+    // Single-letter middle initial like "J. Smith" unless standalone "I"
+    return token !== "i";
+  }
+  return SENTENCE_ABBREVIATIONS.has(token);
+}
+
+/**
+ * Splits text at true sentence boundaries (`.`, `?`, `!`) while preserving
+ * abbreviations (`U.S.`, `Mr.`, `Dr.`, `a.m.`) and decimals (`86.2`).
+ */
+export function splitTextIntoSentences(text: string): string[] {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned) return [];
+
+  const sentences: string[] = [];
+  let start = 0;
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (ch !== "." && ch !== "?" && ch !== "!") continue;
+
+    // Skip ellipsis ("..." or "..")
+    if (ch === "." && (cleaned[i + 1] === "." || cleaned[i - 1] === ".")) {
+      continue;
+    }
+    if (ch === "." && isAbbreviationBeforePeriod(cleaned, i)) {
+      continue;
+    }
+
+    // Consume optional closing quotes/brackets immediately after punctuation
+    let end = i + 1;
+    while (end < cleaned.length && /["'”’)\]]/.test(cleaned[end])) {
+      end++;
+    }
+
+    // Must be end-of-string or followed by whitespace
+    if (end < cleaned.length && !/\s/.test(cleaned[end])) {
+      continue;
+    }
+
+    const piece = cleaned.slice(start, end).trim();
+    if (piece) sentences.push(piece);
+    start = end;
+    while (start < cleaned.length && /\s/.test(cleaned[start])) {
+      start++;
+    }
+    i = start - 1;
+  }
+
+  if (start < cleaned.length) {
+    const tail = cleaned.slice(start).trim();
+    if (tail) sentences.push(tail);
+  }
+
+  return sentences.length > 0 ? sentences : [cleaned];
+}
+
+function splitRawCueBySentencePunctuation(cue: RawTranscriptCue): RawTranscriptCue[] {
+  const parts = splitTextIntoSentences(cue.text);
+  if (parts.length <= 1) return [cue];
+
+  const weights = parts.map((p) => Math.max(1, p.replace(/\s+/g, "").length));
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  const out: RawTranscriptCue[] = [];
+  let cursor = cue.start;
+
+  for (let i = 0; i < parts.length; i++) {
+    const frac = weights[i] / totalWeight;
+    const isLast = i === parts.length - 1;
+    const dur = isLast
+      ? Math.max(0.35, cue.start + cue.duration - cursor)
+      : Math.max(0.35, cue.duration * frac);
+    out.push({
+      start: Math.round(cursor * 100) / 100,
+      duration: Math.round(dur * 100) / 100,
+      text: parts[i],
+    });
+    cursor += dur;
+  }
+
+  return out;
+}
+
+/**
+ * Splits an overly long single sentence (> maxWords or > maxDuration) cleanly at a
+ * natural clause boundary (comma, semicolon, em-dash, or coordinating conjunction)
+ * with proportional timestamps so dictation sentences stay crisp and bite-sized.
+ */
+function splitLongSentenceCue(
+  cue: DictationCue,
+  maxWords: number,
+  maxDuration: number
+): DictationCue[] {
+  const words = cue.text.split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords && cue.duration <= maxDuration + 1.5) {
+    return [cue];
+  }
+  if (words.length < 12) return [cue];
+
+  // Try splitting near the middle at a comma / semicolon / em-dash first
+  const targetChar = cue.text.length / 2;
+  let bestSplitIdx = -1;
+  let bestDist = Number.POSITIVE_INFINITY;
+
+  const clauseRegex = /[,;—–]\s+/g;
+  let m: RegExpExecArray | null;
+  while ((m = clauseRegex.exec(cue.text)) !== null) {
+    const splitPos = m.index + m[0].length;
+    const leftWords = cue.text.slice(0, splitPos).trim().split(/\s+/).filter(Boolean).length;
+    const rightWords = cue.text.slice(splitPos).trim().split(/\s+/).filter(Boolean).length;
+    if (leftWords < 5 || rightWords < 5) continue;
+    const dist = Math.abs(splitPos - targetChar);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestSplitIdx = splitPos;
+    }
+  }
+
+  // Fallback: split before a major conjunction (and / but / because / which / while / so / when)
+  if (bestSplitIdx === -1 && words.length > maxWords + 2) {
+    const conjRegex = /\s+(?=(?:and|but|because|which|while|although|so|when|where|that)\b)/gi;
+    while ((m = conjRegex.exec(cue.text)) !== null) {
+      const splitPos = m.index + 1;
+      const leftText = cue.text.slice(0, splitPos).trim();
+      const rightText = cue.text.slice(splitPos).trim();
+      const leftWords = leftText.split(/\s+/).filter(Boolean).length;
+      const rightWords = rightText.split(/\s+/).filter(Boolean).length;
+      if (leftWords < 6 || rightWords < 6 || endsWithDanglingWord(leftText)) continue;
+      const dist = Math.abs(splitPos - targetChar);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestSplitIdx = splitPos;
+      }
+    }
+  }
+
+  if (bestSplitIdx === -1) return [cue];
+
+  const leftText = cue.text.slice(0, bestSplitIdx).trim();
+  const rightText = cue.text.slice(bestSplitIdx).trim();
+  if (!leftText || !rightText) return [cue];
+
+  const leftWeight = Math.max(1, leftText.replace(/\s+/g, "").length);
+  const rightWeight = Math.max(1, rightText.replace(/\s+/g, "").length);
+  const ratio = leftWeight / (leftWeight + rightWeight);
+  const splitTime = Math.round((cue.start + cue.duration * ratio) * 100) / 100;
+
+  const leftCue: DictationCue = {
+    index: cue.index,
+    start: cue.start,
+    end: Math.max(cue.start + 0.8, splitTime),
+    duration: Math.round(Math.max(0.8, splitTime - cue.start) * 100) / 100,
+    text: leftText,
+  };
+  const rightCue: DictationCue = {
+    index: cue.index + 1,
+    start: leftCue.end,
+    end: Math.max(leftCue.end + 0.8, cue.end),
+    duration: Math.round(Math.max(0.8, cue.end - leftCue.end) * 100) / 100,
+    text: rightText,
+  };
+
+  return [
+    ...splitLongSentenceCue(leftCue, maxWords, maxDuration),
+    ...splitLongSentenceCue(rightCue, maxWords, maxDuration),
+  ];
+}
+
 /**
  * Repairs pre-split dictation cues (for example cached or stored video transcripts)
- * that cut off on a dangling article/preposition (like `"buy a"` | `"new umbrella"`),
- * and repairs context-confirmed proper-noun typos while keeping translations aligned.
+ * that either:
+ * 1) cut off mid-sentence (like `"reducing herd"` | `"sizes. According to..."` or `"buy a"` | `"new umbrella"`), OR
+ * 2) cram multiple complete sentences into a single long 9–15s block,
+ * turning them into crisp, natural sentence-by-sentence dictation cues while keeping
+ * Vietnamese translations aligned and repairing context-confirmed proper-noun typos.
  */
 export function repairDanglingDictationCues(
   cues: DictationCue[],
@@ -476,74 +710,95 @@ export function repairDanglingDictationCues(
 ): { cues: DictationCue[]; translations: Record<number, string> } {
   if (cues.length === 0) return { cues: [], translations: {} };
 
-  const nextCues: DictationCue[] = [];
-  const nextTranslations: Record<number, string> = {};
+  const hasAnyTranslations = Object.values(translations).some((v) =>
+    Boolean(v && v.trim())
+  );
 
-  for (let i = 0; i < cues.length; i++) {
-    const current = cues[i];
-    const start = current.start;
-    let end = current.end;
-    let text = repairCaptionProperNouns(current.text.trim(), contextText);
-    const viParts: string[] = [];
-    const currentVi = translations[current.index] ?? translations[i];
-    if (currentVi?.trim()) viParts.push(currentVi.trim());
+  // Fast-path when cues carry per-cue Vietnamese translations: preserve exact alignment
+  // while repairing dangling article/preposition breaks and proper-noun typos.
+  if (hasAnyTranslations) {
+    const nextCues: DictationCue[] = [];
+    const nextTranslations: Record<number, string> = {};
 
-    while (i + 1 < cues.length && endsWithDanglingWord(text)) {
-      const next = cues[i + 1];
-      const nextText = repairCaptionProperNouns(next.text.trim(), contextText);
-      const gap = next.start - end;
-      const mergedDuration = Math.max(end, next.end) - start;
-      const mergedWords =
-        text.split(/\s+/).filter(Boolean).length +
-        nextText.split(/\s+/).filter(Boolean).length;
+    for (let i = 0; i < cues.length; i++) {
+      const current = cues[i];
+      const start = current.start;
+      let end = current.end;
+      let text = repairCaptionProperNouns(current.text.trim(), contextText);
+      const viParts: string[] = [];
+      const currentVi = translations[current.index] ?? translations[i];
+      if (currentVi?.trim()) viParts.push(currentVi.trim());
 
-      if (gap > 1.2 || mergedDuration > 16.0 || mergedWords > 32) {
-        break;
+      while (i + 1 < cues.length && endsWithDanglingWord(text)) {
+        const next = cues[i + 1];
+        const nextText = repairCaptionProperNouns(next.text.trim(), contextText);
+        const gap = next.start - end;
+        const mergedDuration = Math.max(end, next.end) - start;
+        const mergedWords =
+          text.split(/\s+/).filter(Boolean).length +
+          nextText.split(/\s+/).filter(Boolean).length;
+
+        if (gap > 1.2 || mergedDuration > 16.0 || mergedWords > 32) {
+          break;
+        }
+
+        text = `${text} ${nextText}`.replace(/\s+([.,!?;:])/g, "$1").trim();
+        end = Math.max(end, next.end);
+        const nextVi = translations[next.index] ?? translations[i + 1];
+        if (nextVi?.trim()) viParts.push(nextVi.trim());
+        i++;
       }
 
-      text = `${text} ${nextText}`.replace(/\s+([.,!?;:])/g, "$1").trim();
-      end = Math.max(end, next.end);
-      const nextVi = translations[next.index] ?? translations[i + 1];
-      if (nextVi?.trim()) viParts.push(nextVi.trim());
-      i++;
+      const idx = nextCues.length;
+      const roundedStart = Math.round(start * 100) / 100;
+      const roundedEnd = Math.round(Math.max(end, roundedStart + 1.0) * 100) / 100;
+      nextCues.push({
+        index: idx,
+        start: roundedStart,
+        end: roundedEnd,
+        duration: Math.round((roundedEnd - roundedStart) * 100) / 100,
+        text,
+      });
+      if (viParts.length > 0) {
+        nextTranslations[idx] = viParts.join(" ");
+      }
     }
 
-    const idx = nextCues.length;
-    const roundedStart = Math.round(start * 100) / 100;
-    const roundedEnd = Math.round(Math.max(end, roundedStart + 1.2) * 100) / 100;
-    nextCues.push({
-      index: idx,
-      start: roundedStart,
-      end: roundedEnd,
-      duration: Math.round((roundedEnd - roundedStart) * 100) / 100,
-      text,
-    });
-    if (viParts.length > 0) {
-      nextTranslations[idx] = viParts.join(" ");
-    }
+    return { cues: nextCues, translations: nextTranslations };
   }
 
-  return { cues: nextCues, translations: nextTranslations };
+  // Re-segment stored untranslated video cues (e.g. CNBC/CNN learn_videos) into
+  // clean, short sentence-by-sentence cues matching IELTS Listening dictation rhythm.
+  const rawCues: RawTranscriptCue[] = cues.map((c) => ({
+    start: c.start,
+    duration: Math.max(0.4, c.end - c.start),
+    text: c.text,
+  }));
+  const resegmented = mergeTranscriptCues(rawCues, { contextText });
+  return { cues: resegmented, translations: {} };
 }
 
 /**
- * Normalizes and merges fragmented YouTube captions (often 2–3s each in CNN/CNBC clips)
- * into clean 5–12 second sentences suitable for dictation practice.
+ * Normalizes and segments YouTube captions into crisp, natural sentence-by-sentence
+ * dictation cues (typically 2–8s, 6–18 words each) similar to IELTS Listening dictation:
+ * - Splits mid-cue sentence boundaries (`. ? !`) with proportional timestamps
+ * - Rejoins incomplete fragments split across caption lines (`reducing herd` + `sizes.`)
+ * - Splits overly long single sentences cleanly at clause boundaries (`,` / `;` / conjunctions)
  */
 export function mergeTranscriptCues(
   rawCues: RawTranscriptCue[],
   options: MergeCueOptions = {}
 ): DictationCue[] {
-  const minSentenceDuration = options.minSentenceDurationSec ?? 4.0;
-  const targetDuration = options.targetDurationSec ?? 8.5;
-  const maxDuration = options.maxDurationSec ?? 12.0;
-  const maxWords = options.maxWords ?? 26;
-  const gapBreak = options.gapBreakSec ?? 1.8;
+  const minSentenceDuration = options.minSentenceDurationSec ?? 1.4;
+  const targetDuration = options.targetDurationSec ?? 6.0;
+  const maxDuration = options.maxDurationSec ?? 9.5;
+  const maxWords = options.maxWords ?? 18;
+  const gapBreak = options.gapBreakSec ?? 1.6;
   const contextText = options.contextText;
-  const danglingMaxDuration = maxDuration + 4.0;
+  const danglingMaxDuration = maxDuration + 4.5;
   const danglingMaxWords = maxWords + 8;
 
-  // 1. Clean raw fragments and drop empty/sound-effect-only entries
+  // 1. Clean raw fragments, drop sound-effect-only entries, and split mid-cue `. ? !`
   const cleaned: RawTranscriptCue[] = [];
   for (const cue of rawCues) {
     const text = cleanCueFragment(cue.text);
@@ -551,7 +806,7 @@ export function mergeTranscriptCues(
     const start = Number.isFinite(cue.start) ? Math.max(0, cue.start) : 0;
     const duration =
       Number.isFinite(cue.duration) && cue.duration > 0 ? cue.duration : 2.5;
-    cleaned.push({ start, duration, text });
+    cleaned.push(...splitRawCueBySentencePunctuation({ start, duration, text }));
   }
 
   if (cleaned.length === 0) return [];
@@ -560,7 +815,7 @@ export function mergeTranscriptCues(
   const fullSample = cleaned.map((c) => c.text).join(" ");
   const transcriptIsAllCaps = isMostlyAllCaps(fullSample);
 
-  // 2. Merge into natural 5–12s chunks
+  // 2. Re-join sentence fragments and flush promptly at each complete sentence
   const merged: DictationCue[] = [];
   let bufStart = cleaned[0].start;
   let bufEnd = cleaned[0].start + cleaned[0].duration;
@@ -579,14 +834,16 @@ export function mergeTranscriptCues(
       contextText
     );
     const start = Math.round(bufStart * 100) / 100;
-    const end = Math.round(Math.max(bufEnd, bufStart + 1.2) * 100) / 100;
-    merged.push({
+    const end = Math.round(Math.max(bufEnd, bufStart + 0.8) * 100) / 100;
+    const baseCue: DictationCue = {
       index: merged.length,
       start,
       end,
       duration: Math.round((end - start) * 100) / 100,
       text: normalized,
-    });
+    };
+    const splitPieces = splitLongSentenceCue(baseCue, maxWords, maxDuration);
+    merged.push(...splitPieces);
     bufParts = [];
     bufWordCount = 0;
   };
@@ -605,9 +862,22 @@ export function mergeTranscriptCues(
       const gap = cue.start - bufEnd;
       const projectedDuration = cueEnd - bufStart;
       const projectedWords = bufWordCount + cueWords;
-      const bufEndsDangling = endsWithDanglingWord(bufParts[bufParts.length - 1] ?? "");
+      const prevPiece = bufParts[bufParts.length - 1] ?? "";
+      const prevEndedSentence = /[.!?]["'”’)]*$/.test(prevPiece);
+      const bufEndsDangling = endsWithDanglingWord(prevPiece);
+
+      // Allow short sentence-completing tails (e.g. "sizes." or "feel new.") to finish
+      // the current sentence instead of starting a new cue with a stray tail word.
+      const isShortSentenceCompletionTail =
+        !prevEndedSentence &&
+        /[.!?]["'”’)]*$/.test(cue.text) &&
+        cueWords <= 7 &&
+        gap < 1.2 &&
+        projectedDuration <= danglingMaxDuration &&
+        projectedWords <= danglingMaxWords;
+
       const allowDanglingExtension =
-        bufEndsDangling &&
+        (bufEndsDangling || isShortSentenceCompletionTail) &&
         gap < 1.2 &&
         projectedDuration <= danglingMaxDuration &&
         projectedWords <= danglingMaxWords;
@@ -634,18 +904,30 @@ export function mergeTranscriptCues(
     const endsWithSentencePunct = /[.!?]["'”’)]*$/.test(cue.text);
     const endsWithClausePunct = /[,;:]["'”’)]*$/.test(cue.text);
     const nextCue = cleaned[i + 1];
+    const nextCueWords = nextCue
+      ? nextCue.text.split(/\s+/).filter(Boolean).length
+      : 0;
+    const nextCompletesSentenceSoon =
+      !endsWithSentencePunct &&
+      Boolean(nextCue) &&
+      /[.!?]["'”’)]*$/.test(nextCue.text) &&
+      nextCueWords <= 7 &&
+      nextCue.start - bufEnd < 1.2 &&
+      nextCue.start + nextCue.duration - bufStart <= danglingMaxDuration &&
+      bufWordCount + nextCueWords <= danglingMaxWords;
+
     const shouldDeferDanglingFlush =
       !endsWithSentencePunct &&
       !endsWithClausePunct &&
       Boolean(nextCue) &&
-      endsWithDanglingWord(cue.text) &&
+      (endsWithDanglingWord(cue.text) || nextCompletesSentenceSoon) &&
       nextCue.start - bufEnd < 1.2 &&
       nextCue.start + nextCue.duration - bufStart <= danglingMaxDuration &&
-      bufWordCount + nextCue.text.split(/\s+/).filter(Boolean).length <= danglingMaxWords;
+      bufWordCount + nextCueWords <= danglingMaxWords;
 
     if (
-      (endsWithSentencePunct && currentDuration >= minSentenceDuration) ||
-      (endsWithClausePunct && currentDuration >= targetDuration) ||
+      (endsWithSentencePunct && (currentDuration >= minSentenceDuration || bufWordCount >= 4)) ||
+      (endsWithClausePunct && (currentDuration >= targetDuration || bufWordCount >= 12)) ||
       (!shouldDeferDanglingFlush &&
         (currentDuration >= maxDuration || bufWordCount >= maxWords))
     ) {
@@ -655,7 +937,7 @@ export function mergeTranscriptCues(
 
   flush();
 
-  // Ensure non-overlapping slight padding is clean and indices are sequential
+  // Ensure indices are sequential
   return merged.map((cue, idx) => ({
     ...cue,
     index: idx,

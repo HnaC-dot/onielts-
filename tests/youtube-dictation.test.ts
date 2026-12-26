@@ -12,6 +12,8 @@ import {
   normalizeAllCapsText,
   parseManualTranscript,
   parseYouTubeRssXml,
+  repairDanglingDictationCues,
+  splitTextIntoSentences,
 } from "@/lib/youtube-dictation";
 
 describe("YouTube Dictation — URL, RSS, News Caption Normalization, Manual SRT & Word Diff", () => {
@@ -97,6 +99,56 @@ describe("YouTube Dictation — URL, RSS, News Caption Normalization, Manual SRT
     expect(merged[1].text).toBe("Analysts at CNBC say tech stocks led the gain.");
     expect(merged[1].start).toBe(10.2);
     expect(merged[1].end).toBe(16.2);
+  });
+
+  it("splits multi-sentence blocks cleanly into short dictation sentences and rejoins mid-sentence cuts while protecting U.S. / decimals", () => {
+    expect(
+      splitTextIntoSentences(
+        "According to the USDA, U.S. cattle inventory stood at 86.2 million heads. Here's what's happening."
+      )
+    ).toEqual([
+      "According to the USDA, U.S. cattle inventory stood at 86.2 million heads.",
+      "Here's what's happening.",
+    ]);
+
+    // Real stored CNBC learn_videos pattern: 3 sentences crammed into 1 cue + mid-sentence split ("herd" | "sizes.")
+    const storedCues = [
+      {
+        index: 0,
+        start: 5.44,
+        end: 14.92,
+        duration: 9.48,
+        text: "And yet they're still buying steaks. In fact, despite record prices at grocery stores and restaurants, beef demand is proving surprisingly resilient. Here's what's happening.",
+      },
+      {
+        index: 1,
+        start: 16.2,
+        end: 25.16,
+        duration: 8.96,
+        text: "The U.S. cattle herd has shrunk to its smallest size since 1951 after years of drought, expensive feed costs, and ranchers reducing herd",
+      },
+      {
+        index: 2,
+        start: 25.16,
+        end: 32.56,
+        duration: 7.4,
+        text: "sizes. According to the USDA, U.S. cattle inventory stood at 86.2 million heads as of January this year.",
+      },
+    ];
+
+    const repaired = repairDanglingDictationCues(storedCues);
+    expect(repaired.cues.map((c) => c.text)).toEqual([
+      "And yet they're still buying steaks.",
+      "In fact, despite record prices at grocery stores and restaurants, beef demand is proving surprisingly resilient.",
+      "Here's what's happening.",
+      "The U.S. cattle herd has shrunk to its smallest size since 1951 after years of drought,",
+      "expensive feed costs, and ranchers reducing herd sizes.",
+      "According to the USDA, U.S. cattle inventory stood at 86.2 million heads as of January this year.",
+    ]);
+    // Every cue stays crisp and ordered in time
+    for (let i = 1; i < repaired.cues.length; i++) {
+      expect(repaired.cues[i].start).toBeGreaterThanOrEqual(repaired.cues[i - 1].start);
+    }
   });
 
   it("parses manual fallback transcripts in SRT, YouTube copy-paste, and plain text formats", () => {

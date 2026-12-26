@@ -203,23 +203,53 @@ function parseJson3Captions(rawJson: string): RawTranscriptCue[] {
       events?: Array<{
         tStartMs?: number;
         dDurationMs?: number;
-        segs?: Array<{ utf8?: string }>;
+        segs?: Array<{ utf8?: string; tOffsetMs?: number }>;
       }>;
     };
     const cues: RawTranscriptCue[] = [];
     for (const ev of parsed.events ?? []) {
       if (!Array.isArray(ev.segs) || typeof ev.tStartMs !== "number") continue;
-      const text = ev.segs
-        .map((s) => s.utf8 ?? "")
-        .join("")
-        .replace(/\r?\n/g, " ")
-        .trim();
+
+      // Preserve exact YouTube word-level tOffsetMs when present so sentence splits
+      // align cleanly with actual speech timing instead of coarse 3–5s caption blocks.
+      const timedSegs = ev.segs
+        .map((s) => ({
+          text: (s.utf8 ?? "").replace(/\r?\n/g, " ").trim(),
+          offsetMs: typeof s.tOffsetMs === "number" && Number.isFinite(s.tOffsetMs) ? s.tOffsetMs : null,
+        }))
+        .filter((s) => Boolean(s.text));
+      if (timedSegs.length === 0) continue;
+
+      const hasWordOffsets =
+        timedSegs.length > 1 && timedSegs.some((s) => s.offsetMs !== null && s.offsetMs > 0);
+      const eventEndSec =
+        ev.tStartMs / 1000 +
+        (typeof ev.dDurationMs === "number" && ev.dDurationMs > 0
+          ? ev.dDurationMs / 1000
+          : 2.5);
+
+      if (hasWordOffsets) {
+        for (let i = 0; i < timedSegs.length; i++) {
+          const curOffset = timedSegs[i].offsetMs ?? 0;
+          const nextOffset = timedSegs[i + 1]?.offsetMs;
+          const startSec = (ev.tStartMs + curOffset) / 1000;
+          const endSec =
+            typeof nextOffset === "number" && nextOffset > curOffset
+              ? (ev.tStartMs + nextOffset) / 1000
+              : Math.max(startSec + 0.25, eventEndSec);
+          cues.push({
+            start: startSec,
+            duration: Math.max(0.2, endSec - startSec),
+            text: timedSegs[i].text,
+          });
+        }
+        continue;
+      }
+
+      const text = timedSegs.map((s) => s.text).join(" ").replace(/\s+/g, " ").trim();
       if (!text) continue;
       const start = ev.tStartMs / 1000;
-      const duration =
-        typeof ev.dDurationMs === "number" && ev.dDurationMs > 0
-          ? ev.dDurationMs / 1000
-          : 2.5;
+      const duration = Math.max(0.4, eventEndSec - start);
       cues.push({ start, duration, text });
     }
     return cues;
