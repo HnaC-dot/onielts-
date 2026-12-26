@@ -612,9 +612,22 @@ export function YouTubeDictationPlayer({
         }
 
         const endSec = segmentEndRef.current;
-        if (endSec === null) return;
-
         const now = player.getCurrentTime();
+
+        // In Full Transcript free-play mode (when not bounded to a single clicked sentence),
+        // keep the active sentence highlight synchronized with video playback.
+        if (endSec === null) {
+          if (activeTabRef.current === "transcript") {
+            const list = cuesRef.current;
+            const match = list.find((c) => now >= c.start - 0.1 && now < c.end + 0.15);
+            if (match && match.index !== safeIndexRef.current) {
+              safeIndexRef.current = match.index;
+              setCurrentIndex(match.index);
+            }
+          }
+          return;
+        }
+
         const pending = awaitingSeekRef.current;
         if (pending) {
           const landedInSentence =

@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DICTATION_CHANNELS,
+  alignCuesWithAsrWords,
   applyNextHintWord,
   evaluateDictationInput,
   extractYouTubeVideoId,
@@ -11,6 +12,7 @@ import {
   mergeTranscriptCues,
   normalizeAllCapsText,
   parseManualTranscript,
+  parseYouTubeJson3Captions,
   parseYouTubeRssXml,
   repairDanglingDictationCues,
   splitTextIntoSentences,
@@ -149,6 +151,68 @@ describe("YouTube Dictation — URL, RSS, News Caption Normalization, Manual SRT
     for (let i = 1; i < repaired.cues.length; i++) {
       expect(repaired.cues[i].start).toBeGreaterThanOrEqual(repaired.cues[i - 1].start);
     }
+  });
+
+  it("removes rolling dDurationMs overlap in json3 ASR captions and snaps manual sentences to exact word timestamps", () => {
+    const sampleAsrJson3 = JSON.stringify({
+      events: [
+        {
+          tStartMs: 4480,
+          dDurationMs: 4800, // overlaps next event by 2.28s!
+          segs: [
+            { utf8: "recorded," },
+            { utf8: " and", tOffsetMs: 960 }, // 5.44s
+            { utf8: " yet", tOffsetMs: 1080 }, // 5.56s
+            { utf8: " they're", tOffsetMs: 1560 }, // 6.04s
+            { utf8: " still", tOffsetMs: 1680 }, // 6.16s
+            { utf8: " buying", tOffsetMs: 2200 }, // 6.68s
+          ],
+        },
+        {
+          tStartMs: 7000,
+          dDurationMs: 4320,
+          segs: [
+            { utf8: "steaks." }, // 7.00s -> pause until 7.80s
+            { utf8: " In", tOffsetMs: 800 }, // 7.80s
+            { utf8: " fact,", tOffsetMs: 920 }, // 7.92s
+            { utf8: " demand", tOffsetMs: 1300 }, // 8.30s
+            { utf8: " holds", tOffsetMs: 1700 }, // 8.70s
+            { utf8: " steady.", tOffsetMs: 2100 }, // 9.10s
+          ],
+        },
+      ],
+    });
+
+    const asrWords = parseYouTubeJson3Captions(sampleAsrJson3);
+    const buyingWord = asrWords.find((w) => w.text === "buying")!;
+    const steaksWord = asrWords.find((w) => w.text === "steaks.")!;
+    // Must NOT extend to 4.48 + 4.80 = 9.28s!
+    expect(buyingWord.start).toBeCloseTo(6.68, 2);
+    expect(buyingWord.start + buyingWord.duration).toBeCloseTo(7.0, 2);
+    expect(steaksWord.start).toBeCloseTo(7.0, 2);
+
+    const roughManualCues = [
+      {
+        index: 0,
+        start: 5.44,
+        end: 7.15, // rough linear interpolation cut off "steaks." early!
+        duration: 1.71,
+        text: "And yet they're still buying steaks.",
+      },
+      {
+        index: 1,
+        start: 7.15,
+        end: 9.6,
+        duration: 2.45,
+        text: "In fact, demand holds steady.",
+      },
+    ];
+
+    const snapped = alignCuesWithAsrWords(roughManualCues, asrWords);
+    expect(snapped[0].start).toBeCloseTo(5.44, 2);
+    expect(snapped[0].end).toBeCloseTo(7.8, 1);
+    expect(snapped[1].start).toBeCloseTo(7.8, 2);
+    expect(snapped[1].end).toBeGreaterThanOrEqual(9.4);
   });
 
   it("parses manual fallback transcripts in SRT, YouTube copy-paste, and plain text formats", () => {

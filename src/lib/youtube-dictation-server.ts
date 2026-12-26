@@ -3,9 +3,11 @@ import { YoutubeTranscript } from "youtube-transcript";
 import { createSupabaseAdminClient } from "./supabase/server";
 import {
   DEFAULT_DICTATION_CHANNELS,
+  alignCuesWithAsrWords,
   buildYouTubeThumbnailUrl,
   decodeHtmlEntities,
   mergeTranscriptCues,
+  parseYouTubeJson3Captions,
   parseYouTubeRssXml,
   repairDanglingDictationCues,
   type DictationChannelConfig,
@@ -197,79 +199,30 @@ interface CaptionTrackItem {
   kind?: string;
 }
 
-function parseJson3Captions(rawJson: string): RawTranscriptCue[] {
-  try {
-    const parsed = JSON.parse(rawJson) as {
-      events?: Array<{
-        tStartMs?: number;
-        dDurationMs?: number;
-        segs?: Array<{ utf8?: string; tOffsetMs?: number }>;
-      }>;
-    };
-    const cues: RawTranscriptCue[] = [];
-    for (const ev of parsed.events ?? []) {
-      if (!Array.isArray(ev.segs) || typeof ev.tStartMs !== "number") continue;
-
-      // Preserve exact YouTube word-level tOffsetMs when present so sentence splits
-      // align cleanly with actual speech timing instead of coarse 3–5s caption blocks.
-      const timedSegs = ev.segs
-        .map((s) => ({
-          text: (s.utf8 ?? "").replace(/\r?\n/g, " ").trim(),
-          offsetMs: typeof s.tOffsetMs === "number" && Number.isFinite(s.tOffsetMs) ? s.tOffsetMs : null,
-        }))
-        .filter((s) => Boolean(s.text));
-      if (timedSegs.length === 0) continue;
-
-      const hasWordOffsets =
-        timedSegs.length > 1 && timedSegs.some((s) => s.offsetMs !== null && s.offsetMs > 0);
-      const eventEndSec =
-        ev.tStartMs / 1000 +
-        (typeof ev.dDurationMs === "number" && ev.dDurationMs > 0
-          ? ev.dDurationMs / 1000
-          : 2.5);
-
-      if (hasWordOffsets) {
-        for (let i = 0; i < timedSegs.length; i++) {
-          const curOffset = timedSegs[i].offsetMs ?? 0;
-          const nextOffset = timedSegs[i + 1]?.offsetMs;
-          const startSec = (ev.tStartMs + curOffset) / 1000;
-          const endSec =
-            typeof nextOffset === "number" && nextOffset > curOffset
-              ? (ev.tStartMs + nextOffset) / 1000
-              : Math.max(startSec + 0.25, eventEndSec);
-          cues.push({
-            start: startSec,
-            duration: Math.max(0.2, endSec - startSec),
-            text: timedSegs[i].text,
-          });
-        }
-        continue;
-      }
-
-      const text = timedSegs.map((s) => s.text).join(" ").replace(/\s+/g, " ").trim();
-      if (!text) continue;
-      const start = ev.tStartMs / 1000;
-      const duration = Math.max(0.4, eventEndSec - start);
-      cues.push({ start, duration, text });
-    }
-    return cues;
-  } catch {
-    return [];
-  }
+interface DualTrackCues {
+  primaryCues: RawTranscriptCue[];
+  asrWordCues: RawTranscriptCue[];
 }
 
-function pickEnglishCaptionTrack(
-  tracks: CaptionTrackItem[]
-): CaptionTrackItem | null {
-  if (tracks.length === 0) return null;
-  return (
+function pickEnglishCaptionTracks(tracks: CaptionTrackItem[]): {
+  manual: CaptionTrackItem | null;
+  asr: CaptionTrackItem | null;
+  fallback: CaptionTrackItem | null;
+} {
+  if (tracks.length === 0) return { manual: null, asr: null, fallback: null };
+  const manual =
     tracks.find(
       (t) => t.languageCode?.toLowerCase().startsWith("en") && t.kind !== "asr"
-    ) ??
-    tracks.find((t) => t.languageCode?.toLowerCase().startsWith("en")) ??
-    tracks[0] ??
-    null
-  );
+    ) ?? null;
+  const asr =
+    tracks.find(
+      (t) => t.languageCode?.toLowerCase().startsWith("en") && t.kind === "asr"
+    ) ?? null;
+  return {
+    manual,
+    asr,
+    fallback: manual ?? asr ?? tracks[0] ?? null,
+  };
 }
 
 async function downloadCaptionTrack(
@@ -288,7 +241,7 @@ async function downloadCaptionTrack(
     if (resJson.ok) {
       const body = await resJson.text();
       if (body.trim().startsWith("{")) {
-        const parsed = parseJson3Captions(body);
+        const parsed = parseYouTubeJson3Captions(body);
         if (parsed.length > 0) return parsed;
       } else if (body.includes("<timedtext") || body.includes("<transcript")) {
         const parsedXml = parseTimedTextXml(body);
@@ -311,13 +264,37 @@ async function downloadCaptionTrack(
   return [];
 }
 
+async function downloadBestDualTracks(
+  tracks: CaptionTrackItem[],
+  userAgent?: string
+): Promise<DualTrackCues> {
+  const { manual, asr, fallback } = pickEnglishCaptionTracks(tracks);
+  if (manual?.baseUrl && asr?.baseUrl) {
+    const [manualCues, asrCues] = await Promise.all([
+      downloadCaptionTrack(manual.baseUrl, userAgent),
+      downloadCaptionTrack(asr.baseUrl, userAgent),
+    ]);
+    if (manualCues.length > 0) {
+      return { primaryCues: manualCues, asrWordCues: asrCues };
+    }
+    if (asrCues.length > 0) {
+      return { primaryCues: asrCues, asrWordCues: [] };
+    }
+    return { primaryCues: [], asrWordCues: [] };
+  }
+  if (!fallback?.baseUrl) return { primaryCues: [], asrWordCues: [] };
+  const cues = await downloadCaptionTrack(fallback.baseUrl, userAgent);
+  return { primaryCues: cues, asrWordCues: [] };
+}
+
 /**
  * Multi-client Innertube player fallback (ANDROID 20.x → IOS 20.x → TVHTML5_SIMPLY_EMBEDDED_PLAYER).
- * Uses current mobile client versions accepted by YouTube's Innertube API.
+ * Uses current mobile client versions accepted by YouTube's Innertube API and fetches
+ * both manual + ASR tracks when available for millisecond sentence alignment.
  */
 async function fetchViaInnertubeFallback(
   videoId: string
-): Promise<RawTranscriptCue[]> {
+): Promise<DualTrackCues> {
   const clients: Array<{
     userAgent: string;
     context: Record<string, unknown>;
@@ -394,17 +371,14 @@ async function fetchViaInnertubeFallback(
 
       const tracks =
         json?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
-      const chosen = pickEnglishCaptionTrack(tracks);
-      if (!chosen?.baseUrl) continue;
-
-      const cues = await downloadCaptionTrack(chosen.baseUrl, cfg.userAgent);
-      if (cues.length > 0) return cues;
+      const dual = await downloadBestDualTracks(tracks, cfg.userAgent);
+      if (dual.primaryCues.length > 0) return dual;
     } catch {
       // try next client
     }
   }
 
-  return [];
+  return { primaryCues: [], asrWordCues: [] };
 }
 
 /**
@@ -511,7 +485,7 @@ async function writeCachedTranscript(
  */
 async function fetchViaWatchPageFallback(
   videoId: string
-): Promise<RawTranscriptCue[]> {
+): Promise<DualTrackCues> {
   try {
     const res = await fetchWithTimeout(
       `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&hl=en`,
@@ -522,22 +496,21 @@ async function fetchViaWatchPageFallback(
       },
       7000
     );
-    if (!res.ok) return [];
+    if (!res.ok) return { primaryCues: [], asrWordCues: [] };
     const html = await res.text();
     const match = html.match(/"captionTracks":(\[[\s\S]*?\])/);
-    if (!match?.[1]) return [];
+    if (!match?.[1]) return { primaryCues: [], asrWordCues: [] };
     const tracks = JSON.parse(match[1]) as CaptionTrackItem[];
-    const chosen = pickEnglishCaptionTrack(tracks);
-    if (!chosen?.baseUrl) return [];
-    return await downloadCaptionTrack(chosen.baseUrl);
+    return await downloadBestDualTracks(tracks);
   } catch {
-    return [];
+    return { primaryCues: [], asrWordCues: [] };
   }
 }
 
 /**
  * Extracts & normalizes English transcript cues for a YouTube video.
- * Tries multi-client Innertube → `youtube-transcript` → Watch page HTML scrape.
+ * Tries multi-client Innertube → `youtube-transcript` → Watch page HTML scrape,
+ * aligning manual punctuation tracks with ASR word-level timestamps when both exist.
  * Never throws: returns `blockedOrUnavailable: true` so UI can show manual SRT/text fallback.
  */
 export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
@@ -565,13 +538,15 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
   const video = await fetchYouTubeVideoMeta(videoId);
 
   let rawCues: RawTranscriptCue[] = [];
+  let asrWordCues: RawTranscriptCue[] = [];
   let source: "cache" | "innertube" | "supadata" | "youtube-transcript" | "watch-page" | "none" = "none";
 
   // Strategy 1: Multi-client Innertube (ANDROID 20.x → IOS 20.x → TVHTML5)
   try {
-    const innertubeCues = await fetchViaInnertubeFallback(videoId);
-    if (innertubeCues.length > 0) {
-      rawCues = innertubeCues;
+    const dual = await fetchViaInnertubeFallback(videoId);
+    if (dual.primaryCues.length > 0) {
+      rawCues = dual.primaryCues;
+      asrWordCues = dual.asrWordCues;
       source = "innertube";
     }
   } catch {
@@ -614,9 +589,10 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
   // Strategy 3: Watch page captionTracks scrape
   if (rawCues.length === 0) {
     try {
-      const watchCues = await fetchViaWatchPageFallback(videoId);
-      if (watchCues.length > 0) {
-        rawCues = watchCues;
+      const dual = await fetchViaWatchPageFallback(videoId);
+      if (dual.primaryCues.length > 0) {
+        rawCues = dual.primaryCues;
+        asrWordCues = dual.asrWordCues;
         source = "watch-page";
       }
     } catch {
@@ -624,7 +600,11 @@ export async function fetchYouTubeTranscriptServer(videoId: string): Promise<{
     }
   }
 
-  const cues = mergeTranscriptCues(rawCues, { contextText: video.title });
+  const mergedCues = mergeTranscriptCues(rawCues, { contextText: video.title });
+  const cues =
+    asrWordCues.length > 0
+      ? alignCuesWithAsrWords(mergedCues, asrWordCues)
+      : mergedCues;
   if (cues.length === 0) {
     return {
       ok: false,

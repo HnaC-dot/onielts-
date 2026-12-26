@@ -52,6 +52,268 @@ export interface RawTranscriptCue {
   text: string;
 }
 
+/**
+ * Parses YouTube's `fmt=json3` caption payload while fixing rolling display overlap:
+ * - For ASR tracks with word-level `tOffsetMs`, emits per-word cues whose `end` is derived
+ *   from the next spoken word's start (capped on real pauses) instead of the overlapping
+ *   on-screen display `dDurationMs`.
+ * - For manual tracks without `tOffsetMs`, clamps each event's end against the next event's start.
+ */
+export function parseYouTubeJson3Captions(rawJson: string): RawTranscriptCue[] {
+  try {
+    const parsed = JSON.parse(rawJson) as {
+      events?: Array<{
+        tStartMs?: number;
+        dDurationMs?: number;
+        segs?: Array<{ utf8?: string; tOffsetMs?: number }>;
+      }>;
+    };
+    const rawEvents = (parsed.events ?? [])
+      .filter(
+        (ev): ev is { tStartMs: number; dDurationMs?: number; segs: Array<{ utf8?: string; tOffsetMs?: number }> } =>
+          typeof ev.tStartMs === "number" &&
+          Number.isFinite(ev.tStartMs) &&
+          Array.isArray(ev.segs) &&
+          ev.segs.some((s) => Boolean((s.utf8 ?? "").trim()))
+      )
+      .sort((a, b) => a.tStartMs - b.tStartMs);
+
+    if (rawEvents.length === 0) return [];
+
+    const hasWordLevelOffsets = rawEvents.some(
+      (ev) =>
+        ev.segs.length > 1 &&
+        ev.segs.some((s) => typeof s.tOffsetMs === "number" && s.tOffsetMs > 0)
+    );
+
+    if (hasWordLevelOffsets) {
+      const words: Array<{ startSec: number; text: string; isSoundEffect: boolean }> = [];
+      for (const ev of rawEvents) {
+        for (const seg of ev.segs) {
+          const rawText = (seg.utf8 ?? "").replace(/\r?\n/g, " ").trim();
+          if (!rawText) continue;
+          const offsetMs =
+            typeof seg.tOffsetMs === "number" && Number.isFinite(seg.tOffsetMs)
+              ? Math.max(0, seg.tOffsetMs)
+              : 0;
+          const startSec = (ev.tStartMs + offsetMs) / 1000;
+          const isSoundEffect = /^\[[^\]]+\]$/.test(rawText);
+          words.push({ startSec, text: rawText, isSoundEffect });
+        }
+      }
+      words.sort((a, b) => a.startSec - b.startSec);
+
+      const cues: RawTranscriptCue[] = [];
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (w.isSoundEffect) continue;
+        const next = words[i + 1];
+        const gapToNext = next ? next.startSec - w.startSec : 0.45;
+        // Real speech words rarely exceed 0.65s; if next word is > 0.85s away, preserve the pause gap.
+        const duration =
+          gapToNext > 0 && gapToNext <= 0.85
+            ? Math.max(0.12, gapToNext)
+            : 0.48;
+        cues.push({
+          start: Math.round(w.startSec * 1000) / 1000,
+          duration: Math.round(duration * 1000) / 1000,
+          text: w.text,
+        });
+      }
+      return cues;
+    }
+
+    // Manual caption track (line-level): clamp end against next event start to prevent rolling overlap
+    const cues: RawTranscriptCue[] = [];
+    for (let i = 0; i < rawEvents.length; i++) {
+      const ev = rawEvents[i];
+      const text = ev.segs
+        .map((s) => s.utf8 ?? "")
+        .join("")
+        .replace(/\r?\n/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!text) continue;
+      const startSec = ev.tStartMs / 1000;
+      const rawEndSec =
+        typeof ev.dDurationMs === "number" && ev.dDurationMs > 0
+          ? (ev.tStartMs + ev.dDurationMs) / 1000
+          : startSec + 2.5;
+      const nextStartSec = rawEvents[i + 1] ? rawEvents[i + 1].tStartMs / 1000 : null;
+      const clampedEnd =
+        nextStartSec !== null && nextStartSec > startSec + 0.2
+          ? Math.min(rawEndSec, nextStartSec)
+          : rawEndSec;
+      cues.push({
+        start: Math.round(startSec * 1000) / 1000,
+        duration: Math.round(Math.max(0.25, clampedEnd - startSec) * 1000) / 1000,
+        text,
+      });
+    }
+    return cues;
+  } catch {
+    return [];
+  }
+}
+
+function normAlignWord(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[^a-z0-9']/g, "");
+}
+
+/**
+ * Dual-track alignment: snaps clean manual-caption sentences onto exact millisecond
+ * word timestamps from YouTube's ASR track, combining human punctuation/spelling with
+ * sub-100ms speech timing at 0 API cost.
+ */
+export function alignCuesWithAsrWords(
+  cues: DictationCue[],
+  asrWordCues: RawTranscriptCue[]
+): DictationCue[] {
+  if (cues.length === 0 || asrWordCues.length === 0) return cues;
+
+  // Flatten ASR cues into individual normalized word slots
+  const asrWords: Array<{ norm: string; start: number; end: number }> = [];
+  for (const cue of asrWordCues) {
+    const parts = cue.text.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) continue;
+    const step = cue.duration / parts.length;
+    for (let i = 0; i < parts.length; i++) {
+      const norm = normAlignWord(parts[i]);
+      if (!norm) continue;
+      const start = cue.start + i * step;
+      const end = start + Math.max(0.12, step);
+      asrWords.push({ norm, start, end });
+    }
+  }
+  if (asrWords.length === 0) return cues;
+
+  const aligned: DictationCue[] = [];
+  let cursor = 0;
+
+  for (let i = 0; i < cues.length; i++) {
+    const cue = cues[i];
+    const sentTokens = cue.text
+      .split(/\s+/)
+      .map(normAlignWord)
+      .filter(Boolean);
+
+    if (sentTokens.length === 0) {
+      aligned.push({ ...cue, index: i });
+      continue;
+    }
+
+    const windowMin = Math.max(0, cue.start - 2.5);
+    const windowMax = cue.end + 2.5;
+
+    // Advance cursor close to windowMin
+    while (cursor < asrWords.length && asrWords[cursor].end < windowMin - 1.0) {
+      cursor++;
+    }
+
+    // 1. Find best start anchor (prefer 2-word match [w0, w1], fallback to 1-word match w0)
+    let startIdx = -1;
+    let bestStartDist = Number.POSITIVE_INFINITY;
+    const w0 = sentTokens[0];
+    const w1 = sentTokens[1] ?? null;
+
+    for (let j = cursor; j < asrWords.length; j++) {
+      const aw = asrWords[j];
+      if (aw.start > cue.end + 1.2) break;
+      if (aw.start < windowMin) continue;
+
+      if (w1 && j + 1 < asrWords.length && aw.norm === w0 && asrWords[j + 1].norm === w1) {
+        const dist = Math.abs(aw.start - cue.start);
+        if (dist < bestStartDist) {
+          bestStartDist = dist;
+          startIdx = j;
+        }
+      }
+    }
+    if (startIdx === -1) {
+      for (let j = cursor; j < asrWords.length; j++) {
+        const aw = asrWords[j];
+        if (aw.start > cue.start + 1.8) break;
+        if (aw.start < windowMin) continue;
+        if (aw.norm === w0) {
+          const dist = Math.abs(aw.start - cue.start);
+          if (dist < bestStartDist) {
+            bestStartDist = dist;
+            startIdx = j;
+          }
+        }
+      }
+    }
+
+    // 2. Find best end anchor (prefer 2-word match [w_{n-2}, w_{n-1}], fallback to 1-word w_{n-1})
+    const searchEndFrom = startIdx !== -1 ? startIdx : cursor;
+    let endIdx = -1;
+    let bestEndDist = Number.POSITIVE_INFINITY;
+    const wLast = sentTokens[sentTokens.length - 1];
+    const wPrev = sentTokens.length >= 2 ? sentTokens[sentTokens.length - 2] : null;
+
+    for (let j = searchEndFrom; j < asrWords.length; j++) {
+      const aw = asrWords[j];
+      if (aw.start > windowMax) break;
+
+      if (wPrev && j > searchEndFrom && asrWords[j - 1].norm === wPrev && aw.norm === wLast) {
+        const dist = Math.abs(aw.end - cue.end);
+        if (dist < bestEndDist) {
+          bestEndDist = dist;
+          endIdx = j;
+        }
+      }
+    }
+    if (endIdx === -1) {
+      for (let j = searchEndFrom; j < asrWords.length; j++) {
+        const aw = asrWords[j];
+        if (aw.start > windowMax) break;
+        if (aw.norm === wLast && aw.end >= (startIdx !== -1 ? asrWords[startIdx].start + 0.3 : cue.start + 0.3)) {
+          const dist = Math.abs(aw.end - cue.end);
+          if (dist < bestEndDist) {
+            bestEndDist = dist;
+            endIdx = j;
+          }
+        }
+      }
+    }
+
+    let nextStart = startIdx !== -1 ? asrWords[startIdx].start : cue.start;
+    let nextEnd = endIdx !== -1 ? asrWords[endIdx].end : cue.end;
+
+    // Keep boundaries monotonic and non-overlapping with previous sentence
+    if (aligned.length > 0) {
+      const prev = aligned[aligned.length - 1];
+      if (nextStart < prev.end) {
+        nextStart = Math.max(nextStart, prev.end);
+      }
+    }
+    if (nextEnd < nextStart + 0.5) {
+      nextEnd = Math.max(cue.end, nextStart + 0.6);
+    }
+
+    const roundedStart = Math.round(nextStart * 100) / 100;
+    const roundedEnd = Math.round(nextEnd * 100) / 100;
+    aligned.push({
+      index: i,
+      start: roundedStart,
+      end: roundedEnd,
+      duration: Math.round((roundedEnd - roundedStart) * 100) / 100,
+      text: cue.text,
+    });
+
+    if (endIdx !== -1) {
+      cursor = Math.max(cursor, endIdx + 1);
+    } else if (startIdx !== -1) {
+      cursor = Math.max(cursor, startIdx + 1);
+    }
+  }
+
+  return aligned;
+}
+
 export interface DictationCue {
   index: number;
   /** Start time in seconds. */
@@ -789,7 +1051,7 @@ export function mergeTranscriptCues(
   rawCues: RawTranscriptCue[],
   options: MergeCueOptions = {}
 ): DictationCue[] {
-  const minSentenceDuration = options.minSentenceDurationSec ?? 1.4;
+  const minSentenceDuration = options.minSentenceDurationSec ?? 0.9;
   const targetDuration = options.targetDurationSec ?? 6.0;
   const maxDuration = options.maxDurationSec ?? 9.5;
   const maxWords = options.maxWords ?? 18;
@@ -882,9 +1144,11 @@ export function mergeTranscriptCues(
         projectedDuration <= danglingMaxDuration &&
         projectedWords <= danglingMaxWords;
 
-      // Flush BEFORE adding if there's a noticeable pause or adding exceeds hard limits
+      // Flush BEFORE adding if there's a noticeable pause (shorter pause threshold after a completed sentence)
+      // or adding exceeds hard limits
       if (
         gap >= gapBreak ||
+        (prevEndedSentence && gap >= 0.65) ||
         (!allowDanglingExtension &&
           (projectedDuration > maxDuration || projectedWords > maxWords))
       ) {
@@ -926,7 +1190,7 @@ export function mergeTranscriptCues(
       bufWordCount + nextCueWords <= danglingMaxWords;
 
     if (
-      (endsWithSentencePunct && (currentDuration >= minSentenceDuration || bufWordCount >= 4)) ||
+      (endsWithSentencePunct && (currentDuration >= minSentenceDuration || bufWordCount >= 3)) ||
       (endsWithClausePunct && (currentDuration >= targetDuration || bufWordCount >= 12)) ||
       (!shouldDeferDanglingFlush &&
         (currentDuration >= maxDuration || bufWordCount >= maxWords))
