@@ -6,15 +6,12 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
-  BookMarked,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   FileDown,
   Repeat,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   ExplanationMarkdown,
@@ -224,14 +221,19 @@ export function BandScorePanel({
     </div>
   );
 
+  const pacing = useMemo(
+    () => analyzeWritingPacing(taskDurations, practicePart),
+    [taskDurations, practicePart]
+  );
+
   return (
-    <div className="@container/rubric space-y-5">
-      {/* 1. BandScoreCard + 4 IELTS Criteria FIRST (score immediately visible on submit) */}
+    <div className="@container/rubric space-y-3.5">
+      {/* 1. Compact Reading/Listening-style Score Summary Card */}
       {isTaskBlank ? (
-        <Card className="p-5 space-y-3 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <Card className="p-4 space-y-2.5 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 Bạn chưa viết bài cho Task {partNumber}
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -240,179 +242,181 @@ export function BandScorePanel({
             </div>
             <Link
               href="/progress"
-              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
+              className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
             >
               Xem Tiến độ →
             </Link>
           </div>
         </Card>
-      ) : scoreSummaryCollapsed ? (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-lg bg-primary px-2.5 py-1 text-xs font-extrabold text-primary-foreground">
-              Task {partNumber}: {taskResult.overallBand.toFixed(1)}
-            </span>
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
-              {criteriaList.map((c) => `${c.shortCode} ${c.data.score.toFixed(1)}`).join(' · ')}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/progress"
-              className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
-            >
-              Tiến độ →
-            </Link>
-            <button
-              type="button"
-              onClick={onExportDocx}
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-            >
-              <FileDown className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              .docx
-            </button>
-            <button
-              type="button"
-              onClick={() => setScoreSummaryCollapsed(false)}
-              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-            >
-              Mở bảng điểm
-              <ChevronDown className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
       ) : (
         <>
-          <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
-            <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+          <Card className="space-y-2.5 border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-white px-3.5 py-2.5 text-xs shadow-xs dark:border-emerald-900/60 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900">
+            <div className="flex flex-col gap-2 @[640px]/rubric:flex-row @[640px]/rubric:items-center @[640px]/rubric:justify-between">
+              {/* Left: Compact Band Pill + Inline Metrics */}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="inline-flex shrink-0 items-baseline gap-1 rounded-xl bg-primary px-2.5 py-1.5 text-primary-foreground shadow-2xs">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
-                      Task {partNumber}
+                      T{partNumber}
                     </span>
-                    <span className="text-3xl font-extrabold leading-none">
+                    <span className="text-lg font-extrabold leading-none tabular-nums">
                       {taskResult.overallBand.toFixed(1)}
                     </span>
-                    <span className="mt-0.5 text-[10px] font-medium opacity-85">
-                      +/- 0.5
-                    </span>
                   </div>
 
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                         {isMocked
-                          ? `Điểm mô phỏng: ${overallTestBand.toFixed(1)}`
-                          : `Band Writing tổng: ${overallTestBand.toFixed(1)}`}
+                          ? `Mô phỏng: ${overallTestBand.toFixed(1)}`
+                          : `Band Writing: ${overallTestBand.toFixed(1)}`}
                       </h2>
-                      <Badge variant={isMocked ? 'secondary' : 'default'}>
-                        {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí'}
+                      <Badge variant={isMocked ? 'secondary' : 'outline'} className="px-1.5 py-0 text-[10px]">
+                        {isMocked ? 'Mô phỏng' : 'AI tham khảo'}
                       </Badge>
-                      <Badge variant="outline">Điểm AI tham khảo</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                      Task {partNumber}:{' '}
-                      <strong className="text-slate-900 dark:text-white">
-                        {taskResult.overallBand.toFixed(1)}
-                      </strong>{' '}
-                      ·{' '}
-                      {practicePart
-                        ? `Chế độ luyện riêng Task ${practicePart}.`
-                        : 'Trọng số chuẩn: Task 1 (1/3) + Task 2 (2/3).'}
-                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                      <span>
+                        Từ vựng: <strong className="text-slate-900 dark:text-white">{taskResult.summaryMetrics.vocabularyComplexity}</strong>
+                      </span>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                      <span className="text-amber-700 dark:text-amber-300 tabular-nums">
+                        Lỗi: <strong>{displayedIssueCount}</strong>
+                      </span>
+                      <span className="text-slate-300 dark:text-slate-700">·</span>
+                      <span>
+                        Lặp từ: <strong className="text-slate-900 dark:text-white">{localizeRepetition(taskResult.summaryMetrics.vocabularyRepetition)}</strong>
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                  {onStartRewrite && !isTaskBlank && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={onStartRewrite}
-                      className="shrink-0 border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
-                    >
-                      <Repeat className="h-3.5 w-3.5" />
-                      {previousAttempt ? 'Sửa & chấm tiếp' : 'Sửa lại & chấm lần 2'}
-                    </Button>
-                  )}
-                  <Link
-                    href="/progress"
-                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
-                  >
-                    Xem Tiến độ →
-                  </Link>
-                  {testSlug && !isTaskBlank && (
-                    <ChallengeInviteButton
-                      pathname={`/writing/${testSlug}`}
-                      testTitle={testTitle || `IELTS Writing (${testSlug})`}
-                      bandScore={overallTestBand}
-                      durationSeconds={
-                        taskDurations
-                          ? taskDurations.task1Seconds + taskDurations.task2Seconds
-                          : null
-                      }
-                      isEn={false}
-                    />
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onExportDocx}
-                    className="shrink-0"
-                  >
-                    <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                    Xuất .docx
-                  </Button>
+                <button
+                  type="button"
+                  aria-expanded={!scoreSummaryCollapsed}
+                  onClick={() => setScoreSummaryCollapsed((v) => !v)}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                >
+                  <span aria-hidden="true" className="text-[10px]">
+                    {scoreSummaryCollapsed ? '▸' : '▾'}
+                  </span>
+                  {scoreSummaryCollapsed ? '4 tiêu chí' : 'Thu gọn'}
+                </button>
+              </div>
+
+              {/* Right: Compact Action Buttons matching Reading/Listening */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onStartRewrite && (
                   <button
                     type="button"
-                    onClick={() => setScoreSummaryCollapsed(true)}
-                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                    onClick={onStartRewrite}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 cursor-pointer"
                   >
-                    Thu gọn
-                    <ChevronUp className="h-3.5 w-3.5" />
+                    <Repeat className="h-3.5 w-3.5" />
+                    {previousAttempt ? 'Sửa tiếp' : 'Sửa & chấm lại'}
                   </button>
-                </div>
-              </div>
-
-              {/* 3 Quick Metrics */}
-              <div className="mt-4 grid grid-cols-1 gap-2.5 @[480px]/rubric:grid-cols-3">
-                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    Độ đa dạng từ vựng
-                  </div>
-                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                    {taskResult.summaryMetrics.vocabularyComplexity}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
-                    Lỗi ngữ pháp &amp; diễn đạt
-                  </div>
-                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                    {displayedIssueCount} lỗi phát hiện
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <Repeat className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                    Mức độ lặp từ
-                  </div>
-                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                    {localizeRepetition(taskResult.summaryMetrics.vocabularyRepetition)}
-                  </p>
-                </div>
+                )}
+                {testSlug && (
+                  <ChallengeInviteButton
+                    pathname={`/writing/${testSlug}`}
+                    testTitle={testTitle || `IELTS Writing (${testSlug})`}
+                    bandScore={overallTestBand}
+                    durationSeconds={
+                      taskDurations
+                        ? taskDurations.task1Seconds + taskDurations.task2Seconds
+                        : null
+                    }
+                    isEn={false}
+                    className="min-h-8 h-auto rounded-lg px-2.5 py-1 text-xs font-bold"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={onExportDocx}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  .docx
+                </button>
+                <Link
+                  href="/progress"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
+                >
+                  Tiến độ →
+                </Link>
               </div>
             </div>
+
+            {!scoreSummaryCollapsed && (
+              <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                    4 tiêu chí — Task {partNumber}
+                    <span className="ml-1.5 font-normal normal-case text-slate-500 dark:text-slate-400">
+                      ({practicePart ? `Luyện riêng Task ${practicePart}` : 'T1 1/3 + T2 2/3'})
+                    </span>
+                  </span>
+                  <span>Bấm tiêu chí để xem nhận xét</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-1.5 @[460px]/rubric:grid-cols-2">
+                  {criteriaList.map((item) => {
+                    const isOpen = activeCriterionKey === item.key;
+                    return (
+                      <React.Fragment key={item.key}>
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          title={`${item.title} (${item.shortCode})`}
+                          onClick={() => toggleCriterion(item.key)}
+                          className={`flex min-h-9 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                            isOpen
+                              ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
+                              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold tabular-nums ${getScoreTone(
+                                item.data.score
+                              )}`}
+                            >
+                              {item.data.score.toFixed(1)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold leading-snug text-slate-900 dark:text-white break-words">
+                                {item.title}{' '}
+                                <span className="font-medium text-slate-500 dark:text-slate-400">
+                                  ({item.shortCode})
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                              isOpen ? 'rotate-180 text-emerald-600' : ''
+                            }`}
+                          />
+                        </button>
+                        {isOpen && (
+                          <div className="@[460px]/rubric:hidden">{renderCriterionDetailBox(item)}</div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+
+                {activeCriterion && (
+                  <div className="hidden @[460px]/rubric:block">{renderCriterionDetailBox(activeCriterion)}</div>
+                )}
+
+                {pacing && <TimePacingCard report={pacing} isEn={false} />}
+              </div>
+            )}
           </Card>
 
-          {previousAttempt && (
+          {!scoreSummaryCollapsed && previousAttempt && (
             <WritingProgressCompareCard
               previousAttempt={previousAttempt}
               currentTask={taskResult}
@@ -421,75 +425,6 @@ export function BandScorePanel({
               partNumber={partNumber}
             />
           )}
-
-          {(() => {
-            const pacing = analyzeWritingPacing(taskDurations, practicePart);
-            return pacing ? <TimePacingCard report={pacing} isEn={false} /> : null;
-          })()}
-
-          {/* Compact 2x2 IELTS Criteria Grid (opens directly under item on mobile, below grid on sm+) */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
-                Bảng điểm 4 tiêu chí — Task {partNumber}
-              </h3>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                Bấm tiêu chí để xem nhận xét
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 @[460px]/rubric:grid-cols-2">
-              {criteriaList.map((item) => {
-                const isOpen = activeCriterionKey === item.key;
-                return (
-                  <React.Fragment key={item.key}>
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      title={`${item.title} (${item.shortCode})`}
-                      onClick={() => toggleCriterion(item.key)}
-                      className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-                        isOpen
-                          ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${getScoreTone(
-                            item.data.score
-                          )}`}
-                        >
-                          {item.data.score.toFixed(1)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold leading-snug text-slate-900 dark:text-white break-words">
-                            {item.title}{' '}
-                            <span className="font-medium text-slate-500 dark:text-slate-400">
-                              ({item.shortCode})
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                          isOpen ? 'rotate-180 text-emerald-600' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="@[460px]/rubric:hidden">{renderCriterionDetailBox(item)}</div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-
-            {activeCriterion && (
-              <div className="hidden @[460px]/rubric:block">{renderCriterionDetailBox(activeCriterion)}</div>
-            )}
-          </div>
         </>
       )}
 

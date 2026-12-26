@@ -2,14 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  BookMarked,
-  ChevronDown,
-  FileDown,
-  Repeat,
-} from 'lucide-react';
+import { ChevronDown, FileDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ExplanationMarkdown } from '@/components/exam/explanation-markdown';
 import type {
@@ -21,6 +15,8 @@ export interface SpeakingBandScoreCardProps {
   result: SpeakingQuestionGradingResult;
   promptText?: string;
   isMocked?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: (collapsed: boolean) => void;
   onExportDocx: () => void;
 }
 
@@ -34,15 +30,29 @@ function localizeRepetition(value: string): string {
   const norm = value.trim().toLowerCase();
   if (norm === 'low') return 'Thấp (tốt)';
   if (norm === 'moderate' || norm === 'medium') return 'Trung bình';
-  if (norm === 'high') return 'Cao (nên đa dạng từ)';
+  if (norm === 'high') return 'Cao';
   return value;
 }
 
 export function SpeakingBandScoreCard({
   result,
   isMocked = false,
+  collapsed: controlledCollapsed,
+  onToggleCollapsed,
   onExportDocx,
 }: SpeakingBandScoreCardProps) {
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+  const isCollapsed =
+    typeof controlledCollapsed === 'boolean' ? controlledCollapsed : localCollapsed;
+  const toggleCollapsed = () => {
+    const next = !isCollapsed;
+    if (onToggleCollapsed) {
+      onToggleCollapsed(next);
+    } else {
+      setLocalCollapsed(next);
+    }
+  };
+
   const [activeCriterionKey, setActiveCriterionKey] = useState<
     keyof SpeakingQuestionGradingResult['criteria'] | null
   >(null);
@@ -102,9 +112,9 @@ export function SpeakingBandScoreCard({
   );
 
   const renderDetail = (item: (typeof allCriteria)[number]) => (
-    <div className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+    <div className="space-y-1 rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-slate-900 dark:text-white">
+        <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
           {item.title} ({item.data.score.toFixed(1)})
         </p>
         <button
@@ -122,192 +132,180 @@ export function SpeakingBandScoreCard({
     </div>
   );
 
+  const trItem = allCriteria[allCriteria.length - 1];
+  const isTrOpen = activeCriterionKey === 'taskResponse';
+
   return (
-    <div className="@container/rubric space-y-3.5">
-      {/* Question Band Score Card */}
-      <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
-        <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-4 sm:p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
-          <div className="flex flex-wrap items-start justify-between gap-3.5">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+    <div className="@container/rubric">
+      {/* Compact Reading/Listening-style Speaking Score Card */}
+      <Card className="space-y-2.5 border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-white px-3.5 py-2.5 text-xs shadow-xs dark:border-emerald-900/60 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900">
+        <div className="flex flex-col gap-2 @[600px]/rubric:flex-row @[600px]/rubric:items-center @[600px]/rubric:justify-between">
+          {/* Left: Compact Band Pill + Inline Key Stats */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="inline-flex shrink-0 items-baseline gap-1 rounded-xl bg-primary px-2.5 py-1.5 text-primary-foreground shadow-2xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
-                  Câu {result.questionNumber}
+                  Band
                 </span>
-                <span className="text-2xl sm:text-3xl font-extrabold leading-none tabular-nums">
+                <span className="text-lg font-extrabold leading-none tabular-nums">
                   {result.overallBand.toFixed(1)}
                 </span>
-                <span className="mt-0.5 text-[10px] font-medium opacity-85">
-                  +/- 0.5
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    {isMocked
+                      ? `Mô phỏng Câu ${result.questionNumber}`
+                      : `Câu ${result.questionNumber} · ${Math.round(result.pronunciation.accuracyPercent)}% phát âm`}
+                  </h3>
+                  <Badge variant={isMocked ? 'secondary' : 'outline'} className="px-1.5 py-0 text-[10px]">
+                    {isMocked ? 'Mô phỏng' : 'AI tham khảo'}
+                  </Badge>
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                  <span className="tabular-nums">
+                    {result.wordCount} từ · {result.speakingTimeSeconds}s
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span>
+                    Từ vựng: <strong className="text-slate-900 dark:text-white">{result.summaryMetrics.vocabularyComplexity}</strong>
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <span>
+                    Lặp từ: <strong className="text-slate-900 dark:text-white">{localizeRepetition(result.summaryMetrics.vocabularyRepetition)}</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={!isCollapsed}
+              onClick={toggleCollapsed}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+            >
+              <span aria-hidden="true" className="text-[10px]">
+                {isCollapsed ? '▸' : '▾'}
+              </span>
+              {isCollapsed ? '4 tiêu chí' : 'Thu gọn'}
+            </button>
+          </div>
+
+          {/* Right: Compact Actions */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onExportDocx}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+            >
+              <FileDown className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              .docx
+            </button>
+            <Link
+              href="/progress"
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
+            >
+              Tiến độ →
+            </Link>
+          </div>
+        </div>
+
+        {/* Collapsible 4 Official Criteria + Compact Reference TR */}
+        {!isCollapsed && (
+          <div className="space-y-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                4 tiêu chí IELTS Speaking
+              </span>
+              <span>Bấm tiêu chí để xem nhận xét</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1.5 @[460px]/rubric:grid-cols-2">
+              {officialCriteriaList.map((item) => {
+                const isOpen = activeCriterionKey === item.key;
+                return (
+                  <React.Fragment key={item.key}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      title={`${item.title} (${item.shortCode})`}
+                      onClick={() =>
+                        setActiveCriterionKey((prev) => (prev === item.key ? null : item.key))
+                      }
+                      className={`flex min-h-9 items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition cursor-pointer ${
+                        isOpen
+                          ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex h-6 w-8 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold tabular-nums ${getScoreBadgeCls(
+                            item.data.score
+                          )}`}
+                        >
+                          {item.data.score.toFixed(1)}
+                        </span>
+                        <span className="text-xs font-bold leading-snug text-slate-900 dark:text-white break-words">
+                          {item.title}{' '}
+                          <span className="font-medium text-slate-500 dark:text-slate-400">
+                            ({item.shortCode})
+                          </span>
+                        </span>
+                      </div>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                          isOpen ? 'rotate-180 text-emerald-600' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && <div className="@[460px]/rubric:hidden">{renderDetail(item)}</div>}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+
+            {/* Compact 1-line Reference Task Response */}
+            <button
+              type="button"
+              aria-expanded={isTrOpen}
+              onClick={() =>
+                setActiveCriterionKey((prev) =>
+                  prev === 'taskResponse' ? null : 'taskResponse'
+                )
+              }
+              className={`flex min-h-8 w-full items-center justify-between gap-2 rounded-lg border border-dashed px-2.5 py-1 text-left transition cursor-pointer ${
+                isTrOpen
+                  ? 'border-emerald-500 bg-emerald-50/60 dark:border-emerald-600 dark:bg-emerald-950/30'
+                  : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/60'
+              }`}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="inline-flex h-5 w-7 shrink-0 items-center justify-center rounded bg-slate-200 text-[11px] font-extrabold tabular-nums text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                  {trItem.data.score.toFixed(1)}
+                </span>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Đúng trọng tâm (TR)
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  · Tham khảo, không cộng vào trung bình 4 tiêu chí
                 </span>
               </div>
-
-              <div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
-                    {isMocked
-                      ? `Điểm mô phỏng Câu ${result.questionNumber}: Band ${result.overallBand.toFixed(1)}`
-                      : `Điểm Câu ${result.questionNumber}: Band ${result.overallBand.toFixed(1)}`}
-                  </h3>
-                  <Badge variant={isMocked ? 'secondary' : 'default'}>
-                    {isMocked ? 'Chế độ mô phỏng' : 'Onie AI · 4 tiêu chí IELTS'}
-                  </Badge>
-                  <Badge variant="outline">Điểm AI tham khảo</Badge>
-                </div>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  {result.wordCount} từ · {result.speakingTimeSeconds}s nói · Trung bình 4 tiêu chí (FC, LR, GRA, PR).
-                </p>
-              </div>
-            </div>
-
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              <Link
-                href="/progress"
-                className="inline-flex h-8 sm:h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
-              >
-                Xem Tiến độ →
-              </Link>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onExportDocx}
-                className="shrink-0"
-              >
-                <FileDown className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                Xuất .docx
-              </Button>
-            </div>
-          </div>
-
-          {/* 2 Quick Metrics */}
-          <div className="mt-3.5 grid grid-cols-1 gap-2 @[460px]/rubric:grid-cols-2">
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Độ đa dạng từ vựng
-              </div>
-              <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
-                {result.summaryMetrics.vocabularyComplexity}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/60">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <Repeat className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                Mức độ lặp từ
-              </div>
-              <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
-                {localizeRepetition(result.summaryMetrics.vocabularyRepetition)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      {/* Compact 4 IELTS Criteria Grid + Reference Task Response */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200">
-            Bảng điểm 4 tiêu chí IELTS Speaking
-          </h4>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Bấm tiêu chí để xem nhận xét
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 @[460px]/rubric:grid-cols-2">
-          {officialCriteriaList.map((item) => {
-            const isOpen = activeCriterionKey === item.key;
-            return (
-              <React.Fragment key={item.key}>
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  title={`${item.title} (${item.shortCode})`}
-                  onClick={() =>
-                    setActiveCriterionKey((prev) => (prev === item.key ? null : item.key))
-                  }
-                  className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
-                    isOpen
-                      ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-600 dark:bg-emerald-950/40'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/60'
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold tabular-nums ${getScoreBadgeCls(
-                        item.data.score
-                      )}`}
-                    >
-                      {item.data.score.toFixed(1)}
-                    </span>
-                    <span className="text-xs font-bold leading-snug text-slate-900 dark:text-white break-words">
-                      {item.title}{' '}
-                      <span className="font-medium text-slate-500 dark:text-slate-400">
-                        ({item.shortCode})
-                      </span>
-                    </span>
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                      isOpen ? 'rotate-180 text-emerald-600' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && <div className="@[460px]/rubric:hidden">{renderDetail(item)}</div>}
-              </React.Fragment>
-            );
-          })}
-        </div>
-
-        {/* Supplementary Task Response note (clearly labeled reference-only) */}
-        {(() => {
-          const trItem = allCriteria[allCriteria.length - 1];
-          const isOpen = activeCriterionKey === 'taskResponse';
-          return (
-            <div className="space-y-2">
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() =>
-                  setActiveCriterionKey((prev) =>
-                    prev === 'taskResponse' ? null : 'taskResponse'
-                  )
-                }
-                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-dashed px-3 py-2 text-left transition cursor-pointer ${
-                  isOpen
-                    ? 'border-emerald-500 bg-emerald-50/60 dark:border-emerald-600 dark:bg-emerald-950/30'
-                    : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/60'
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                  isTrOpen ? 'rotate-180 text-emerald-600' : ''
                 }`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs font-extrabold tabular-nums text-slate-800 dark:bg-slate-800 dark:text-slate-200">
-                    {trItem.data.score.toFixed(1)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold leading-snug text-slate-800 dark:text-slate-100 break-words">
-                      Mức độ trả lời đúng trọng tâm (TR)
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Chỉ số tham khảo — không cộng vào trung bình 4 tiêu chí IELTS
-                    </p>
-                  </div>
-                </div>
-                <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                    isOpen ? 'rotate-180 text-emerald-600' : ''
-                  }`}
-                />
-              </button>
-              {isOpen && <div className="@[460px]/rubric:hidden">{renderDetail(trItem)}</div>}
-            </div>
-          );
-        })()}
+              />
+            </button>
+            {isTrOpen && <div className="@[460px]/rubric:hidden">{renderDetail(trItem)}</div>}
 
-        {activeCriterion && (
-          <div className="hidden @[460px]/rubric:block">{renderDetail(activeCriterion)}</div>
+            {activeCriterion && (
+              <div className="hidden @[460px]/rubric:block">{renderDetail(activeCriterion)}</div>
+            )}
+          </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

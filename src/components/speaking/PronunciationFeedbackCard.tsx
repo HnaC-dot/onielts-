@@ -76,12 +76,12 @@ export function PronunciationFeedbackCard({
   };
 
   return (
-    <Card className="p-5 space-y-4">
+    <Card className="p-3.5 sm:p-4 space-y-3">
       {/* Compact Header: Accuracy Ring + Fluency/Prosody + Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
-        <div className="flex items-center gap-3.5">
-          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
-            <svg className="h-16 w-16 -rotate-90" viewBox="0 0 72 72">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="flex items-center gap-3">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+            <svg className="h-12 w-12 -rotate-90" viewBox="0 0 72 72">
               <circle
                 cx="36"
                 cy="36"
@@ -110,7 +110,7 @@ export function PronunciationFeedbackCard({
                 }
               />
             </svg>
-            <span className="absolute text-sm font-extrabold tabular-nums text-slate-900 dark:text-white">
+            <span className="absolute text-xs font-extrabold tabular-nums text-slate-900 dark:text-white">
               {accuracy}%
             </span>
           </div>

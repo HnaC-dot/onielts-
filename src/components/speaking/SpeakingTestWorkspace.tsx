@@ -20,10 +20,8 @@ import {
   ArrowRight,
   BookOpenCheck,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Loader2,
   RotateCcw,
   Sparkles,
@@ -1230,11 +1228,6 @@ export function SpeakingTestWorkspace({
 
   const hasFeedback = Boolean(currentResult || currentPilotFeedback);
 
-  const scrollToReviewSection = (sectionId: string) => {
-    if (typeof document === 'undefined') return;
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   // Left-column (or pre-grading centered) Question + Recorder + Session Completion stack
   const questionAndRecorderColumn = (
     <div className="space-y-4">
@@ -1502,96 +1495,30 @@ export function SpeakingTestWorkspace({
       {currentPilotFeedback && <StudyUpgrade skill="speaking" usage={gradeUsage} />}
 
       {currentResult && (
-        <div className="space-y-4">
-          {/* Compact sticky review section bar (quick jumps + collapse score toggle) */}
-          <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 shadow-2xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setScoreSummaryCollapsed(false);
-                  scrollToReviewSection('speaking-section-score');
-                }}
-                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
-              >
-                Điểm &amp; Tiêu chí
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setScoreSummaryCollapsed(false);
-                  scrollToReviewSection('speaking-section-pronunciation');
-                }}
-                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
-              >
-                Phát âm &amp; IPA ({Math.round(currentResult.pronunciation.accuracyPercent)}%)
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToReviewSection('speaking-section-upgrade')}
-                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
-              >
-                Nâng Band
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setScoreSummaryCollapsed((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
-            >
-              {scoreSummaryCollapsed ? 'Mở bảng điểm' : 'Thu gọn điểm'}
-              {scoreSummaryCollapsed ? (
-                <ChevronDown className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronUp className="h-3.5 w-3.5" />
-              )}
-            </button>
+        <div className="space-y-3.5">
+          {/* Compact Reading/Listening-style Score Card with built-in collapse toggle */}
+          <div id="speaking-section-score" className="scroll-mt-4">
+            <SpeakingBandScoreCard
+              key={`band-${currentQuestion.questionNumber}`}
+              result={currentResult}
+              promptText={currentQuestion.promptParagraphs.join('\n')}
+              isMocked={Boolean(mockedByQuestion[currentQuestion.questionNumber])}
+              collapsed={scoreSummaryCollapsed}
+              onToggleCollapsed={setScoreSummaryCollapsed}
+              onExportDocx={() =>
+                exportSpeakingResultDocx(test, currentQuestion, currentResult)
+              }
+            />
           </div>
 
-          {scoreSummaryCollapsed ? (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-extrabold text-white">
-                  Câu {currentQuestion.questionNumber}: Band {currentResult.overallBand.toFixed(1)}
-                </span>
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  Phát âm {Math.round(currentResult.pronunciation.accuracyPercent)}%
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setScoreSummaryCollapsed(false)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
-              >
-                Mở bảng điểm
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div id="speaking-section-score" className="scroll-mt-14">
-                <SpeakingBandScoreCard
-                  key={`band-${currentQuestion.questionNumber}`}
-                  result={currentResult}
-                  promptText={currentQuestion.promptParagraphs.join('\n')}
-                  isMocked={Boolean(mockedByQuestion[currentQuestion.questionNumber])}
-                  onExportDocx={() =>
-                    exportSpeakingResultDocx(test, currentQuestion, currentResult)
-                  }
-                />
-              </div>
+          <div id="speaking-section-pronunciation" className="scroll-mt-4">
+            <PronunciationFeedbackCard
+              key={`pron-${currentQuestion.questionNumber}`}
+              pronunciation={currentResult.pronunciation}
+            />
+          </div>
 
-              <div id="speaking-section-pronunciation" className="scroll-mt-14">
-                <PronunciationFeedbackCard
-                  key={`pron-${currentQuestion.questionNumber}`}
-                  pronunciation={currentResult.pronunciation}
-                />
-              </div>
-            </div>
-          )}
-
-          <div id="speaking-section-upgrade" className="scroll-mt-14">
+          <div id="speaking-section-upgrade" className="scroll-mt-4">
             <SpeechDiffCompare
               key={`diff-${currentQuestion.questionNumber}`}
               questionNumber={currentQuestion.questionNumber}
