@@ -9,7 +9,7 @@ import {
   splitWavIntoSilenceChunks,
   wrapPcmAsWav,
 } from "@/lib/azure-speech";
-import { trimLeadingTrailingSilence } from "@/lib/audio-wav";
+import { normalizeSpeechSamples, trimLeadingTrailingSilence } from "@/lib/audio-wav";
 
 describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment", () => {
   it("normalizes Speaking prompts and markdown bullets cleanly for SSML TTS", () => {
@@ -77,6 +77,26 @@ describe("Azure AI Speech — Neural Female TTS & Real Pronunciation Assessment"
     const trimmedSec = trimmed.length / sr;
     expect(trimmedSec).toBeGreaterThanOrEqual(3.3);
     expect(trimmedSec).toBeLessThanOrEqual(3.5);
+  });
+
+  it("removes DC offset and gently normalizes quiet speech without amplifying silence", () => {
+    const quietSpeech = new Float32Array(1600);
+    for (let i = 0; i < quietSpeech.length; i++) {
+      quietSpeech[i] = 0.04 + 0.1 * Math.sin((i / 1600) * Math.PI * 20);
+    }
+    const normalized = normalizeSpeechSamples(quietSpeech);
+    let peak = 0;
+    let sum = 0;
+    for (let i = 0; i < normalized.length; i++) {
+      peak = Math.max(peak, Math.abs(normalized[i]));
+      sum += normalized[i];
+    }
+    expect(Math.abs(sum / normalized.length)).toBeLessThan(0.01);
+    expect(peak).toBeGreaterThan(0.55);
+    expect(peak).toBeLessThanOrEqual(0.86);
+
+    const silence = new Float32Array(800).fill(0.001);
+    expect(normalizeSpeechSamples(silence)).toBe(silence);
   });
 
   it("enforces auth, CSRF, rate-limit, and zero hardcoded secrets across Azure Speaking routes", () => {

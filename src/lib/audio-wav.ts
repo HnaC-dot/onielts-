@@ -12,6 +12,50 @@ const LONG_SAMPLE_RATE = 8000;
 const SILENCE_AMPLITUDE_THRESHOLD = 0.008;
 const SILENCE_PAD_SECONDS = 0.2;
 const MIN_TRIMMED_SECONDS = 0.6;
+const TARGET_PEAK_AMPLITUDE = 0.85;
+const MIN_NORMALIZE_PEAK = 0.015;
+const MAX_NORMALIZE_GAIN = 6.0;
+
+/**
+ * Removes DC offset and gently boosts quiet microphone recordings so soft English
+ * consonants (/s/, /t/, /d/, /n/, /θ/) remain crisp for Azure Speech recognition
+ * without clipping or amplifying pure room silence.
+ */
+export function normalizeSpeechSamples(samples: Float32Array): Float32Array {
+  if (samples.length === 0) return samples;
+
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sum += samples[i];
+  }
+  const dcOffset = sum / samples.length;
+
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const abs = Math.abs(samples[i] - dcOffset);
+    if (abs > peak) peak = abs;
+  }
+
+  if (peak < MIN_NORMALIZE_PEAK) return samples;
+
+  const gain =
+    peak < TARGET_PEAK_AMPLITUDE
+      ? Math.min(MAX_NORMALIZE_GAIN, TARGET_PEAK_AMPLITUDE / peak)
+      : peak > 0.99
+      ? TARGET_PEAK_AMPLITUDE / peak
+      : 1;
+
+  if (Math.abs(dcOffset) < 1e-4 && Math.abs(gain - 1) < 0.05) {
+    return samples;
+  }
+
+  const out = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const val = (samples[i] - dcOffset) * gain;
+    out[i] = val > 1 ? 1 : val < -1 ? -1 : val;
+  }
+  return out;
+}
 
 /**
  * Safely trims dead leading & trailing silence from mono PCM samples while keeping
@@ -131,10 +175,11 @@ export async function convertAudioBlobToWav(
     source.start(0);
 
     const rendered = await offline.startRendering();
-    const channelData = trimLeadingTrailingSilence(
+    const trimmed = trimLeadingTrailingSilence(
       rendered.getChannelData(0),
       targetRate
     );
+    const channelData = normalizeSpeechSamples(trimmed);
     const wavBlob = encodeMonoPcm16Wav(channelData, targetRate);
     return wavBlob.size <= maxBytes ? wavBlob : null;
   } catch {

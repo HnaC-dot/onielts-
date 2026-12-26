@@ -76,13 +76,13 @@ export function SpeakingTopBar({
   const isWarning = clockDisplay.isOverTime || clockDisplay.isLowTime;
   return (
     <header
-      className={`print:hidden shrink-0 border-b border-slate-200 bg-white/95 py-2.5 pr-3 backdrop-blur-md sm:pr-5 dark:border-slate-800 dark:bg-slate-900/95 ${
+      className={`print:hidden shrink-0 border-b border-slate-200 bg-white/95 py-1.5 pr-3 backdrop-blur-md sm:pr-5 dark:border-slate-800 dark:bg-slate-900/95 ${
         needsFullscreenTopLeftInset ? 'pl-14' : 'pl-3 sm:pl-5'
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Back button + Test title (full row on narrow mobile/tablet portrait so title & badges never squash) */}
-        <div className="flex min-w-0 max-sm:basis-full max-lg:basis-full lg:flex-1 items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Left: Back button + Test title & badges inline on desktop */}
+        <div className="flex min-w-0 max-sm:basis-full lg:flex-1 items-center gap-2">
           <Link
             href={backHref}
             aria-disabled={isFocusLocked}
@@ -90,34 +90,32 @@ export function SpeakingTopBar({
             onClick={(e) => {
               if (isFocusLocked) e.preventDefault();
             }}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
               isFocusLocked ? 'pointer-events-none opacity-45' : ''
             }`}
             title={isFocusLocked ? 'Đang khóa tập trung' : 'Quay lại danh sách đề'}
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Danh sách đề</span>
           </Link>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge className="hidden shrink-0 whitespace-nowrap sm:inline-flex">SPEAKING</Badge>
-              <Badge variant="secondary" className="shrink-0 whitespace-nowrap gap-1">
-                <span>
-                  {gradedCount}/{totalQuestions}
-                </span>
-                <span className="hidden sm:inline">câu đã chấm</span>
-              </Badge>
-              <span className="hidden truncate text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
-                {source}
-              </span>
-            </div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Badge className="hidden shrink-0 whitespace-nowrap sm:inline-flex">SPEAKING</Badge>
             <h1
               title={title}
-              className="truncate text-sm font-bold text-slate-900 sm:text-[15px] dark:text-white"
+              className="min-w-0 truncate text-sm font-bold text-slate-900 dark:text-white"
             >
               {title}
             </h1>
+            <Badge variant="secondary" className="shrink-0 whitespace-nowrap gap-1">
+              <span>
+                {gradedCount}/{totalQuestions}
+              </span>
+              <span className="hidden sm:inline">câu đã chấm</span>
+            </Badge>
+            <span className="hidden truncate text-[11px] font-medium text-slate-500 xl:inline dark:text-slate-400">
+              {source}
+            </span>
           </div>
         </div>
 
@@ -173,7 +171,7 @@ export function SpeakingTopBar({
               onClick={onTogglePause}
               aria-label={isPaused ? 'Tiếp tục đồng hồ' : 'Tạm dừng đồng hồ'}
               title={isPaused ? 'Tiếp tục' : 'Tạm dừng'}
-              className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+              className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
             >
               {isPaused ? (
                 <Play className="h-3.5 w-3.5 fill-current" />

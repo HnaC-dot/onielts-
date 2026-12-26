@@ -382,7 +382,27 @@ export const AudioRecorderUploader = forwardRef<
 
     try {
       stopTracks();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+      } catch (constraintErr) {
+        const errName = constraintErr instanceof Error ? constraintErr.name : '';
+        if (
+          errName === 'NotAllowedError' ||
+          errName === 'PermissionDeniedError' ||
+          errName === 'NotFoundError'
+        ) {
+          throw constraintErr;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
       if (unmountedRef.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;

@@ -25,10 +25,10 @@ export function SpeakingBottomPalette({
   onSelectPart,
 }: SpeakingBottomPaletteProps) {
   return (
-    <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-3 py-2.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <footer className="print:hidden sticky bottom-0 z-20 lg:static shrink-0 border-t border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur-xs sm:px-5 dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Left: Question numbers grouped by Part 1, Part 2, Part 3 */}
-        <div className="flex max-h-28 min-w-0 flex-wrap items-center gap-x-4 gap-y-2 overflow-y-auto px-1 py-1 sm:max-h-none sm:overflow-visible sm:px-0 sm:py-0">
+        <div className="flex max-h-24 min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 overflow-y-auto px-1 py-1 sm:max-h-none sm:overflow-visible sm:px-0 sm:py-0">
           {parts.map((part) => {
             const isActivePart = part.partNumber === activePartNumber;
             return (
@@ -63,7 +63,7 @@ export function SpeakingBottomPalette({
                             ? ' (Có bản ghi chưa gửi)'
                             : ''
                         }`}
-                        className={`relative inline-flex min-h-10 min-w-[40px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
+                        className={`relative inline-flex min-h-9 min-w-[36px] sm:min-h-8 sm:min-w-[34px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                           isGraded
                             ? 'border-emerald-700 bg-emerald-700 text-white'
                             : hasPending

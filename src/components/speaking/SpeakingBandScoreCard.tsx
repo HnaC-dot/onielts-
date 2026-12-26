@@ -1,19 +1,17 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   BookMarked,
   ChevronDown,
   FileDown,
-  Flame,
   Repeat,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ExplanationMarkdown } from '@/components/exam/explanation-markdown';
-import { OnieRoastPanel, type OnieRoastPanelHandle } from '@/components/onie-roast-panel';
 import type {
   SpeakingCriterionFeedback,
   SpeakingQuestionGradingResult,
@@ -42,7 +40,6 @@ function localizeRepetition(value: string): string {
 
 export function SpeakingBandScoreCard({
   result,
-  promptText,
   isMocked = false,
   onExportDocx,
 }: SpeakingBandScoreCardProps) {
@@ -125,32 +122,18 @@ export function SpeakingBandScoreCard({
     </div>
   );
 
-  const roastRef = useRef<OnieRoastPanelHandle | null>(null);
-  const roastPanelId = `onie-roast-speaking-q-${result.questionNumber}`;
-  const speakingAnswerForRoast =
-    result.pronunciation.actualTranscriptWords.map((w) => w.word).join(' ').trim() ||
-    result.pronunciation.polishedTranscript;
-  const canRoastSpeaking = speakingAnswerForRoast.trim().length >= 10;
-
-  const jumpToRoast = () => {
-    roastRef.current?.triggerRoast();
-    if (typeof document !== 'undefined') {
-      document.getElementById(roastPanelId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  };
-
   return (
-    <div className="@container/rubric space-y-4">
+    <div className="@container/rubric space-y-3.5">
       {/* Question Band Score Card */}
       <Card className="overflow-hidden border-emerald-200/80 dark:border-emerald-900/60">
-        <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+        <div className="bg-gradient-to-br from-emerald-50/90 via-white to-white p-4 sm:p-5 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
+          <div className="flex flex-wrap items-start justify-between gap-3.5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                 <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
                   Câu {result.questionNumber}
                 </span>
-                <span className="text-3xl font-extrabold leading-none tabular-nums">
+                <span className="text-2xl sm:text-3xl font-extrabold leading-none tabular-nums">
                   {result.overallBand.toFixed(1)}
                 </span>
                 <span className="mt-0.5 text-[10px] font-medium opacity-85">
@@ -159,7 +142,7 @@ export function SpeakingBandScoreCard({
               </div>
 
               <div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <h3 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
                     {isMocked
                       ? `Điểm mô phỏng Câu ${result.questionNumber}: Band ${result.overallBand.toFixed(1)}`
@@ -177,20 +160,9 @@ export function SpeakingBandScoreCard({
             </div>
 
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              {canRoastSpeaking && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={jumpToRoast}
-                  className="shrink-0 bg-amber-600 text-white hover:bg-amber-700"
-                >
-                  <Flame className="h-3.5 w-3.5" />
-                  Nhờ Onie Roast
-                </Button>
-              )}
               <Link
                 href="/progress"
-                className="inline-flex h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
+                className="inline-flex h-8 sm:h-9 items-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
               >
                 Xem Tiến độ →
               </Link>
@@ -208,23 +180,23 @@ export function SpeakingBandScoreCard({
           </div>
 
           {/* 2 Quick Metrics */}
-          <div className="mt-4 grid grid-cols-1 gap-2.5 @[460px]/rubric:grid-cols-2">
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="mt-3.5 grid grid-cols-1 gap-2 @[460px]/rubric:grid-cols-2">
+            <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <BookMarked className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 Độ đa dạng từ vựng
               </div>
-              <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+              <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
                 {result.summaryMetrics.vocabularyComplexity}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <Repeat className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                 Mức độ lặp từ
               </div>
-              <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+              <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
                 {localizeRepetition(result.summaryMetrics.vocabularyRepetition)}
               </p>
             </div>
@@ -336,16 +308,6 @@ export function SpeakingBandScoreCard({
           <div className="hidden @[460px]/rubric:block">{renderDetail(activeCriterion)}</div>
         )}
       </div>
-
-      {/* On-demand Onie Examiner Roast (Speaking) */}
-      <OnieRoastPanel
-        panelId={roastPanelId}
-        actionRef={roastRef}
-        skill="speaking"
-        promptText={promptText || `IELTS Speaking Question ${result.questionNumber}`}
-        answerText={speakingAnswerForRoast}
-        bandScore={result.overallBand}
-      />
     </div>
   );
 }

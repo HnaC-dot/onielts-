@@ -21,6 +21,8 @@ import {
   BookOpenCheck,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Loader2,
   RotateCcw,
@@ -60,7 +62,6 @@ import type {
   SpeechRevisionMode,
 } from '@/lib/speaking.types';
 import { SpeakingTopBar } from './SpeakingTopBar';
-import { PartAnnouncementBar } from './PartAnnouncementBar';
 import { Part2NotesDrawer } from './Part2NotesDrawer';
 import {
   AudioRecorderUploader,
@@ -1226,17 +1227,29 @@ export function SpeakingTestWorkspace({
       ] ?? null
     : null;
 
-  // Render the Question Card + Recorder + Grading stack
-  const questionAndGradingContent = (
-    <div className="space-y-5">
+  const hasFeedback = Boolean(currentResult || currentPilotFeedback);
+
+  const scrollToReviewSection = (sectionId: string) => {
+    if (typeof document === 'undefined') return;
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // Left-column (or pre-grading centered) Question + Recorder + Session Completion stack
+  const questionAndRecorderColumn = (
+    <div className="space-y-4">
       {/* Question Card */}
-      <Card className="p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
+      <Card className={hasFeedback ? 'p-4 sm:p-5 space-y-3.5' : 'p-5 sm:p-6 space-y-4'}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white dark:bg-emerald-600">
               Câu {currentQuestion.questionNumber}
             </span>
             <Badge variant="secondary">Part {currentQuestion.partNumber}</Badge>
+            {currentPart.topic && (
+              <span className="inline-flex max-w-full truncate rounded-full border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                {currentPart.topic}
+              </span>
+            )}
           </div>
 
           <Button
@@ -1256,7 +1269,7 @@ export function SpeakingTestWorkspace({
 
         {/* Prompt Content: Special Cue Card for Part 2, clean prose for Part 1 & 3 */}
         {currentQuestion.questionType === 'part_two' ? (
-          <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-5 space-y-2.5 dark:border-emerald-900/70 dark:bg-emerald-950/25">
+          <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-4 sm:p-5 space-y-2.5 dark:border-emerald-900/70 dark:bg-emerald-950/25">
             <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               Part 2 — Cue Card
             </p>
@@ -1279,11 +1292,11 @@ export function SpeakingTestWorkspace({
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-2 dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-950/60">
             {currentQuestion.promptParagraphs.map((para, idx) => (
               <p
                 key={idx}
-                className="text-base font-semibold leading-relaxed text-slate-900 dark:text-slate-100"
+                className={`${hasFeedback ? 'text-[15px]' : 'text-base'} font-semibold leading-relaxed text-slate-900 dark:text-slate-100`}
               >
                 {para}
               </p>
@@ -1371,37 +1384,35 @@ export function SpeakingTestWorkspace({
         onActivityChange={setRecorderActivity}
       />
 
-      <div id="speaking-result-anchor" className="scroll-mt-4" />
-
       {/* Session Completion Summary Card when all visible questions are graded */}
       {allVisibleGraded && !usePilotGroq && averageBand !== null && (
-        <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-5 shadow-xs dark:border-emerald-800/80 dark:from-emerald-950/50 dark:via-slate-900 dark:to-teal-950/30">
+        <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-4 shadow-xs dark:border-emerald-800/80 dark:from-emerald-950/50 dark:via-slate-900 dark:to-teal-950/30">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+            <div className="flex items-start gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
                 <Trophy className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   Hoàn thành {practicePart ? `Speaking Part ${practicePart}` : 'cả bài Speaking'}
                 </p>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                  <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                  <span className="text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                     Band {averageBand.toFixed(1)}
                   </span>
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    ({visibleGradedCount}/{visibleQuestions.length} câu đã chấm)
+                    ({visibleGradedCount}/{visibleQuestions.length} câu)
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Link
                 href="/progress"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
+                className="inline-flex min-h-8 items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700"
               >
-                Xem Tiến độ
+                Tiến độ
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Button
@@ -1411,27 +1422,27 @@ export function SpeakingTestWorkspace({
                 onClick={handleResetSpeakingSession}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Luyện lại từ đầu
+                Làm lại
               </Button>
             </div>
           </div>
 
           {partBandSummaries.length > 1 && (
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-emerald-200/70 pt-3.5 dark:border-emerald-900/60">
+            <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-emerald-200/70 pt-3 dark:border-emerald-900/60">
               {partBandSummaries.map((p) => (
                 <button
                   key={p.partNumber}
                   type="button"
                   onClick={() => handleSelectPart(p.partNumber)}
-                  className="rounded-xl border border-emerald-200/70 bg-white/90 px-3 py-2 text-left transition hover:border-emerald-400 dark:border-emerald-900/60 dark:bg-slate-900/80 cursor-pointer"
+                  className="rounded-xl border border-emerald-200/70 bg-white/90 px-2.5 py-1.5 text-left transition hover:border-emerald-400 dark:border-emerald-900/60 dark:bg-slate-900/80 cursor-pointer"
                 >
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Part {p.partNumber}
                   </p>
-                  <p className="mt-0.5 text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
+                  <p className="text-xs font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
                     {p.band !== null ? `Band ${p.band.toFixed(1)}` : '—'}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
                     {p.gradedCount}/{p.totalCount} câu
                   </p>
                 </button>
@@ -1441,6 +1452,20 @@ export function SpeakingTestWorkspace({
         </div>
       )}
 
+      {allVisibleGraded && (
+        <RelatedTestsCard
+          tests={relatedTests}
+          hubHref="/speaking"
+          hubLabel="Xem tất cả đề Speaking"
+          compact
+        />
+      )}
+    </div>
+  );
+
+  // Dedicated full-height Review / Chữa bài column
+  const gradingReviewColumn = hasFeedback ? (
+    <div id="speaking-result-anchor" className="scroll-mt-3 space-y-4">
       {currentPilotFeedback && (
         <Card className="space-y-3 p-5">
           <div className="flex items-center gap-2">
@@ -1461,14 +1486,64 @@ export function SpeakingTestWorkspace({
         </p>
       )}
       {currentPilotFeedback && <StudyUpgrade skill="speaking" usage={gradeUsage} />}
-      {/* Grading Results Stack (Shown after Submit) — Band Score FIRST, then Pronunciation */}
+
       {currentResult && (
-        <p className="rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
-          Onie chép lời và phân tích bản ghi âm của bạn. Điểm phát âm chỉ để tham khảo.
-        </p>
-      )}
-      {currentResult && (
-        <div className="space-y-5">
+        <div className="space-y-4">
+          {/* Compact sticky review section bar (quick jumps + collapse score toggle) */}
+          <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 shadow-2xs backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/95">
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setScoreSummaryCollapsed(false);
+                  scrollToReviewSection('speaking-section-score');
+                }}
+                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
+              >
+                Điểm &amp; Tiêu chí
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScoreSummaryCollapsed(false);
+                  scrollToReviewSection('speaking-section-pronunciation');
+                }}
+                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
+              >
+                Phát âm &amp; IPA ({Math.round(currentResult.pronunciation.accuracyPercent)}%)
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToReviewSection('speaking-section-upgrade')}
+                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
+              >
+                Nâng Band
+              </button>
+              {currentResult.samples.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => scrollToReviewSection('speaking-section-samples')}
+                  className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300 cursor-pointer"
+                >
+                  Bài mẫu
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setScoreSummaryCollapsed((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+            >
+              {scoreSummaryCollapsed ? 'Mở bảng điểm' : 'Thu gọn điểm'}
+              {scoreSummaryCollapsed ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronUp className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+
           {scoreSummaryCollapsed ? (
             <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
               <div className="flex flex-wrap items-center gap-2">
@@ -1482,7 +1557,7 @@ export function SpeakingTestWorkspace({
               <button
                 type="button"
                 onClick={() => setScoreSummaryCollapsed(false)}
-                className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+                className="inline-flex min-h-8 items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
               >
                 Mở bảng điểm
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -1490,96 +1565,85 @@ export function SpeakingTestWorkspace({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setScoreSummaryCollapsed(true)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-                >
-                  Thu gọn bảng điểm
-                  <ChevronUp className="h-3.5 w-3.5" />
-                </button>
+              <div id="speaking-section-score" className="scroll-mt-14">
+                <SpeakingBandScoreCard
+                  key={`band-${currentQuestion.questionNumber}`}
+                  result={currentResult}
+                  promptText={currentQuestion.promptParagraphs.join('\n')}
+                  isMocked={Boolean(mockedByQuestion[currentQuestion.questionNumber])}
+                  onExportDocx={() =>
+                    exportSpeakingResultDocx(test, currentQuestion, currentResult)
+                  }
+                />
               </div>
-              <SpeakingBandScoreCard
-                key={`band-${currentQuestion.questionNumber}`}
-                result={currentResult}
-                promptText={currentQuestion.promptParagraphs.join('\n')}
-                isMocked={Boolean(mockedByQuestion[currentQuestion.questionNumber])}
-                onExportDocx={() =>
-                  exportSpeakingResultDocx(test, currentQuestion, currentResult)
-                }
-              />
 
-              <PronunciationFeedbackCard
-                key={`pron-${currentQuestion.questionNumber}`}
-                pronunciation={currentResult.pronunciation}
-              />
+              <div id="speaking-section-pronunciation" className="scroll-mt-14">
+                <PronunciationFeedbackCard
+                  key={`pron-${currentQuestion.questionNumber}`}
+                  pronunciation={currentResult.pronunciation}
+                />
+              </div>
             </div>
           )}
 
-          <SpeechDiffCompare
-            key={`diff-${currentQuestion.questionNumber}`}
-            questionNumber={currentQuestion.questionNumber}
-            currentBand={currentResult.overallBand}
-            originalTranscript={currentResult.pronunciation.actualTranscriptWords
-              .map((w) => w.word)
-              .join(' ')}
-            polishedTranscript={currentResult.pronunciation.polishedTranscript}
-            activeMode={activeRevisionMode}
-            activeTargetBand={activeRevisionTargetBand}
-            comparison={activeRevisionComparison}
-            revisionsCache={revisionsCache}
-            loadingMode={loadingRevisionByQ[currentQuestion.questionNumber] ?? null}
-            isFreeUser={Boolean(gradeUsage && !gradeUsage.isPremium)}
-            onRequestMode={(mode, targetBand) => void handleRequestRevision(mode, targetBand)}
-            onSelectCachedMode={(mode, targetBand) =>
-              setActiveRevisionByQ((prev) => ({
-                ...prev,
-                [currentQuestion.questionNumber]: { mode, targetBand },
-              }))
-            }
-            onClose={() =>
-              setActiveRevisionByQ((prev) => ({
-                ...prev,
-                [currentQuestion.questionNumber]: null,
-              }))
-            }
-          />
+          <div id="speaking-section-upgrade" className="scroll-mt-14">
+            <SpeechDiffCompare
+              key={`diff-${currentQuestion.questionNumber}`}
+              questionNumber={currentQuestion.questionNumber}
+              currentBand={currentResult.overallBand}
+              originalTranscript={currentResult.pronunciation.actualTranscriptWords
+                .map((w) => w.word)
+                .join(' ')}
+              polishedTranscript={currentResult.pronunciation.polishedTranscript}
+              activeMode={activeRevisionMode}
+              activeTargetBand={activeRevisionTargetBand}
+              comparison={activeRevisionComparison}
+              revisionsCache={revisionsCache}
+              loadingMode={loadingRevisionByQ[currentQuestion.questionNumber] ?? null}
+              isFreeUser={Boolean(gradeUsage && !gradeUsage.isPremium)}
+              onRequestMode={(mode, targetBand) => void handleRequestRevision(mode, targetBand)}
+              onSelectCachedMode={(mode, targetBand) =>
+                setActiveRevisionByQ((prev) => ({
+                  ...prev,
+                  [currentQuestion.questionNumber]: { mode, targetBand },
+                }))
+              }
+              onClose={() =>
+                setActiveRevisionByQ((prev) => ({
+                  ...prev,
+                  [currentQuestion.questionNumber]: null,
+                }))
+              }
+            />
+          </div>
 
           {currentResult.samples.length > 0 && (
-            <Card className="p-5 sm:p-6">
-              <SamplesPanel
-                key={`samples-${currentQuestion.questionNumber}`}
-                questionNumber={currentQuestion.questionNumber}
-                samples={currentResult.samples}
-              />
-            </Card>
+            <div id="speaking-section-samples" className="scroll-mt-14">
+              <Card className="p-4 sm:p-5">
+                <SamplesPanel
+                  key={`samples-${currentQuestion.questionNumber}`}
+                  questionNumber={currentQuestion.questionNumber}
+                  samples={currentResult.samples}
+                />
+              </Card>
+            </div>
           )}
 
           <StudyUpgrade skill="speaking" usage={gradeUsage} />
         </div>
       )}
-
-      {allVisibleGraded && (
-        <RelatedTestsCard
-          tests={relatedTests}
-          hubHref="/speaking"
-          hubLabel="Xem tất cả đề Speaking"
-          compact
-        />
-      )}
     </div>
-  );
+  ) : null;
 
   return (
     <>
-      {/* Main Full-Viewport dvh Workspace (prevents mobile browser bar clipping) */}
+      {/* Main Workspace: natural scroll on mobile/tablet, full-height studio split on desktop */}
       <div
         data-exam-room="true"
         className={
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex h-[calc(100dvh-4rem)] min-h-[480px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+            : 'print:hidden flex min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:min-h-[560px] flex-col lg:overflow-hidden bg-slate-50 dark:bg-slate-950'
         }
       >
         <SpeakingTopBar
@@ -1619,72 +1683,110 @@ export function SpeakingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
-        {/* Practice Mode Bar: label sits outside role="tablist" for strict ARIA semantics (#29) */}
-        <div className="print:hidden flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70">
-          <span
-            id="speaking-mode-label"
-            className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400"
-          >
-            Chế độ:
-          </span>
-          <div
-            role="tablist"
-            aria-labelledby="speaking-mode-label"
-            aria-label="Chế độ luyện Speaking"
-            className="flex min-w-0 flex-wrap items-center gap-1.5"
-          >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={practicePart === null && !examinerMode}
-            onClick={() => {
-              setExaminerMode(false);
-              handleSelectMode(null);
-            }}
-            className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              practicePart === null && !examinerMode
-                ? 'bg-emerald-700 text-white shadow-2xs'
-                : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-            }`}
-          >
-            Thi đủ 3 phần
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={examinerMode}
-            onClick={handleStartExaminerMode}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              examinerMode
-                ? 'bg-emerald-700 text-white shadow-2xs'
-                : 'border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            Giám khảo Onie (3 Parts)
-          </button>
-          {test.parts.map((part) => {
-            const active = practicePart === part.partNumber;
-            return (
-              <button
-                key={part.partNumber}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleSelectMode(part.partNumber)}
-                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-emerald-700 text-white shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                }`}
-              >
-                Part {part.partNumber}
-                <span className="ml-1 text-[11px] opacity-80">
-                  · {part.questions.length} câu
-                </span>
-              </button>
-            );
-          })}
+        {/* Unified Compact Mode + Question Nav Bar (replaces stacked Mode + Announcement bars) */}
+        <div className="print:hidden flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span
+              id="speaking-mode-label"
+              className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400"
+            >
+              Chế độ:
+            </span>
+            <div
+              role="tablist"
+              aria-labelledby="speaking-mode-label"
+              aria-label="Chế độ luyện Speaking"
+              className="flex min-w-0 flex-wrap items-center gap-1"
+            >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={practicePart === null && !examinerMode}
+              onClick={() => {
+                setExaminerMode(false);
+                handleSelectMode(null);
+              }}
+              className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                practicePart === null && !examinerMode
+                  ? 'bg-emerald-700 text-white shadow-2xs'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              Thi đủ 3 phần
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={examinerMode}
+              onClick={handleStartExaminerMode}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                examinerMode
+                  ? 'bg-emerald-700 text-white shadow-2xs'
+                  : 'border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              Giám khảo Onie
+            </button>
+            {test.parts.map((part) => {
+              const active = practicePart === part.partNumber;
+              return (
+                <button
+                  key={part.partNumber}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleSelectMode(part.partNumber)}
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-emerald-700 text-white shadow-2xs'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  Part {part.partNumber}
+                  <span className="ml-1 hidden text-[11px] opacity-80 xl:inline">
+                    · {part.questions.length} câu
+                  </span>
+                </button>
+              );
+            })}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="hidden text-xs font-medium text-slate-500 2xl:inline dark:text-slate-400">
+              {currentPart.announcement}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={activeIdx <= 0}
+              onClick={() => {
+                const prevQ = visibleQuestions[activeIdx - 1];
+                if (prevQ) navigateToQuestion(prevQ.questionNumber);
+              }}
+              className="h-7 bg-white px-2 text-xs dark:bg-slate-900"
+              aria-label="Câu trước"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Câu trước</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={activeIdx >= visibleQuestions.length - 1}
+              onClick={() => {
+                const nextQ = visibleQuestions[activeIdx + 1];
+                if (nextQ) navigateToQuestion(nextQ.questionNumber);
+              }}
+              className="h-7 bg-white px-2 text-xs dark:bg-slate-900"
+              aria-label="Câu tiếp"
+            >
+              <span className="hidden sm:inline">Câu tiếp</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
           </div>
         </div>
 
@@ -1703,24 +1805,10 @@ export function SpeakingTestWorkspace({
           />
         )}
 
-        <PartAnnouncementBar
-          part={currentPart}
-          canGoPrevious={activeIdx > 0}
-          canGoNext={activeIdx < visibleQuestions.length - 1}
-          onPreviousQuestion={() => {
-            const prevQ = visibleQuestions[activeIdx - 1];
-            if (prevQ) navigateToQuestion(prevQ.questionNumber);
-          }}
-          onNextQuestion={() => {
-            const nextQ = visibleQuestions[activeIdx + 1];
-            if (nextQ) navigateToQuestion(nextQ.questionNumber);
-          }}
-        />
-
         {submitError && (
           <div
             role="alert"
-            className="flex shrink-0 items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
+            className="flex shrink-0 items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300"
           >
             <span>{submitError}</span>
             <button
@@ -1734,10 +1822,24 @@ export function SpeakingTestWorkspace({
           </div>
         )}
 
-        {/* Workspace Body: always centered 1-column layout */}
-        <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 pt-4 pb-8 sm:px-6 sm:py-5">
-          <div className="mx-auto max-w-3xl">{questionAndGradingContent}</div>
-        </div>
+        {/* Workspace Body: centered pre-grading, spacious 2-column studio split once graded */}
+        {hasFeedback ? (
+          <div className="min-h-0 flex-1 grid grid-cols-1 lg:grid-cols-[minmax(310px,370px)_minmax(0,1fr)] xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:overflow-hidden">
+            <aside className="min-w-0 border-b border-slate-200 bg-white/70 p-4 sm:p-5 lg:border-b-0 lg:border-r lg:overflow-y-auto exam-focus-pane dark:border-slate-800 dark:bg-slate-900/35">
+              {questionAndRecorderColumn}
+            </aside>
+            <section
+              aria-label="Không gian chấm và chữa bài Speaking"
+              className="min-w-0 p-4 pb-10 sm:p-5 xl:px-7 xl:py-5 lg:overflow-y-auto exam-focus-pane"
+            >
+              <div className="mx-auto max-w-4xl">{gradingReviewColumn}</div>
+            </section>
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto exam-focus-pane px-4 pt-4 pb-8 sm:px-6 sm:py-5">
+            <div className="mx-auto max-w-3xl">{questionAndRecorderColumn}</div>
+          </div>
+        )}
 
         <SpeakingBottomPalette
           parts={visibleParts}

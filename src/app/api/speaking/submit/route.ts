@@ -322,11 +322,15 @@ export async function POST(req: Request) {
           question.partNumber === 1 ? "part_1" : question.partNumber === 2 ? "part_2" : "part_3";
         const promptText = question.promptParagraphs.join("\n");
 
-        // Transcribe and run real acoustic Pronunciation Assessment via Azure AI Speech
+        // Transcribe (Groq Whisper Pass-1 when configured) and run real acoustic Pronunciation Assessment via Azure AI Speech
         const remainingMs = deadlineMs - Date.now();
         if (remainingMs <= 0) throw aiDeadlineError();
         const signal = AbortSignal.timeout(remainingMs);
-        const azureAssessment = await assessPronunciationWithAzure(audioBuffer, undefined, signal);
+        const azureAssessment = await assessPronunciationWithAzure(
+          audioBuffer,
+          { questionPrompt: promptText },
+          signal
+        );
         if (signal.aborted || Date.now() >= deadlineMs) throw aiDeadlineError();
         if (!azureAssessment || countWords(azureAssessment.transcript) < 3) {
           await releaseAiQuotaRecord(reservation.reservationId).catch(error => logError("ai.release_failed", error));
@@ -352,10 +356,11 @@ export async function POST(req: Request) {
       maxOutputTokens: 900,
       systemPrompt: `You are Onie, a certified IELTS Speaking Examiner evaluating a Vietnamese learner's recorded answer (${partCode}) using the verified Onie speech transcript and acoustic pronunciation metrics provided.
 Rules (BE CONCISE AND SHARP to respond fast):
-1. Write \`polishedTranscript\`: a cleaner, grammatically accurate, natural spoken version keeping the learner's exact ideas (same length, natural spoken English).
-2. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0). IMPORTANT: The learner's acoustic Pronunciation band is ALREADY LOCKED at ${azureAssessment.pronunciationBand.toFixed(1)} by Onie acoustic grading — you MUST set \`criteria.pronunciation.score\` to ${azureAssessment.pronunciationBand.toFixed(1)} and write \`criteria.pronunciation.comment\` consistent with Band ${azureAssessment.pronunciationBand.toFixed(1)} and the Onie Accuracy/Prosody/weakest words telemetry.
-3. Provide 1–2 concrete Vietnamese items in \`strengthsVi\` (what the learner did well) and 1–2 actionable Vietnamese items in \`improvementsVi\` (what to improve next).
-4. Keep EVERY Vietnamese \`comment\` strictly to 1–2 concise sentences (max ~30 words) grounded in concrete words/errors from the learner's speech. Do NOT pad or repeat ideas. NEVER mention third-party vendor names — refer to the scoring system only as "Onie".`,
+1. Account for Vietnamese-accented speech-recognition noise: if a short phrase in the raw transcript is phonetically close to an obvious topic word but makes no literal sense (e.g. "scam Twitter card" / "queen R code" / "ocra" for "scan a QR code" on a shopping/payment question, or "red person" for "bread person" on a bread question), treat it as an articulation/pronunciation clarity issue (missing final consonants /n/, /s/, /d/ or consonant clusters) rather than claiming the learner intentionally chose absurd unrelated vocabulary.
+2. Write \`polishedTranscript\`: reconstruct the learner's intended ideas into a cleaner, grammatically accurate, natural spoken version of similar length (NEVER keep nonsensical speech-recognition artifacts in \`polishedTranscript\`).
+3. Score 5 criteria strictly in 0.5 increments (0.0 to 9.0). IMPORTANT: The learner's acoustic Pronunciation band is ALREADY LOCKED at ${azureAssessment.pronunciationBand.toFixed(1)} by Onie acoustic grading — you MUST set \`criteria.pronunciation.score\` to ${azureAssessment.pronunciationBand.toFixed(1)} and write \`criteria.pronunciation.comment\` consistent with Band ${azureAssessment.pronunciationBand.toFixed(1)} and the Onie Accuracy/Prosody/weakest words telemetry (mentioning unclear consonants/endings if words were misheard).
+4. Provide 1–2 concrete Vietnamese items in \`strengthsVi\` (what the learner did well) and 1–2 actionable Vietnamese items in \`improvementsVi\` (what to improve next).
+5. Keep EVERY Vietnamese \`comment\` strictly to 1–2 concise sentences (max ~30 words) grounded in concrete words/errors from the learner's speech. Do NOT pad or repeat ideas. NEVER mention third-party vendor names — refer to the scoring system only as "Onie".`,
       userPrompt: `IELTS Speaking Part ${question.partNumber} (Question ${question.questionNumber}, duration ${speakingTimeSeconds}s)\nQuestion Prompt:\n${sanitizeUserDataForPrompt(promptText, 1200)}${speechTelemetry}`,
       schema: speakingSubmitAiSchema,
       jsonSchemaHint: `{

@@ -1,5 +1,10 @@
 import "server-only";
 import { logError } from "./logger";
+import {
+  alignWhisperTranscriptToChunks,
+  isGroqWhisperConfigured,
+  transcribeWithGroqWhisper,
+} from "./groq-whisper";
 import type { WordPronunciationToken } from "./speaking.types";
 
 const DEFAULT_FEMALE_VOICE = "en-GB-SoniaNeural";
@@ -231,18 +236,33 @@ export function wrapPcmAsWav(pcm: Buffer, sampleRate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
+export interface WavSilenceChunk {
+  buffer: Buffer;
+  startSec: number;
+  endSec: number;
+}
+
 /**
  * Splits mono 16-bit PCM WAV into <= 28s chunks at low-energy silence valleys
- * so long IELTS Part 2 answers (up to 150-180s) strictly respect Azure Speech REST's 30s cap.
+ * and returns exact [startSec, endSec] time bounds so external word-timestamped
+ * transcripts (e.g. Whisper) can be aligned 1-to-1 with each chunk.
  */
-export function splitWavIntoSilenceChunks(wav: ParsedWav): Buffer[] {
+export function splitWavIntoSilenceChunksWithRanges(
+  wav: ParsedWav
+): WavSilenceChunk[] {
   const bytesPerSecond = wav.sampleRate * 2;
   const totalSeconds = wav.pcmData.length / bytesPerSecond;
   if (totalSeconds <= MAX_SINGLE_REQUEST_SECONDS) {
-    return [wrapPcmAsWav(wav.pcmData, wav.sampleRate)];
+    return [
+      {
+        buffer: wrapPcmAsWav(wav.pcmData, wav.sampleRate),
+        startSec: 0,
+        endSec: totalSeconds,
+      },
+    ];
   }
 
-  const chunks: Buffer[] = [];
+  const chunks: WavSilenceChunk[] = [];
   let cursor = 0;
   const totalBytes = wav.pcmData.length;
   const windowSamples = Math.max(1, Math.round(wav.sampleRate * 0.15)); // 150ms RMS window
@@ -251,7 +271,11 @@ export function splitWavIntoSilenceChunks(wav: ParsedWav): Buffer[] {
   while (cursor < totalBytes) {
     const remainingBytes = totalBytes - cursor;
     if (remainingBytes <= MAX_SINGLE_REQUEST_SECONDS * bytesPerSecond) {
-      chunks.push(wrapPcmAsWav(wav.pcmData.subarray(cursor), wav.sampleRate));
+      chunks.push({
+        buffer: wrapPcmAsWav(wav.pcmData.subarray(cursor), wav.sampleRate),
+        startSec: cursor / bytesPerSecond,
+        endSec: totalBytes / bytesPerSecond,
+      });
       break;
     }
 
@@ -284,11 +308,23 @@ export function splitWavIntoSilenceChunks(wav: ParsedWav): Buffer[] {
       bestSplit = bestSplit - (bestSplit % 2);
     }
 
-    chunks.push(wrapPcmAsWav(wav.pcmData.subarray(cursor, bestSplit), wav.sampleRate));
+    chunks.push({
+      buffer: wrapPcmAsWav(wav.pcmData.subarray(cursor, bestSplit), wav.sampleRate),
+      startSec: cursor / bytesPerSecond,
+      endSec: bestSplit / bytesPerSecond,
+    });
     cursor = bestSplit;
   }
 
   return chunks;
+}
+
+/**
+ * Splits mono 16-bit PCM WAV into <= 28s chunks at low-energy silence valleys
+ * so long IELTS Part 2 answers (up to 150-180s) strictly respect Azure Speech REST's 30s cap.
+ */
+export function splitWavIntoSilenceChunks(wav: ParsedWav): Buffer[] {
+  return splitWavIntoSilenceChunksWithRanges(wav).map((c) => c.buffer);
 }
 
 // ============================================================================
@@ -397,12 +433,26 @@ type ChunkOutcome =
   | { status: "provider_error"; httpStatus?: number; reason: string }
   | { status: "timeout"; reason: string };
 
+export interface AzurePronunciationOptions {
+  /** Single reference text (used when audio fits in 1 chunk, or read-aloud mode). */
+  referenceText?: string;
+  /** Per-chunk reference texts aligned 1:1 with splitWavIntoSilenceChunksWithRanges. */
+  referenceChunks?: string[];
+  /** Override Azure EnableMiscue (default: true when referenceText is provided; false recommended for ASR-guided unscripted speaking). */
+  enableMiscue?: boolean;
+  /** Optional display transcript from Pass-1 ASR (e.g. Whisper) to preserve natural punctuation/casing. */
+  overrideTranscript?: string;
+  /** Optional IELTS question prompt used as Pass-1 Whisper topic context when GROQ_API_KEY is configured. */
+  questionPrompt?: string;
+}
+
 async function callAzurePronunciationChunkOnce(
   wavChunk: Buffer,
   sampleRate: number,
   cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>,
   referenceText = "",
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  enableMiscue?: boolean
 ): Promise<ChunkOutcome> {
   const cleanReference = referenceText.trim();
   const paConfig = {
@@ -411,7 +461,10 @@ async function callAzurePronunciationChunkOnce(
     Granularity: "Phoneme",
     Dimension: "Comprehensive",
     PhonemeAlphabet: "IPA",
-    EnableMiscue: Boolean(cleanReference),
+    EnableMiscue:
+      typeof enableMiscue === "boolean"
+        ? enableMiscue && Boolean(cleanReference)
+        : Boolean(cleanReference),
     EnableProsodyAssessment: true,
   };
   const paHeader = Buffer.from(JSON.stringify(paConfig)).toString("base64");
@@ -479,9 +532,17 @@ async function callAzurePronunciationChunk(
   sampleRate: number,
   cfg: NonNullable<ReturnType<typeof getAzureSpeechConfig>>,
   referenceText = "",
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  enableMiscue?: boolean
 ): Promise<ChunkOutcome> {
-  const first = await callAzurePronunciationChunkOnce(wavChunk, sampleRate, cfg, referenceText, signal);
+  const first = await callAzurePronunciationChunkOnce(
+    wavChunk,
+    sampleRate,
+    cfg,
+    referenceText,
+    signal,
+    enableMiscue
+  );
   const retryable =
     first.status === "timeout" ||
     (first.status === "provider_error" &&
@@ -491,7 +552,14 @@ async function callAzurePronunciationChunk(
   }
   await new Promise((r) => setTimeout(r, 400));
   if (signal?.aborted) return first;
-  return callAzurePronunciationChunkOnce(wavChunk, sampleRate, cfg, referenceText, signal);
+  return callAzurePronunciationChunkOnce(
+    wavChunk,
+    sampleRate,
+    cfg,
+    referenceText,
+    signal,
+    enableMiscue
+  );
 }
 
 /**
@@ -501,7 +569,7 @@ async function callAzurePronunciationChunk(
  */
 export async function assessPronunciationWithAzureDetailed(
   audioBuffer: Buffer,
-  referenceText?: string,
+  referenceOrOptions?: string | AzurePronunciationOptions,
   signal?: AbortSignal
 ): Promise<AzurePronunciationResult> {
   const cfg = getAzureSpeechConfig();
@@ -510,12 +578,63 @@ export async function assessPronunciationWithAzureDetailed(
   const parsed = parsePcmWav(audioBuffer);
   if (!parsed) return { status: "invalid_audio" };
 
-  const cleanReference = referenceText?.trim() || "";
-  const wavChunks = splitWavIntoSilenceChunks(parsed);
+  const opts: AzurePronunciationOptions =
+    typeof referenceOrOptions === "string"
+      ? { referenceText: referenceOrOptions }
+      : referenceOrOptions ?? {};
+
+  const cleanReference = opts.referenceText?.trim() || "";
+  const wavChunks = splitWavIntoSilenceChunksWithRanges(parsed);
+
+  let effectiveRefChunks: string[] | null =
+    Array.isArray(opts.referenceChunks) &&
+    opts.referenceChunks.length === wavChunks.length
+      ? opts.referenceChunks
+      : null;
+  let effectiveEnableMiscue = opts.enableMiscue;
+  let effectiveOverrideTranscript = opts.overrideTranscript?.trim() || "";
+
+  // 2-pass Speaking pipeline: when unscripted and GROQ_API_KEY is configured,
+  // run Pass 1 (Groq Whisper with IELTS question context) to get an accurate transcript,
+  // then align it 1-to-1 to Azure chunks for guided phoneme-level Pronunciation Assessment.
+  // Fails open to standard unscripted Azure STT if Groq is unconfigured, slow, or rate-limited.
+  if (!cleanReference && !effectiveRefChunks && isGroqWhisperConfigured()) {
+    const whisperResult = await transcribeWithGroqWhisper(audioBuffer, {
+      questionPrompt: opts.questionPrompt,
+      signal,
+    });
+    if (whisperResult) {
+      const aligned = alignWhisperTranscriptToChunks(wavChunks, whisperResult);
+      if (aligned && aligned.length === wavChunks.length) {
+        effectiveRefChunks = aligned;
+        if (typeof effectiveEnableMiscue !== "boolean") {
+          effectiveEnableMiscue = false;
+        }
+        if (!effectiveOverrideTranscript) {
+          effectiveOverrideTranscript = whisperResult.text;
+        }
+      }
+    }
+  }
+
+  const hasPerChunkRefs =
+    Array.isArray(effectiveRefChunks) &&
+    effectiveRefChunks.length === wavChunks.length;
+
   const chunkResults = await Promise.all(
-    wavChunks.map((chunk) =>
-      callAzurePronunciationChunk(chunk, parsed.sampleRate, cfg, cleanReference, signal)
-    )
+    wavChunks.map((chunk, idx) => {
+      const chunkRef = hasPerChunkRefs
+        ? (effectiveRefChunks![idx] || "").trim()
+        : cleanReference;
+      return callAzurePronunciationChunk(
+        chunk.buffer,
+        parsed.sampleRate,
+        cfg,
+        chunkRef,
+        signal,
+        effectiveEnableMiscue
+      );
+    })
   );
 
   // Fail closed on ANY chunk provider error or timeout (never silently drop chunks!)
@@ -595,8 +714,12 @@ export async function assessPronunciationWithAzureDetailed(
     }
   }
 
-  const transcript = transcripts.join(" ").replace(/\s+/g, " ").trim();
-  const minWords = cleanReference ? 1 : 2;
+  const azureTranscript = transcripts.join(" ").replace(/\s+/g, " ").trim();
+  const transcript = (effectiveOverrideTranscript || azureTranscript).trim();
+  const hasAnyReference = Boolean(
+    cleanReference || (hasPerChunkRefs && effectiveRefChunks!.some((r) => r.trim().length > 0))
+  );
+  const minWords = hasAnyReference ? 1 : 2;
   if (!transcript || words.length < minWords) return { status: "no_speech" };
 
   const accuracyScore = Math.round(accSum / totalWeight);
@@ -645,12 +768,12 @@ export async function assessPronunciationWithAzureDetailed(
  */
 export async function assessPronunciationWithAzure(
   audioBuffer: Buffer,
-  referenceText?: string,
+  referenceOrOptions?: string | AzurePronunciationOptions,
   signal?: AbortSignal
 ): Promise<AzurePronunciationAssessment | null> {
   const outcome = await assessPronunciationWithAzureDetailed(
     audioBuffer,
-    referenceText,
+    referenceOrOptions,
     signal
   );
   if (outcome.status === "ok") return outcome.assessment;
