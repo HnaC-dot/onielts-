@@ -56,7 +56,7 @@ export async function generateMetadata({
 
   const meta = await buildPublicPageMetadata({
     title: `Kho đề luyện thi IELTS chuẩn máy tính${pageSuffix}`,
-    description: `${pageSuffix ? `Trang ${currentPage}/${totalPages}. ` : ""}${c.publishedTestCount} đề luyện IELTS (${c.readingTestCount} Reading, ${c.listeningTestCount} Listening, ${c.writingTestCount} Writing, ${c.speakingTestCount} Speaking) có đáp án chi tiết.`,
+    description: `${pageSuffix ? `Trang ${currentPage}/${totalPages}. ` : ""}${c.publishedTestCount} đề luyện IELTS trên Ôn IELTS (onielts.vn): ${c.readingTestCount} Reading, ${c.listeningTestCount} Listening, ${c.writingTestCount} Writing, ${c.speakingTestCount} Speaking có đáp án chi tiết.`,
     pathname: canonicalPath,
     type: "website",
   });

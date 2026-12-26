@@ -49,7 +49,7 @@ import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 export async function generateMetadata() {
   const seo = await getSiteSeoSettings();
   const homeDescription =
-    "Luyện thi IELTS miễn phí trên Ôn IELTS: đề Cambridge 10–21 & Forecast 2026 chuẩn máy tính, đáp án giải thích Việt–Anh, chấm Writing & Speaking cùng Onie.";
+    "Luyện thi IELTS miễn phí trên Ôn IELTS (onielts.vn): đề Cambridge 10–21 & Forecast chuẩn máy tính, giải thích Việt–Anh, chấm Writing & Speaking cùng Onie.";
 
   return buildPublicPageMetadata({
     title: onieLabel(seo.defaultMetaTitle),
