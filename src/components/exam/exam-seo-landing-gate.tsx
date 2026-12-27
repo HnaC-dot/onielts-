@@ -29,6 +29,7 @@ import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import { readingPassageTitle } from "@/lib/reading-display";
 import { practiceGuides } from "@/lib/practice-guides";
 import {
+  detectWritingTaskProfile,
   extractNamedReadingPassages,
   getTestCollectionBlogHub,
 } from "@/lib/seo-clusters";
@@ -620,9 +621,11 @@ export function ExamSeoLandingGate({
                               task.imageAlt ||
                               `${displayTitle} — IELTS Writing Task 1`
                             }
+                            width={800}
+                            height={450}
                             loading="lazy"
                             decoding="async"
-                            className="mx-auto max-h-56 w-full object-contain"
+                            className="mx-auto aspect-[16/9] max-h-56 w-full object-contain"
                           />
                         </div>
                       </figure>
@@ -652,6 +655,37 @@ export function ExamSeoLandingGate({
               );
             })}
           </div>
+
+          {(() => {
+            const profile = detectWritingTaskProfile(writingTest.tasks);
+            return (
+              <Card className="p-5 space-y-3 border-emerald-200/70 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isEn
+                    ? `Prompt-Specific Strategy for ${titleEn}`
+                    : `Phân tích dạng đề & chiến thuật riêng cho ${titleVi}`}
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                    <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                      {isEn
+                        ? `Task 1 Format: ${profile.task1TypeEn}`
+                        : `Task 1 — Dạng ${profile.task1TypeVi}`}
+                    </p>
+                    <p className="mt-1">{isEn ? profile.task1FocusEn : profile.task1FocusVi}</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
+                    <p className="font-bold text-emerald-800 dark:text-emerald-300">
+                      {isEn
+                        ? `Task 2 Essay Type: ${profile.task2TypeEn}`
+                        : `Task 2 — Dạng ${profile.task2TypeVi}`}
+                    </p>
+                    <p className="mt-1">{isEn ? profile.task2FocusEn : profile.task2FocusVi}</p>
+                  </div>
+                </div>
+              </Card>
+            );
+          })()}
 
           <Card className="p-5 space-y-3 border-slate-200 dark:border-slate-800">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">

@@ -17,17 +17,17 @@ import { Card } from "@/components/ui/card";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
-    title: "Công cụ Tính điểm Band IELTS Online 2026 (Overall & 40 câu)",
+    title: "Cách tính điểm Band IELTS 2026–2027 (Overall & 40 câu)",
     description:
-      "Công cụ tính điểm Band IELTS Online miễn phí: tự động tính Overall 4 kỹ năng (làm tròn .25/.75), quy đổi 0–40 câu Reading & Listening, tính điểm Writing & One Skill Retake.",
+      "Cách tính điểm Band IELTS chuẩn IDP & BC: công cụ tính Overall 4 kỹ năng (làm tròn .25/.75), bảng quy đổi 0–40 câu Reading & Listening, tính điểm Writing Task 1 & 2 miễn phí.",
     pathname: "/band-calculator",
     keywords: [
-      "công cụ tính điểm IELTS",
-      "IELTS Band Calculator",
+      "cách tính điểm IELTS",
       "tính điểm IELTS online",
+      "bảng quy đổi điểm IELTS 40 câu",
+      "IELTS Band Calculator",
       "tính điểm Overall IELTS",
-      "quy đổi 40 câu IELTS Reading Listening",
-      "tính điểm Writing Task 1 Task 2",
+      "làm tròn điểm IELTS 0.25 0.75",
     ],
     type: "website",
   });

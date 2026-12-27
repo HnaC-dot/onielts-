@@ -5,6 +5,7 @@ import { getAuthState } from "@/lib/auth";
 import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
 import { SPEAKING_PILOT_SLUG } from "@/lib/speaking-pilot";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
+import { buildSpeakingTestSeoCopy } from "@/lib/seo-clusters";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { toSpeakingTest } from "@/lib/speaking-catalog";
 import { buildSpeakingFaqs } from "@/lib/speaking-seo";
@@ -33,24 +34,23 @@ export async function generateMetadata({
     .filter((t): t is string => Boolean(t));
   const isEn = locale === "en";
   const descriptionEn = rawRow?.seo_meta?.speaking?.metaDescriptionEn;
+  const seoCopy = buildSpeakingTestSeoCopy({
+    title: test.title,
+    source: test.source,
+    descriptionVi: rawRow?.description_vi,
+    topics,
+  });
   const metadata = await buildPublicPageMetadata({
-    title: `${test.title} — Đề IELTS Speaking Part 1–3, Onie chấm bài`,
+    title: seoCopy.title,
     description:
       slug === SPEAKING_PILOT_SLUG
         ? `Luyện ${test.title} đầy đủ ba Part với giọng đọc Anh-Anh và phản hồi về cách diễn đạt khi nộp bài.`
-        : rawRow?.description_vi ||
-          `Luyện thi ${test.title} (${test.source}) đầy đủ Part 1–3${topics.length ? ` (${topics.join(", ")})` : ""}: nghe câu hỏi giám khảo, thu âm trực tiếp và chấm phát âm với Onie.`,
+        : seoCopy.description,
     pathname: `/speaking/${test.slug}`,
     seoMeta: isEn && descriptionEn
       ? { ...rawRow?.seo_meta, metaDescription: descriptionEn, ogDescription: descriptionEn }
       : rawRow?.seo_meta,
-    keywords: [
-      test.title,
-      ...topics,
-      test.source,
-      "đề thi IELTS Speaking",
-      "luyện nói IELTS với Onie",
-    ],
+    keywords: seoCopy.keywords,
     type: "website",
   });
   if (isEn && descriptionEn && metadata.openGraph) {

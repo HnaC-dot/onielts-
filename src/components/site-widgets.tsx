@@ -131,6 +131,7 @@ export function SiteWidgets({
 
   useEffect(() => {
     if (!popupScheduled) return;
+    // Defer promotional modal past Mobile LCP window (4.5s) to protect Core Web Vitals
     const timer = setTimeout(() => {
       try {
         if (widgets.popup.frequency === "once_per_session") {
@@ -142,7 +143,7 @@ export function SiteWidgets({
       } catch {
         setPopupOpen(true);
       }
-    }, 650);
+    }, 4500);
     return () => clearTimeout(timer);
   }, [popupScheduled, widgets.popup.frequency, popupSignature, todayKey]);
 
@@ -152,13 +153,14 @@ export function SiteWidgets({
     if (suppressOverlays) {
       return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, onOpenSettings);
     }
-    const id = requestAnimationFrame(() => {
+    // Defer cookie banner slightly past initial paint so Mobile LCP & CLS stay unaffected
+    const timer = setTimeout(() => {
       if (readAnalyticsConsent() === null) {
         setCookieOpen(true);
       }
-    });
+    }, 2200);
     return () => {
-      cancelAnimationFrame(id);
+      clearTimeout(timer);
       window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, onOpenSettings);
     };
   }, [suppressOverlays]);

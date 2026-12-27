@@ -42,8 +42,9 @@ describe("Engineering Security & Isolation Guardrails", () => {
     expect(violations).toEqual([]);
   });
 
-  it("centralizes DeepSeek API strictly inside src/lib/ai.ts and removes Gemini/Groq runtime dependencies", () => {
+  it("centralizes DeepSeek in src/lib/ai.ts, Groq Whisper STT in src/lib/groq-whisper.ts, and removes Gemini", () => {
     const deepSeekCallers: string[] = [];
+    const groqCallers: string[] = [];
     const removedProviders: string[] = [];
     for (const file of srcFiles) {
       const content = fs.readFileSync(file, "utf-8");
@@ -52,16 +53,27 @@ describe("Engineering Security & Isolation Guardrails", () => {
         deepSeekCallers.push(rel);
       }
       if (
-        content.includes("@google/genai") ||
         content.includes("api.groq.com") ||
-        content.includes("GROQ_API_KEY") ||
+        content.includes("process.env.GROQ_API_KEY")
+      ) {
+        groqCallers.push(rel);
+      }
+      if (
+        content.includes("@google/genai") ||
         content.includes("GEMINI_API_KEY")
       ) {
         removedProviders.push(rel);
       }
     }
     expect(deepSeekCallers).toEqual(["src/lib/ai.ts"]);
+    expect(groqCallers).toEqual(["src/lib/groq-whisper.ts"]);
     expect(removedProviders).toEqual([]);
+
+    const groqSource = fs.readFileSync(
+      path.resolve(process.cwd(), "src/lib/groq-whisper.ts"),
+      "utf-8"
+    );
+    expect(groqSource).toContain('import "server-only"');
   });
 
   it("includes prompt-injection delimiter neutralization in src/lib/ai.ts", () => {

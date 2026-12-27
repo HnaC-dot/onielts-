@@ -487,3 +487,276 @@ export function buildObjectiveTestSeoCopy(params: {
       `Luyện đề thi IELTS ${params.skill.toUpperCase()} (${params.module === "academic" ? "Academic" : "General"}) ${params.questionCount} câu, ${params.durationMinutes} phút tự chấm điểm trên Ôn IELTS.`,
   };
 }
+
+export interface WritingTaskProfile {
+  task1TypeVi: string;
+  task1TypeEn: string;
+  task1FocusVi: string;
+  task1FocusEn: string;
+  task2TypeVi: string;
+  task2TypeEn: string;
+  task2FocusVi: string;
+  task2FocusEn: string;
+}
+
+export function detectWritingTaskProfile(
+  tasks: ReadonlyArray<{ partNumber: 1 | 2; promptParagraphs: readonly string[] }>
+): WritingTaskProfile {
+  const t1Text = (tasks.find((t) => t.partNumber === 1)?.promptParagraphs ?? []).join(" ").toLowerCase();
+  const t2Text = (tasks.find((t) => t.partNumber === 2)?.promptParagraphs ?? []).join(" ").toLowerCase();
+
+  let task1TypeVi = "biểu đồ số liệu tổng hợp";
+  let task1TypeEn = "visual data report";
+  let task1FocusVi = "Nêu xu hướng nổi bật nhất trong Overview và nhóm số liệu theo giai đoạn hoặc nhóm cao/thấp thay vì liệt kê từng con số rời rạc.";
+  let task1FocusEn = "Summarise the main trends in a clear Overview and group figures logically instead of listing every single number.";
+
+  if (/\bmap[s]?\b|\bplan[s]?\b|\blayout\b|\bsite\b|\btown\b|\bcity centre\b/.test(t1Text)) {
+    task1TypeVi = "bản đồ (Maps)";
+    task1TypeEn = "maps comparison";
+    task1FocusVi = "Mô tả sự thay đổi theo phương hướng (north/south/east/west), dùng thì bị động quá khứ/hiện tại hoàn thành và động từ chuyển đổi (was replaced by, expanded, relocated).";
+    task1FocusEn = "Describe spatial changes using compass directions, passive voice, and transformation verbs (replaced by, expanded, converted into).";
+  } else if (/\bprocess\b|\bdiagram\b|\bcycle\b|\bstages?\b|\bhow\s+.*\s+(?:is|are)\s+(?:made|produced|manufactured|recycled|generated)/.test(t1Text)) {
+    task1TypeVi = "quy trình (Process Diagram)";
+    task1TypeEn = "process diagram";
+    task1FocusVi = "Nêu rõ tổng số bước, điểm bắt đầu và kết thúc trong Overview; dùng câu bị động thì hiện tại đơn và từ nối trình tự (initially, subsequently, once, finally).";
+    task1FocusEn = "State total stages plus start/end points in the Overview; use present simple passive and clear sequencing linkers.";
+  } else if (/\bline\s+graph\b|\bgraph\s+below\b/.test(t1Text)) {
+    task1TypeVi = "biểu đồ đường (Line Graph)";
+    task1TypeEn = "line graph";
+    task1FocusVi = "Tập trung mô tả xu hướng tăng/giảm theo thời gian, điểm giao nhau và mốc đỉnh/đáy; đa dạng động từ & danh từ xu hướng (rose steadily, peaked at, experienced a sharp decline).";
+    task1FocusEn = "Highlight upward/downward trends over time, crossover points, and peaks/troughs with varied trend vocabulary.";
+  } else if (/\bbar\s+chart\b|\bbar\s+graph\b/.test(t1Text)) {
+    task1TypeVi = "biểu đồ cột (Bar Chart)";
+    task1TypeEn = "bar chart";
+    task1FocusVi = "Ưu tiên so sánh nhóm cao nhất – thấp nhất và chênh lệch gấp đôi/gấp ba (twice as high as, accounted for a substantially larger share).";
+    task1FocusEn = "Prioritise top/bottom comparisons and proportional multiples rather than describing bars one by one.";
+  } else if (/\bpie\s+chart\b/.test(t1Text)) {
+    task1TypeVi = "biểu đồ tròn (Pie Chart)";
+    task1TypeEn = "pie chart";
+    task1FocusVi = "Dùng linh hoạt từ vựng tỷ trọng (accounted for, constituted, made up, a quarter, just over a third) và gộp các mục nhỏ vào cùng 1 câu.";
+    task1FocusEn = "Vary proportion expressions (accounted for, made up, a third) and group minor categories concisely.";
+  } else if (/\btable\b/.test(t1Text)) {
+    task1TypeVi = "bảng số liệu (Table)";
+    task1TypeEn = "data table";
+    task1FocusVi = "Chọn lọc số liệu cực trị (cao nhất, thấp nhất, thay đổi mạnh nhất) và nhóm các hàng/cột có xu hướng tương đồng để bài mạch lạc.";
+    task1FocusEn = "Select extremes (highest, lowest, largest shift) and group rows/columns sharing similar patterns.";
+  } else if (/\bletter\b|\bwrite\s+to\b/.test(t1Text)) {
+    task1TypeVi = "viết thư General Training (Letter)";
+    task1TypeEn = "General Training letter";
+    task1FocusVi = "Xác định đúng văn phong (Formal / Semi-formal / Informal), trả lời đầy đủ cả 3 gạch đầu dòng đề bài và mở/kết thư tự nhiên.";
+    task1FocusEn = "Match tone (Formal/Semi-formal/Informal) consistently and address every bullet point thoroughly.";
+  }
+
+  let task2TypeVi = "Nghị luận học thuật (Academic Essay)";
+  let task2TypeEn = "Academic Essay";
+  let task2FocusVi = "Lập luận rõ ràng theo 4 đoạn, mỗi đoạn thân bài phát triển sâu 1 luận điểm chính kèm ví dụ cụ thể thay vì liệt kê nhiều ý dàn trải.";
+  let task2FocusEn = "Write 4 structured paragraphs with one deeply developed central idea and concrete example per body paragraph.";
+
+  if (/agree\s+or\s+disagree|to\s+what\s+extent\s+do\s+you\s+agree/.test(t2Text)) {
+    task2TypeVi = "Agree / Disagree (Opinion Essay)";
+    task2TypeEn = "Agree or Disagree (Opinion Essay)";
+    task2FocusVi = "Nêu quan điểm nhất quán ngay từ Mở bài (hoàn toàn đồng ý/không đồng ý hoặc đồng ý một phần) và giữ vững lập trường xuyên suốt tới Kết bài.";
+    task2FocusEn = "State a clear, consistent stance in the Introduction and sustain it through every body paragraph and the Conclusion.";
+  } else if (/discuss\s+both\s+(?:these\s+)?views|both\s+sides/.test(t2Text)) {
+    task2TypeVi = "Discuss Both Views & Give Opinion";
+    task2TypeEn = "Discussion + Opinion Essay";
+    task2FocusVi = "Phân tích cân bằng cả hai quan điểm (mỗi thân bài 1 vế) và thể hiện rõ quan điểm cá nhân ở Mở bài, Thân bài 2 và Kết bài.";
+    task2FocusEn = "Examine both perspectives fairly (one per body paragraph) while making your own position unmistakable.";
+  } else if (/advantages?\s+(?:outweigh|and\s+disadvantages?)|positive\s+or\s+negative/.test(t2Text)) {
+    task2TypeVi = "Advantages & Disadvantages";
+    task2TypeEn = "Advantages & Disadvantages Essay";
+    task2FocusVi = "Nếu đề hỏi 'outweigh', cần khẳng định rõ lợi ích hay bất lợi vượt trội hơn và chứng minh mức độ quan trọng tương đối ở phần thân bài.";
+    task2FocusEn = "When asked if advantages outweigh disadvantages, take a clear evaluative stance and justify why one side matters more.";
+  } else if (/causes?\b|reasons?\b.*solutions?\b|problems?\b.*solutions?\b|measures?\s+can\s+be\s+taken/.test(t2Text)) {
+    task2TypeVi = "Problem / Cause & Solution";
+    task2TypeEn = "Problem/Cause & Solution Essay";
+    task2FocusVi = "Thân bài 1 đi sâu 2 nguyên nhân/vấn đề gốc rễ; Thân bài 2 đề xuất giải pháp thực tế tương ứng trực tiếp với từng nguyên nhân.";
+    task2FocusEn = "Dedicate Body 1 to 2 root causes/problems and Body 2 to directly matched, actionable solutions.";
+  } else if ((t2Text.match(/\?/g) ?? []).length >= 2) {
+    task2TypeVi = "Two-Part Question (2 câu hỏi)";
+    task2TypeEn = "Two-Part Question Essay";
+    task2FocusVi = "Trả lời trọn vẹn cả 2 câu hỏi của đề ngay trong Mở bài và dành riêng mỗi đoạn thân bài xử lý dứt điểm 1 câu hỏi.";
+    task2FocusEn = "Answer both questions briefly in the Introduction and dedicate one full body paragraph to each question.";
+  }
+
+  return {
+    task1TypeVi,
+    task1TypeEn,
+    task1FocusVi,
+    task1FocusEn,
+    task2TypeVi,
+    task2TypeEn,
+    task2FocusVi,
+    task2FocusEn,
+  };
+}
+
+export function buildWritingTestSeoCopy(params: {
+  title: string;
+  source: string;
+  descriptionVi?: string | null;
+  task1TypeVi: string;
+  task2TypeVi: string;
+}): { title: string; description: string; keywords: string[] } {
+  const base = params.title.trim();
+  const title =
+    base.length > 44
+      ? `${base} — Đề & Bài Mẫu Band 8.0`
+      : `${base} — Đề Writing Task 1 & 2, Bài Mẫu Band 8.0`;
+  const description =
+    params.descriptionVi?.trim() && params.descriptionVi.trim().length >= 80 && /bài mẫu/i.test(params.descriptionVi)
+      ? params.descriptionVi.trim()
+      : `Luyện ${base} (${params.source}): Task 1 dạng ${params.task1TypeVi} & Task 2 dạng ${params.task2TypeVi}. Đề gốc chuẩn máy tính, dàn ý chi tiết, bài mẫu Band 8.0 & chấm 4 tiêu chí.`;
+  return {
+    title,
+    description,
+    keywords: [
+      base,
+      `bài mẫu ${base}`,
+      `${base} Task 1`,
+      `${base} Task 2`,
+      params.task1TypeVi,
+      params.task2TypeVi,
+      params.source,
+    ],
+  };
+}
+
+export function buildSpeakingTestSeoCopy(params: {
+  title: string;
+  source: string;
+  descriptionVi?: string | null;
+  topics: readonly string[];
+}): { title: string; description: string; keywords: string[] } {
+  const base = params.title.trim();
+  const cleanTopics = params.topics.map((t) => t.trim()).filter(Boolean);
+  const title =
+    base.length > 44
+      ? `${base} — Part 1–3 & Bài Mẫu`
+      : `${base} — Đề Speaking Part 1–3 & Bài Mẫu Band 8.0`;
+  const topicText = cleanTopics.length > 0 ? ` Chủ đề: ${cleanTopics.join(", ")}.` : "";
+  const description =
+    params.descriptionVi?.trim() && params.descriptionVi.trim().length >= 80 && /bài mẫu/i.test(params.descriptionVi)
+      ? params.descriptionVi.trim()
+      : `Luyện ${base} (${params.source}) trọn bộ Part 1, Cue Card Part 2 & Part 3.${topicText} Giọng giám khảo Anh–Anh, thu âm trực tiếp, chấm IPA & bài mẫu Band 8.0.`;
+  return {
+    title,
+    description,
+    keywords: [
+      base,
+      `bài mẫu ${base}`,
+      `${base} Part 1 2 3`,
+      ...cleanTopics,
+      params.source,
+    ],
+  };
+}
+
+export interface CollectionDirectoryRule {
+  slug: string;
+  titleVi: string;
+  titleEn: string;
+  hubHref: string;
+  matches: (test: { slug: string; skill: IeltsTest["skill"]; title_vi: string; title_en: string }) => boolean;
+}
+
+const COLLECTION_DIRECTORIES: readonly CollectionDirectoryRule[] = [
+  {
+    slug: "tron-bo-ielts-vol-7-reading-listening-audio-transcript-dap-an",
+    titleVi: "Toàn bộ đề IELTS Vol 7 (Reading & Listening) đang mở luyện tập",
+    titleEn: "All live IELTS Vol 7 (Reading & Listening) practice tests",
+    hubHref: "/tests?source=ielts-vol",
+    matches: (t) => t.slug.toLowerCase().includes("vol-7"),
+  },
+  {
+    slug: "tron-bo-ielts-vol-8-va-vol-9-reading-listening-dap-an",
+    titleVi: "Toàn bộ đề IELTS Vol 8 & Vol 9 đang mở luyện tập",
+    titleEn: "All live IELTS Vol 8 & Vol 9 practice tests",
+    hubHref: "/tests?source=ielts-vol",
+    matches: (t) => t.slug.toLowerCase().includes("vol-8") || t.slug.toLowerCase().includes("vol-9"),
+  },
+  {
+    slug: "tron-bo-ielts-listening-vol-10-audio-transcript-dap-an",
+    titleVi: "Toàn bộ đề IELTS Listening Vol 10 có Audio & Transcript",
+    titleEn: "All live IELTS Listening Vol 10 practice tests",
+    hubHref: "/tests/listening?source=ielts-vol",
+    matches: (t) => t.skill === "listening" && t.slug.toLowerCase().includes("vol-10"),
+  },
+  {
+    slug: "tron-bo-ielts-reading-vol-10-co-dap-an-va-giai-thich",
+    titleVi: "Toàn bộ đề IELTS Reading Vol 10 có đáp án & giải thích",
+    titleEn: "All live IELTS Reading Vol 10 practice tests",
+    hubHref: "/tests/reading?source=ielts-vol",
+    matches: (t) => t.skill === "reading" && t.slug.toLowerCase().includes("vol-10"),
+  },
+  {
+    slug: "bo-de-ielts-recent-actual-test-va-vol-1-9-co-dap-an",
+    titleVi: "Danh sách đề IELTS Recent Actual Test & Vol 1–9 nổi bật",
+    titleEn: "Featured IELTS Recent Actual Tests & Vol 1–9",
+    hubHref: "/tests?source=ielts-vol",
+    matches: (t) => {
+      const s = t.slug.toLowerCase();
+      return /vol-[1-9]\b|recent-actual/.test(s);
+    },
+  },
+  {
+    slug: "giai-chi-tiet-cambridge-ielts-21-full-4-ky-nang",
+    titleVi: "Toàn bộ đề Cambridge IELTS 21 (4 kỹ năng) đang mở luyện tập",
+    titleEn: "All live Cambridge IELTS 21 (4 skills) tests",
+    hubHref: "/tests?source=cambridge",
+    matches: (t) => /\bcam(?:bridge-ielts-)?21\b/.test(t.slug.toLowerCase()),
+  },
+  {
+    slug: "giai-chi-tiet-cambridge-ielts-20-full-4-ky-nang",
+    titleVi: "Toàn bộ đề Cambridge IELTS 20 (4 kỹ năng) đang mở luyện tập",
+    titleEn: "All live Cambridge IELTS 20 (4 skills) tests",
+    hubHref: "/tests?source=cambridge",
+    matches: (t) => /\bcam(?:bridge-ielts-)?20\b/.test(t.slug.toLowerCase()),
+  },
+  {
+    slug: "giai-chi-tiet-cambridge-ielts-19-full-4-ky-nang",
+    titleVi: "Toàn bộ đề Cambridge IELTS 19 (4 kỹ năng) đang mở luyện tập",
+    titleEn: "All live Cambridge IELTS 19 (4 skills) tests",
+    hubHref: "/tests?source=cambridge",
+    matches: (t) => /\bcam(?:bridge-ielts-)?19\b/.test(t.slug.toLowerCase()),
+  },
+  {
+    slug: "tron-bo-cambridge-ielts-10-21-co-dap-an",
+    titleVi: "Kho đề Cambridge IELTS 10–21 (Reading, Listening, Writing, Speaking)",
+    titleEn: "Cambridge IELTS 10–21 Practice Tests",
+    hubHref: "/tests?source=cambridge",
+    matches: (t) => getTestSource(t) === "cambridge",
+  },
+  {
+    slug: "tron-bo-ielts-trainer-1-va-2-co-dap-an-va-giai-thich",
+    titleVi: "Toàn bộ đề IELTS Trainer 1 & 2 đang mở luyện tập",
+    titleEn: "All live IELTS Trainer 1 & 2 practice tests",
+    hubHref: "/tests?source=trainer",
+    matches: (t) => getTestSource(t) === "trainer",
+  },
+  {
+    slug: "tron-bo-collins-practice-tests-for-ielts-1-2-3-co-dap-an",
+    titleVi: "Toàn bộ đề Collins Practice Tests for IELTS 1, 2, 3",
+    titleEn: "All live Collins Practice Tests for IELTS 1, 2 & 3",
+    hubHref: "/tests?source=collins",
+    matches: (t) => getTestSource(t) === "collins",
+  },
+  {
+    slug: "tron-bo-road-to-ielts-reading-listening-audio-dap-an",
+    titleVi: "Toàn bộ đề Road to IELTS (Reading & Listening)",
+    titleEn: "All live Road to IELTS practice tests",
+    hubHref: "/tests?source=road-to-ielts",
+    matches: (t) => getTestSource(t) === "road-to-ielts",
+  },
+  {
+    slug: "official-cambridge-guide-to-ielts-listening-audio-transcript-dap-an",
+    titleVi: "Toàn bộ đề Official Cambridge Guide to IELTS Listening",
+    titleEn: "All live Official Cambridge Guide to IELTS Listening tests",
+    hubHref: "/tests/listening?source=official-guide",
+    matches: (t) => t.skill === "listening" && getTestSource(t) === "official-guide",
+  },
+];
+
+export function getCollectionDirectoryByBlogSlug(slug: string): CollectionDirectoryRule | undefined {
+  return COLLECTION_DIRECTORIES.find((item) => item.slug === slug);
+}

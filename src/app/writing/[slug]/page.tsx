@@ -5,6 +5,7 @@ import { getAuthState } from "@/lib/auth";
 import { getIeltsTestBySlug, getIeltsTestSummaries } from "@/lib/db";
 import { toPublishedWritingTest } from "@/lib/writing-catalog";
 import { getTestSource } from "@/lib/test-sources";
+import { buildWritingTestSeoCopy, detectWritingTaskProfile } from "@/lib/seo-clusters";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { buildExamReturnPath, requireExamAuth } from "@/lib/exam-auth";
 import { ExamSeoLandingGate } from "@/components/exam/exam-seo-landing-gate";
@@ -31,24 +32,23 @@ export async function generateMetadata({
   };
 
   const task1 = test.tasks[0];
+  const profile = detectWritingTaskProfile(test.tasks);
+  const seoCopy = buildWritingTestSeoCopy({
+    title: test.title,
+    source: test.source,
+    descriptionVi: rawRow?.description_vi,
+    task1TypeVi: profile.task1TypeVi,
+    task2TypeVi: profile.task2TypeVi,
+  });
 
   return buildPublicPageMetadata({
-    title: `${test.title} — Đề IELTS Writing Task 1 & 2, Onie chấm bài`,
-    description:
-      rawRow?.description_vi ||
-      `Làm bài ${test.title} (${test.source}) với đủ Task 1, Task 2, ảnh biểu đồ gốc và nhận điểm IELTS Writing từ Onie theo 4 tiêu chí.`,
+    title: seoCopy.title,
+    description: seoCopy.description,
     pathname: `/writing/${test.slug}`,
     imageUrl: task1?.imageUrl ?? undefined,
     imageAlt: task1?.imageAlt ?? undefined,
     seoMeta: rawRow?.seo_meta,
-    keywords: [
-      test.title,
-      `${test.title} Task 1`,
-      `${test.title} Task 2`,
-      test.source,
-      "luyện thi IELTS Writing",
-      "chấm bài IELTS Writing với Onie",
-    ],
+    keywords: seoCopy.keywords,
     type: "website",
   });
 }

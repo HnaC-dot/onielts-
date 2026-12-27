@@ -27,10 +27,12 @@ import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { speakingStudyGuideHref } from "@/lib/practice-guides";
 import {
   FORECAST_Q1_2027_MASTER_HUB,
+  getCollectionDirectoryByBlogSlug,
   getForecastClusterByBlogSlug,
   getForecastQ1_2027UpgradeLink,
   isForecastHubClusterSlug,
 } from "@/lib/seo-clusters";
+import { CollectionLiveTestDirectory } from "@/components/seo/collection-live-test-directory";
 import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
 import { ForecastLiveTestDirectory } from "@/components/seo/forecast-live-test-directory";
 import {
@@ -144,6 +146,7 @@ export default async function BlogDetailPage({
   const articlePath = `/blog/${post.slug}`;
   const canonicalShareUrl = `${getAppBaseUrl()}${articlePath}`;
   const forecastPillar = getForecastClusterByBlogSlug(post.slug);
+  const collectionDirectory = !forecastPillar ? getCollectionDirectoryByBlogSlug(post.slug) : undefined;
   const forecastQ1Upgrade = getForecastQ1_2027UpgradeLink(post.slug);
   const showForecastCluster = isForecastHubClusterSlug(post.slug);
 
@@ -379,6 +382,10 @@ export default async function BlogDetailPage({
             <ForecastLiveTestDirectory skill={forecastPillar.skill} isEn={isEn} />
           )}
 
+          {collectionDirectory && (
+            <CollectionLiveTestDirectory rule={collectionDirectory} isEn={isEn} />
+          )}
+
           {articlePath === speakingStudyGuideHref && (
             <section aria-labelledby="speaking-recording-check" className="space-y-3 border-t border-slate-100 pt-6 dark:border-slate-800">
               <h2 id="speaking-recording-check" className="text-lg font-bold text-slate-900 dark:text-white">
@@ -455,6 +462,12 @@ export default async function BlogDetailPage({
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                 >
                   {isEn ? "About us" : "Về đội ngũ"}
+                </Link>
+                <Link
+                  href="/band-calculator"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                >
+                  {isEn ? "Band Calculator" : "Tính điểm IELTS"}
                 </Link>
                 <Link
                   href="/tests"

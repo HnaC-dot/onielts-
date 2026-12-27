@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React from "react";
+import Image from "next/image";
 import {
   BookMarked,
   BookOpen,
@@ -144,6 +145,22 @@ export interface BlogCoverProps {
   fetchPriority?: "high" | "low" | "auto";
 }
 
+function canUseNextImage(url: string): boolean {
+  const trimmed = url.trim();
+  if (trimmed.startsWith("/")) return true;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    return (
+      host.endsWith(".supabase.co") ||
+      host.endsWith(".r2.dev") ||
+      host.endsWith(".ytimg.com") ||
+      host === "img.youtube.com"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function BlogCover({
   coverImageUrl,
   alt,
@@ -161,6 +178,29 @@ export function BlogCover({
       : "aspect-[1200/630] w-full overflow-hidden bg-slate-100 dark:bg-slate-900";
 
   if (!isGenericBlogCover(coverImageUrl)) {
+    const imgClass =
+      variant === "card"
+        ? "h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
+        : "h-full w-full object-cover";
+    if (canUseNextImage(coverImageUrl!)) {
+      return (
+        <div className={containerClass}>
+          <Image
+            src={coverImageUrl!}
+            alt={alt}
+            width={1200}
+            height={630}
+            sizes={
+              variant === "hero"
+                ? "(max-width: 768px) 100vw, 768px"
+                : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
+            }
+            priority={variant === "hero" || fetchPriority === "high"}
+            className={imgClass}
+          />
+        </div>
+      );
+    }
     return (
       <div className={containerClass}>
         <img
@@ -171,11 +211,7 @@ export function BlogCover({
           loading={loading}
           fetchPriority={fetchPriority}
           decoding="async"
-          className={
-            variant === "card"
-              ? "h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
-              : "h-full w-full object-cover"
-          }
+          className={imgClass}
         />
       </div>
     );
