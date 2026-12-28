@@ -111,6 +111,15 @@ describe("Production Hardening & Ops Readiness (Ported onto latest main)", () =>
     expect(opsCronsYml).toContain("/api/cron/publish-scheduled");
     expect(opsCronsYml).toContain("/api/cron/expire-pending-orders");
 
+    const pgCronSql = readRel("supabase/migrations/0039_supabase_pg_cron_ops.sql");
+    expect(pgCronSql).toContain("CREATE SCHEMA IF NOT EXISTS private;");
+    expect(pgCronSql).toContain("SECURITY INVOKER");
+    expect(pgCronSql).not.toContain("SECURITY DEFINER");
+    expect(pgCronSql).toContain("vault.decrypted_secrets");
+    expect(pgCronSql).toContain("'/api/cron/publish-scheduled'");
+    expect(pgCronSql).toContain("'/api/cron/expire-pending-orders'");
+    expect(pgCronSql).toContain("cron.schedule");
+
     const sql = readRel("supabase/migrations/0014_prod_hardening_rls_rpcs_and_ops.sql");
     expect(sql).toContain('DROP POLICY IF EXISTS "orders_insert_own_pending"');
     expect(sql).toContain('DROP POLICY IF EXISTS "ai_usage_insert_own_or_admin"');

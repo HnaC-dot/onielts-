@@ -1,8 +1,9 @@
-name: Scheduled Ops Crons (Blog Publish & Order Expiry)
+name: Scheduled Ops Crons (Blog Publish & Order Expiry Fallback)
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # Off-peak fallback schedule (primary 30-min trigger runs via Supabase pg_cron + pg_net in migration 0039)
+    - cron: "13,43 * * * *"
   workflow_dispatch:
 
 permissions:

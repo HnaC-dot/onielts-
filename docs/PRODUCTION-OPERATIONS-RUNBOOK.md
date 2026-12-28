@@ -29,14 +29,25 @@ SUPABASE_DB_URL=postgresql://... npm run test:rls
    - Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (dedicated Production DB).
 3. **PayOS VietQR Live Webhook:**
    - Register `https://onielts.vn/api/webhooks/payos` in PayOS Dashboard and copy live `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`.
-4. **Scheduled Cron Jobs (`vercel.json` + `.github/workflows/ops-crons.yml` — Vercel Free compatible):**
-   - Generate a 32-byte secret (`openssl rand -hex 32`) and save as `CRON_SECRET` in Vercel and GitHub Actions Secrets (along with `PRODUCTION_SITE_URL=https://onielts.vn`).
+4. **Scheduled Cron Jobs (`vercel.json` + Supabase `pg_cron`/`pg_net` + `.github/workflows/ops-crons.yml` — Vercel Free compatible):**
+   - Generate a 32-byte secret (`openssl rand -hex 32`) and save as `CRON_SECRET` in Vercel, GitHub Actions Secrets (along with `PRODUCTION_SITE_URL=https://onielts.vn`), and **Supabase Vault** (`ops_cron_secret`):
+     ```sql
+     -- One-time setup in Supabase Dashboard -> SQL Editor (after applying migration 0039):
+     SELECT vault.create_secret('<CRON_SECRET>', 'ops_cron_secret', 'Bearer secret for /api/cron/*');
+     ```
    - Active schedules:
      - **Vercel Cron (`vercel.json`, daily — fits Vercel Free 1-cron limit):**
        - `0 1 * * *` → `/api/cron/premium-reminders` (08:00 UTC+7 daily expiry reminders T-7d / T-1d; tune `RESEND_REMINDER_DAILY_CAP` for Resend Free)
-     - **GitHub Actions (`.github/workflows/ops-crons.yml`, every 30 min):**
-       - `*/30 * * * *` → `/api/cron/publish-scheduled` (promotes scheduled blog posts + revalidates cache)
-       - `*/30 * * * *` → `/api/cron/expire-pending-orders` (expires abandoned pending orders > 2h)
+     - **Supabase `pg_cron` + `pg_net` (primary, `supabase/migrations/0039_supabase_pg_cron_ops.sql`, every 30 min):**
+       - `*/30 * * * *` (`onielts-publish-scheduled`) → `/api/cron/publish-scheduled` (promotes scheduled blog posts + revalidates cache)
+       - `5,35 * * * *` (`onielts-expire-pending-orders`) → `/api/cron/expire-pending-orders` (expires abandoned pending orders > 2h)
+     - **GitHub Actions (`.github/workflows/ops-crons.yml`, off-peak fallback `13,43 * * * *` + manual `workflow_dispatch`):**
+       - Redundant trigger for both endpoints in case Supabase `pg_net` is temporarily unavailable (note: GitHub Actions `schedule` alone can experience 3–10h delays, so Supabase `pg_cron` is the primary SLA driver).
+   - Verify Supabase cron execution:
+     ```sql
+     SELECT jobid, jobname, schedule, active FROM cron.job ORDER BY jobid;
+     SELECT id, status_code, created FROM net._http_response ORDER BY id DESC LIMIT 10;
+     ```
 5. **Uptime & Error Monitoring:**
    - Point BetterStack / UptimeRobot to `GET https://onielts.vn/api/health` (checks real Postgres connectivity within 3s, returns `200` or `503`).
    - Set `SENTRY_DSN` in Vercel to automatically forward unhandled server errors via `src/instrumentation.ts` and `src/lib/logger.ts`.
@@ -53,6 +64,11 @@ SUPABASE_DB_URL=postgresql://... npm run test:rls
 - **Recovery Point Objective (RPO):** `<= 24 hours` for PostgreSQL, Supabase Storage (`cms-media`, `speaking-audio`, `writing-charts`), and Cloudflare R2 public exam media (`R2_PUBLIC_MEDIA_BUCKET` mirrored to a second versioned S3/B2 provider).
 - **Recovery Time Objective (RTO):** `<= 4 hours` for full database + media restoration on a fresh Supabase/Postgres target; `< 10 minutes` for application-only rollback via Vercel.
 - **PostgreSQL Major Version Pinning:** Set GitHub repository variable `BACKUP_POSTGRES_IMAGE` (e.g. `postgres:17-alpine`) to match `SELECT version();` on Production so `pg_dump` archives always restore cleanly.
+- **Required GitHub Actions Secrets for `.github/workflows/nightly-backup.yml` (fail-closed — workflow fails intentionally if any mandatory secret is missing):**
+  - Database & encryption: `SUPABASE_DIRECT_DB_URL`, `BACKUP_GPG_PASSPHRASE`
+  - Offsite S3/R2 backup target: `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`
+  - Supabase Storage S3 source: `SUPABASE_STORAGE_S3_ENDPOINT`, `SUPABASE_STORAGE_ACCESS_KEY`, `SUPABASE_STORAGE_SECRET_KEY`
+  - Optional R2 public media secondary mirror: `R2_PUBLIC_MEDIA_BUCKET`, `R2_MEDIA_S3_ENDPOINT`, `R2_MEDIA_ACCESS_KEY`, `R2_MEDIA_SECRET_KEY`, `SECONDARY_MEDIA_BACKUP_BUCKET`, `SECONDARY_S3_ENDPOINT`, `SECONDARY_S3_ACCESS_KEY`, `SECONDARY_S3_SECRET_KEY`
 - **Non-Destructive Mirroring & Retention:** Storage and R2 media syncs use `rclone sync --backup-dir .../archive/$stamp` (without `--size-only`) so accidental deletions or same-size corruptions are moved to timestamped archives instead of erasing the only backup copy. Configure a bucket lifecycle rule (30–90 days per DSAR policy) on both `snapshots/` and `*-archive/` prefixes.
 
 For a restore drill, use an isolated Supabase/PostgreSQL instance on a matching major version. Disable outbound integrations in any restore target that contains copied data. Match the project's roles and extensions before importing. Keep Auth rows and Storage data private.
