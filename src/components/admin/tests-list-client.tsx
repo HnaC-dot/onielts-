@@ -341,7 +341,7 @@ export function TestsListClient({
             <span className="rounded bg-amber-200/70 px-1 font-semibold dark:bg-amber-900/70">Đề mẫu</span>).
             Đề mẫu đã xóa sẽ <strong>không tự xuất hiện lại</strong>.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"

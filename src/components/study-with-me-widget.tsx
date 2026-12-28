@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -168,12 +169,28 @@ function sliderTrackBackground(level: number, active: boolean): string {
 export default function StudyWithMeWidget({
   en,
   liftBottom = false,
+  slot,
 }: {
   en: boolean;
   liftBottom?: boolean;
+  slot?: HTMLElement | null;
 }) {
   const ownerId = useAuthOwnerId();
   const [expanded, setExpanded] = useState(false);
+  const timerPanel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!slot || !expanded) return;
+    const panel = timerPanel.current;
+    panel?.querySelector("button")?.focus();
+    function minimize(event: KeyboardEvent) {
+      if (event.key === "Escape" && panel?.contains(document.activeElement)) setExpanded(false);
+    }
+    document.addEventListener("keydown", minimize);
+    return () => {
+      document.removeEventListener("keydown", minimize);
+      requestAnimationFrame(() => slot.querySelector("button")?.focus({ preventScroll: true }));
+    };
+  }, [slot, expanded]);
   const [onlineCount, setOnlineCount] = useState(1);
   const [currentHour, setCurrentHour] = useState<number>(() => new Date().getHours());
   const [pomodoro, setPomodoro] = useState<StoredPomodoroState>(() => loadPomodoroState());
@@ -542,14 +559,15 @@ export default function StudyWithMeWidget({
       ? `Study With Onie (${pomodoro.phase === "break" ? "Break" : "Focus"} ${collapsedTimerLabel}${ambientShortLabel ? ` · ${ambientShortLabel}` : ""})`
       : `Ngồi học cùng Onie (${pomodoro.phase === "break" ? "Nghỉ" : "Tập trung"} ${collapsedTimerLabel}${ambientShortLabel ? ` · ${ambientShortLabel}` : ""})`;
 
-    return (
-      <div className={`fixed ${positionClass} z-30 print:hidden`}>
+    const launcher = (
+      <div className={slot ? "print:hidden" : `fixed ${positionClass} z-30 print:hidden`}>
         <div className="group relative flex items-center">
           <button
             type="button"
             onClick={() => setExpanded(true)}
             aria-expanded={false}
-            aria-label={fullAriaLabel}
+            aria-label={slot ? undefined : fullAriaLabel}
+            aria-describedby={slot ? "home-study-timer-description" : undefined}
             title={
               ambientShortLabel ? `${hoverTitle} · ${ambientShortLabel}` : hoverTitle
             }
@@ -559,6 +577,7 @@ export default function StudyWithMeWidget({
                 : "border-emerald-200/90 hover:border-emerald-400 dark:border-emerald-800/80 dark:hover:border-emerald-600"
             }`}
           >
+            {slot && <span>{en ? "Focus timer" : "Hẹn giờ học"}{" "}</span>}
             <span className="flex items-center gap-1.5">
               <span className="relative flex h-2 w-2 shrink-0">
                 <span
@@ -593,6 +612,7 @@ export default function StudyWithMeWidget({
             </span>
           </button>
 
+          {slot && <span className="sr-only" id="home-study-timer-description">{fullAriaLabel}</span>}
           {/* Hover tooltip revealed cleanly beside compact dock on desktop */}
           <span
             role="tooltip"
@@ -608,10 +628,13 @@ export default function StudyWithMeWidget({
         </div>
       </div>
     );
+    return slot ? createPortal(launcher, slot) : launcher;
   }
 
   return (
     <aside
+      ref={timerPanel}
+      data-home-timer={slot ? "" : undefined}
       aria-label={en ? "Study With Me" : "Góc Ngồi học chung"}
       className={`fixed ${positionClass} z-40 w-[258px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100svh-5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/96 shadow-xl backdrop-blur-xl dark:border-slate-800/90 dark:bg-[#14171d]/96 print:hidden`}
     >

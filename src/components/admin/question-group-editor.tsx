@@ -333,7 +333,7 @@ export function QuestionGroupEditor({
     <div className="space-y-4">
       {/* Add New Group Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-bold text-emerald-900 dark:text-emerald-200">
             <Layers className="h-4 w-4 text-emerald-600" />
             Thêm Nhóm câu hỏi CBT:
@@ -472,7 +472,8 @@ export function QuestionGroupEditor({
                         [group.id]: !prev[group.id],
                       }))
                     }
-                    className="flex flex-1 flex-wrap items-center gap-2 text-left min-w-0 cursor-pointer"
+                    aria-expanded={!isCollapsed}
+                    className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2 text-left cursor-pointer"
                   >
                     <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white">
                       {rangeLabel}
@@ -497,7 +498,7 @@ export function QuestionGroupEditor({
                     )}
                   </button>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
                       onClick={() => moveGroup(gIdx, -1)}
@@ -1330,7 +1331,7 @@ export function QuestionGroupEditor({
                               <div className="space-y-1.5">
                                 {group.sharedContent.flowchart.steps.map((step, sIdx) => (
                                   <div key={sIdx} className="space-y-1">
-                                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950">
+                                    <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950">
                                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[11px] font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
                                         {sIdx + 1}
                                       </span>
@@ -1353,7 +1354,7 @@ export function QuestionGroupEditor({
                                           })
                                         }
                                         placeholder={`Nội dung bước ${sIdx + 1} (dùng {{n}} cho ô trống)...`}
-                                        className="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 dark:border-slate-800 dark:bg-slate-900"
+                                        className="flex-1 basis-[calc(100%-2rem)] rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 sm:basis-40 dark:border-slate-800 dark:bg-slate-900"
                                       />
                                       <button
                                         type="button"
@@ -1857,14 +1858,14 @@ export function QuestionGroupEditor({
                                   : "border-slate-200 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-900/40"
                               }`}
                             >
-                              <div className="grid gap-2 sm:grid-cols-12 items-center">
-                                <div className="sm:col-span-1 flex items-center gap-1">
+                              <div className="grid items-center gap-2 md:grid-cols-[auto_minmax(0,5fr)_minmax(0,3fr)_minmax(0,2fr)_auto]">
+                                <div className="flex items-center gap-1">
                                   <span className="flex h-7 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white">
                                     {q.number}
                                   </span>
                                 </div>
 
-                                <div className="sm:col-span-5">
+                                <div>
                                   <input
                                     type="text"
                                     value={q.prompt}
@@ -1882,7 +1883,7 @@ export function QuestionGroupEditor({
                                   />
                                 </div>
 
-                                <div className="sm:col-span-3">
+                                <div>
                                   <input
                                     type="text"
                                     value={formatAcceptedAnswersInput(q.correctAnswers)}
@@ -1901,7 +1902,7 @@ export function QuestionGroupEditor({
                                   />
                                 </div>
 
-                                <div className="sm:col-span-2">
+                                <div>
                                   <input
                                     type="text"
                                     value={q.sectionRef ?? ""}
@@ -1916,7 +1917,7 @@ export function QuestionGroupEditor({
                                   />
                                 </div>
 
-                                <div className="sm:col-span-1 flex items-center justify-end gap-1">
+                                <div className="flex items-center justify-end gap-1">
                                   <button
                                     type="button"
                                     onClick={() =>

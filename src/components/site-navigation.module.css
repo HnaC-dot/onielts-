@@ -1,0 +1,432 @@
+/* Only the public header and its sibling content use this offset. */
+.header, .header ~ main {
+  --public-bar-height: 4.5rem;
+  --public-header-offset: calc(var(--public-bar-height) + 1px + env(safe-area-inset-top));
+}
+
+.header {
+  background: var(--surface);
+  border-color: var(--border);
+  backdrop-filter: none;
+  padding-top: env(safe-area-inset-top);
+  z-index: 45;
+}
+
+[data-preview-bar] ~ .header {
+  position: relative;
+}
+
+.header .bar {
+  width: min(75rem, calc(100% - 2 * max(clamp(1rem, 4vw, 3rem), env(safe-area-inset-left), env(safe-area-inset-right))));
+  height: var(--public-bar-height);
+  padding-inline: 0;
+}
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0 auto;
+  margin: 0;
+  max-width: 100%;
+  width: 26rem;
+  max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)));
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: var(--cms-radius) var(--cms-radius) 0 0;
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: rgb(15 23 42 / 38%);
+}
+
+.sheetTitle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .6rem 1rem;
+  background: var(--surface);
+}
+
+.sheetTitle button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.header, .search {
+  --accent: color-mix(in srgb, var(--primary) 87%, var(--foreground));
+  --wash: color-mix(in srgb, var(--primary) 7%, var(--surface));
+}
+
+:global(.dark) :is(.header, .search) {
+  --accent: color-mix(in srgb, var(--primary) 40%, var(--foreground));
+  --wash: color-mix(in srgb, var(--primary) 20%, var(--surface));
+}
+
+.header :where(a, button), .search :where(a, button) {
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.header :where(a, button):focus-visible, .search :where(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  max-width: min(12rem, 100%);
+  min-width: 0;
+}
+
+.brand > span > span { min-width: 0; }
+.brand > span > span > span:first-child { font-size: 1.1875rem; }
+
+.brand > span > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desktop {
+  margin-inline-start: clamp(.5rem, 2.5vw, 2.25rem);
+  gap: clamp(.25rem, 1.2vw, 1rem);
+}
+
+.desktop > a, .desktop button {
+  font-weight: 600;
+  border-radius: calc(var(--cms-radius) * .6);
+  color: var(--foreground);
+}
+
+.desktop > a > span, .desktop button > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.desktop :is(a,button):hover,
+.desktop :is([aria-current], [data-active], [aria-expanded="true"]) {
+  background: var(--wash);
+  color: var(--accent);
+}
+
+.desktop a[aria-current] p { color: inherit; }
+
+.desktop > div > div, .account > div {
+  max-height: calc(100dvh - 7rem - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 .75rem 2rem rgb(15 23 42 / 12%);
+}
+
+.desktop > div > div a {
+  align-items: center;
+  border-radius: calc(var(--cms-radius) * .55);
+}
+
+.actions {
+  gap: .25rem;
+}
+
+.actions > button {
+  min-width: 2.75rem;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  border-radius: calc(var(--cms-radius) * .625);
+}
+
+.actions > button:hover {
+  background: var(--surface-muted);
+}
+
+.actions > button svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: currentColor;
+}
+
+.actions > button:last-child svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.signIn {
+  margin-left: .75rem;
+}
+
+.signIn a {
+  height: auto;
+  max-width: 12rem;
+  padding: .5rem 1.25rem;
+  white-space: normal;
+  border-radius: calc(var(--cms-radius) * .625);
+  text-align: center;
+  box-shadow: none;
+}
+
+.account {
+  position: relative;
+  margin-left: .25rem;
+}
+
+.account > button {
+  min-width: 2.75rem;
+  justify-content: center;
+}
+
+.account > button > span:nth-child(2) { max-width: 10.5rem; }
+
+.account > div {
+  width: min(18rem, 100vw - 6rem);
+}
+
+.account > div > div > p {
+  white-space: normal;
+}
+
+.account > div > div svg {
+  flex-shrink: 0;
+}
+
+.account > div button {
+  text-align: start;
+}
+
+.sheet nav {
+  display: block;
+  background: var(--surface);
+  padding: .5rem 1rem max(1rem, env(safe-area-inset-bottom));
+  max-height: none;
+  overflow-y: visible;
+}
+
+.sheet nav > div:first-child {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.sheet nav > div:first-child > :is(a, div) {
+  grid-column: 1 / -1;
+  background: transparent;
+  padding-block: .75rem;
+  padding-inline: .5rem;
+  border-radius: calc(var(--cms-radius) * .5);
+}
+
+.sheet nav > div:first-child > a {
+  gap: .875rem;
+}
+
+.sheet nav > div:first-child > a:hover,
+.sheet nav > div:first-child a[aria-current] {
+  background: var(--wash);
+  color: var(--accent);
+}
+
+.sheet nav > div:first-child > div {
+  padding-block: 0;
+}
+
+.sheet nav button {
+  min-width: 2.75rem;
+}
+
+.sheet nav :where(a, button) {
+  white-space: normal;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.sheet nav a[href="/auth"] {
+  color: var(--primary-foreground);
+  height: auto;
+  text-align: center;
+}
+
+.sheet :where(a, button) span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sheet nav > div:first-child > div a {
+  display: flex;
+  align-items: center;
+}
+
+.sheet .locale {
+  display: flex;
+  align-items: center;
+  gap: .875rem;
+  padding-inline: .5rem;
+  width: 100%;
+  font-size: .875rem;
+  cursor: pointer;
+  border-top: 1px solid var(--border);
+}
+
+.sheet .locale + div {
+  background: transparent;
+  padding: 0 .5rem;
+  margin-top: 0;
+  border: none;
+}
+
+.sheet .locale + div button {
+  border: none;
+  color: var(--accent);
+  background: transparent;
+}
+
+/* Search stays operable in landscape and inside small, resized browser windows. */
+.search {
+  padding: max(1rem, env(safe-area-inset-top), 10dvh) 1rem max(1rem, env(safe-area-inset-bottom));
+  top: var(--viewport-top, 0);
+  height: var(--visible-height, 100dvh);
+  overscroll-behavior: contain;
+  backdrop-filter: none;
+}
+
+.search > div {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border-color: var(--border);
+  padding: 1rem;
+}
+
+.search input {
+  min-width: 0;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+
+.search button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.search button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.search > div > div:first-child:focus-within {
+  border-color: var(--accent);
+}
+
+.search > div > div:nth-child(2) {
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding-inline: .25rem;
+  scroll-padding-block: .25rem;
+}
+
+.search > div > div:nth-child(2) > p {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.search a {
+  border-radius: calc(var(--cms-radius) * .5);
+  padding: .625rem .75rem;
+}
+
+.search a[aria-current] {
+  background: var(--wash);
+}
+
+.search a > span:last-child {
+  background: transparent;
+  padding-inline: 0;
+  color: var(--muted-foreground);
+  max-width: 35%;
+}
+
+@media (min-width: 40rem) {
+  .sheet {
+    inset: 0 0 0 auto;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .sheetTitle {
+    padding-top: max(.6rem, env(safe-area-inset-top));
+  }
+  .sheet .locale {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .desktop { display: flex; }
+  .actions > button:last-child:not([data-more]) { display: none; }
+}
+
+@media (min-width: 80rem) {
+  .actions > button:first-child {
+    background: var(--background);
+    padding: .625rem .875rem;
+    gap: .5rem;
+    color: var(--muted-foreground);
+    margin-inline-end: .5rem;
+  }
+  .actions > button:first-child > span { display: inline; }
+}
+
+@media (max-width: 73.99rem) {
+  .account > button > span:nth-child(2) { display: none; }
+  .desktop { gap: .25rem; margin-inline-start: .5rem; }
+}
+
+@media (max-width: 39.99rem) {
+  .header, .header ~ main { --public-bar-height: 4rem; }
+  .brand > span { gap: .375rem; }
+  .actions { gap: .375rem; }
+  .actions > button[id="header-locale-btn"] { display: none; }
+  .account { margin-left: 0; }
+  .signIn { display: flex; margin: 0; }
+  .signIn a {
+    padding-inline: .625rem;
+    max-width: 7rem;
+  }
+}
+
+@media (max-width: 22.49rem) {
+  .signIn { display: none; }
+}
+
+@media (max-width: 22rem) {
+  /* Admin's avatar and Premium crown need room alongside the existing menu. */
+  .adminBrand {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .adminBrand > span { gap: .25rem; }
+  .adminBrand > span > svg { width: 1.75rem; height: 1.75rem; }
+  .adminBrand > span > span > span:first-child { font-size: .875rem; }
+}
+
+@media (max-height: 34rem), (max-width: 39.99rem) {
+  .search {
+    padding: max(.75rem, env(safe-area-inset-top)) .625rem max(.75rem, env(safe-area-inset-bottom));
+  }
+  .search > div { padding: .5rem; }
+  .search > div > div:first-child { padding: 0 .25rem .375rem; }
+  .search > div > div:last-child { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.header, .search) * { transition: none; }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft, Bug, ChevronRight, Dices, FileQuestion, Heart, Lightbulb, MessageCircle, X,
 } from "lucide-react";
@@ -63,7 +64,7 @@ function remembered(key: string) {
   try { return sessionStorage.getItem(key) === "1"; } catch { return false; }
 }
 
-export default function HomeMascot({ en }: { en: boolean }) {
+export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLElement | null }) {
   const [hidden, setHidden] = useState(() => remembered(HIDDEN_KEY));
   const [invite, setInvite] = useState(false);
   const [idle, setIdle] = useState(false);
@@ -109,7 +110,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
   }, [hidden, open]);
 
   useEffect(() => {
-    if (hidden || open || remembered(INVITED_KEY)) return;
+    if (slot || hidden || open || remembered(INVITED_KEY)) return;
     const show = window.setTimeout(() => {
       remember(INVITED_KEY);
       setInvite(true);
@@ -119,7 +120,7 @@ export default function HomeMascot({ en }: { en: boolean }) {
       window.clearTimeout(show);
       window.clearTimeout(dismiss);
     };
-  }, [hidden, open]);
+  }, [hidden, open, slot]);
 
   useEffect(() => {
     if (!invite) return;
@@ -135,13 +136,13 @@ export default function HomeMascot({ en }: { en: boolean }) {
   }, [tea]);
 
   useEffect(() => {
-    if (hidden || open || idle || tea) return;
+    if (hidden || open || idle || tea || slot) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setTimeout(() => {
       setAmbientStep((step) => (step + 1) % ambientSequence.length);
     }, ambientSequence[ambientStep].ms);
     return () => window.clearTimeout(timer);
-  }, [hidden, open, idle, tea, ambientStep]);
+  }, [hidden, open, idle, tea, ambientStep, slot]);
 
   useEffect(() => {
     if (!open) return;
@@ -178,8 +179,8 @@ export default function HomeMascot({ en }: { en: boolean }) {
     : screen === "play" ? actions[index].id : screen === "sent" ? "celebrate"
     : screen === "praise" ? "blush" : open ? "reading" : ambientSequence[ambientStep].action;
 
-  return (
-    <div className="group fixed right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-4 sm:bottom-3">
+  const mascot = (
+    <div className={slot ? "group relative" : "group fixed right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-4 sm:bottom-3"}>
       {invite && (
         <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
           <button
@@ -284,4 +285,5 @@ export default function HomeMascot({ en }: { en: boolean }) {
       )}
     </div>
   );
+  return slot ? createPortal(mascot, slot) : mascot;
 }

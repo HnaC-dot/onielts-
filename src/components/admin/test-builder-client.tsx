@@ -1700,7 +1700,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                   </div>
 
                   {questionEditorMode === "flat" && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -1792,7 +1792,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                 [q.id]: !prev[q.id],
                               }))
                             }
-                            className="flex flex-1 items-center gap-2.5 text-left min-w-0 cursor-pointer"
+                            aria-expanded={expanded}
+                            className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2 text-left cursor-pointer"
                           >
                             <span className="flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white">
                               {q.number}
@@ -1800,7 +1801,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                             <Badge variant="secondary">
                               {typeMeta?.labelVi ?? q.type}
                             </Badge>
-                            <span className="truncate text-xs font-medium text-slate-800 dark:text-slate-200">
+                            <span className="min-w-0 flex-1 basis-36 truncate text-xs font-medium text-slate-800 dark:text-slate-200">
                               {q.prompt || "(Chưa nhập nội dung câu hỏi)"}
                             </span>
                             {hasAnswer ? (
@@ -1814,7 +1815,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                             )}
                           </button>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1">
                             <button
                               type="button"
                               onClick={() => moveQuestion(qIdx, -1)}
@@ -1857,6 +1858,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                   [q.id]: !prev[q.id],
                                 }))
                               }
+                              aria-expanded={expanded}
+                              aria-label={expanded ? `Thu gọn câu ${q.number}` : `Mở rộng câu ${q.number}`}
                               className="p-1 text-slate-500 cursor-pointer"
                             >
                               {expanded ? (

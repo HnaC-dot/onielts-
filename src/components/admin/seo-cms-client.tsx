@@ -354,7 +354,7 @@ export function SeoCmsClient({
         <form onSubmit={handleSaveSettings} className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3 space-y-5">
             <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                   <Globe className="h-4 w-4 text-emerald-600" />
                   Thẻ Meta mặc định toàn website
@@ -960,7 +960,7 @@ export function SeoCmsClient({
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Dynamic Sitemap Controls */}
             <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                   <FileCode2 className="h-4 w-4 text-emerald-600" />
                   Cấu hình Sitemap động (/sitemap.xml)

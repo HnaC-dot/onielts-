@@ -188,13 +188,13 @@ export function DailyWarmupCard({
             </div>
             <h3 className="mt-2 text-base font-bold text-slate-900 sm:text-lg dark:text-white">
               {isEn
-                ? "3 quick IELTS traps to keep today's streak alive"
-                : "3 câu bẫy IELTS siêu nhanh — giữ chuỗi Streak hôm nay"}
+                ? "3 quick IELTS traps"
+                : "3 câu bẫy IELTS siêu nhanh"}
             </h3>
           </div>
 
           {!saved && (
-            <div className="flex items-center gap-1.5" aria-label="Progress">
+            <div className="flex items-center gap-1.5" aria-label={isEn ? "Progress" : "Tiến độ"}>
               {questions.map((q, idx) => {
                 const isDone = Boolean(answers[q.id]);
                 const isCurrent = idx === stepIdx;
@@ -203,6 +203,7 @@ export function DailyWarmupCard({
                     key={q.id}
                     type="button"
                     onClick={() => setStepIdx(idx)}
+                    aria-current={isCurrent ? "step" : "false"}
                     aria-label={`${isEn ? "Question" : "Câu"} ${idx + 1}`}
                     className={`h-8 w-8 rounded-lg text-sm font-bold transition cursor-pointer ${
                       isCurrent
@@ -232,8 +233,8 @@ export function DailyWarmupCard({
         {/* Interactive Question View */}
         {!saved && currentQuestion && (
           <div className="space-y-3">
-            <div className="rounded-xl border border-slate-200/90 bg-slate-50/80 p-3.5 space-y-2 dark:border-slate-800 dark:bg-slate-900/70">
-              <span className="inline-flex rounded-md bg-white px-2.5 py-0.5 text-sm font-bold text-emerald-800 shadow-2xs dark:bg-slate-950 dark:text-emerald-300">
+            <div className="space-y-2 border-t border-border pt-4">
+              <span className="inline-flex text-sm font-semibold text-[var(--ink)]">
                 {isEn ? currentQuestion.badgeEn : currentQuestion.badgeVi}
               </span>
               {currentQuestion.context && (
@@ -246,7 +247,7 @@ export function DailyWarmupCard({
               </p>
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid gap-2 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
               {currentQuestion.options.map((opt) => {
                 const selected = answers[currentQuestion.id] === opt.id;
                 return (

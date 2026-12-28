@@ -272,7 +272,7 @@ export function TestsImportClient() {
         </div>
 
         <div className="space-y-3">
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-5 text-center transition hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900/50">
+          <label className="flex cursor-pointer flex-col items-center justify-center focus-within:ring-2 focus-within:ring-primary gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-5 text-center transition hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900/50">
             <Upload className="h-5 w-5 text-emerald-600" />
             <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
               {fileName
@@ -286,7 +286,7 @@ export function TestsImportClient() {
               type="file"
               accept=".csv,.json,text/csv,application/json"
               onChange={handleFileChange}
-              className="hidden"
+              className="sr-only"
             />
           </label>
 
@@ -310,7 +310,7 @@ export function TestsImportClient() {
           <p className="text-[11px] text-slate-500">
             Cột <code>options</code> dùng dấu <code>|</code> để ngăn cách lựa chọn; cột <code>correct_answers</code> dùng dấu <code>/</code> cho nhiều đáp án đúng.
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"

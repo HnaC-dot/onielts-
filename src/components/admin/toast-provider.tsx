@@ -48,7 +48,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 pointer-events-none"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 pointer-events-none"
       >
         {toasts.map((t) => (
           <div
@@ -69,12 +69,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             ) : (
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
             )}
-            <span className="flex-1 leading-relaxed">{t.message}</span>
+            <span className="min-w-0 flex-1 wrap-anywhere leading-relaxed">{t.message}</span>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Đóng thông báo"
-              className="rounded p-0.5 opacity-70 hover:opacity-100 cursor-pointer"
+              className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded opacity-70 hover:opacity-100 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>

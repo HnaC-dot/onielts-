@@ -38,6 +38,8 @@ import {
 import type { BrandingConfig, PublicHeaderMenuItem } from "@/lib/appearance-shared";
 import { internalNavigationPath, LISTENING_HUB } from "@/lib/public-navigation";
 import type { AuthResolutionStatus, SessionUser } from "@/lib/types";
+import { NavigationLayer, publicDesktopLinks, siteHeaderVariant, useSearchViewport } from "./site-navigation";
+import styles from "./site-navigation.module.css";
 
 interface SiteHeaderProps {
   user: SessionUser | null;
@@ -69,6 +71,10 @@ export function SiteHeader({
   const isEn = locale === "en";
   const router = useRouter();
   const pathname = usePathname();
+  const headerVariant = siteHeaderVariant(pathname);
+  const isPublic = headerVariant === "public";
+  const searchLabel = isEn ? "Search" : "Tìm kiếm";
+  const accountLabel = isEn ? "Account menu" : "Menu tài khoản";
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -102,7 +108,7 @@ export function SiteHeader({
     {
       title: isEn ? "Daily IELTS Exam" : "Đề thi IELTS mỗi ngày",
       href: "/daily-exam",
-      category: "Daily",
+      category: isPublic && !isEn ? "Mỗi ngày" : "Daily",
     },
     {
       title: isEn ? "IELTS Reading Practice Tests" : "Kho đề IELTS Reading",
@@ -127,22 +133,22 @@ export function SiteHeader({
     {
       title: isEn ? "Reading Vocabulary with Onie (Cam 21)" : "Từ vựng IELTS Reading — Săn từ cùng Onie",
       href: "/vocabulary",
-      category: "Vocab",
+      category: isPublic && !isEn ? "Từ vựng" : "Vocab",
     },
     {
       title: isEn ? "VocabLoop (FSRS Spaced Repetition)" : "VocabLoop — Trạm Sạc Từ (FSRS & Lật thẻ 3D)",
       href: "/flashcards",
-      category: "Vocab",
+      category: isPublic && !isEn ? "Từ vựng" : "Vocab",
     },
     {
-      title: isEn ? "90s Quiz: Your IELTS Archetype" : "Mini-test 90s: Bạn thuộc hệ IELTS nào?",
+      title: isEn ? "90s Quiz: Your IELTS Archetype" : isPublic ? "Bạn thuộc hệ IELTS nào?" : "Mini-test 90s: Bạn thuộc hệ IELTS nào?",
       href: "/he-ielts",
-      category: "Quiz",
+      category: isPublic && !isEn ? "Trắc nghiệm" : "Quiz",
     },
     {
       title: isEn ? "Monthly IELTS Wrapped Story" : "IELTS Wrapped hàng tháng",
       href: "/wrapped",
-      category: "Wrapped",
+      category: isPublic && !isEn ? "Tổng kết" : "Wrapped",
     },
     {
       title: isEn ? "IELTS Band Score Calculator" : "Công cụ tính điểm Band IELTS",
@@ -171,6 +177,8 @@ export function SiteHeader({
     setSearchError("");
     setSearchIdx(0);
   };
+
+  useSearchViewport(isPublic && searchOpen, searchDialogRef);
 
   useDialogA11y({
     open: searchOpen,
@@ -214,7 +222,8 @@ export function SiteHeader({
     if (!targetPath) return false;
     if (targetPath === "/") return pathname === "/";
     if (targetPath === LISTENING_HUB) {
-      return pathname === LISTENING_HUB || pathname.startsWith("/videos/");
+      return pathname === LISTENING_HUB || pathname.startsWith("/videos/") ||
+        (isPublic && (pathname === "/dictation" || pathname.startsWith("/dictation/")));
     }
     if (targetPath === "/tests/reading" && pathname.startsWith("/tests/")) {
       return pathname === "/tests/reading" || pathname.includes("reading");
@@ -247,8 +256,27 @@ export function SiteHeader({
         (child) => !isFlashcardsLink(child.href)
       ),
     }));
-  const desktopNavItems = visibleNavItems.slice(0, DESKTOP_LINK_LIMIT);
-  const hasExtraNavItems = visibleNavItems.length > DESKTOP_LINK_LIMIT;
+  const desktopLinks = isPublic ? publicDesktopLinks(visibleNavItems) : visibleNavItems;
+  // Longer custom headings get the full-width menu instead of ellipses.
+  const longLabelIndex = isPublic
+    ? desktopLinks.findIndex((item) => (isEn ? item.labelEn || item.labelVi : item.labelVi).length > 20)
+    : -1;
+  const limit = isPublic ? 4 : DESKTOP_LINK_LIMIT;
+  const desktopNavItems = desktopLinks.slice(0, longLabelIndex < 0 ? limit : Math.min(limit, longLabelIndex));
+  const longLogin = isPublic && !user && t("login").length > 16;
+  const hasExtraNavItems = longLogin || desktopLinks.length > desktopNavItems.length;
+
+  useEffect(() => {
+    if (!isPublic || (!mobileOpen && !searchOpen)) return;
+    const openedOn = window.location.pathname;
+    const previous = document.body.style.overflow;
+    const opener = mobileOpen ? drawerToggleRef.current : null;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+      if (opener?.isConnected && window.location.pathname === openedOn) opener.focus({ preventScroll: true });
+    };
+  }, [isPublic, mobileOpen, searchOpen]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -256,7 +284,7 @@ export function SiteHeader({
   }, []);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 80rem)");
+    const desktop = window.matchMedia(isPublic ? "(min-width: 64rem)" : "(min-width: 80rem)");
     const resetMenus = () => {
       setMobileOpen(false);
       setExpandedMobileId(null);
@@ -264,7 +292,7 @@ export function SiteHeader({
     };
     desktop.addEventListener("change", resetMenus);
     return () => desktop.removeEventListener("change", resetMenus);
-  }, []);
+  }, [isPublic]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -428,14 +456,30 @@ export function SiteHeader({
         : "text-slate-700 hover:bg-slate-100 hover:text-emerald-800 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
     }`;
 
+  const roleLabels = isPublic && !isEn
+    ? { admin: "Quản trị viên", editor: "Biên tập viên", free: "Miễn phí" }
+    : { admin: "Admin", editor: "Editor", free: "Free" };
+
+  const disclosureEvents = isPublic ? {
+    onBlur: (event: React.FocusEvent<HTMLDivElement>) => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+        setOpenMenuId(null);
+        setAvatarOpen(false);
+      }
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "Escape") event.currentTarget.querySelector("button")?.focus();
+    },
+  } : {};
+
   return (
     <>
     <header
       ref={headerRef}
       data-nosnippet=""
-      className="print:hidden sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90"
+      className={`print:hidden sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 ${isPublic ? styles.header : ""}`}
     >
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:px-6">
+      <div className={`mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-3 sm:px-6 ${isPublic ? styles.bar : ""}`}>
         <div className="flex min-w-0 flex-1 items-center gap-2 xl:gap-3">
           <Link
             href="/"
@@ -446,14 +490,19 @@ export function SiteHeader({
               setAvatarOpen(false);
               setExpandedMobileId(null);
             }}
-            className="shrink-0 xl:max-w-48"
-            aria-label={branding.siteName || "Ôn IELTS"}
+            className={`shrink-0 xl:max-w-48 ${isPublic ? styles.brand : headerVariant === "admin" ? styles.adminBrand : ""}`}
+            aria-label={isPublic ? undefined : branding.siteName || "Ôn IELTS"}
+            title={isPublic ? branding.siteName || "Ôn IELTS" : undefined}
+            aria-current={pathname === "/" ? "page" : undefined}
           >
             <BrandLogo branding={branding} className="max-w-full [&_img]:max-w-full max-[320px]:[&>span]:hidden" />
           </Link>
 
           {/* Tablet and narrow windows use the full navigation drawer. */}
-          <nav className="hidden min-w-0 items-center gap-0.5 xl:flex" aria-label="Main navigation">
+          <nav
+            className={`hidden min-w-0 items-center gap-0.5 xl:flex ${isPublic ? styles.desktop : ""}`}
+            aria-label={isPublic && !isEn ? "Điều hướng chính" : "Main navigation"}
+          >
             {desktopNavItems.map((item, idx) => {
               const label = isEn ? item.labelEn || item.labelVi : item.labelVi;
               const visibleChildren = (item.children ?? []).filter(
@@ -506,13 +555,19 @@ export function SiteHeader({
                 <div
                   key={item.id}
                   className="relative min-w-0"
+                  {...disclosureEvents}
                 >
                   <button
                     type="button"
                     id={triggerId}
                     aria-expanded={isOpen}
+                    data-active={isPublic && active ? "" : undefined}
+                    aria-controls={isPublic ? `site-dropdown-${idx}` : undefined}
                     title={label}
-                    onClick={() => setOpenMenuId(isOpen ? null : item.id)}
+                    onClick={() => {
+                      if (isPublic) setAvatarOpen(false);
+                      setOpenMenuId(isOpen ? null : item.id);
+                    }}
                     className={getNavLinkCls(active) + " cursor-pointer"}
                   >
                     <span className="truncate">{label}</span>
@@ -523,12 +578,20 @@ export function SiteHeader({
                     />
                   </button>
 
-                  {isOpen && (
+                  {(isOpen || isPublic) && (
                     <div
+                      id={isPublic ? `site-dropdown-${idx}` : undefined}
+                      hidden={!isOpen}
                       className={`absolute top-full mt-2 rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900 ${
-                        alignRight ? "right-0" : "left-0"
+                        (isPublic ? idx > 1 && !isWide : alignRight) ? "right-0" : "left-0"
                       } ${isWide ? "w-[480px] p-4" : "w-64 p-2"}`}
                     >
+                      {isPublic && item.id !== "public-skills" && (
+                        <Link href={item.href} prefetch={false} onClick={() => setOpenMenuId(null)}
+                          className="mb-1 flex items-center border-b border-border px-3 pb-1 text-sm font-semibold">
+                          {label}
+                        </Link>
+                      )}
                       <div className={isWide ? "grid grid-cols-2 gap-1.5" : "space-y-0.5"}>
                         {visibleChildren.map((child) => {
                           const cLabel = isEn
@@ -576,6 +639,7 @@ export function SiteHeader({
                             <Link
                               key={child.id}
                               href={child.href}
+                              aria-current={isPublic && isNavHrefActive(child.href) ? "page" : undefined}
                               prefetch={false}
                               onClick={() => setOpenMenuId(null)}
                               className="flex items-start gap-2.5 rounded-xl px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/70"
@@ -595,9 +659,9 @@ export function SiteHeader({
         </div>
 
         {/* Right utilities */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className={`flex shrink-0 items-center gap-1 sm:gap-1.5 ${isPublic ? styles.actions : ""}`}>
           {/* Quick U25 viral quiz pill on wide desktop */}
-          <Link
+          {!isPublic && <Link
             href="/he-ielts"
             prefetch={false}
             className={`hidden xl:inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition shrink-0 ${
@@ -608,33 +672,39 @@ export function SiteHeader({
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
             <span>{isEn ? "90s Quiz" : "Hệ IELTS 90s"}</span>
-          </Link>
+          </Link>}
 
           {/* Search button */}
           <button
             type="button"
             id="header-search-btn"
+            aria-haspopup={isPublic ? "dialog" : undefined}
+            aria-keyshortcuts={isPublic ? "Control+k Meta+k" : undefined}
             onClick={() => {
               setMobileOpen(false);
               setOpenMenuId(null);
               setAvatarOpen(false);
               setSearchOpen(true);
             }}
-            aria-label={t("searchPlaceholder")}
+            aria-label={isPublic ? searchLabel : t("searchPlaceholder")}
+            aria-describedby={isPublic ? "site-search-description" : undefined}
             className="inline-flex h-11 w-11 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600 transition hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer shrink-0"
           >
             <Search className="h-4 w-4" />
             <span className="hidden 2xl:inline max-w-[96px] truncate">
-              {locale === "vi" ? "Tìm kiếm..." : "Search..."}
+              {isPublic ? searchLabel : locale === "vi" ? "Tìm kiếm..." : "Search..."}
             </span>
           </button>
+
+          {isPublic && <span className="sr-only" id="site-search-description">{t("searchPlaceholder")}</span>}
 
           {/* Language Switcher */}
           <button
             type="button"
             id="header-locale-btn"
             onClick={toggleLocale}
-            title="Switch Vietnamese / English"
+            title={isPublic && !isEn ? "Chuyển sang tiếng Anh" : "Switch Vietnamese / English"}
+            aria-label={isPublic ? (isEn ? "EN, switch to Vietnamese" : "VI, chuyển sang tiếng Anh") : undefined}
             className="inline-flex h-11 sm:h-9 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Globe className="hidden h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 min-[400px]:inline" />
@@ -646,7 +716,7 @@ export function SiteHeader({
             type="button"
             id="header-theme-btn"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            aria-label="Toggle theme"
+            aria-label={isPublic && !isEn ? "Đổi giao diện sáng, tối" : "Toggle theme"}
             className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 sm:inline-flex dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             {mounted && resolvedTheme === "dark" ? (
@@ -658,16 +728,20 @@ export function SiteHeader({
 
           {/* Auth / Avatar menu */}
           {user ? (
-            <div className="relative">
+            <div className={isPublic ? styles.account : "relative"} {...disclosureEvents}>
               <button
                 type="button"
                 id="header-avatar-btn"
-                aria-label={isEn ? "Account menu" : "Menu tài khoản"}
+                aria-label={isPublic ? `${user.full_name}, ${accountLabel}` : accountLabel}
+                title={isPublic ? user.full_name : undefined}
                 aria-expanded={avatarOpen}
-                onClick={() => setAvatarOpen((v) => !v)}
+                onClick={() => {
+                  if (isPublic) setOpenMenuId(null);
+                  setAvatarOpen((v) => !v);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 text-sm font-semibold text-slate-800 hover:bg-slate-50 sm:gap-2 sm:py-1 sm:pl-1.5 sm:pr-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
+                <span aria-hidden={isPublic || undefined} className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
                   {user.full_name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="hidden sm:inline max-w-[90px] truncate">
@@ -685,12 +759,12 @@ export function SiteHeader({
                     <p className="truncate text-sm text-slate-600 dark:text-slate-300">{user.email}</p>
                     <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       {user.role === "admin"
-                        ? "Admin"
+                        ? roleLabels.admin
                         : user.role === "editor"
-                        ? "Editor"
+                        ? roleLabels.editor
                         : user.isPremium
                         ? "Premium"
-                        : "Free"}
+                        : roleLabels.free}
                     </span>
                   </div>
                   <div className="mt-1 space-y-0.5 text-sm">
@@ -793,6 +867,7 @@ export function SiteHeader({
           ) : authStatus === "profile_error" ? (
             <Link
               href="/profile"
+              aria-label={isPublic ? (isEn ? "Profile error" : "Lỗi tải hồ sơ") : undefined}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-sm font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
             >
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -801,7 +876,7 @@ export function SiteHeader({
               </span>
             </Link>
           ) : (
-            <div className="hidden sm:flex items-center gap-1.5">
+            <div className={longLogin ? "hidden" : `hidden sm:flex items-center gap-1.5 ${isPublic ? styles.signIn : ""}`}>
               <Link href="/auth" rel="nofollow" prefetch={false} className={buttonVariants({ size: "sm" })}>
                 {t("login")}
               </Link>
@@ -813,7 +888,15 @@ export function SiteHeader({
             type="button"
             id="header-mobile-menu-btn"
             ref={drawerToggleRef}
-            onClick={() => setMobileOpen((v) => !v)}
+            onClick={() => {
+              if (isPublic) {
+                setOpenMenuId(null);
+                setAvatarOpen(false);
+              }
+              setMobileOpen((v) => !v);
+            }}
+            data-more={isPublic && hasExtraNavItems ? "" : undefined}
+            aria-haspopup={isPublic ? "dialog" : undefined}
             aria-label={mobileOpen ? (isEn ? "Close menu" : "Đóng menu") : (isEn ? "Open menu" : "Mở menu")}
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? "header-navigation-drawer" : undefined}
@@ -826,6 +909,7 @@ export function SiteHeader({
 
       {/* Dynamic Mobile Navigation Drawer */}
       {mobileOpen && (
+        <NavigationLayer modal={isPublic} isEn={isEn} close={() => setMobileOpen(false)}>
         <nav
           id="header-navigation-drawer"
           aria-label={isEn ? "All navigation" : "Tất cả mục điều hướng"}
@@ -848,6 +932,7 @@ export function SiteHeader({
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         href={item.href}
+                        aria-current={isPublic && isNavHrefActive(item.href, !user) ? "page" : undefined}
                         onClick={() => setMobileOpen(false)}
                         className="flex min-w-0 items-center gap-2 font-semibold text-slate-800 dark:text-slate-100"
                       >
@@ -879,6 +964,7 @@ export function SiteHeader({
                           <Link
                             key={child.id}
                             href={child.href}
+                            aria-current={isPublic && isNavHrefActive(child.href, !user) ? "page" : undefined}
                             onClick={() => setMobileOpen(false)}
                             className="min-w-0 break-words rounded-lg bg-white px-2.5 py-2 text-sm font-medium text-slate-700 hover:text-emerald-800 dark:bg-slate-950 dark:text-slate-200"
                           >
@@ -1020,6 +1106,12 @@ export function SiteHeader({
           </div>
 
           {/* Mobile quick theme toggle inside drawer */}
+          {isPublic && (
+            <button className={styles.locale} type="button" onClick={toggleLocale}>
+              <Globe className="size-4" aria-hidden />
+              {isEn ? "Tiếng Việt" : "English"}
+            </button>
+          )}
           <div className="mt-3 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:hidden dark:border-slate-800 dark:bg-slate-900">
             <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               {isEn ? "Appearance" : "Giao diện sáng / tối"}
@@ -1069,6 +1161,7 @@ export function SiteHeader({
             )
           )}
         </nav>
+        </NavigationLayer>
       )}
     </header>
 
@@ -1078,7 +1171,7 @@ export function SiteHeader({
           role="dialog"
           aria-modal="true"
           aria-label={isEn ? "Quick search and navigation" : "Tìm kiếm & điều hướng nhanh"}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-16 sm:pt-20 backdrop-blur-xs"
+          className={`fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-16 sm:pt-20 backdrop-blur-xs ${isPublic ? styles.search : ""}`}
           onClick={closeSearch}
         >
           <div
@@ -1091,7 +1184,7 @@ export function SiteHeader({
               <input
                 ref={searchInputRef}
                 type="text"
-                autoFocus
+                autoFocus={!isPublic}
                 aria-label={t("searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => {
@@ -1143,6 +1236,11 @@ export function SiteHeader({
               </button>
             </div>
             <div className="mt-3 max-h-80 overflow-y-auto space-y-1">
+              {isPublic && (
+                <span role="status" className="sr-only">
+                  {displayedPaletteItems[activeSearchIdx]?.title}
+                </span>
+              )}
               {isShowingQuickCommands && (
                 <p className="px-3 pb-1 text-sm font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
                   {isEn ? "Quick Jump" : "Đi nhanh tới"}

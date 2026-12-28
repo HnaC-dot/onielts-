@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useRef } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import styles from "./home/home.module.css";
 
 interface HorizontalCarouselSectionProps {
   title: string;
@@ -10,68 +12,70 @@ interface HorizontalCarouselSectionProps {
   viewAllHref: string;
   viewAllLabel: string;
   titleSize?: "" | "lg" | "xl";
-  children: React.ReactNode;
+  children: ReactNode;
+  en: boolean;
+  compact?: boolean;
 }
 
 export function HorizontalCarouselSection({
-  title,
-  subtitle,
-  viewAllHref,
-  viewAllLabel,
-  titleSize,
-  children,
+  title, subtitle, viewAllHref, viewAllLabel, titleSize, children, en, compact,
 }: HorizontalCarouselSectionProps) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const [edges, setEdges] = useState({ start: true, end: true });
+  useEffect(() => {
+    const list = ref.current;
+    if (!list) return;
+    const measure = () => {
+      const start = list.scrollLeft < 1;
+      const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+      setEdges(prev => prev.start === start && prev.end === end ? prev : { start, end });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    list.addEventListener("scroll", measure, { passive: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      list.removeEventListener("scroll", measure);
+    };
+  }, [children]);
 
-  const scrollByAmount = (delta: number) => {
-    scrollerRef.current?.scrollBy({ left: delta, behavior: "smooth" });
-  };
+  function move(direction: number) {
+    const list = ref.current;
+    if (!list) return;
+    const [first, second] = list.children;
+    if (!second) return;
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    list.scrollBy({ left: step * direction, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section className={cn(styles.wrap, styles.section)} aria-labelledby={id}>
+      <div className={styles.heading}>
         <div>
-          <h2
-            className="ht-home-h2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
-            data-title-size={titleSize || undefined}
-          >
-            {title}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {subtitle}
-          </p>
+          <h2 id={id} className="ht-home-h2" data-title-size={titleSize || undefined}>{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Scroll left"
-            onClick={() => scrollByAmount(-340)}
-            className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Scroll right"
-            onClick={() => scrollByAmount(340)}
-            className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-          <Link
-            href={viewAllHref}
-            className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
-          >
-            {viewAllLabel}
-            <ArrowRight className="h-4 w-4" />
+        <div className={styles.controls}>
+          <Link href={viewAllHref} className={styles.more}>
+            {viewAllLabel} <ChevronRight aria-hidden className="size-4 shrink-0" />
           </Link>
+          {!(edges.start && edges.end) && (
+            <div className="flex gap-1">
+              <button type="button" aria-label={en ? "Previous item" : "Mục trước"} aria-controls={id + "-list"}
+                aria-disabled={edges.start} onClick={() => !edges.start && move(-1)}>
+                <ChevronLeft className="size-5" aria-hidden />
+              </button>
+              <button type="button" aria-label={en ? "Next item" : "Mục tiếp theo"} aria-controls={id + "-list"}
+                aria-disabled={edges.end} onClick={() => !edges.end && move(1)}>
+                <ChevronRight className="size-5" aria-hidden />
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      <div
-        ref={scrollerRef}
-        className="no-scrollbar mt-6 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory"
-      >
+      <div id={id + "-list"} ref={ref} className={cn(styles.rail, compact && styles.compact, "no-scrollbar")}>
         {children}
       </div>
     </section>

@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { hideFromPublicNavigation } from "@/lib/public-navigation";
 import { shouldShowStudyWithMeWidget } from "@/lib/study-with-me";
+import { MascotSlot, TimerSlot } from "./home/widget-slot";
 import { AuthHintProvider } from "@/components/auth-hint-context";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -96,6 +97,8 @@ export function SiteWidgets({
 
   const suppressOverlays = isAdminOrAuthRoute || isExamRoomRoute;
 
+  const [mascotSlot, setMascotSlot] = useState<HTMLDivElement | null>(null);
+  const [timerSlot, setTimerSlot] = useState<HTMLDivElement | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [popupOpen, setPopupOpen] = useState(false);
   const [cookieOpen, setCookieOpen] = useState(false);
@@ -323,7 +326,7 @@ export function SiteWidgets({
     <AuthHintProvider authenticated={authenticated} userId={userId}>
       {/* Admin Draft Preview Bar */}
       {isPreviewingDraft && isAdmin && (
-        <div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm">
+        <div data-preview-bar="" className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm">
           <span className="inline-flex items-center gap-1.5">
             <Eye className="h-3.5 w-3.5" />
             {isEn
@@ -411,12 +414,15 @@ export function SiteWidgets({
         </div>
       )}
 
-      {children}
+      <MascotSlot value={setMascotSlot}>
+        <TimerSlot value={setTimerSlot}>{children}</TimerSlot>
+      </MascotSlot>
 
       {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && !isVocabularyRoute(pathname) && shouldShowStudyWithMeWidget(pathname) && (
         <>
-          <HomeMascot en={isEn} />
+          <HomeMascot en={isEn} slot={mascotSlot} />
           <StudyWithMeWidget
+            slot={timerSlot}
             en={isEn}
             liftBottom={showFloatingChat}
           />

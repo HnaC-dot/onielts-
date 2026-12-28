@@ -23,11 +23,35 @@ export function ForecastClusterStrip({
 }: {
   activeSkill?: IeltsTest["skill"];
   isEn: boolean;
-  variant?: "hub" | "blog";
+  variant?: "hub" | "blog" | "home";
 }) {
   const primary = activeSkill
     ? FORECAST_Q1_2027_PILLAR_LINKS.find((c) => c.skill === activeSkill)
     : undefined;
+
+  if (variant === "home") {
+    return (
+      <section className="border-y border-border py-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-6">
+          <h2 className="ht-home-h2">{isEn ? "IELTS Forecast for Q1 2027" : "IELTS Forecast quý 1 năm 2027"}</h2>
+          <Link href={FORECAST_Q1_2027_MASTER_HUB.href} prefetch={false}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ink)] hover:underline">
+            {isEn ? "Q4 2026 and Q1 2027 guide" : "Tổng hợp quý 4/2026 và quý 1/2027"}
+          </Link>
+        </div>
+        {[FORECAST_Q1_2027_PILLAR_LINKS, FORECAST_PILLAR_LINKS].map((links, i) => (
+          <div key={i} className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-4">
+            {links.map(item => (
+              <Link key={item.slug} href={item.href} prefetch={false}
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:underline">
+                {isEn ? item.shortEn : item.shortVi}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </section>
+    );
+  }
 
   return (
     <Card className="border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">

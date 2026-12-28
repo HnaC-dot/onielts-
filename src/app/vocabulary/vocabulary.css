@@ -165,7 +165,7 @@
 #vocabulary-app .header {
   height: 56px;
   position: sticky;
-  top: 64px;
+  top: var(--public-header-offset, 64px);
   z-index: 20;
   border-bottom: 1px solid var(--line);
   background: #fffffff5;

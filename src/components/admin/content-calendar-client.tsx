@@ -30,6 +30,7 @@ import {
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Card } from "@/components/ui/card";
+import { AdminDialog } from "./admin-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -329,7 +330,7 @@ export function ContentCalendarClient({
 
       <Card className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -418,15 +419,15 @@ export function ContentCalendarClient({
       </Card>
 
       {viewMode === "calendar" ? (
-        <Card className="overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+        <Card className="overflow-x-auto overscroll-x-contain">
+          <div className="grid min-w-[42rem] grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900">
             {WEEKDAYS_VI.map((day) => (
               <div key={day} className="py-2.5">
                 {day}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 divide-x divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="grid min-w-[42rem] grid-cols-7 divide-x divide-y divide-slate-100 dark:divide-slate-800">
             {gridDays.map((cell) => {
               const dayItems = itemsByDate.get(cell.dateStr) ?? [];
               const isToday = cell.dateStr === todayDate;
@@ -455,7 +456,7 @@ export function ContentCalendarClient({
                       type="button"
                       onClick={() => openCreateModal(cell.dateStr)}
                       title={`Thêm nội dung ngày ${cell.dateStr}`}
-                      className="rounded p-0.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-slate-800 cursor-pointer"
+                      className="grid size-11 place-items-center rounded text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -627,16 +628,20 @@ export function ContentCalendarClient({
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900 space-y-4">
-            <div className="flex items-center justify-between">
+        <AdminDialog
+          label={editingId ? "Cập nhật kế hoạch nội dung" : "Thêm kế hoạch nội dung mới"}
+          onClose={() => setModalOpen(false)}
+        >
+          <div className="max-h-full w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white px-4 pb-4 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-white py-2 dark:bg-slate-900">
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 {editingId ? "Cập nhật kế hoạch nội dung" : "Thêm kế hoạch nội dung mới"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Đóng"
+                className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -644,12 +649,13 @@ export function ContentCalendarClient({
 
             <form onSubmit={handleSaveItem} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="calendar-title" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Tiêu đề nội dung *
                 </label>
                 <input
                   type="text"
                   required
+                  id="calendar-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="VD: Chiến thuật Matching Headings đạt 8.0 Reading"
@@ -657,12 +663,13 @@ export function ContentCalendarClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="calendar-contentType" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Loại nội dung *
                   </label>
                   <select
+                    id="calendar-contentType"
                     value={contentType}
                     onChange={(e) =>
                       setContentType(e.target.value as ContentItemType)
@@ -676,12 +683,13 @@ export function ContentCalendarClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="calendar-plannedDate" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Ngày dự kiến *
                   </label>
                   <input
                     type="date"
                     required
+                    id="calendar-plannedDate"
                     value={plannedDate}
                     onChange={(e) => setPlannedDate(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
@@ -689,12 +697,13 @@ export function ContentCalendarClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="calendar-workflowStatus" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Trạng thái quy trình *
                   </label>
                   <select
+                    id="calendar-workflowStatus"
                     value={workflowStatus}
                     onChange={(e) =>
                       setWorkflowStatus(e.target.value as ContentWorkflowStatus)
@@ -710,11 +719,12 @@ export function ContentCalendarClient({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="calendar-assigneeName" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Người phụ trách
                   </label>
                   <input
                     type="text"
+                    id="calendar-assigneeName"
                     value={assigneeName}
                     onChange={(e) => setAssigneeName(e.target.value)}
                     placeholder="VD: Minh Anh"
@@ -724,11 +734,12 @@ export function ContentCalendarClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="calendar-linkedHref" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Link bài viết / đề thi / video (tùy chọn)
                 </label>
                 <input
                   type="text"
+                  id="calendar-linkedHref"
                   value={linkedHref}
                   onChange={(e) => setLinkedHref(e.target.value)}
                   placeholder="VD: /admin/blog/new hoặc /blog/meo-reading"
@@ -737,11 +748,12 @@ export function ContentCalendarClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="calendar-notes" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Ghi chú biên tập / từ khóa mục tiêu
                 </label>
                 <textarea
                   rows={3}
+                  id="calendar-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ghi chú từ khóa SEO, đề cần gắn link nội bộ, yêu cầu hình ảnh..."
@@ -749,7 +761,7 @@ export function ContentCalendarClient({
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <div>
                   {editingId && (
                     <Button
@@ -766,7 +778,7 @@ export function ContentCalendarClient({
                     </Button>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {editingId && linkedHref && (
                     <Link href={linkedHref} target="_blank">
                       <Button type="button" size="sm" variant="outline">
@@ -789,7 +801,7 @@ export function ContentCalendarClient({
               </div>
             </form>
           </div>
-        </div>
+        </AdminDialog>
       )}
 
       <ConfirmDialog

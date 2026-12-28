@@ -1,0 +1,65 @@
+/* Limit these rules to CMS controls. The live learner preview is a separate dialog. */
+.content {
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.content :where(h1, h2, h3, p, code, label, a, button):not(:where([role="dialog"] *, table *, [contenteditable] *)) {
+  overflow-wrap: anywhere;
+}
+.content :where(input, textarea, select, audio, button):not(:where([role="dialog"] *, table *)) {
+  max-width: 100%;
+}
+.content :where(input, textarea, select):not(:where([role="dialog"] *, table *)) {
+  min-width: 0;
+}
+.content :where(:global(.grid) > *):not(:where([role="dialog"] *, table *)) {
+  min-width: 0;
+}
+.content :where(div:has(> table)):not(:where([role="dialog"] *, [contenteditable] *)) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.content :where(div > table):not(:where([role="dialog"] *, [contenteditable] *)) {
+  min-width: 40rem;
+}
+.content :where(button, a, input, select, textarea, [contenteditable]):not(:where([role="dialog"] *)) {
+  scroll-margin-block: 9rem 3rem;
+}
+.content :where(input, textarea, select, [contenteditable]):focus-visible:not(:where([role="dialog"] *)) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (min-width: 40rem) {
+  .content { padding-inline: max(1.5rem, env(safe-area-inset-left), env(safe-area-inset-right)); }
+}
+@media (min-width: 80rem) {
+  .content { padding-inline: 2rem; }
+}
+@media (max-width: 79.99rem), (any-pointer: coarse) {
+  .content :where(button, table a:has(svg), label:has(input[type="checkbox"])):not(:where([role="dialog"] *)) {
+    min-height: 2.75rem;
+  }
+  .content :where(button:has(svg), table a:has(svg)):not(:where([role="dialog"] *)) {
+    min-width: 2.75rem;
+  }
+  .content :where(button:has(> svg:only-child)):not(:where([role="dialog"] *)) > svg {
+    margin-inline: auto;
+  }
+  .content :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, [contenteditable]):not(:where([role="dialog"] *)) {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .content :where(button):not(:where([role="dialog"] *, table *)) {
+    height: auto;
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .content :where(a, button, input):not(:where([role="dialog"] *)) {
+    transition: none;
+  }
+}

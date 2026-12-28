@@ -34,6 +34,7 @@ import {
   APPEARANCE_FONTS,
   BORDER_RADIUS_OPTIONS,
   DEFAULT_THEME_CONFIG,
+  DEFAULT_HOME_SECTIONS,
   DEFAULT_UI_TEXT_KEYS,
   buildThemeCssVariables,
   restoreDefaultMenuNames,
@@ -85,7 +86,7 @@ type PickerTarget =
   | "popupImage";
 
 const SECTION_DESCRIPTIONS: Record<HomeSectionId, string> = {
-  hero: "Khối mở đầu (Hero) + 4 thẻ số liệu thống kê động từ DB",
+  hero: "Khối mở đầu, số liệu động, lối vào bốn kỹ năng và góc luyện tập hôm nay",
   testimonials: "Khối 'Ví dụ minh họa lộ trình tự học' (có thể sửa hoặc tắt hoàn toàn)",
   latestTests: "Danh sách Đề thi IELTS mới nhất",
   dailyExam: "Khối CTA Đề thi mỗi ngày (UTC+7) & Top dẫn đầu",
@@ -306,6 +307,11 @@ export function AppearanceCmsClient({
     setConfig({ ...config, homepage: { sections: next } });
   };
 
+  // Reflect the same template copy as the public hero without rewriting saved drafts.
+  const hero = DEFAULT_HOME_SECTIONS.find(section => section.id === "hero");
+  const intro = DEFAULT_UI_TEXT_KEYS.find(row => row.key === "home.heroSubtitle");
+  const customIntro = config.uiTexts["home.heroSubtitle"];
+
   // Merged rows for UI Text table
   const uiTextRows = useMemo(() => {
     const map = new Map<
@@ -348,92 +354,100 @@ export function AppearanceCmsClient({
     !config.analytics.googleAnalyticsId ||
     GA4_ID_REGEX.test(config.analytics.googleAnalyticsId.trim());
 
+  const tabs = [
+    { id: "homepage", label: "Trang chủ", icon: Layout },
+    { id: "theme", label: "Theme & Font", icon: Palette },
+    { id: "headings", label: "Kiểu chữ tiêu đề", icon: Type },
+    { id: "branding", label: "Thương hiệu", icon: Sparkles },
+    { id: "features", label: "Ẩn tính năng", icon: MenuIcon },
+    { id: "menus", label: "Menu (Admin/Header/Footer)", icon: MenuIcon },
+    { id: "footer", label: "Footer & MXH", icon: FileText },
+    { id: "widgets", label: "Banner · Popup · Chat · 404 · Bảo trì", icon: Bell },
+    { id: "analytics", label: "GA4 & Search Console", icon: BarChart3 },
+    { id: "texts", label: "Văn bản VI/EN", icon: Languages },
+    { id: "history", label: `Lịch sử (${history.length})`, icon: History },
+  ] as const;
+
   return (
-    <div className="space-y-5">
-      {/* Sticky Top Command Bar */}
-      <Card className="sticky top-[7.5rem] z-20 p-4 border-emerald-200/80 bg-white/95 backdrop-blur-md shadow-xs dark:border-emerald-900/60 dark:bg-slate-950/95">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Giao diện &amp; Trang chủ
-              </h1>
-              <Badge variant={isDirtyLocal ? "secondary" : "default"}>
-                {isDirtyLocal ? "Có bản Nháp chưa xuất bản" : "Đang đồng bộ Live"}
-              </Badge>
-              {config.widgets.maintenance.enabled && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                  <ShieldAlert className="h-3 w-3" /> Đang bật Bảo trì
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Lưu Nháp, Xem trước an toàn rồi Xuất bản ra toàn bộ website (chỉ Admin).
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Ghi chú phiên bản (tùy chọn)..."
-              className="hidden xl:block w-52 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void saveDraft()}
-            >
-              <Save className="h-3.5 w-3.5" />
-              Lưu Nháp
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => void handleOpenDraftPreview()}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Xem trước Nháp
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={busy}
-              onClick={() => void handlePublish()}
-            >
-              <Rocket className="h-3.5 w-3.5" />
-              {busy ? "Đang xử lý..." : "Xuất bản ngay"}
-            </Button>
-          </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-bold tracking-tight">Giao diện &amp; Trang chủ</h1>
+          <Badge variant={isDirtyLocal ? "secondary" : "default"}>
+            {isDirtyLocal ? "Bản nháp chưa xuất bản" : "Đã xuất bản"}
+          </Badge>
+          {config.widgets.maintenance.enabled && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+              <ShieldAlert className="size-4" /> Đang bảo trì
+            </span>
+          )}
         </div>
-      </Card>
+        <input
+          type="text"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-label="Ghi chú phiên bản"
+          placeholder="Ghi chú phiên bản (tùy chọn)"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm sm:w-72 dark:border-slate-700 dark:bg-slate-900"
+        />
+      </div>
 
-      {/* 10-Tab Navigation */}
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3 dark:border-slate-800">
-        {[
-          { id: "homepage" as const, label: "Trang chủ", icon: Layout },
-          { id: "theme" as const, label: "Theme & Font", icon: Palette },
-          { id: "headings" as const, label: "Kiểu chữ tiêu đề", icon: Type },
-          { id: "branding" as const, label: "Thương hiệu", icon: Sparkles },
-          { id: "features" as const, label: "Ẩn tính năng", icon: MenuIcon },
-          { id: "menus" as const, label: "Menu (Admin/Header/Footer)", icon: MenuIcon },
-          { id: "footer" as const, label: "Footer & MXH", icon: FileText },
-          { id: "widgets" as const, label: "Banner · Popup · Chat · 404 · Bảo trì", icon: Bell },
-          { id: "analytics" as const, label: "GA4 & Search Console", icon: BarChart3 },
-          { id: "texts" as const, label: "Văn bản VI/EN", icon: Languages },
-          { id: "history" as const, label: `Lịch sử (${history.length})`, icon: History },
-        ].map((t) => {
+      <div className="sticky top-[7.8125rem] z-20 grid grid-cols-3 gap-1 bg-background py-2 sm:flex sm:gap-2 [@media(max-height:480px)]:static">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="min-h-11 px-1 text-xs sm:px-4 sm:text-sm"
+          disabled={busy}
+          onClick={() => void saveDraft()}
+        >
+          <Save className="hidden size-4 sm:block" />
+          Lưu Nháp
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="min-h-11 px-1 text-xs sm:px-4 sm:text-sm"
+          disabled={busy}
+          aria-label="Xem trước Nháp"
+          onClick={() => void handleOpenDraftPreview()}
+        >
+          <Eye className="hidden size-4 sm:block" />
+          <span>Xem trước<span className="hidden sm:inline"> Nháp</span></span>
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="min-h-11 px-1 text-xs sm:ml-auto sm:px-4 sm:text-sm"
+          disabled={busy}
+          aria-label={busy ? "Đang xử lý..." : "Xuất bản ngay"}
+          onClick={() => void handlePublish()}
+        >
+          <Rocket className="hidden size-4 sm:block" />
+          {busy ? "Đang xử lý..." : <span>Xuất bản<span className="hidden sm:inline"> ngay</span></span>}
+        </Button>
+      </div>
+
+      <select
+        aria-label="Khu vực tùy chỉnh"
+        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold md:hidden dark:border-slate-700 dark:bg-slate-900"
+        value={tab}
+        onChange={(event) => setTab(event.target.value as MainTab)}
+      >
+        {tabs.map((item) => (
+          <option key={item.id} value={item.id}>{item.label}</option>
+        ))}
+      </select>
+      <div className="hidden flex-wrap gap-1.5 border-b border-slate-200 pb-3 md:flex dark:border-slate-800">
+        {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
           return (
             <button
               key={t.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
                 active
@@ -455,8 +469,7 @@ export function AppearanceCmsClient({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-500">
-              Kéo-thả hoặc dùng mũi tên để đổi thứ tự hiển thị các khối trên Trang chủ. Bật/tắt dễ dàng khối{" "}
-              <strong>&quot;Ví dụ minh họa lộ trình&quot;</strong> và điều chỉnh số lượng mục hiển thị.
+              Dùng mũi tên hoặc kéo thả để đổi thứ tự các khối trên trang chủ.
             </p>
             <Button
               type="button"
@@ -494,7 +507,7 @@ export function AppearanceCmsClient({
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <GripVertical className="h-4 w-4 text-slate-400 cursor-grab shrink-0" />
                     <Badge variant="secondary">#{idx + 1}</Badge>
                     <div>
@@ -507,10 +520,11 @@ export function AppearanceCmsClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
                     <label className="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer">
                       <input
                         type="checkbox"
+                        aria-label={`Hiện khối ${sec.titleVi}`}
                         checked={sec.enabled}
                         onChange={(e) => updateSection(idx, { enabled: e.target.checked })}
                         className="h-4 w-4 accent-emerald-600"
@@ -519,6 +533,7 @@ export function AppearanceCmsClient({
                     </label>
                     <button
                       type="button"
+                      aria-label={`Di chuyển ${sec.titleVi} lên`}
                       disabled={idx === 0}
                       onClick={() =>
                         setConfig({
@@ -528,12 +543,13 @@ export function AppearanceCmsClient({
                           },
                         })
                       }
-                      className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-30 dark:border-slate-700 cursor-pointer"
+                      className="grid size-11 cursor-pointer place-items-center rounded-lg border border-slate-200 disabled:opacity-30 dark:border-slate-700"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
+                      aria-label={`Di chuyển ${sec.titleVi} xuống`}
                       disabled={idx === config.homepage.sections.length - 1}
                       onClick={() =>
                         setConfig({
@@ -543,7 +559,7 @@ export function AppearanceCmsClient({
                           },
                         })
                       }
-                      className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-30 dark:border-slate-700 cursor-pointer"
+                      className="grid size-11 cursor-pointer place-items-center rounded-lg border border-slate-200 disabled:opacity-30 dark:border-slate-700"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -552,58 +568,79 @@ export function AppearanceCmsClient({
 
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                    <label htmlFor={`home-${sec.id}-titleVi`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       Tiêu đề (VI) *
                     </label>
                     <input
                       type="text"
+                      id={`home-${sec.id}-titleVi`}
                       value={sec.titleVi}
                       onChange={(e) => updateSection(idx, { titleVi: e.target.value })}
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-950"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                    <label htmlFor={`home-${sec.id}-titleEn`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       Tiêu đề (EN)
                     </label>
                     <input
                       type="text"
+                      id={`home-${sec.id}-titleEn`}
                       value={sec.titleEn}
                       onChange={(e) => updateSection(idx, { titleEn: e.target.value })}
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                    <label htmlFor={`home-${sec.id}-subtitleVi`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       Mô tả ngắn (VI)
                     </label>
                     <textarea
                       rows={2}
-                      value={sec.subtitleVi}
+                      id={`home-${sec.id}-subtitleVi`}
+                      value={sec.id === "hero" && sec.subtitleVi === hero?.subtitleVi
+                        ? customIntro?.vi?.trim() || intro?.defaultVi || sec.subtitleVi
+                        : sec.subtitleVi}
                       onChange={(e) => updateSection(idx, { subtitleVi: e.target.value })}
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                    <label htmlFor={`home-${sec.id}-subtitleEn`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       Mô tả ngắn (EN)
                     </label>
                     <textarea
                       rows={2}
-                      value={sec.subtitleEn}
+                      id={`home-${sec.id}-subtitleEn`}
+                      value={sec.id === "hero" && sec.subtitleEn === hero?.subtitleEn
+                        ? customIntro?.en?.trim() || intro?.defaultEn || sec.subtitleEn
+                        : sec.subtitleEn}
                       onChange={(e) => updateSection(idx, { subtitleEn: e.target.value })}
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
                     />
                   </div>
                 </div>
 
+                {sec.id === "hero" && (
+                  <p className="text-sm text-muted-foreground">
+                    Khi giữ nút mặc định, trang chủ ưu tiên làm đề miễn phí. Nút còn lại thay đổi theo trạng thái đăng nhập
+                    và bài chấm mẫu. Bạn có thể đặt nhãn và liên kết riêng cho từng nút.
+                  </p>
+                )}
+                {(sec.id === "courses" || sec.id === "conversations") && (
+                  <p className="text-sm text-muted-foreground">
+                    Khối này được giữ cho cấu hình cũ. Trang chủ hiện ẩn các liên kết đến mục này.
+                  </p>
+                )}
+
                 {/* Section-specific controls */}
-                <div className="grid gap-3 sm:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                   <div>
-                    <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                    <label htmlFor={`home-${sec.id}-titleSize`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       Cỡ tiêu đề khối
                     </label>
                     <select
+                      id={`home-${sec.id}-titleSize`}
                       value={sec.titleSize ?? ""}
                       onChange={(e) =>
                         updateSection(idx, {
@@ -623,13 +660,14 @@ export function AppearanceCmsClient({
 
                   {sec.id !== "hero" && (
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                      <label htmlFor={`home-${sec.id}-limit`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                         Số mục hiển thị
                       </label>
                       <input
                         type="number"
                         min={1}
                         max={30}
+                        id={`home-${sec.id}-limit`}
                         value={sec.limit}
                         onChange={(e) =>
                           updateSection(idx, {
@@ -644,22 +682,24 @@ export function AppearanceCmsClient({
                   {sec.id === "testimonials" && (
                     <>
                       <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                        <label htmlFor={`home-${sec.id}-badgeVi`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                           Nhãn minh họa (VI)
                         </label>
                         <input
                           type="text"
+                          id={`home-${sec.id}-badgeVi`}
                           value={sec.badgeVi ?? ""}
                           onChange={(e) => updateSection(idx, { badgeVi: e.target.value })}
                           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                        <label htmlFor={`home-${sec.id}-badgeEn`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                           Badge (EN)
                         </label>
                         <input
                           type="text"
+                          id={`home-${sec.id}-badgeEn`}
                           value={sec.badgeEn ?? ""}
                           onChange={(e) => updateSection(idx, { badgeEn: e.target.value })}
                           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
@@ -668,81 +708,38 @@ export function AppearanceCmsClient({
                     </>
                   )}
 
-                  {(sec.id === "hero" || sec.id === "dailyExam") && (
-                    <>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Nút chính (VI)
-                        </label>
+                  {(sec.id === "hero" || sec.id === "dailyExam") &&
+                    ([
+                      ["ctaPrimaryVi", "Nút chính (VI)"],
+                      ["ctaPrimaryEn", "Nút chính (EN)"],
+                      ["ctaPrimaryHref", "Link nút chính"],
+                      ["ctaSecondaryVi", "Nút phụ (VI)"],
+                      ["ctaSecondaryEn", "Nút phụ (EN)"],
+                      ["ctaSecondaryHref", "Link nút phụ"],
+                    ] as const).map(([key, label]) => (
+                      <label key={key} className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                        {label}
                         <input
                           type="text"
-                          value={sec.ctaPrimaryVi ?? ""}
-                          onChange={(e) => updateSection(idx, { ctaPrimaryVi: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                          value={sec[key] ?? ""}
+                          onChange={(e) => updateSection(idx, { [key]: e.target.value })}
+                          className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-foreground dark:border-slate-700 dark:bg-slate-950"
                         />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Link nút chính
-                        </label>
-                        <input
-                          type="text"
-                          value={sec.ctaPrimaryHref ?? ""}
-                          onChange={(e) => updateSection(idx, { ctaPrimaryHref: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Nút phụ (VI)
-                        </label>
-                        <input
-                          type="text"
-                          value={sec.ctaSecondaryVi ?? ""}
-                          onChange={(e) => updateSection(idx, { ctaSecondaryVi: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Link nút phụ
-                        </label>
-                        <input
-                          type="text"
-                          value={sec.ctaSecondaryHref ?? ""}
-                          onChange={(e) => updateSection(idx, { ctaSecondaryHref: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
-                        />
-                      </div>
-                    </>
-                  )}
+                      </label>
+                    ))}
 
-                  {sec.id !== "hero" && sec.id !== "testimonials" && sec.id !== "dailyExam" && (
-                    <>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          Nhãn nút &quot;Xem tất cả&quot; (VI)
-                        </label>
+                  {sec.id !== "hero" && sec.id !== "testimonials" && sec.id !== "dailyExam" &&
+                    (["viewAllLabelVi", "viewAllLabelEn"] as const).map((key) => (
+                      <label key={key} className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                        {key === "viewAllLabelVi" ? "Nhãn nút Xem tất cả (VI)" : "Nhãn nút View all (EN)"}
                         <input
                           type="text"
-                          value={sec.viewAllLabelVi ?? ""}
-                          onChange={(e) => updateSection(idx, { viewAllLabelVi: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                          value={sec[key] ?? ""}
+                          onChange={(e) => updateSection(idx, { [key]: e.target.value })}
+                          className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-foreground dark:border-slate-700 dark:bg-slate-950"
                         />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                          &quot;View all&quot; (EN)
-                        </label>
-                        <input
-                          type="text"
-                          value={sec.viewAllLabelEn ?? ""}
-                          onChange={(e) => updateSection(idx, { viewAllLabelEn: e.target.value })}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                        />
-                      </div>
-                    </>
-                  )}
+                      </label>
+                    ))}
                 </div>
               </Card>
             ))}
@@ -756,7 +753,7 @@ export function AppearanceCmsClient({
       {tab === "theme" && (
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className="p-5 lg:col-span-3 space-y-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Màu sắc, Phông chữ &amp; Bo góc (CSS Variables)
               </h2>
@@ -957,6 +954,7 @@ export function AppearanceCmsClient({
       {tab === "headings" && (
         <AppearanceHeadingTypography
           value={config.headingTypography}
+          homeSections={config.homepage.sections}
           theme={config.theme}
           onChange={(nextHeadings) =>
             setConfig({
@@ -1068,6 +1066,7 @@ export function AppearanceCmsClient({
                     type="button"
                     size="sm"
                     variant="outline"
+                    aria-label={`Chọn ${item.label}`}
                     onClick={() => setPickerTarget(item.picker)}
                   >
                     <ImageIcon className="h-3.5 w-3.5" />
@@ -1338,7 +1337,7 @@ export function AppearanceCmsClient({
         <div className="space-y-5">
           {/* 6.1 Top Banner */}
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 1. Thanh Banner thông báo trên cùng (có hẹn giờ bắt đầu – kết thúc)
               </h2>
@@ -1392,7 +1391,7 @@ export function AppearanceCmsClient({
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div>
                 <label className="mb-1 block text-[11px] font-bold">Đường dẫn khi bấm</label>
                 <input
@@ -1476,7 +1475,7 @@ export function AppearanceCmsClient({
 
           {/* 6.2 Popup Notice */}
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 2. Popup thông báo nổi (có lịch chạy &amp; giới hạn tần suất)
               </h2>
@@ -1560,7 +1559,7 @@ export function AppearanceCmsClient({
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div className="flex gap-1.5">
                 <input
                   type="text"
@@ -1581,6 +1580,7 @@ export function AppearanceCmsClient({
                   type="button"
                   size="sm"
                   variant="outline"
+                  aria-label="Chọn ảnh thông báo"
                   onClick={() => setPickerTarget("popupImage")}
                 >
                   <ImageIcon className="h-3.5 w-3.5" />
@@ -1683,7 +1683,7 @@ export function AppearanceCmsClient({
           {/* 6.3 Floating Chat & Cookie Banner */}
           <div className="grid gap-5 lg:grid-cols-2">
             <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   3. Nút Chat nổi (Messenger / Zalo)
                 </h2>
@@ -1747,7 +1747,7 @@ export function AppearanceCmsClient({
             </Card>
 
             <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   4. Cookie Banner
                 </h2>
@@ -1902,7 +1902,7 @@ export function AppearanceCmsClient({
                   : ""
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   6. Chế độ Bảo trì (Admin vẫn truy cập bình thường)
                 </h2>
@@ -2163,6 +2163,7 @@ export function AppearanceCmsClient({
                       <td className="px-4 py-2.5">
                         <input
                           type="text"
+                          aria-label={`${row.key} (VI)`}
                           value={row.vi}
                           onChange={(e) =>
                             setConfig({
@@ -2179,6 +2180,7 @@ export function AppearanceCmsClient({
                       <td className="px-4 py-2.5">
                         <input
                           type="text"
+                          aria-label={`${row.key} (EN)`}
                           value={row.en}
                           onChange={(e) =>
                             setConfig({
@@ -2278,7 +2280,7 @@ export function AppearanceCmsClient({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"

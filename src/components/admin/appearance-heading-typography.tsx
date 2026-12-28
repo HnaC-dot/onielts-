@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Smartphone,
+  Tablet,
   Sun,
   Type,
 } from "lucide-react";
@@ -40,7 +41,7 @@ import {
   type HeadingTypographyConfig,
   type HeadingWeightPreset,
 } from "@/lib/heading-typography";
-import type { ThemeConfig } from "@/lib/appearance-shared";
+import type { HomeSectionConfig, ThemeConfig } from "@/lib/appearance-shared";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,19 +49,23 @@ import { Badge } from "@/components/ui/badge";
 interface AppearanceHeadingTypographyProps {
   value: HeadingTypographyConfig;
   theme: ThemeConfig;
+  homeSections: HomeSectionConfig[];
   onChange: (next: HeadingTypographyConfig) => void;
   onRequestResetAll: () => void;
 }
 
+const previewWidths = { desktop: 1440, tablet: 820, mobile: 375 };
+
 export function AppearanceHeadingTypography({
   value,
   theme,
+  homeSections,
   onChange,
   onRequestResetAll,
 }: AppearanceHeadingTypographyProps) {
   const [activeArea, setActiveArea] = useState<HeadingAreaId>("home");
   const [previewDark, setPreviewDark] = useState(false);
-  const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">(
+  const [previewViewport, setPreviewViewport] = useState<keyof typeof previewWidths>(
     "desktop"
   );
   const [showCssVars, setShowCssVars] = useState(false);
@@ -128,14 +133,20 @@ export function AppearanceHeadingTypography({
     "h2"
   );
 
-  // For mobile viewport simulation (375px), compute approximate min/mid clamp preview
+  const hero = homeSections.find((section) => section.id === "hero");
+  const firstSection = homeSections.find((section) => section.id !== "hero" && section.enabled);
+  // Resolve vw at the chosen device width while CSS still evaluates rem and clamp.
+
   const previewScaleStyle = (
     level: "h1" | "h2" | "h3"
   ): React.CSSProperties => {
-    const rawClamp = areaScales[level][areaCfg[`${level}Size`]];
-    const mobileMatch = rawClamp.match(/^clamp\(\s*([^,]+),/);
-    const fontSize =
-      previewViewport === "mobile" && mobileMatch ? mobileMatch[1] : rawClamp;
+    const override = activeArea !== "home" ? undefined
+      : level === "h1" ? hero?.titleSize
+      : level === "h2" ? firstSection?.titleSize : undefined;
+    const scale = areaScales[level][override || areaCfg[`${level}Size`]];
+    const fontSize = scale.replace(/([\d.]+)vw/g, (_, value: string) =>
+      `${Number(value) * previewWidths[previewViewport] / 100}px`
+    );
     return {
       fontFamily: resolvedFontCss,
       fontWeight: Number(resolvedWeight),
@@ -459,39 +470,36 @@ export function AppearanceHeadingTypography({
                 Xem trước trực tiếp · {areaMeta.shortLabel}
               </p>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {/* Viewport Switcher */}
                 <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-900">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewViewport("desktop")}
-                    title="Xem trên máy tính"
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold cursor-pointer ${
-                      previewViewport === "desktop"
-                        ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-300"
-                        : "text-slate-500"
-                    }`}
-                  >
-                    <Monitor className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewViewport("mobile")}
-                    title="Xem trên điện thoại (375px)"
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold cursor-pointer ${
-                      previewViewport === "mobile"
-                        ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-300"
-                        : "text-slate-500"
-                    }`}
-                  >
-                    <Smartphone className="h-3.5 w-3.5" />
-                  </button>
+                  {([
+                    ["desktop", "máy tính", Monitor],
+                    ["tablet", "máy tính bảng", Tablet],
+                    ["mobile", "điện thoại", Smartphone],
+                  ] as const).map(([device, name, Icon]) => (
+                    <button
+                      key={device}
+                      type="button"
+                      onClick={() => setPreviewViewport(device)}
+                      aria-pressed={previewViewport === device}
+                      title={`Xem trên ${name} (${previewWidths[device]}px)`}
+                      className={`grid size-11 cursor-pointer place-items-center rounded-md ${
+                        previewViewport === device
+                          ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-300"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      <Icon className="size-4" />
+                    </button>
+                  ))}
                 </div>
 
                 {/* Light / Dark Mode Switcher */}
                 <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-900">
                   <button
                     type="button"
+                    aria-pressed={!previewDark}
                     onClick={() => setPreviewDark(false)}
                     title="Xem ở Chế độ Sáng"
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold cursor-pointer ${
@@ -504,6 +512,7 @@ export function AppearanceHeadingTypography({
                   </button>
                   <button
                     type="button"
+                    aria-pressed={previewDark}
                     onClick={() => setPreviewDark(true)}
                     title="Xem ở Chế độ Tối"
                     className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold cursor-pointer ${
@@ -520,9 +529,9 @@ export function AppearanceHeadingTypography({
 
             {/* Interactive Live Typography Canvas */}
             <div
-              className="mx-auto rounded-2xl border p-5 transition-all"
+              className="mx-auto rounded-2xl border p-2 wrap-anywhere sm:p-4"
               style={{
-                maxWidth: previewViewport === "mobile" ? "340px" : "100%",
+                maxWidth: previewWidths[previewViewport],
                 backgroundColor: previewDark
                   ? theme.backgroundDark
                   : theme.backgroundLight,
@@ -531,7 +540,7 @@ export function AppearanceHeadingTypography({
               }}
             >
               <div
-                className="space-y-4 rounded-xl border p-4"
+                className="space-y-4 rounded-xl border p-2 sm:p-4"
                 style={{
                   backgroundColor: previewDark ? "#111827" : "#ffffff",
                   borderColor: previewDark ? "#1f2937" : "#e2e8f0",
@@ -545,13 +554,13 @@ export function AppearanceHeadingTypography({
                       color: previewDark ? "#6ee7b7" : "#047857",
                     }}
                   >
-                    H1 · {areaCfg.h1Size.toUpperCase()}
+                    H1 · {((activeArea === "home" && hero?.titleSize) || areaCfg.h1Size).toUpperCase()}
                   </span>
                   <div
                     className="mt-1.5 break-words"
                     style={previewScaleStyle("h1")}
                   >
-                    {areaMeta.sampleH1}
+                    {activeArea === "home" && hero?.titleVi || areaMeta.sampleH1}
                   </div>
                 </div>
 
@@ -560,13 +569,13 @@ export function AppearanceHeadingTypography({
                   style={{ borderColor: previewDark ? "#1f2937" : "#f1f5f9" }}
                 >
                   <span className="text-[10px] font-semibold uppercase tracking-wide opacity-60">
-                    H2 · {areaCfg.h2Size.toUpperCase()}
+                    H2 · {((activeArea === "home" && firstSection?.titleSize) || areaCfg.h2Size).toUpperCase()}
                   </span>
                   <div
                     className="mt-1 break-words"
                     style={previewScaleStyle("h2")}
                   >
-                    {areaMeta.sampleH2}
+                    {activeArea === "home" && firstSection?.titleVi || areaMeta.sampleH2}
                   </div>
                 </div>
 

@@ -10,6 +10,7 @@ import { isSafeNavHref, publicFooterNavigation } from "@/lib/appearance-shared";
 import { isValidSocialProfileUrl } from "@/lib/system-cms-shared";
 import { BrandLogo } from "./brand-logo";
 import { CookieSettingsButton } from "./cookie-settings-button";
+import styles from "./home-footer.module.css";
 
 function isExternalUrl(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
@@ -80,12 +81,12 @@ export async function SiteFooter() {
     <footer
       data-site-footer="true"
       data-nosnippet=""
-      className="print:hidden mt-20 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+      className={`print:hidden mt-20 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${styles.footer}`}
     >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className={`grid gap-8 lg:gap-10 ${outerGridColsClass}`}>
+        <div className={`grid gap-8 lg:gap-10 ${outerGridColsClass} ${styles.layout}`}>
           {/* Brand + Contact + Disclaimer + Socials */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className={`lg:col-span-2 space-y-4 ${styles.identity}`}>
             <Link href="/" prefetch={false} className="inline-block">
               <BrandLogo branding={branding} />
             </Link>
@@ -127,7 +128,7 @@ export async function SiteFooter() {
               </div>
             )}
             {disclaimer && (
-              <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+              <p className={`rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 ${styles.disclaimer}`}>
                 {onieLabel(disclaimer)}
               </p>
             )}
@@ -155,7 +156,7 @@ export async function SiteFooter() {
           )}
           {/* Dynamic Footer Columns (horizontal balanced row on mobile & desktop) */}
           {visibleColumns.length > 0 && (
-            <div className={`grid gap-x-4 gap-y-6 sm:gap-x-8 ${innerSpanClass}`}>
+            <div className={`grid gap-x-4 gap-y-6 sm:gap-x-8 ${innerSpanClass} ${styles.links}`}>
               {visibleColumns.map((col) => {
                 const visibleLinks = (col.links ?? []).filter(
                   (l) => l.visible && l.href.trim().length > 0 && isSafeNavHref(l.href)

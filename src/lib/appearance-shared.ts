@@ -366,7 +366,7 @@ export const DEFAULT_UI_TEXT_KEYS: ReadonlyArray<{
   { key: "nav.admin", group: "Thanh điều hướng", defaultVi: "Quản trị", defaultEn: "Admin" },
   { key: "nav.logout", group: "Thanh điều hướng", defaultVi: "Đăng xuất", defaultEn: "Sign out" },
   { key: "home.heroTitle", group: "Trang chủ", defaultVi: "Ôn luyện IELTS thông minh cùng Onie", defaultEn: "Smarter IELTS prep with Onie" },
-  { key: "home.heroSubtitle", group: "Trang chủ", defaultVi: "Làm đề thi thử chuẩn máy tính, chấm điểm Writing & Speaking tức thì với Onie, luyện phát âm IPA, chép chính tả và học Flashcard thông minh — tất cả trong một nền tảng dành riêng cho người Việt.", defaultEn: "Take computer-delivered mock tests, get instant feedback from Onie on Writing & Speaking, master IPA pronunciation, practice dictation, and retain vocabulary with spaced-repetition flashcards." },
+  { key: "home.heroSubtitle", group: "Trang chủ", defaultVi: "Làm đề Reading và Listening miễn phí. Nhận điểm Band tham khảo và gợi ý sửa bài Writing, Speaking từ Onie.", defaultEn: "Practise Reading and Listening for free with computer-based tests. Get a Band estimate and specific advice from Onie on your Writing and Speaking." },
   { key: "home.ctaPrimary", group: "Trang chủ", defaultVi: "Xem giá Premium", defaultEn: "Compare Premium plans" },
   { key: "home.ctaSecondary", group: "Trang chủ", defaultVi: "Làm đề miễn phí ngay", defaultEn: "Start a Free Test" },
   { key: "home.stats.tests", group: "Trang chủ", defaultVi: "Đề thi luyện tập chuẩn máy tính (4 kỹ năng)", defaultEn: "Computer-delivered practice tests (4 skills)" },

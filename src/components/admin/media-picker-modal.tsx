@@ -16,6 +16,7 @@ import type { MediaAsset } from "@/lib/types";
 import { uploadCmsFile } from "@/lib/media-upload-client";
 import { compressImageIfNeeded } from "@/lib/image-compress";
 import { useAdminToast } from "./toast-provider";
+import { AdminDialog } from "./admin-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -45,6 +46,7 @@ export function MediaPickerModal({
   const toast = useAdminToast();
   const [items, setItems] = useState<MediaAsset[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | "image" | "svg" | "audio" | "pdf">(
@@ -55,6 +57,7 @@ export function MediaPickerModal({
   const loadAssets = useCallback(
     async (searchText: string, filterKind: string) => {
       setLoading(true);
+      setLoadFailed(false);
       try {
         const params = new URLSearchParams({
           page: "1",
@@ -64,10 +67,12 @@ export function MediaPickerModal({
         });
         if (searchText.trim()) params.set("q", searchText.trim());
         const res = await fetch(`/api/admin/media?${params.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setItems(data.items ?? []);
-        }
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        setItems(data.items ?? []);
+      } catch {
+        setItems([]);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -87,15 +92,6 @@ export function MediaPickerModal({
       cancelled = true;
     };
   }, [open, acceptKind, loadAssets]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -122,19 +118,10 @@ export function MediaPickerModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-      onClick={onClose}
-    >
-      <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AdminDialog label={title} onClose={onClose}>
+      <div className="max-h-full w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             {title}
           </h2>
@@ -142,7 +129,7 @@ export function MediaPickerModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -161,6 +148,7 @@ export function MediaPickerModal({
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
               <input
                 type="text"
+                aria-label="Tìm theo tên hoặc mô tả tệp"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Tìm theo tên file hoặc alt text..."
@@ -183,17 +171,17 @@ export function MediaPickerModal({
               <option value="audio">Âm thanh MP3/WAV</option>
               <option value="pdf">Tài liệu PDF</option>
             </select>
-            <Button type="submit" size="sm" variant="outline" disabled={loading}>
+            <Button type="submit" aria-label="Tìm tệp" size="sm" variant="outline" disabled={loading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
           </form>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 focus-within:ring-2 focus-within:ring-offset-2 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
             <Upload className="h-3.5 w-3.5" />
             {uploading ? "Đang tải lên..." : "Tải file mới"}
             <input
               type="file"
-              className="hidden"
+              className="sr-only"
               disabled={uploading}
               accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,audio/mpeg,audio/mp3,audio/wav,audio/ogg,application/pdf"
               onChange={handleQuickUpload}
@@ -203,13 +191,15 @@ export function MediaPickerModal({
 
         <p className="px-5 py-2 text-xs text-slate-500">Ảnh ≤ 5 MB · SVG ≤ 2 MB · PDF ≤ 10 MB · Âm thanh ≤ 25 MB</p>
         {/* Grid */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="p-4">
           {items.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 py-14 text-center text-xs text-slate-500 dark:border-slate-800">
               <ImageIcon className="mx-auto mb-2 h-7 w-7 opacity-40" />
               {loading
                 ? "Đang tải thư viện Media..."
-                : "Chưa có tệp nào phù hợp. Bấm 'Tải file mới' ở góc phải để upload."}
+                : loadFailed
+                  ? "Không tải được thư viện. Bấm Tìm tệp để thử lại."
+                  : "Chưa có tệp phù hợp. Chọn Tải file mới để thêm tệp."}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -246,7 +236,7 @@ export function MediaPickerModal({
                         </span>
                       )}
                     </div>
-                    <div className="p-2.5 space-y-0.5">
+                    <div className="w-full p-2.5 space-y-0.5">
                       <p className="truncate text-[11px] font-semibold text-slate-900 dark:text-white">
                         {item.filename}
                       </p>
@@ -263,8 +253,8 @@ export function MediaPickerModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3 dark:border-slate-800">
-          <div className="min-w-0 flex-1 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:sticky sm:bottom-0 dark:border-slate-800 dark:bg-slate-900">
+          <div className="min-w-0 flex-1 basis-48 text-xs text-slate-500">
             {selected ? (
               <span className="truncate block">
                 Đã chọn: <strong className="text-slate-900 dark:text-white">{selected.filename}</strong>{" "}
@@ -275,7 +265,7 @@ export function MediaPickerModal({
               "Chọn 1 tệp để chèn vào biểu mẫu"
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Hủy
             </Button>
@@ -295,6 +285,6 @@ export function MediaPickerModal({
           </div>
         </div>
       </div>
-    </div>
+    </AdminDialog>
   );
 }

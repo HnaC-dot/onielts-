@@ -48,6 +48,7 @@ import {
 } from "./blog-production-panels";
 import { useAdminToast } from "./toast-provider";
 import { Card } from "@/components/ui/card";
+import { AdminDialog } from "./admin-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -612,7 +613,7 @@ export function BlogEditorClient({
       )}
 
       {/* 2-column CMS Editor Layout */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Main Column */}
         <div className="lg:col-span-8 space-y-5">
           <BlogTemplatePicker onApplyTemplate={handleApplyTemplate} />
@@ -1065,8 +1066,8 @@ export function BlogEditorClient({
 
       {/* Pre-Publish Quality Gate & Heading Structure Modal */}
       {pendingPublishStatus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-amber-200 bg-white p-5 shadow-xl dark:border-amber-900 dark:bg-slate-900 space-y-4">
+        <AdminDialog label="Kiểm tra trước khi đăng" onClose={() => setPendingPublishStatus(null)}>
+          <div className="max-h-full w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-amber-200 bg-white p-5 shadow-xl dark:border-amber-900 dark:bg-slate-900 space-y-4">
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                 <AlertTriangle className="h-5 w-5" />
@@ -1121,7 +1122,7 @@ export function BlogEditorClient({
               </Button>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
 
       <MediaPickerModal
