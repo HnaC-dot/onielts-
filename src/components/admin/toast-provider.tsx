@@ -1,7 +1,9 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { getTopAdminDialog, subscribeTopAdminDialog } from "./admin-dialog";
 
 type ToastType = "success" | "error" | "info";
 
@@ -22,6 +24,13 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  // Portal into the active top-layer <AdminDialog> when open so toasts stay visible
+  // above ::backdrop and remain clickable (siblings outside showModal() are inert).
+  const topDialog = useSyncExternalStore(
+    subscribeTopAdminDialog,
+    getTopAdminDialog,
+    () => null
+  );
 
   const dismiss = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -43,44 +52,49 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     info: (m) => push("info", m),
   };
 
+  const toastStack = (
+    <div
+      aria-live="polite"
+      onClick={(e) => e.stopPropagation()}
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 pointer-events-none"
+    >
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          role="status"
+          className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold shadow-lg ${
+            t.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+              : t.type === "error"
+              ? "border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+              : "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200"
+          }`}
+        >
+          {t.type === "success" ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          ) : t.type === "error" ? (
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+          ) : (
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+          )}
+          <span className="min-w-0 flex-1 wrap-anywhere leading-relaxed">{t.message}</span>
+          <button
+            type="button"
+            onClick={() => dismiss(t.id)}
+            aria-label="Đóng thông báo"
+            className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded opacity-70 hover:opacity-100 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div
-        aria-live="polite"
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 pointer-events-none"
-      >
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            role="status"
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold shadow-lg ${
-              t.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                : t.type === "error"
-                ? "border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
-                : "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200"
-            }`}
-          >
-            {t.type === "success" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            ) : t.type === "error" ? (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-            ) : (
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-            )}
-            <span className="min-w-0 flex-1 wrap-anywhere leading-relaxed">{t.message}</span>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              aria-label="Đóng thông báo"
-              className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded opacity-70 hover:opacity-100 cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ))}
-      </div>
+      {topDialog ? createPortal(toastStack, topDialog) : toastStack}
     </ToastContext.Provider>
   );
 }

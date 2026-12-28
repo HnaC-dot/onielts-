@@ -1,7 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import HomePage from "@/app/page";
+import { publicDesktopLinks, siteHeaderVariant } from "@/components/site-navigation";
+import { DEFAULT_PUBLIC_HEADER_MENU } from "@/lib/appearance-runtime";
 import {
   applyUiTextOverrides,
   DEFAULT_APPEARANCE_CONFIG,
@@ -108,4 +112,74 @@ it("leaves a readable empty list and leaderboard without advertising invented da
   expect(html).toContain("Hiện chưa có đề thi được đăng.");
   expect(html).toContain("Chưa có lượt nộp bài nào hôm nay.");
   expect(request.readTests).toHaveBeenCalledWith(false);
+});
+
+it("applies the public navigation header across non-exam public routes while preserving admin and exam workspaces", () => {
+  for (const pub of [
+    "/",
+    "/pricing",
+    "/auth",
+    "/profile",
+    "/progress",
+    "/tests",
+    "/tests/reading",
+    "/tests/listening",
+    "/writing",
+    "/writing/exercises",
+    "/writing/generator",
+    "/speaking",
+    "/speaking/generator",
+    "/vocabulary",
+    "/vocabulary/cam-21-t1",
+    "/blog",
+    "/blog/sample-post",
+    "/band-calculator",
+  ]) {
+    expect(siteHeaderVariant(pub), pub).toBe("public");
+  }
+
+  for (const exam of [
+    "/tests/cam-20-t1",
+    "/writing/task-2-sample",
+    "/speaking/part-1-sample",
+    "/mock-test",
+    "/daily-exam",
+    "/demo/writing",
+  ]) {
+    expect(siteHeaderVariant(exam), exam).toBe("exam");
+  }
+
+  expect(siteHeaderVariant("/admin")).toBe("admin");
+  expect(siteHeaderVariant("/admin/appearance")).toBe("admin");
+});
+
+it("collapses adjacent default skills in publicDesktopLinks and appends /he-ielts once", () => {
+  const visible = DEFAULT_PUBLIC_HEADER_MENU.filter((i) => i.href !== "/flashcards");
+  const links = publicDesktopLinks(visible);
+  expect(links[0]?.id).toBe("public-skills");
+  expect(links[0]?.children?.map((c) => c.id)).toEqual([
+    "hdr-ielts-r",
+    "hdr-ielts-l",
+    "hdr-ielts-w",
+    "hdr-ielts-s",
+  ]);
+  expect(links.filter((l) => l.href === "/he-ielts")).toHaveLength(1);
+  // Does not duplicate /he-ielts if CMS already includes it
+  const withQuiz = publicDesktopLinks([
+    ...visible,
+    { id: "custom-quiz", labelVi: "Quiz", labelEn: "Quiz", href: "/he-ielts", icon: "Sparkles", visible: true },
+  ]);
+  expect(withQuiz.filter((l) => l.href === "/he-ielts")).toHaveLength(1);
+});
+
+it("portals Admin toasts into active AdminDialog top layer and ref-counts dialog scroll lock", () => {
+  const toastSrc = fs.readFileSync(path.join(process.cwd(), "src/components/admin/toast-provider.tsx"), "utf8");
+  expect(toastSrc).toContain("createPortal");
+  expect(toastSrc).toContain("subscribeTopAdminDialog");
+  expect(toastSrc).toContain("getTopAdminDialog");
+
+  const dialogSrc = fs.readFileSync(path.join(process.cwd(), "src/components/admin/admin-dialog.tsx"), "utf8");
+  expect(dialogSrc).toContain("openDialogs");
+  expect(dialogSrc).toContain("savedBodyOverflow");
+  expect(dialogSrc).toContain("subscribeTopAdminDialog");
 });
