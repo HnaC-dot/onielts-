@@ -347,6 +347,29 @@ export function ExamSeoLandingGate({
 
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
+  const skillTone = {
+    reading: {
+      heroBorder: "border-emerald-200/90 dark:border-emerald-900/70",
+      badgeCls: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
+      ctaBox: "border-emerald-200/90 bg-emerald-50/35 dark:border-emerald-900/70 dark:bg-emerald-950/25",
+    },
+    listening: {
+      heroBorder: "border-sky-200/90 dark:border-sky-900/70",
+      badgeCls: "border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/70 dark:text-sky-300",
+      ctaBox: "border-sky-200/90 bg-sky-50/35 dark:border-sky-900/70 dark:bg-sky-950/25",
+    },
+    writing: {
+      heroBorder: "border-amber-200/90 dark:border-amber-900/70",
+      badgeCls: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
+      ctaBox: "border-amber-200/90 bg-amber-50/35 dark:border-amber-900/70 dark:bg-amber-950/25",
+    },
+    speaking: {
+      heroBorder: "border-rose-200/90 dark:border-rose-900/70",
+      badgeCls: "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-300",
+      ctaBox: "border-rose-200/90 bg-rose-50/35 dark:border-rose-900/70 dark:bg-rose-950/25",
+    },
+  }[skill];
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-12 space-y-5 sm:space-y-8">
       <ViewTestBeacon testSlug={slug} skill={skill} />
@@ -381,15 +404,15 @@ export function ExamSeoLandingGate({
       </nav>
 
       {/* Hero Header + Login Gate CTA */}
-      <Card className="overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-4 sm:p-8 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
+      <Card className={`overflow-hidden ${skillTone.heroBorder} bg-white p-5 sm:p-8 shadow-none dark:bg-slate-900`}>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge className="inline-flex items-center gap-1.5">
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold ${skillTone.badgeCls}`}>
             <SkillIcon className="h-3.5 w-3.5" />
             {skillMeta.label}
-          </Badge>
+          </span>
           <Badge variant="secondary">{module === "academic" ? "Academic" : "General Training"}</Badge>
           {sourceKey !== "other" && <Badge variant="secondary">{sourceLabel}</Badge>}
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <Clock className="h-3.5 w-3.5" />
             {durationMinutes} {isEn ? "min" : "phút"} · {questionCount} {skillMeta.unitLabel}
           </span>
@@ -403,7 +426,7 @@ export function ExamSeoLandingGate({
         </p>
 
         {/* Primary Trial + Login CTA Box */}
-        <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-white/90 p-3 sm:mt-6 sm:p-5 md:flex-row md:items-center md:justify-between dark:border-emerald-800/70 dark:bg-slate-900/80">
+        <div className={`mt-5 flex flex-col gap-4 rounded-2xl border p-4 sm:mt-6 sm:p-5 md:flex-row md:items-center md:justify-between ${skillTone.ctaBox}`}>
           <div className="space-y-1">
             <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
               <Sparkles className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />

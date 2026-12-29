@@ -127,7 +127,7 @@ export function ResizableSplitPane({
       <div
         role="tablist"
         aria-label="Chuyển đổi khung đề bài và khung viết bài"
-        className="print:hidden grid shrink-0 grid-cols-2 gap-1.5 border-b border-slate-200 bg-white p-2 lg:hidden dark:border-slate-800 dark:bg-slate-900"
+        className="print:hidden grid shrink-0 grid-cols-2 gap-1.5 border-b border-slate-200 bg-white px-3 py-1.5 lg:hidden dark:border-slate-800 dark:bg-slate-900"
       >
         <button
           type="button"
@@ -136,7 +136,7 @@ export function ResizableSplitPane({
           onClick={() => setMobileTab('left')}
           className={`flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
             mobileTab === 'left'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'border border-amber-500/80 bg-amber-50 text-amber-950 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-100'
               : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
           }`}
         >
@@ -150,7 +150,7 @@ export function ResizableSplitPane({
           onClick={() => setMobileTab('right')}
           className={`flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
             mobileTab === 'right'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'border border-amber-500/80 bg-amber-50 text-amber-950 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-100'
               : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
           }`}
         >
@@ -209,25 +209,25 @@ export function ResizableSplitPane({
               persistRatio(DEFAULT_RATIO);
             }
           }}
-          className={`print:hidden group relative hidden w-3.5 shrink-0 cursor-col-resize select-none items-center justify-center bg-slate-100/80 transition focus:outline-none lg:flex dark:bg-slate-950 ${
-            isDragging ? 'bg-emerald-50 dark:bg-emerald-950/40' : ''
+          className={`print:hidden group relative hidden w-3 shrink-0 cursor-col-resize select-none items-center justify-center bg-slate-100/70 transition focus:outline-none lg:flex dark:bg-slate-950 ${
+            isDragging ? 'bg-amber-50 dark:bg-amber-950/30' : ''
           }`}
         >
           <div
             className={`h-full w-0.5 transition ${
               isDragging
-                ? 'bg-emerald-500'
-                : 'bg-slate-200 group-hover:bg-emerald-400 group-focus-visible:bg-emerald-500 dark:bg-slate-800'
+                ? 'bg-amber-500'
+                : 'bg-slate-200 group-hover:bg-amber-400 group-focus-visible:bg-amber-500 dark:bg-slate-800'
             }`}
           />
           <span
-            className={`absolute flex h-9 w-5 items-center justify-center rounded-full border shadow-xs transition ${
+            className={`absolute flex h-8 w-4 items-center justify-center rounded-full border shadow-xs transition ${
               isDragging
-                ? 'border-emerald-500 bg-emerald-600 text-white'
-                : 'border-slate-200 bg-white text-slate-500 group-hover:border-emerald-400 group-hover:text-emerald-600 group-focus-visible:ring-2 group-focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                ? 'border-amber-500 bg-amber-600 text-white'
+                : 'border-slate-200 bg-white text-slate-500 group-hover:border-amber-400 group-hover:text-amber-700 group-focus-visible:ring-2 group-focus-visible:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
             }`}
           >
-            <MoveHorizontal className="h-3.5 w-3.5" />
+            <MoveHorizontal className="h-3 w-3" />
           </span>
         </div>
 

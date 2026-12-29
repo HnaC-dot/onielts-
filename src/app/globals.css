@@ -221,6 +221,11 @@ html.exam-focus-active body {
 body:has([data-exam-room="true"]) footer[data-site-footer="true"] {
   display: none;
 }
+/* Hide legacy site header inside standalone active exam rooms (Reading/Listening/Writing/Speaking)
+   while keeping /daily-exam, /mock-test, /demo/writing, catalog pages, SEO landing gates, and Admin preview intact */
+body:has([data-exam-standalone="true"]) header[data-site-header="true"] {
+  display: none;
+}
 body:has([data-exam-room="true"]) main {
   min-height: 0;
 }

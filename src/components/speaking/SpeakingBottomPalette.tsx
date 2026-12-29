@@ -3,6 +3,7 @@
 import React from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { examRoomStyles } from '@/components/exam/exam-chrome';
 import type { SpeakingPartGroup, SpeakingPartNumber } from '@/lib/speaking.types';
 
 export interface SpeakingBottomPaletteProps {
@@ -25,27 +26,27 @@ export function SpeakingBottomPalette({
   onSelectPart,
 }: SpeakingBottomPaletteProps) {
   return (
-    <footer className="print:hidden sticky bottom-0 z-20 lg:static shrink-0 border-t border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur-xs sm:px-5 dark:border-slate-800 dark:bg-slate-900/95">
+    <footer className={`${examRoomStyles.bottomBar} print:hidden sticky bottom-0 z-20 lg:static shrink-0 pt-1.5`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Left: Question numbers grouped by Part 1, Part 2, Part 3 */}
-        <div className="flex max-h-24 min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 overflow-y-auto px-1 py-1 sm:max-h-none sm:overflow-visible sm:px-0 sm:py-0">
+        <div className="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1.5 overflow-x-auto no-scrollbar px-0.5 py-1 sm:flex-wrap sm:overflow-visible">
           {parts.map((part) => {
             const isActivePart = part.partNumber === activePartNumber;
             return (
               <div
                 key={part.partNumber}
-                className="flex min-w-0 flex-wrap items-center gap-1.5"
+                className="flex shrink-0 items-center gap-1.5"
               >
                 <span
-                  className={`text-xs font-bold ${
+                  className={`text-xs font-bold whitespace-nowrap ${
                     isActivePart
-                      ? 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-rose-700 dark:text-rose-300'
                       : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {part.title}:
                 </span>
-                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   {part.questions.map((q) => {
                     const isSelected = q.questionNumber === activeQuestionNumber;
                     const isGraded = gradedQuestionNumbers.has(q.questionNumber);
@@ -63,17 +64,17 @@ export function SpeakingBottomPalette({
                             ? ' (Có bản ghi chưa gửi)'
                             : ''
                         }`}
-                        className={`relative inline-flex min-h-9 min-w-[36px] sm:min-h-8 sm:min-w-[34px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
+                        className={`relative inline-flex min-h-10 min-w-[40px] sm:min-h-8 sm:min-w-[34px] items-center justify-center gap-0.5 rounded-lg border px-2 text-xs font-bold tabular-nums transition cursor-pointer ${
                           isGraded
                             ? 'border-emerald-700 bg-emerald-700 text-white'
                             : hasPending
                             ? 'border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200'
                             : isSelected
-                            ? 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
+                            ? 'border-rose-600 bg-rose-50 text-rose-800 dark:border-rose-500 dark:bg-rose-950/70 dark:text-rose-200'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-rose-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
                         } ${
                           isSelected
-                            ? 'ring-2 ring-emerald-500/60 ring-offset-1 dark:ring-offset-slate-900'
+                            ? 'ring-2 ring-rose-500/60 ring-offset-1 dark:ring-offset-slate-900'
                             : ''
                         }`}
                       >
@@ -99,7 +100,7 @@ export function SpeakingBottomPalette({
 
         {/* Right: Previous Part / Next Part (only shown when navigating across multiple parts) */}
         {parts.length > 1 && (
-          <div className="flex items-center gap-1.5">
+          <div className="hidden sm:flex shrink-0 items-center gap-1.5">
             <Button
               type="button"
               variant="outline"

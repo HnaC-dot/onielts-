@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { FileText } from "lucide-react";
+import { Check, Circle, FileText, Flag, X } from "lucide-react";
 import type { TestQuestion } from "@/lib/types";
 import type { GradedTestResult } from "@/lib/test-grader";
 import type { SubsetGradingSummary } from "./graded-result-summary";
-import { Card } from "@/components/ui/card";
+import styles from "./exam-room.module.css";
 
 export type ExamReviewFilter = "all" | "wrong" | "blank" | "flagged";
 
@@ -27,6 +27,7 @@ export interface ExamBottomNavigatorProps {
   activeQuestionId?: string | null;
   focusMode: boolean;
   isEn: boolean;
+  skill?: "reading" | "listening";
   onJumpToQuestion: (questionId: string, secIdx: number) => void;
 }
 
@@ -43,8 +44,18 @@ export function ExamBottomNavigator({
   activeQuestionId = null,
   focusMode,
   isEn,
+  skill = "reading",
   onJumpToQuestion,
 }: ExamBottomNavigatorProps) {
+  const isListening = skill === "listening";
+  const accentIconCls = isListening ? "text-sky-600 dark:text-sky-400" : "text-emerald-600 dark:text-emerald-400";
+  const answeredCls = isListening
+    ? "border-sky-700 bg-sky-700 text-white"
+    : "border-emerald-700 bg-emerald-700 text-white";
+  const activeRingCls = isListening
+    ? "ring-2 ring-sky-500 ring-offset-1 dark:ring-sky-400 dark:ring-offset-slate-900"
+    : "ring-2 ring-emerald-500 ring-offset-1 dark:ring-emerald-400 dark:ring-offset-slate-900";
+  const sectionRingCls = isListening ? "ring-1 ring-sky-500/35" : "ring-1 ring-emerald-500/35";
   const detailsByQuestionId = useMemo(
     () => new Map((graded?.details ?? []).map((item) => [item.questionId, item])),
     [graded]
@@ -123,24 +134,23 @@ export function ExamBottomNavigator({
           const detail = detailsByQuestionId.get(q.id);
 
           let cls =
-            "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300";
+            "border-slate-200 bg-white text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300";
           if (detail) {
             if (detail.isCorrect) {
               cls = "border-emerald-700 bg-emerald-700 text-white";
             } else if (!detail.userAnswer.trim()) {
               cls =
-                "border-red-400 bg-slate-100 text-red-700 dark:border-red-500/80 dark:bg-slate-900 dark:text-red-300";
+                "border-red-400 border-dashed bg-slate-50 text-red-700 dark:border-red-500/80 dark:bg-slate-900 dark:text-red-300";
             } else {
               cls = "border-red-600 bg-red-600 text-white";
             }
           } else if (isFlagged && answered) {
-            cls =
-              "border-amber-500 bg-emerald-700 text-white ring-1 ring-amber-400/80";
+            cls = `border-amber-500 ${answeredCls} ring-1 ring-amber-400/80`;
           } else if (isFlagged) {
             cls =
-              "border-amber-400 bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200";
+              "border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950/70 dark:text-amber-200";
           } else if (answered) {
-            cls = "border-emerald-700 bg-emerald-700 text-white";
+            cls = answeredCls;
           }
 
           return (
@@ -156,12 +166,12 @@ export function ExamBottomNavigator({
                 aria-current={q.id === activeQuestionId ? "location" : undefined}
                 data-nav-active={q.id === activeQuestionId ? "true" : undefined}
                 onClick={() => onJumpToQuestion(q.id, secIdx)}
-                className={`relative flex items-center justify-center rounded-md border font-bold tabular-nums leading-none transition cursor-pointer max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:text-xs sm:h-9 sm:min-w-9 sm:px-1 sm:text-xs lg:h-7 lg:w-auto lg:min-w-[24px] lg:max-w-9 lg:flex-1 lg:px-0 lg:text-[11px] ${cls} ${
+                className={`relative flex items-center justify-center rounded-lg border font-bold tabular-nums leading-none transition cursor-pointer max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:text-xs sm:h-9 sm:min-w-9 sm:px-1 sm:text-xs lg:h-7 lg:w-auto lg:min-w-[24px] lg:max-w-9 lg:flex-1 lg:px-0 lg:text-[11px] ${cls} ${
                   q.id === activeQuestionId
-                    ? "ring-2 ring-emerald-500 ring-offset-1 dark:ring-emerald-400 dark:ring-offset-slate-900"
+                    ? activeRingCls
                     : secIdx === effectiveSectionIdx
-                    ? "ring-1 ring-emerald-500/45"
-                    : "opacity-80 hover:opacity-100"
+                    ? sectionRingCls
+                    : "opacity-75 hover:opacity-100"
                 }`}
               >
                 {q.number}
@@ -169,7 +179,7 @@ export function ExamBottomNavigator({
                   <span
                     aria-hidden="true"
                     title={isEn ? "Flagged during exam" : "Đã đánh dấu khi làm"}
-                    className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-amber-400 ring-1 ring-white dark:ring-slate-900"
+                    className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400 ring-1 ring-white dark:ring-slate-900"
                   />
                 )}
               </button>
@@ -180,13 +190,18 @@ export function ExamBottomNavigator({
     );
   };
 
-  // Graded review mode: slim 20px filter header + full-width auto-resizing 1–40 bar
+  // Graded review mode: slim filter header + full-width auto-resizing 1–40 bar
   if (graded) {
     return (
-      <Card className={`shrink-0 ${focusMode ? "px-2 py-1.5 sm:px-2.5" : "px-2.5 py-1.5 sm:px-3"}`}>
+      <footer
+        aria-label={fullTitle}
+        className={`${styles.bottomBar} shrink-0 sticky bottom-0 z-20 lg:static pt-1.5 ${
+          focusMode ? "px-2 sm:px-3" : "px-2.5 sm:px-4"
+        }`}
+      >
         <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500">
-          <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
-            <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+            <FileText className={`h-3.5 w-3.5 shrink-0 ${accentIconCls}`} />
             <span>{fullTitle}</span>
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -195,49 +210,60 @@ export function ExamBottomNavigator({
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={reviewFilter === tab.id}
                   onClick={() => onReviewFilterChange(tab.id)}
-                  className={`whitespace-nowrap rounded-md px-2 py-1 max-sm:min-h-9 text-[11px] sm:text-[10px] font-bold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 max-sm:min-h-9 text-[11px] sm:text-[10px] font-bold transition cursor-pointer ${
                     reviewFilter === tab.id
                       ? tab.id === "wrong"
                         ? "bg-red-600 text-white"
+                        : isListening
+                        ? "bg-sky-700 text-white"
                         : "bg-emerald-700 text-white"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                   }`}
                 >
+                  {tab.id === "wrong" && <X className="h-3 w-3" aria-hidden="true" />}
+                  {tab.id === "blank" && <Circle className="h-2.5 w-2.5" aria-hidden="true" />}
+                  {tab.id === "flagged" && <Flag className="h-2.5 w-2.5" aria-hidden="true" />}
                   {tab.label}
                 </button>
               ))}
             </div>
-            <div className="hidden items-center gap-2 text-[10px] sm:flex">
+            <div className="hidden items-center gap-2.5 text-[10px] sm:flex">
               <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
                 {isEn ? "Correct" : "Đúng"}
               </span>
               <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="h-2 w-2 rounded-full bg-red-500" />
+                <X className="h-3 w-3 text-red-500" aria-hidden="true" />
                 {isEn ? "Wrong" : "Sai"}
               </span>
               <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <span className="h-2 w-2 rounded-full border-2 border-red-400 bg-slate-100 dark:bg-slate-800" />
+                <Circle className="h-2.5 w-2.5 text-red-400" aria-hidden="true" />
                 {isEn ? "Blank" : "Bỏ trống"}
               </span>
             </div>
           </div>
         </div>
         {renderNumberStrip()}
-      </Card>
+      </footer>
     );
   }
 
-  // Exam mode: ultra-compact single-row fluid 1–40 bar (~36–40px tall on lg+)
+  // Exam mode: unified full-bleed bottom palette with safe-area padding
   return (
-    <Card className={`shrink-0 ${focusMode ? "px-2 py-1.5 sm:px-2.5" : "px-2.5 py-1.5 sm:px-3"}`}>
+    <footer
+      aria-label={fullTitle}
+      className={`${styles.bottomBar} shrink-0 sticky bottom-0 z-20 lg:static pt-1.5 ${
+        focusMode ? "px-2 sm:px-3" : "px-2.5 sm:px-4"
+      }`}
+    >
       <div className="flex items-center gap-1.5 sm:gap-2">
         <span
           className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300"
           title={fullTitle}
         >
-          <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+          <FileText className={`h-3.5 w-3.5 shrink-0 ${accentIconCls}`} />
           <span className="sr-only">{fullTitle}</span>
           <span aria-hidden="true" className="tabular-nums font-bold text-slate-800 dark:text-slate-100">
             {scopedAnsweredCount}/{navigatorItems.length}
@@ -246,13 +272,13 @@ export function ExamBottomNavigator({
 
         {renderNumberStrip()}
 
-        <div className="hidden shrink-0 items-center gap-2 text-[10px] text-slate-500 2xl:flex">
+        <div className="hidden shrink-0 items-center gap-2.5 text-[10px] text-slate-500 2xl:flex">
           <span className="inline-flex items-center gap-1 whitespace-nowrap">
-            <span className="h-2 w-2 rounded-full bg-emerald-600" />
+            <span className={`h-2 w-2 rounded-full ${isListening ? "bg-sky-600" : "bg-emerald-600"}`} />
             {isEn ? "Answered" : "Đã làm"}
           </span>
           <span className="inline-flex items-center gap-1 whitespace-nowrap">
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <Flag className="h-2.5 w-2.5 text-amber-500" aria-hidden="true" />
             {isEn ? "Flagged" : "Đánh dấu"}
           </span>
           <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -261,6 +287,6 @@ export function ExamBottomNavigator({
           </span>
         </div>
       </div>
-    </Card>
+    </footer>
   );
 }

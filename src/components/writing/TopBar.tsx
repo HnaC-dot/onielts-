@@ -19,6 +19,12 @@ import {
   FocusReenterFullscreenButton,
 } from '@/components/exam/focus-lock';
 import {
+  ExamSkillBadge,
+  ExamThemeToggle,
+  ExamToolsPopover,
+  examRoomStyles,
+} from '@/components/exam/exam-chrome';
+import {
   formatClockSeconds,
   formatExamClockDisplay,
   type ExamClockMode,
@@ -79,13 +85,13 @@ export function TopBar({
 
   return (
     <header
-      className={`print:hidden shrink-0 border-b border-slate-200 bg-white/95 py-2.5 pr-3 backdrop-blur-md sm:pr-5 dark:border-slate-800 dark:bg-slate-900/95 ${
-        needsFullscreenTopLeftInset ? 'pl-14' : 'pl-3 sm:pl-5'
+      className={`${examRoomStyles.topBar} print:hidden shrink-0 py-1.5 ${
+        needsFullscreenTopLeftInset ? '!pl-14' : ''
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Back button + Test title (full row on narrow mobile so title never clips to 1 letter) */}
-        <div className="flex min-w-0 max-sm:basis-full sm:flex-1 sm:min-w-[200px] items-center gap-2.5">
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2.5 gap-y-1.5">
+        {/* Left: Back button + Skill & Module badges + Title (overflow-hidden prevents any badge/clock overlap at 820px Focus Mode) */}
+        <div className="flex min-w-0 max-sm:basis-full sm:flex-1 items-center gap-2 overflow-hidden">
           <Link
             href={backHref}
             aria-disabled={isFocusLocked}
@@ -93,54 +99,58 @@ export function TopBar({
             onClick={(e) => {
               if (isFocusLocked) e.preventDefault();
             }}
-            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
+            className={`inline-flex h-10 w-10 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white sm:px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
               isFocusLocked ? 'pointer-events-none opacity-45' : ''
             }`}
             title={isFocusLocked ? 'Đang khóa tập trung' : 'Quay lại danh sách đề'}
+            aria-label="Quay lại danh sách đề"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Danh sách đề</span>
+            <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden xl:inline">Kho đề</span>
           </Link>
 
-          <div className="min-w-0 flex-1">
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <Badge className="shrink-0 whitespace-nowrap">WRITING</Badge>
-              <Badge variant="secondary" className="shrink-0 whitespace-nowrap">
-                {module === 'academic' ? 'Academic' : 'General'}
-              </Badge>
-              <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {source}
-              </span>
-            </div>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+            <ExamSkillBadge skill="writing" />
+            <Badge
+              variant="secondary"
+              className="hidden sm:inline-flex shrink-0 whitespace-nowrap text-[11px] px-2 py-0.5"
+            >
+              {module === 'academic' ? 'Academic' : 'General'}
+            </Badge>
             <h1
               title={title}
-              className="truncate text-sm font-bold text-slate-900 sm:text-[15px] dark:text-white"
+              className="min-w-0 flex-1 truncate text-xs font-bold text-slate-900 sm:text-sm dark:text-white"
             >
               {title}
             </h1>
+            <span className="hidden 2xl:inline shrink-0 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {source}
+            </span>
           </div>
         </div>
 
         {/* Center: Timer (Countdown / Count-up toggle) + Pause/Resume + Overall Band Badge */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <div
-            className={`inline-flex items-center gap-1 rounded-xl border p-0.5 transition ${
+            className={`inline-flex items-center gap-0.5 rounded-lg border p-0.5 transition ${
               isWarning
-                ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/50'
-                : 'border-slate-200 bg-slate-100/90 dark:border-slate-700 dark:bg-slate-800'
+                ? 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/50'
+                : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80'
             }`}
           >
             {isSubmitted ? (
               <div
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100"
+                data-exam-clock="true"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs sm:text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100"
                 title={`Tổng thời gian hoàn thành (chuẩn ${durationMinutes} phút)`}
               >
-                <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                 <span>{clockDisplay.formatted}</span>
               </div>
             ) : (
               <button
                 type="button"
+                data-exam-clock="true"
                 onClick={() =>
                   setClockMode((prev) => (prev === 'countdown' ? 'countup' : 'countdown'))
                 }
@@ -154,20 +164,20 @@ export function TopBar({
                     ? `Thời gian còn lại (${durationMinutes} phút) · Bấm để chuyển sang đếm tăng`
                     : `Thời gian đã làm / ${durationMinutes} phút · Bấm để chuyển sang đếm ngược`
                 }
-                className={`inline-flex min-h-10 sm:min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums transition hover:bg-white/70 dark:hover:bg-slate-700/70 cursor-pointer ${
+                className={`inline-flex min-h-9 sm:min-h-7 items-center gap-1 rounded-md px-2 py-0.5 text-xs sm:text-sm font-bold tabular-nums transition hover:bg-white/80 dark:hover:bg-slate-700/70 cursor-pointer ${
                   isWarning
-                    ? 'text-amber-800 dark:text-amber-300'
-                    : 'text-slate-800 dark:text-slate-100'
+                    ? 'text-red-700 dark:text-red-300'
+                    : 'text-slate-900 dark:text-slate-100'
                 }`}
               >
                 <Clock
-                  className={`h-4 w-4 ${
+                  className={`h-3.5 w-3.5 shrink-0 ${
                     isWarning
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-amber-600 dark:text-amber-400'
                   }`}
                 />
-                <span className="hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400">
+                <span className="hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500 lg:inline dark:text-slate-400">
                   {clockMode === 'countdown'
                     ? clockDisplay.isOverTime
                       ? 'Quá giờ'
@@ -176,7 +186,7 @@ export function TopBar({
                 </span>
                 <span>{clockDisplay.formatted}</span>
                 {clockMode === 'countup' && (
-                  <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+                  <span className="hidden text-[11px] font-medium text-slate-500 xl:inline dark:text-slate-400">
                     / {durationMinutes}:00
                   </span>
                 )}
@@ -189,7 +199,7 @@ export function TopBar({
                 onClick={onTogglePause}
                 aria-label={isPaused ? 'Tiếp tục đồng hồ' : 'Tạm dừng đồng hồ'}
                 title={isPaused ? 'Tiếp tục' : 'Tạm dừng'}
-                className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+                className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-600 transition hover:bg-white hover:text-amber-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
               >
                 {isPaused ? (
                   <Play className="h-3.5 w-3.5 fill-current" />
@@ -202,20 +212,24 @@ export function TopBar({
 
           {isSubmitted && overallBand !== null && (
             <div
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-xs dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/70 dark:text-amber-200"
               aria-label={`Overall Band ${overallBand.toFixed(1)}`}
             >
-              <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="hidden sm:inline">Band tổng thể</span>
-              <span className="rounded-md bg-emerald-600 px-1.5 py-0.5 text-xs font-extrabold text-white">
+              <Award className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span className="hidden lg:inline">Band</span>
+              <span className="rounded bg-amber-600 px-1.5 py-0.5 text-xs font-extrabold tabular-nums text-white">
                 {overallBand.toFixed(1)}
               </span>
             </div>
           )}
         </div>
 
-        {/* Right: Focus Mode + Focus Lock + Export PDF */}
-        <div className="flex items-center gap-1.5">
+        {/* Right: Theme + Focus Mode + Focus Lock + Export PDF (compact on tablet/mobile) */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="hidden sm:inline-flex">
+            <ExamThemeToggle />
+          </span>
+
           <Button
             type="button"
             size="sm"
@@ -235,18 +249,20 @@ export function TopBar({
             ) : (
               <Maximize2 className="h-3.5 w-3.5" />
             )}
-            <span className="hidden md:inline">
+            <span className="hidden lg:inline">
               {focusMode ? 'Thoát tập trung' : 'Tập trung'}
             </span>
           </Button>
 
           {!isSubmitted && onLockFocus && onUnlockFocus && (
-            <FocusLockButton
-              isLocked={isFocusLocked}
-              onLock={onLockFocus}
-              onUnlock={onUnlockFocus}
-              hintSignal={lockHintSignal}
-            />
+            <div className={isFocusLocked ? 'inline-flex' : 'hidden sm:inline-flex'}>
+              <FocusLockButton
+                isLocked={isFocusLocked}
+                onLock={onLockFocus}
+                onUnlock={onUnlockFocus}
+                hintSignal={lockHintSignal}
+              />
+            </div>
           )}
 
           {onReenterFullscreen && (
@@ -261,12 +277,46 @@ export function TopBar({
             size="sm"
             variant="outline"
             onClick={onExportPdf}
-            className="hidden sm:inline-flex"
+            className="hidden md:inline-flex"
             title="In hoặc xuất đề bài và bài làm ra PDF"
+            aria-label="Xuất PDF"
           >
             <Printer className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Xuất PDF</span>
+            <span className="hidden xl:inline">Xuất PDF</span>
           </Button>
+
+          {/* Compact tools popover on mobile (< sm) */}
+          <ExamToolsPopover label="Công cụ phòng thi Writing" buttonClassName="sm:hidden">
+            {(close) => (
+              <>
+                <ExamThemeToggle showLabel />
+                {!isSubmitted && onLockFocus && onUnlockFocus && (
+                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Khóa tập trung
+                    </span>
+                    <FocusLockButton
+                      isLocked={isFocusLocked}
+                      onLock={onLockFocus}
+                      onUnlock={onUnlockFocus}
+                      hintSignal={lockHintSignal}
+                    />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onExportPdf();
+                  }}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                >
+                  <Printer className="h-4 w-4" />
+                  In / Xuất PDF
+                </button>
+              </>
+            )}
+          </ExamToolsPopover>
         </div>
       </div>
     </header>

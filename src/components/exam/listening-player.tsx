@@ -311,7 +311,7 @@ export function ListeningPlayer({
       ? "metadata"
       : "none";
 
-  return <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1 dark:border-emerald-900 dark:bg-slate-950">
+  return <div className="space-y-1 bg-sky-50/70 px-2.5 py-1.5 dark:bg-sky-950/30">
     <audio
       key={`${source}:${retryNonce}`}
       ref={audio}
@@ -420,7 +420,7 @@ export function ListeningPlayer({
         <Button
           type="button"
           size="sm"
-          className="h-11 w-11 sm:size-9 p-0"
+          className="h-10 w-10 sm:size-8 p-0 bg-sky-700 text-white hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500"
           aria-label={playing ? (isEn ? "Pause audio" : "Tạm dừng") : (isEn ? "Play audio" : "Phát audio")}
           title={playing ? (isEn ? "Pause audio" : "Tạm dừng") : (isEn ? "Play audio" : "Phát audio")}
           disabled={status === "error"}
@@ -447,7 +447,7 @@ export function ListeningPlayer({
           type="button"
           size="sm"
           variant="outline"
-          className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
+          className="h-10 min-w-10 sm:h-8 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums bg-white dark:bg-slate-900"
           aria-label={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
           title={isEn ? "Back 5 seconds" : "Lùi 5 giây"}
           disabled={status === "error"}
@@ -460,7 +460,7 @@ export function ListeningPlayer({
           type="button"
           size="sm"
           variant="outline"
-          className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums"
+          className="h-10 min-w-10 sm:h-8 sm:min-w-0 gap-0.5 px-1.5 text-[11px] font-bold tabular-nums bg-white dark:bg-slate-900"
           aria-label={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
           title={isEn ? "Forward 5 seconds" : "Tua tới 5 giây"}
           disabled={status === "error"}
@@ -474,7 +474,7 @@ export function ListeningPlayer({
             type="button"
             size="sm"
             variant="outline"
-            className="h-11 min-w-11 sm:h-9 sm:min-w-0 gap-1 px-2 text-xs font-semibold"
+            className="h-10 min-w-10 sm:h-8 sm:min-w-0 gap-1 px-2 text-xs font-semibold bg-white dark:bg-slate-900"
             aria-label={isEn ? "Skip intro instructions" : "Bỏ qua phần giới thiệu"}
             title={isEn ? "Skip intro instructions" : "Bỏ qua phần giới thiệu"}
             disabled={status === "error"}
@@ -488,7 +488,7 @@ export function ListeningPlayer({
           type="button"
           size="sm"
           variant="outline"
-          className="h-11 w-11 sm:size-9 p-0"
+          className="h-10 w-10 sm:size-8 p-0 bg-white dark:bg-slate-900"
           aria-label={
             evidence
               ? isEn ? "Replay selected clip" : "Nghe lại đoạn đã chọn"
@@ -510,7 +510,7 @@ export function ListeningPlayer({
           {clock(time)} / {clock(duration || 0)}
         </span>
         <input
-          className="h-5 min-w-0 flex-1 cursor-pointer accent-emerald-600 sm:h-auto sm:min-w-20"
+          className="h-5 min-w-0 flex-1 cursor-pointer accent-sky-600 sm:h-auto sm:min-w-20"
           type="range"
           min={0}
           max={duration || 1}
@@ -523,11 +523,11 @@ export function ListeningPlayer({
         />
       </div>
       <label className="hidden items-center gap-1 text-xs sm:flex">
-        <Volume2 className="size-4 text-slate-600 dark:text-slate-300" aria-hidden />
+        <Volume2 className="size-4 text-sky-700 dark:text-sky-300" aria-hidden />
         <input
           aria-label={isEn ? "Volume" : "Âm lượng"}
           title={isEn ? "Volume" : "Âm lượng"}
-          className="w-16 accent-emerald-600 md:w-20"
+          className="w-16 accent-sky-600 md:w-20"
           type="range"
           min={0}
           max={1}
@@ -542,7 +542,7 @@ export function ListeningPlayer({
         />
       </label>
       <label className="inline-flex shrink-0 items-center gap-1 text-xs max-sm:ml-auto">
-        <Gauge className="hidden size-4 text-slate-600 sm:inline dark:text-slate-300" aria-hidden />
+        <Gauge className="hidden size-4 text-sky-700 sm:inline dark:text-sky-300" aria-hidden />
         <select
           aria-label={isEn ? "Playback speed" : "Tốc độ phát"}
           title={isEn ? "Playback speed" : "Tốc độ phát"}
@@ -553,7 +553,7 @@ export function ListeningPlayer({
             onPlaybackRateChange?.(next);
             if (audio.current) audio.current.playbackRate = next;
           }}
-          className="h-11 sm:h-9 cursor-pointer rounded-lg border border-emerald-200 bg-white px-2 text-base font-semibold text-slate-800 outline-none focus:border-emerald-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="h-10 sm:h-8 cursor-pointer rounded-lg border border-sky-200 bg-white px-2 text-base font-semibold text-slate-800 outline-none focus:border-sky-500 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
           {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
             <option key={rate} value={rate}>

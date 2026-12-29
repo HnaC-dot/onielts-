@@ -50,6 +50,7 @@ import {
   requestExamFullscreen,
   useFocusLock,
 } from '@/components/exam/focus-lock';
+import { examRoomClassName } from '@/components/exam/exam-chrome';
 import type { RelatedExamLink } from '@/components/exam/related-tests-card';
 
 interface PersistedWritingState {
@@ -781,14 +782,15 @@ export function WritingTestWorkspace({
 
   return (
     <>
-      {/* Main Full-Viewport dvh Workspace (prevents mobile browser bar clipping) */}
+      {/* Main Full-Viewport dvh Workspace (standalone exam chrome hides SiteHeader) */}
       <div
         data-exam-room="true"
-        className={
+        data-exam-standalone="true"
+        className={`${examRoomClassName('writing')} ${
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex h-[calc(100dvh-4rem)] min-h-[480px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-        }
+            : 'print:hidden flex h-dvh min-h-[480px] flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
+        }`}
       >
         <TopBar
           title={test.title}

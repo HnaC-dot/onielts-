@@ -627,7 +627,7 @@ export const AudioRecorderUploader = forwardRef<
       )}
 
       {/* Center Microphone Recorder + Upload Box */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         {hasGradedResult && retakeExpanded && !isRecording && (
           <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -644,7 +644,40 @@ export const AudioRecorderUploader = forwardRef<
           </div>
         )}
         <div className="flex flex-col items-center text-center">
-          {/* Animated Breathing Mic Button */}
+          {/* Clear Recorder State Pill */}
+          <span
+            className={`mb-3.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+              isSubmitting
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                : isRecording
+                ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300'
+                : hasPendingAudio
+                ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+                : 'border-rose-200 bg-rose-50/70 text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${
+                isSubmitting
+                  ? 'animate-pulse bg-emerald-600'
+                  : isRecording
+                  ? 'animate-pulse bg-red-600'
+                  : hasPendingAudio
+                  ? 'bg-amber-500'
+                  : 'bg-rose-500'
+              }`}
+            />
+            {isSubmitting
+              ? 'Đang chấm AI'
+              : isRecording
+              ? 'Đang thu âm'
+              : hasPendingAudio
+              ? 'Đã thu · chờ chấm'
+              : 'Sẵn sàng thu âm'}
+          </span>
+
+          {/* Animated Breathing Mic Button (Rose Speaking Identity) */}
           <div className="relative flex items-center justify-center">
             {isRecording && (
               <>
@@ -659,7 +692,7 @@ export const AudioRecorderUploader = forwardRef<
                 disabled={isSubmitting}
                 onClick={() => void startRecording()}
                 aria-label="Bắt đầu thu âm câu trả lời"
-                className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg shadow-emerald-700/25 transition hover:scale-105 hover:bg-emerald-800 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="relative flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg shadow-rose-600/25 transition hover:scale-105 hover:bg-rose-700 active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 <Mic className="h-7 w-7" />
               </button>

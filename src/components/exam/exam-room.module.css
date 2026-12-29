@@ -1,0 +1,168 @@
+/* Shared Exam Studio Chrome for Reading · Listening · Writing · Speaking
+ * Scoped CSS module (safe under Turbopack /\.module\.css$/ rule) */
+
+.room {
+  --exam-accent: #059669;
+  --exam-accent-strong: #047857;
+  --exam-soft: #ecfdf5;
+  --exam-soft-border: #a7f3d0;
+  --exam-ink: #065f46;
+  --exam-bar-h: 3.375rem;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+:global(.dark) .room {
+  --exam-soft: rgba(6, 78, 59, 0.36);
+  --exam-soft-border: rgba(16, 185, 129, 0.32);
+  --exam-ink: #6ee7b7;
+}
+
+.skillReading {
+  --exam-accent: #059669;
+  --exam-accent-strong: #047857;
+  --exam-soft: #ecfdf5;
+  --exam-soft-border: #a7f3d0;
+  --exam-ink: #065f46;
+}
+
+:global(.dark) .skillReading {
+  --exam-soft: rgba(6, 78, 59, 0.38);
+  --exam-soft-border: rgba(16, 185, 129, 0.34);
+  --exam-ink: #6ee7b7;
+}
+
+.skillListening {
+  --exam-accent: #0284c7;
+  --exam-accent-strong: #0369a1;
+  --exam-soft: #f0f9ff;
+  --exam-soft-border: #bae6fd;
+  --exam-ink: #075985;
+}
+
+:global(.dark) .skillListening {
+  --exam-soft: rgba(12, 74, 110, 0.38);
+  --exam-soft-border: rgba(56, 189, 248, 0.32);
+  --exam-ink: #7dd3fc;
+}
+
+.skillWriting {
+  --exam-accent: #d97706;
+  --exam-accent-strong: #b45309;
+  --exam-soft: #fffbeb;
+  --exam-soft-border: #fde68a;
+  --exam-ink: #92400e;
+}
+
+:global(.dark) .skillWriting {
+  --exam-soft: rgba(120, 53, 15, 0.38);
+  --exam-soft-border: rgba(251, 191, 36, 0.32);
+  --exam-ink: #fcd34d;
+}
+
+.skillSpeaking {
+  --exam-accent: #e11d48;
+  --exam-accent-strong: #be123c;
+  --exam-soft: #fff1f2;
+  --exam-soft-border: #fecdd3;
+  --exam-ink: #9f1239;
+}
+
+:global(.dark) .skillSpeaking {
+  --exam-soft: rgba(136, 19, 55, 0.38);
+  --exam-soft-border: rgba(251, 113, 133, 0.32);
+  --exam-ink: #fda4af;
+}
+
+/* Unified top studio bar: 52–56px, hairline bottom border, calm surface */
+.topBar {
+  min-height: var(--exam-bar-h);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.subBar {
+  background-color: var(--background);
+  border-bottom: 1px solid var(--border);
+  padding-inline: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.skillBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  border: 1px solid var(--exam-soft-border);
+  background-color: var(--exam-soft);
+  color: var(--exam-ink);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.skillDot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 9999px;
+  background-color: var(--exam-accent);
+  flex-shrink: 0;
+}
+
+/* Quiet paper surface for reading passages, prompts, and essays */
+.paperPane {
+  background-color: var(--surface);
+}
+
+.canvasPane {
+  background-color: var(--background);
+}
+
+/* Bottom palette with iOS safe-area support and short-viewport yield */
+.bottomBar {
+  background-color: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+  padding-inline: max(0.625rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+/* When virtual keyboard opens or landscape phone has <= 480px height, keep chrome super lean */
+@media (max-height: 480px) {
+  .topBar {
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+
+  .bottomBar {
+    position: static !important;
+    padding-block: 0.25rem;
+  }
+}
+
+/* Popover panel for collapsed secondary tools on < md / < lg */
+.popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.375rem);
+  z-index: 65;
+  width: min(17.5rem, calc(100vw - 1.5rem));
+  border-radius: 0.875rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  padding: 0.5rem;
+}
+
+:global(.dark) .popover {
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
+}
+
+/* Respect reduced motion across all exam transitions */
+@media (prefers-reduced-motion: reduce) {
+  .room,
+  .room * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

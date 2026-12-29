@@ -72,23 +72,23 @@ export function QuestionPanel({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white dark:bg-emerald-600">
+            <span className="inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
               Task {task.partNumber}
             </span>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
               {task.partNumber === 1 ? 'Báo cáo biểu đồ' : 'Bài luận học thuật'}
             </span>
           </div>
-          <Badge variant="outline">
+          <Badge variant="outline" className="tabular-nums">
             Tối thiểu {task.minWords} từ · ~{task.recommendedMinutes} phút
           </Badge>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-3 dark:border-slate-800 dark:bg-slate-950/60">
           {task.promptParagraphs.map((paragraph, idx) => (
             <p
               key={idx}
-              className={`text-[15px] leading-relaxed text-slate-900 dark:text-slate-100 ${
+              className={`text-[15.5px] leading-[1.75] text-slate-900 dark:text-slate-100 ${
                 idx === 0 ? 'font-semibold' : 'font-normal text-slate-800 dark:text-slate-200'
               }`}
             >

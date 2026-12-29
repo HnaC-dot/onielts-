@@ -95,7 +95,7 @@ export function Part2NotesDrawer({
               if (secondsLeft === 0) setSecondsLeft(prepSeconds);
               setRunning((r) => !r);
             }}
-            className="h-7 px-2 text-xs"
+            className="min-h-9 sm:h-8 px-2.5 text-xs"
             title={running ? 'Tạm dừng đếm ngược' : 'Bắt đầu đếm ngược 1 phút chuẩn bị'}
           >
             {running ? (
@@ -111,7 +111,7 @@ export function Part2NotesDrawer({
             variant="ghost"
             size="sm"
             onClick={handleResetTimer}
-            className="h-7 w-7 p-0 text-amber-800 dark:text-amber-300"
+            className="min-h-9 min-w-9 sm:h-8 sm:w-8 p-0 text-amber-800 dark:text-amber-300"
             title="Đặt lại 01:00"
             aria-label="Đặt lại đồng hồ chuẩn bị 1 phút"
           >

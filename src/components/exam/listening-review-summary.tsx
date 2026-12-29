@@ -40,14 +40,14 @@ export function ListeningReviewSummary({
   return (
     <Card
       id="test-result-summary"
-      className="shrink-0 space-y-2.5 border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-white px-3.5 py-2.5 text-xs shadow-xs dark:border-emerald-900/60 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900"
+      className="shrink-0 space-y-2.5 border-sky-200/80 bg-white px-4 py-3 text-xs shadow-none dark:border-sky-900/60 dark:bg-slate-900"
     >
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Prominent Score Badge + Stats */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <div className="flex items-center gap-2.5">
             {hasOfficialBand && graded.bandScore !== null ? (
-              <div className="inline-flex items-baseline gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-white shadow-2xs">
+              <div className="inline-flex items-baseline gap-1 rounded-xl bg-sky-700 px-3 py-1.5 text-white">
                 <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
                   Band
                 </span>
@@ -97,7 +97,7 @@ export function ListeningReviewSummary({
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300 cursor-pointer"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/60 px-2.5 py-1 text-xs font-semibold text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300 cursor-pointer"
           >
             <span aria-hidden="true" className="text-[10px]">
               {expanded ? "▾" : "▸"}

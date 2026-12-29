@@ -234,10 +234,10 @@ export function BandEvolutionSlider({
       <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
         {/* Slider Control Header */}
         {hasEssay && (
-          <div className="border-b border-slate-200 bg-gradient-to-br from-emerald-50/60 via-white to-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+          <div className="border-b border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-950/40">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-600 text-white">
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                 </span>
                 <div>

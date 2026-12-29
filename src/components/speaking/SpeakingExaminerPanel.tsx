@@ -75,10 +75,10 @@ export function SpeakingExaminerBanner({
   }, [activePartNumber, part2Stage]);
 
   return (
-    <div className="print:hidden shrink-0 border-b border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-white px-3 py-2 sm:px-5 dark:border-emerald-900/70 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900">
+    <div className="print:hidden shrink-0 border-b border-rose-200/80 bg-rose-50/50 px-3 py-2 sm:px-5 dark:border-rose-900/60 dark:bg-rose-950/25">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
             <Mic className="h-3 w-3" />
             Phòng thi Giám khảo Onie
           </span>

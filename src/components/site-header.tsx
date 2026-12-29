@@ -461,6 +461,7 @@ function WebsiteHeader({
     <>
     <header
       ref={headerRef}
+      data-site-header="true"
       data-nosnippet=""
       className={`print:hidden sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90 ${isPublic ? styles.header : ""}`}
     >

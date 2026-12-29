@@ -250,12 +250,12 @@ export function BandScorePanel({
         </Card>
       ) : (
         <>
-          <Card className="space-y-2.5 border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-white px-3.5 py-2.5 text-xs shadow-xs dark:border-emerald-900/60 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900">
+          <Card className="space-y-3 border-amber-200/90 bg-white px-4 py-3 text-xs shadow-none dark:border-amber-900/60 dark:bg-slate-900">
             <div className="flex flex-col gap-2 @[640px]/rubric:flex-row @[640px]/rubric:items-center @[640px]/rubric:justify-between">
               {/* Left: Compact Band Pill + Inline Metrics */}
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                 <div className="flex items-center gap-2.5">
-                  <div className="inline-flex shrink-0 items-baseline gap-1 rounded-xl bg-primary px-2.5 py-1.5 text-primary-foreground shadow-2xs">
+                  <div className="inline-flex shrink-0 items-baseline gap-1 rounded-xl bg-amber-600 px-2.5 py-1.5 text-white">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
                       T{partNumber}
                     </span>

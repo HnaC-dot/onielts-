@@ -87,6 +87,7 @@ import {
   requestExamFullscreen,
   useFocusLock,
 } from '@/components/exam/focus-lock';
+import { examRoomClassName, examRoomStyles } from '@/components/exam/exam-chrome';
 import { RelatedTestsCard, type RelatedExamLink } from '@/components/exam/related-tests-card';
 
 function getStorageKey(slug: string): string {
@@ -1262,15 +1263,15 @@ export function SpeakingTestWorkspace({
   const questionAndRecorderColumn = (
     <div className="space-y-4">
       {/* Question Card */}
-      <Card className={hasFeedback ? 'p-4 sm:p-5 space-y-3.5' : 'p-5 sm:p-6 space-y-4'}>
+      <Card className={`${hasFeedback ? 'p-4 sm:p-5 space-y-3.5' : 'p-5 sm:p-6 space-y-4'} border-slate-200 bg-white shadow-none dark:border-slate-800 dark:bg-slate-900`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white dark:bg-emerald-600">
+            <span className="inline-flex items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200">
               Câu {currentQuestion.questionNumber}
             </span>
             <Badge variant="secondary">Part {currentQuestion.partNumber}</Badge>
             {currentPart.topic && (
-              <span className="inline-flex max-w-full truncate rounded-full border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+              <span className="inline-flex max-w-full truncate rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {currentPart.topic}
               </span>
             )}
@@ -1281,11 +1282,12 @@ export function SpeakingTestWorkspace({
             size="sm"
             variant={listeningQuestion ? 'default' : 'outline'}
             onClick={handleListenQuestion}
+            className="min-h-9"
           >
             {listeningQuestion ? (
               <Square className="h-3 w-3 fill-current" />
             ) : (
-              <Volume2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Volume2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
             )}
             {listeningQuestion ? 'Dừng nghe' : 'Nghe câu hỏi'}
           </Button>
@@ -1293,15 +1295,15 @@ export function SpeakingTestWorkspace({
 
         {/* Prompt Content: Special Cue Card for Part 2, clean prose for Part 1 & 3 */}
         {currentQuestion.questionType === 'part_two' ? (
-          <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/40 p-4 sm:p-5 space-y-2.5 dark:border-emerald-900/70 dark:bg-emerald-950/25">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-              Part 2 — Cue Card
+          <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4 sm:p-5 space-y-2.5 dark:border-rose-900/70 dark:bg-rose-950/20">
+            <p className="text-xs font-bold text-rose-700 dark:text-rose-300">
+              Part 2 · Cue Card
             </p>
-            <p className="text-base font-bold leading-relaxed text-slate-900 dark:text-white">
+            <p className="text-[16px] font-bold leading-relaxed text-slate-900 dark:text-white">
               {currentQuestion.promptParagraphs[0]}
             </p>
             {currentQuestion.promptParagraphs.length > 1 && (
-              <div className="pt-1 space-y-1.5 text-sm text-slate-800 dark:text-slate-200">
+              <div className="pt-1 space-y-1.5 text-[15px] text-slate-800 dark:text-slate-200">
                 <p className="font-semibold text-slate-700 dark:text-slate-300">
                   {currentQuestion.promptParagraphs[1]}
                 </p>
@@ -1316,11 +1318,11 @@ export function SpeakingTestWorkspace({
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 dark:border-slate-800 dark:bg-slate-950/60">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 space-y-2 dark:border-slate-800 dark:bg-slate-950/60">
             {currentQuestion.promptParagraphs.map((para, idx) => (
               <p
                 key={idx}
-                className={`${hasFeedback ? 'text-[15px]' : 'text-base'} font-semibold leading-relaxed text-slate-900 dark:text-slate-100`}
+                className={`${hasFeedback ? 'text-[15.5px]' : 'text-[16.5px]'} font-semibold leading-[1.7] text-slate-900 dark:text-slate-100`}
               >
                 {para}
               </p>
@@ -1587,14 +1589,15 @@ export function SpeakingTestWorkspace({
 
   return (
     <>
-      {/* Main Workspace: natural scroll on mobile/tablet, full-height studio split on desktop */}
+      {/* Main Workspace: standalone exam chrome hides SiteHeader */}
       <div
         data-exam-room="true"
-        className={
+        data-exam-standalone="true"
+        className={`${examRoomClassName('speaking')} ${
           focusMode
             ? 'print:hidden fixed inset-0 z-50 exam-focus-shell flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950'
-            : 'print:hidden flex min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:min-h-[560px] flex-col lg:overflow-hidden bg-slate-50 dark:bg-slate-950'
-        }
+            : 'print:hidden flex min-h-dvh lg:h-dvh lg:min-h-[560px] flex-col lg:overflow-hidden bg-slate-50 dark:bg-slate-950'
+        }`}
       >
         <SpeakingTopBar
           title={test.title}
@@ -1633,12 +1636,12 @@ export function SpeakingTestWorkspace({
           onDismiss={focusLock.dismissDistractionToast}
         />
 
-        {/* Unified Compact Mode + Question Nav Bar (replaces stacked Mode + Announcement bars) */}
-        <div className="print:hidden flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 sm:px-5 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {/* Unified Compact Single-Row Mode + Question Nav Bar */}
+        <div className={`${examRoomStyles.subBar} print:hidden flex shrink-0 items-center justify-between gap-2 py-1.5`}>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
             <span
               id="speaking-mode-label"
-              className="mr-0.5 hidden shrink-0 text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:inline dark:text-slate-400"
+              className="mr-0.5 hidden shrink-0 text-[11px] font-semibold text-slate-500 sm:inline dark:text-slate-400"
             >
               Chế độ:
             </span>
@@ -1646,7 +1649,7 @@ export function SpeakingTestWorkspace({
               role="tablist"
               aria-labelledby="speaking-mode-label"
               aria-label="Chế độ luyện Speaking"
-              className="flex min-w-0 flex-wrap items-center gap-1"
+              className="flex shrink-0 items-center gap-1"
             >
             <button
               type="button"
@@ -1656,10 +1659,10 @@ export function SpeakingTestWorkspace({
                 setExaminerMode(false);
                 handleSelectMode(null);
               }}
-              className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+              className={`min-h-8 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                 practicePart === null && !examinerMode
-                  ? 'bg-emerald-700 text-white shadow-2xs'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  ? 'bg-rose-600 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
               }`}
             >
               Thi đủ 3 phần
@@ -1669,10 +1672,10 @@ export function SpeakingTestWorkspace({
               role="tab"
               aria-selected={examinerMode}
               onClick={handleStartExaminerMode}
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+              className={`inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                 examinerMode
-                  ? 'bg-emerald-700 text-white shadow-2xs'
-                  : 'border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  ? 'bg-rose-600 text-white'
+                  : 'border border-rose-200 bg-rose-50/70 text-rose-800 hover:border-rose-400 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
               }`}
             >
               <Sparkles className="h-3 w-3" />
@@ -1687,10 +1690,10 @@ export function SpeakingTestWorkspace({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSelectMode(part.partNumber)}
-                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                  className={`min-h-8 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                     active
-                      ? 'bg-emerald-700 text-white shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      ? 'bg-rose-600 text-white'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                   }`}
                 >
                   Part {part.partNumber}
@@ -1703,7 +1706,7 @@ export function SpeakingTestWorkspace({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <span className="hidden text-xs font-medium text-slate-500 2xl:inline dark:text-slate-400">
               {currentPart.announcement}
             </span>
@@ -1716,7 +1719,7 @@ export function SpeakingTestWorkspace({
                 const prevQ = visibleQuestions[activeIdx - 1];
                 if (prevQ) navigateToQuestion(prevQ.questionNumber);
               }}
-              className="h-7 bg-white px-2 text-xs dark:bg-slate-900"
+              className="h-8 bg-white px-2 text-xs dark:bg-slate-900"
               aria-label="Câu trước"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -1731,7 +1734,7 @@ export function SpeakingTestWorkspace({
                 const nextQ = visibleQuestions[activeIdx + 1];
                 if (nextQ) navigateToQuestion(nextQ.questionNumber);
               }}
-              className="h-7 bg-white px-2 text-xs dark:bg-slate-900"
+              className="h-8 bg-white px-2 text-xs dark:bg-slate-900"
               aria-label="Câu tiếp"
             >
               <span className="hidden sm:inline">Câu tiếp</span>

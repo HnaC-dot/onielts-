@@ -22,6 +22,7 @@ export interface ExplanationDrawerProps {
   matchedEvidenceQuestionIds?: Set<string>;
   desktopWidthPercent?: number;
   focusMode?: boolean;
+  standalone?: boolean;
 }
 
 export function ExplanationDrawer({
@@ -36,6 +37,7 @@ export function ExplanationDrawer({
   matchedEvidenceQuestionIds,
   desktopWidthPercent,
   focusMode = false,
+  standalone = false,
 }: ExplanationDrawerProps) {
   const [langOverride, setLangOverride] = useState<"vi" | "en" | null>(null);
   const currentIndex = detail
@@ -125,7 +127,7 @@ export function ExplanationDrawer({
   return (
     <div
       className={`fixed inset-0 z-50 flex items-end justify-end bg-slate-950/40 backdrop-blur-[1px] lg:pointer-events-none lg:items-stretch lg:bg-transparent lg:backdrop-blur-none ${
-        focusMode ? "" : "lg:top-16"
+        focusMode || standalone ? "" : "lg:top-16"
       }`}
       role="dialog"
       aria-modal="false"

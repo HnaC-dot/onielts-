@@ -6,6 +6,13 @@ import { ListeningReviewTranscript } from "./exam/listening-review-transcript";
 import { ListeningReviewSummary } from "./exam/listening-review-summary";
 import { GradedResultSummary } from "./exam/graded-result-summary";
 import { ExamBottomNavigator } from "./exam/exam-bottom-navigator";
+import {
+  ExamSkillBadge,
+  ExamThemeToggle,
+  ExamToolsPopover,
+  examRoomClassName,
+  examRoomStyles,
+} from "./exam/exam-chrome";
 import { DraftLoadingBadge, DraftLoadingBanner } from "./exam/draft-loading-notice";
 import { ExamSubmitDialog } from "./exam/exam-submit-dialog";
 import { LegacySectionAudioCard } from "./exam/legacy-section-audio-card";
@@ -114,7 +121,6 @@ import { AnnotationsDrawer } from "./exam/annotations-drawer";
 import { ExplanationDrawer } from "./exam/explanation-drawer";
 import { GuestPartLoginModal } from "./exam/guest-part-login-modal";
 import { RelatedTestsCard, type RelatedExamLink } from "./exam/related-tests-card";
-import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 
@@ -2049,10 +2055,10 @@ function ExamSession({
 
   const textSizeCls =
     fontSize === "sm"
-      ? "text-xs leading-6"
+      ? "text-[14px] leading-[1.7]"
       : fontSize === "lg"
-      ? "text-base leading-8"
-      : "text-sm leading-7";
+      ? "text-[17.5px] leading-[1.82]"
+      : "text-[15.5px] leading-[1.78]";
 
   const sectionUnitLabel =
     test.skill === "listening"
@@ -2096,30 +2102,38 @@ function ExamSession({
     () => navigatorItems.filter(({ q }) => Boolean(flagged[q.id])),
     [navigatorItems, flagged]
   );
+  const isStandaloneExam = !isPreview && !isDaily;
+  const examSkill: "reading" | "listening" = isListening ? "listening" : "reading";
+  const activeSkillSolidCls = isListening ? "bg-sky-700 text-white" : "bg-emerald-700 text-white";
+  const activeSkillTextCls = isListening ? "text-sky-700 dark:text-sky-300" : "text-emerald-700 dark:text-emerald-300";
   const lockReadingDesktopViewport = !focusMode && !isListening && !graded && !isPreview;
-  const showFloatingMobileTabs = !focusMode && Boolean(currentSection) && (!isListening || isListeningReview);
 
   return (
     <div
       data-exam-room={!isPreview ? "true" : undefined}
-      data-disable-translate={!allowSelectionTranslate ? "true" : undefined}
+      data-exam-standalone={isStandaloneExam ? "true" : undefined}
       onFocusCapture={event => {
       if (graded) return;
       setQuestionId((prev) => resolveFocusedQuestionId(event.target, prev) ?? prev);
     }}
-      className={
+      data-disable-translate={!allowSelectionTranslate ? "true" : undefined}
+      className={`${examRoomClassName(examSkill)} ${
         focusMode
-          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col gap-1.5 bg-slate-50 px-2 py-1.5 sm:px-3 dark:bg-slate-950 ${
+          ? `fixed inset-0 z-50 exam-focus-shell flex flex-col bg-slate-50 dark:bg-slate-950 ${
               allowFocusOuterScroll ? "overflow-y-auto exam-focus-pane" : "overflow-hidden"
             }`
+          : isStandaloneExam
+          ? `flex min-h-dvh flex-col ${
+              lockReadingDesktopViewport
+                ? "lg:h-dvh lg:min-h-[540px] lg:overflow-hidden"
+                : ""
+            }`
           : `mx-auto max-w-[1600px] space-y-2.5 px-2.5 py-2.5 sm:px-4 lg:px-5 ${
-              showFloatingMobileTabs ? "max-lg:pb-20" : ""
-            } ${
               lockReadingDesktopViewport
                 ? "lg:flex lg:h-[calc(100dvh-4rem)] lg:min-h-[540px] lg:flex-col lg:gap-2 lg:space-y-0 lg:overflow-hidden"
                 : ""
             }`
-      }
+      }`}
     >
       <dialog
         ref={dialogRef}
@@ -2212,24 +2226,24 @@ function ExamSession({
         </div>
       )}
 
-      {/* Computer-Delivered Top Exam Bar (grouped cleanly with Listening audio bar to prevent sticky collision) */}
+      {/* Unified Computer-Delivered Top Exam Bar + Sticky Listening Player */}
       <div
-        className={`${
+        className={
           focusMode
             ? "shrink-0"
             : isPreview
-            ? "sticky top-1 z-30"
-            : lockReadingDesktopViewport
-            ? "sticky top-16 z-30 -mx-2.5 bg-slate-50/95 px-2.5 pt-1 pb-1.5 backdrop-blur-xs sm:-mx-4 sm:px-4 lg:static lg:mx-0 lg:shrink-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none dark:bg-slate-950/95 lg:dark:bg-transparent"
-            : "sticky top-16 z-30 -mx-2.5 bg-slate-50/95 px-2.5 pt-1 pb-1.5 backdrop-blur-xs sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 dark:bg-slate-950/95"
-        } space-y-1.5`}
+            ? "sticky top-0 z-30"
+            : isStandaloneExam
+            ? "sticky top-0 z-30 shrink-0"
+            : "sticky top-16 z-30 shrink-0"
+        }
       >
         <div
-          className={`flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 rounded-xl border border-slate-200 bg-white py-1.5 pr-2 sm:pr-3 max-sm:gap-1 max-sm:py-1.5 max-sm:pr-2 shadow-xs dark:border-slate-800 dark:bg-slate-900 ${
-            focusLock.needsFullscreenTopLeftInset ? "pl-14" : "pl-2 sm:pl-3 max-sm:pl-2"
+          className={`${examRoomStyles.topBar} flex flex-wrap md:flex-nowrap lg:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 py-1.5 ${
+            focusLock.needsFullscreenTopLeftInset ? "!pl-14" : ""
           }`}
         >
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:min-w-[260px] sm:gap-2 lg:min-w-0">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           {!isDaily && !isPreview && (
             <Link
               href={isListening ? "/tests/listening" : "/tests/reading"}
@@ -2238,27 +2252,25 @@ function ExamSession({
               onClick={(e) => {
                 if (isFocusLocked) e.preventDefault();
               }}
-              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
+              className={`inline-flex h-10 w-10 sm:h-8 sm:w-auto shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white sm:px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${
                 isFocusLocked ? "pointer-events-none opacity-45" : ""
               }`}
               title={
                 isFocusLocked
-                  ? isEn
-                    ? "Focus Lock is active"
-                    : "Đang khóa tập trung"
-                  : isEn
-                  ? "Back to test list"
-                  : "Quay lại danh sách đề"
+                  ? isEn ? "Focus Lock is active" : "Đang khóa tập trung"
+                  : isEn ? "Back to test list" : "Quay lại kho đề"
               }
+              aria-label={isEn ? "Back to test list" : "Quay lại kho đề"}
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="hidden xl:inline">{isEn ? "Tests" : "Kho đề"}</span>
             </Link>
           )}
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
-            <Badge className={`shrink-0 text-[10px] px-2 py-0.5 ${!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : ""}`}>
-              {test.skill.toUpperCase()}
-            </Badge>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 overflow-hidden">
+            <ExamSkillBadge
+              skill={examSkill}
+              className={!isDaily && saveStatus !== "idle" && !graded ? "max-sm:hidden" : ""}
+            />
             <h1 className="ht-tests-exam-h1 min-w-0 truncate text-xs font-bold text-slate-900 sm:text-sm dark:text-white">
               {isEn ? test.title_en : test.title_vi}
             </h1>
@@ -2266,31 +2278,28 @@ function ExamSession({
             {!isDaily && saveStatus !== "idle" && !graded && (
               <span
                 aria-live="polite"
-                className="inline-flex shrink-0 max-sm:flex-wrap items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
               >
                 {saveStatus === "conflict" ? (
                   <>
-                    {isEn ? "Newer server draft." : "Bản nháp mới hơn."}
+                    {isEn ? "Newer draft." : "Nháp mới hơn."}
                     <button type="button" className="font-bold underline" onClick={() => {
                       startNextAttempt(true);
                       setSaveStatus("local");
                     }}>
-                      {isEn ? "Save separate" : "Lưu lượt riêng"}
+                      {isEn ? "Save separate" : "Lưu riêng"}
                     </button>
                   </>
                 ) : saveStatus === "saving" ? (
-                  <>
-                    <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
-                    <span className="hidden xl:inline">{isEn ? "Saving..." : "Đang lưu..."}</span>
-                  </>
+                  <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
                 ) : saveStatus === "synced" ? (
                   <>
                     <CloudCheck className="h-3 w-3 text-emerald-600" />
-                    <span className="hidden 2xl:inline">{isEn ? "Synced" : "Đã lưu"}</span>
+                    <span className="hidden 2xl:inline">{isEn ? "Saved" : "Đã lưu"}</span>
                   </>
                 ) : (
                   <>
-                    <HardDrive className="h-3 w-3 text-emerald-600" />
+                    <HardDrive className="h-3 w-3 text-slate-500" />
                     <span className="hidden 2xl:inline">{isEn ? "Local" : "Cục bộ"}</span>
                   </>
                 )}
@@ -2300,230 +2309,144 @@ function ExamSession({
           </div>
         </div>
 
-        <div className="contents sm:flex sm:shrink-0 sm:flex-wrap lg:flex-nowrap sm:items-center sm:gap-1.5">
-          <div className="order-last flex w-full flex-nowrap items-center justify-between gap-1 sm:contents max-sm:[&_button]:min-h-10 max-sm:[&_button]:min-w-9 max-sm:[&_button]:px-1.5">
-          {/* Timer (Countdown for Full/Daily; Count-up + Pause/Resume for Part/Group; Elapsed taken after Submit) */}
-          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-xl bg-slate-100 p-0.5 sm:gap-1 dark:bg-slate-800">
+        <div className="contents md:flex md:shrink-0 md:items-center md:gap-1.5">
+          <div className="order-last flex w-full flex-nowrap items-center justify-between gap-1.5 md:contents">
+          {/* Timer */}
+          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800/80">
             <div
-              title={
-                graded
-                  ? isEn
-                    ? "Total time taken"
-                    : "Tổng thời gian đã làm"
-                  : undefined
-              }
-              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold tabular-nums sm:gap-1.5 sm:px-2.5 sm:text-sm ${
+              data-exam-clock="true"
+              title={graded ? (isEn ? "Total time taken" : "Tổng thời gian đã làm") : undefined}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold tabular-nums sm:text-sm ${
                 !graded && isCountdown && secondsLeft < 300
                   ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
-                  : "text-slate-800 dark:text-slate-100"
+                  : "text-slate-900 dark:text-slate-100"
               }`}
             >
-              <Clock className="h-3.5 w-3.5 text-emerald-600 sm:h-4 sm:w-4" />
+              <Clock className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${activeSkillTextCls}`} />
               {graded
-                ? formatDuration(
-                    isCountdown ? Math.max(0, totalSeconds - secondsLeft) : elapsedSeconds
-                  )
+                ? formatDuration(isCountdown ? Math.max(0, totalSeconds - secondsLeft) : elapsedSeconds)
                 : formatDuration(isCountdown ? secondsLeft : elapsedSeconds)}
             </div>
             {!isCountdown && !graded && (
               <button
                 type="button"
                 onClick={() => setIsTimerPaused((v) => !v)}
-                aria-label={
-                  isTimerPaused
-                    ? isEn
-                      ? "Resume practice timer"
-                      : "Tiếp tục đếm giờ"
-                    : isEn
-                    ? "Pause practice timer"
-                    : "Tạm dừng đồng hồ"
-                }
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
-                title={
-                  isTimerPaused
-                    ? isEn
-                      ? "Resume timer"
-                      : "Tiếp tục"
-                    : isEn
-                    ? "Pause timer"
-                    : "Tạm dừng"
-                }
+                aria-label={isTimerPaused ? (isEn ? "Resume timer" : "Tiếp tục đếm giờ") : (isEn ? "Pause timer" : "Tạm dừng đồng hồ")}
+                className="inline-flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-600 transition hover:bg-white dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+                title={isTimerPaused ? (isEn ? "Resume" : "Tiếp tục") : (isEn ? "Pause" : "Tạm dừng")}
               >
-                {isTimerPaused ? (
-                  <Play className="h-3.5 w-3.5" />
-                ) : (
-                  <Pause className="h-3.5 w-3.5" />
-                )}
+                {isTimerPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
               </button>
             )}
           </div>
 
-          {/* Undo last highlight/note change (Ctrl/Cmd+Z) */}
-          {annotationHistory.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={handleUndoAnnotation}
-              title={isEn ? "Undo highlight/note (Ctrl/Cmd+Z)" : "Hoàn tác tô sáng/ghi chú (Ctrl/Cmd+Z)"}
-              aria-label={isEn ? "Undo highlight or note" : "Hoàn tác tô sáng hoặc ghi chú"}
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-              <span className="hidden 2xl:inline">
-                {isEn ? "Undo" : "Hoàn tác"}
-              </span>
-            </Button>
-          )}
-
-          {/* Pen / Apple Pencil Mode toggle (shown during exam; hidden in review mode to reduce toolbar clutter) */}
-          {currentSection && !graded && (
-            <Button
-              type="button"
-              size="sm"
-              variant={penMode ? "default" : "outline"}
-              aria-pressed={penMode}
-              onClick={() => setPenMode((prev) => !prev)}
-              title={
-                penMode
-                  ? isEn
-                    ? "Turn off Pen Mode (return to text selection)"
-                    : "Tắt Chế độ bút (quay lại bôi đen văn bản)"
-                  : isEn
-                  ? "Enable Pen / Apple Pencil Mode on passage and questions"
-                  : "Bật Chế độ bút để gạch chân, khoanh từ trực tiếp trên bài đọc và câu hỏi"
-              }
-            >
-              <PenTool className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">
-                {isEn ? "Pen Mode" : "Chế độ bút"}
-              </span>
-            </Button>
-          )}
-
-          {/* My Notes & Highlights drawer trigger */}
-          <Button
-            type="button"
-            size="sm"
-            variant={notesOpen ? "secondary" : "outline"}
-            aria-label={isEn ? "My Notes" : "Ghi chú của tôi"}
-            aria-expanded={notesOpen}
-            onClick={() => setNotesOpen((v) => !v)}
-          >
-            <StickyNote className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">
-              {isEn ? "My Notes" : "Ghi chú của tôi"}
-            </span>
-            {annotations.length > 0 && (
-              <span className="rounded-full bg-emerald-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
-                {annotations.length}
-              </span>
+          {/* Desktop tools (md+) */}
+          <div className="hidden md:flex items-center gap-1">
+            {annotationHistory.length > 0 && (
+              <Button type="button" size="sm" variant="outline" onClick={handleUndoAnnotation}
+                title={isEn ? "Undo highlight/note (Ctrl/Cmd+Z)" : "Hoàn tác tô sáng/ghi chú (Ctrl/Cmd+Z)"}
+                aria-label={isEn ? "Undo highlight or note" : "Hoàn tác tô sáng hoặc ghi chú"}>
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
             )}
-          </Button>
-
-          {/* Font size: compact 1-tap cycle on mobile/tablet, full A-/A/A+ bar on md+ */}
-          <button
-            type="button"
-            onClick={() =>
-              setFontSize((prev) => (prev === "sm" ? "base" : prev === "base" ? "lg" : "sm"))
-            }
-            aria-label={isEn ? "Cycle font size" : "Đổi cỡ chữ"}
-            title={
-              isEn
-                ? `Font size: ${fontSize.toUpperCase()} (tap to change)`
-                : `Cỡ chữ: ${fontSize === "sm" ? "Nhỏ" : fontSize === "base" ? "Vừa" : "Lớn"} (bấm để đổi)`
-            }
-            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 md:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-          >
-            {fontSize === "sm" ? "A-" : fontSize === "base" ? "Aa" : "A+"}
-          </button>
-          <div
-            role="group"
-            aria-label={isEn ? "Font size" : "Cỡ chữ"}
-            className="hidden md:flex items-center rounded-lg border border-slate-200 dark:border-slate-700"
-          >
-            {(["sm", "base", "lg"] as const).map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                aria-pressed={fontSize === sz}
-                onClick={() => setFontSize(sz)}
-                className={`px-2 py-1 text-xs font-bold cursor-pointer ${
-                  fontSize === sz
-                    ? "bg-emerald-600 text-white rounded-md"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                {sz === "sm" ? "A-" : sz === "base" ? "A" : "A+"}
-              </button>
-            ))}
-          </div>
-
-          {/* Focus Mode toggle */}
-          <Button
-            type="button"
-            size="sm"
-            variant={focusMode ? "default" : "outline"}
-            aria-pressed={focusMode}
-            aria-disabled={isFocusLocked}
-            onClick={toggleFocusMode}
-            className={isFocusLocked ? "opacity-65" : undefined}
-            title={
-              isFocusLocked
-                ? isEn
-                  ? "Focus Mode is locked — hold the lock button for 1.5s to unlock"
-                  : "Đang khóa tập trung — Nhấn giữ nút ổ khóa 1,5 giây để mở"
-                : focusMode
-                ? isEn
-                  ? "Exit Focus Mode (Esc)"
-                  : "Thoát chế độ Tập trung (Esc)"
-                : isEn
-                ? "Enter Focus Mode"
-                : "Chế độ Tập trung (Toàn màn hình)"
-            }
-          >
-            {focusMode ? (
-              <Minimize2 className="h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" />
+            {currentSection && !graded && (
+              <Button type="button" size="sm" variant={penMode ? "default" : "outline"} aria-pressed={penMode}
+                onClick={() => setPenMode((prev) => !prev)}
+                title={penMode ? (isEn ? "Turn off Pen Mode" : "Tắt Chế độ bút") : (isEn ? "Enable Pen Mode" : "Bật Chế độ bút")}>
+                <PenTool className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">{isEn ? "Pen" : "Bút"}</span>
+              </Button>
             )}
-            <span className="hidden xl:inline">
-              {focusMode
-                ? isEn
-                  ? "Exit Focus"
-                  : "Thoát tập trung"
-                : isEn
-                ? "Focus"
-                : "Tập trung"}
-            </span>
-          </Button>
-
-          {/* Focus Lock button (🔒 hold 1.5s to unlock) — hide on compact phones unless locked */}
-          {!graded && (
-            <div className={isFocusLocked ? "inline-flex" : "hidden sm:inline-flex"}>
-              <FocusLockButton
-                isLocked={isFocusLocked}
-                onLock={handleActivateFocusLock}
-                onUnlock={handleReleaseFocusLock}
-                isEn={isEn}
-                hintSignal={lockHintSignal}
-              />
+            <Button type="button" size="sm" variant={notesOpen ? "secondary" : "outline"}
+              aria-label={isEn ? "My Notes" : "Ghi chú của tôi"} aria-expanded={notesOpen}
+              onClick={() => setNotesOpen((v) => !v)}>
+              <StickyNote className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">{isEn ? "Notes" : "Ghi chú"}</span>
+              {annotations.length > 0 && (
+                <span className="rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold tabular-nums text-white">{annotations.length}</span>
+              )}
+            </Button>
+            <div role="group" aria-label={isEn ? "Font size" : "Cỡ chữ"} className="flex items-center rounded-lg border border-slate-200 dark:border-slate-700">
+              {(["sm", "base", "lg"] as const).map((sz) => (
+                <button key={sz} type="button" aria-pressed={fontSize === sz} onClick={() => setFontSize(sz)}
+                  className={`px-2 py-1 text-xs font-bold cursor-pointer ${
+                    fontSize === sz ? `${activeSkillSolidCls} rounded-md` : "text-slate-600 dark:text-slate-300"
+                  }`}>
+                  {sz === "sm" ? "A-" : sz === "base" ? "A" : "A+"}
+                </button>
+              ))}
             </div>
-          )}
-
-          {/* 1-tap recovery back into native fullscreen if iPadOS Safari exited it */}
-          <FocusReenterFullscreenButton
-            visible={focusLock.showReenterFullscreen}
-            onReenter={focusLock.reenterFullscreen}
-            isEn={isEn}
-          />
-
+            <ExamThemeToggle isEn={isEn} />
+            <Button type="button" size="sm" variant={focusMode ? "default" : "outline"} aria-pressed={focusMode}
+              aria-disabled={isFocusLocked} onClick={toggleFocusMode} className={isFocusLocked ? "opacity-65" : undefined}
+              title={isFocusLocked ? (isEn ? "Focus Mode is locked" : "Đang khóa tập trung") : focusMode ? (isEn ? "Exit Focus (Esc)" : "Thoát tập trung (Esc)") : (isEn ? "Focus Mode" : "Chế độ Tập trung")}>
+              {focusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              <span className="hidden 2xl:inline">{focusMode ? (isEn ? "Exit Focus" : "Thoát tập trung") : (isEn ? "Focus" : "Tập trung")}</span>
+            </Button>
+            {!graded && (
+              <FocusLockButton isLocked={isFocusLocked} onLock={handleActivateFocusLock} onUnlock={handleReleaseFocusLock} isEn={isEn} hintSignal={lockHintSignal} />
+            )}
+            <FocusReenterFullscreenButton visible={focusLock.showReenterFullscreen} onReenter={focusLock.reenterFullscreen} isEn={isEn} />
           </div>
+
+          {/* Mobile compact secondary tools (< md): quick Focus + Tools popover so top bar stays clean */}
+          <div className="flex items-center gap-1 md:hidden">
+            {currentSection && !graded && (
+              <button type="button" aria-pressed={penMode} onClick={() => setPenMode((prev) => !prev)}
+                aria-label={isEn ? "Pen Mode" : "Chế độ bút"}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition cursor-pointer ${
+                  penMode ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                }`}>
+                <PenTool className="h-4 w-4" />
+              </button>
+            )}
+            <button type="button" aria-pressed={focusMode} aria-disabled={isFocusLocked} onClick={toggleFocusMode}
+              aria-label={focusMode ? (isEn ? "Exit Focus" : "Thoát tập trung") : (isEn ? "Focus Mode" : "Tập trung")}
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border transition cursor-pointer ${
+                focusMode ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              }`}>
+              {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+            <ExamToolsPopover label={isEn ? "Exam tools" : "Công cụ phòng thi"} badgeCount={annotations.length}>
+              {(close) => (
+                <>
+                  <button type="button" onClick={() => { setNotesOpen((v) => !v); close(); }}
+                    className="flex min-h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer">
+                    <span className="inline-flex items-center gap-2"><StickyNote className="h-4 w-4" />{isEn ? "My Notes" : "Ghi chú của tôi"}</span>
+                    {annotations.length > 0 && <span className="rounded-full bg-emerald-700 px-1.5 text-[10px] font-bold text-white">{annotations.length}</span>}
+                  </button>
+                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{isEn ? "Text size" : "Cỡ chữ"}</span>
+                    <div className="inline-flex items-center gap-1">
+                      {(["sm", "base", "lg"] as const).map((sz) => (
+                        <button key={sz} type="button" aria-pressed={fontSize === sz} onClick={() => setFontSize(sz)}
+                          className={`min-h-8 min-w-8 rounded-md px-2 text-xs font-bold cursor-pointer ${
+                            fontSize === sz ? activeSkillSolidCls : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          }`}>
+                          {sz === "sm" ? "A-" : sz === "base" ? "A" : "A+"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <ExamThemeToggle isEn={isEn} showLabel />
+                  {!graded && (
+                    <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{isEn ? "Focus Lock" : "Khóa tập trung"}</span>
+                      <FocusLockButton isLocked={isFocusLocked} onLock={handleActivateFocusLock} onUnlock={handleReleaseFocusLock} isEn={isEn} hintSignal={lockHintSignal} />
+                    </div>
+                  )}
+                </>
+              )}
+            </ExamToolsPopover>
+          </div>
+          </div>
+
           {!graded ? (
             <Button
               type="button"
               id="submit-test-btn"
               size="sm"
-              className="max-sm:min-h-11 max-sm:px-2.5 max-sm:text-xs"
+              className="min-h-10 sm:min-h-9 shrink-0 px-3 text-xs font-bold"
               disabled={submitting || !draftReady}
               onClick={() => {
                 if (!isAuthenticated && !isPreview && !isDaily) {
@@ -2536,20 +2459,16 @@ function ExamSession({
               }}
             >
               {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {isEn
-                ? `Submit (${scopedAnsweredCount}/${scopedQuestions.length})`
-                : `Nộp bài (${scopedAnsweredCount}/${scopedQuestions.length})`}
+              <span className="tabular-nums">
+                {isEn
+                  ? `Submit (${scopedAnsweredCount}/${scopedQuestions.length})`
+                  : `Nộp bài (${scopedAnsweredCount}/${scopedQuestions.length})`}
+              </span>
             </Button>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               {!isDaily && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="max-sm:min-h-10"
-                  onClick={handleResetSession}
-                >
+                <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-9" onClick={handleResetSession}>
                   <RotateCcw className="h-3.5 w-3.5" />
                   {isEn ? "Retry" : "Làm lại"}
                 </Button>
@@ -2567,7 +2486,7 @@ function ExamSession({
         />
 
         {penMode && currentSection && (
-          <div className="flex justify-end">
+          <div className="flex justify-end border-b border-slate-200 bg-white px-3 py-1 dark:border-slate-800 dark:bg-slate-900">
             <PenModeToolbar
               tool={penController.tool}
               onToolChange={penController.setTool}
@@ -2592,14 +2511,7 @@ function ExamSession({
         )}
 
         {isListening && listeningSection?.audioUrl && (
-          <div ref={listeningAudioRef} className="shrink-0 rounded-xl border border-emerald-200/80 bg-white/95 shadow-xs backdrop-blur-md dark:border-emerald-900/60 dark:bg-slate-950/95">
-            {listeningExam && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100/80 px-2.5 py-1 dark:border-emerald-900/50">
-                <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                  Audio · {listeningSection.title}
-                </p>
-              </div>
-            )}
+          <div ref={listeningAudioRef} className="shrink-0 border-b border-sky-200/80 bg-white/95 dark:border-sky-900/60 dark:bg-slate-950/95">
             <ListeningPlayer
               key={`${listeningSection.id}:${modeKey}:${listeningExam}:${audioEpoch}:${draftReady}`}
               section={listeningSection}
@@ -2633,6 +2545,46 @@ function ExamSession({
             />
           </div>
         )}
+
+        {/* Sticky Top Mobile View Switcher (< lg) for Reading & Listening Review — never overlaps passage or bottom palette */}
+        {currentSection && (!isListening || isListeningReview) && (
+          <div
+            role="tablist"
+            aria-label={isEn ? "Exam view switcher" : "Chuyển đổi khung xem"}
+            className="grid grid-cols-2 gap-1.5 border-b border-slate-200 bg-white px-3 py-1.5 lg:hidden dark:border-slate-800 dark:bg-slate-900"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobilePane === "passage"}
+              onClick={() => setMobilePane("passage")}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
+                mobilePane === "passage"
+                  ? activeSkillSolidCls
+                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+              }`}
+            >
+              {isListeningReview ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+              {isListeningReview ? "Transcript" : isEn ? "Reading Passage" : "Bài đọc"}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobilePane === "questions"}
+              onClick={() => setMobilePane("questions")}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
+                mobilePane === "questions"
+                  ? activeSkillSolidCls
+                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              {graded
+                ? isEn ? `Answer Review (${scopedQuestions.length})` : `Chữa bài (${scopedQuestions.length})`
+                : isEn ? `Questions (${scopedAnsweredCount}/${scopedQuestions.length})` : `Câu hỏi (${scopedAnsweredCount}/${scopedQuestions.length})`}
+            </button>
+          </div>
+        )}
       </div>
 
       <ChallengeIncomingBanner
@@ -2653,13 +2605,13 @@ function ExamSession({
 
       {/* Unified Single-Row Practice Mode + Section / Group Bar (Hidden in Daily Sprint) */}
       {!isDaily && (
-        <div className="shrink-0 flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-slate-200 bg-slate-50/90 px-2 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
+        <div className={`${examRoomStyles.subBar} shrink-0 flex flex-col gap-1.5 py-1.5 lg:flex-row lg:items-center lg:justify-between`}>
           {/* Practice Modes + optional Dictation action kept outside role="tablist" for strict ARIA semantics */}
           <div className="inline-flex shrink-0 flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 max-sm:flex max-sm:w-full max-sm:flex-nowrap dark:border-slate-700 dark:bg-slate-950">
             <div
               role="tablist"
               aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
-              className="inline-flex shrink-0 items-center gap-0.5 max-sm:grid max-sm:flex-1 max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-10 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg:not([data-keep-mobile])]:hidden"
+              className="inline-flex shrink-0 items-center gap-0.5 max-sm:grid max-sm:flex-1 max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&>*]:min-h-9 max-sm:[&>*]:justify-center max-sm:[&>*]:px-1 max-sm:[&_svg:not([data-keep-mobile])]:hidden"
             >
               {(
                 [
@@ -2694,7 +2646,7 @@ function ExamSession({
                     onClick={() => handleChangePracticeMode(item.id)}
                     className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
                       active
-                        ? "bg-emerald-700 text-white shadow-2xs"
+                        ? `${activeSkillSolidCls} shadow-2xs`
                         : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                     }`}
                   >
@@ -2779,10 +2731,10 @@ function ExamSession({
                       onClick={() => switchSection(idx)}
                       aria-current={isActive ? "step" : undefined}
                       title={`${sectionUnitLabel} ${idx + 1} (Q${qStart}–${qEnd})`}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 max-sm:min-h-10 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 max-sm:min-h-9 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-0.5 py-1 text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
                         isActive
-                          ? "bg-emerald-600 text-white shadow-2xs"
-                          : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                          ? `${activeSkillSolidCls} shadow-2xs`
+                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
                       }`}
                     >
                       <span>
@@ -2922,7 +2874,7 @@ function ExamSession({
 
       {/* GRADED RESULT SUMMARY + MISTAKE ANALYTICS */}
       {graded && isListening && (
-        <div className="shrink-0 space-y-2">
+        <div className="shrink-0 px-3 pt-2 sm:px-5">
           <ListeningReviewSummary
             graded={graded}
             isEn={isEn}
@@ -2942,76 +2894,26 @@ function ExamSession({
         </div>
       )}
       {graded && !isListening && (
-        <GradedResultSummary
-          test={test}
-          graded={graded}
-          subsetSummary={subsetSummary}
-          scopedQuestionIds={scopedQuestionIdSet}
-          collapsed={resultSummaryCollapsed}
-          onToggleCollapsed={setResultSummaryCollapsed}
-          onSwitchToFullTest={() => handleChangePracticeMode("full")}
-          onRetake={!isDaily ? handleResetSession : undefined}
-          isDaily={isDaily}
-          isEn={isEn}
-          durationSeconds={
-            isCountdown
-              ? Math.max(1, totalSeconds - secondsLeft)
-              : Math.max(1, elapsedSeconds)
-          }
-          distractionCount={focusLock.distractionCount}
-          usedFocusLock={focusLock.usedFocusLock}
-        />
-      )}
-
-      {/* MOBILE VIEW SWITCHER (< lg) — Fixed thumb-zone bar in normal mode so it never scrolls out of sight */}
-      {currentSection && (!isListening || isListeningReview) && (
-        <div
-          role="tablist"
-          aria-label={isEn ? "Exam view switcher" : "Chuyển đổi khung xem"}
-          className={`grid shrink-0 grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 p-1 lg:hidden dark:border-slate-800 ${
-            focusMode
-              ? "bg-slate-100 dark:bg-slate-900"
-              : "max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:z-30 bg-slate-100/95 shadow-xl backdrop-blur-md dark:bg-slate-900/95"
-          }`}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobilePane === "passage"}
-            onClick={() => setMobilePane("passage")}
-            className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
-              mobilePane === "passage"
-                ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-300"
-                : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            {isListeningReview ? <Headphones className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
-            {isListeningReview
-              ? "Transcript"
-              : isEn
-              ? "Reading Passage"
-              : "Bài đọc"}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobilePane === "questions"}
-            onClick={() => setMobilePane("questions")}
-            className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
-              mobilePane === "questions"
-                ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-300"
-                : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            <FileText className="h-4 w-4" />
-            {graded
-              ? isEn
-                ? `Answer Review (${scopedQuestions.length})`
-                : `Chữa bài (${scopedQuestions.length})`
-              : isEn
-              ? `Questions (${scopedAnsweredCount}/${scopedQuestions.length})`
-              : `Câu hỏi (${scopedAnsweredCount}/${scopedQuestions.length})`}
-          </button>
+        <div className="shrink-0 px-3 pt-2 sm:px-5">
+          <GradedResultSummary
+            test={test}
+            graded={graded}
+            subsetSummary={subsetSummary}
+            scopedQuestionIds={scopedQuestionIdSet}
+            collapsed={resultSummaryCollapsed}
+            onToggleCollapsed={setResultSummaryCollapsed}
+            onSwitchToFullTest={() => handleChangePracticeMode("full")}
+            onRetake={!isDaily ? handleResetSession : undefined}
+            isDaily={isDaily}
+            isEn={isEn}
+            durationSeconds={
+              isCountdown
+                ? Math.max(1, totalSeconds - secondsLeft)
+                : Math.max(1, elapsedSeconds)
+            }
+            distractionCount={focusLock.distractionCount}
+            usedFocusLock={focusLock.usedFocusLock}
+          />
         </div>
       )}
 
@@ -3023,29 +2925,29 @@ function ExamSession({
           style={{ "--exam-split": `${splitRatio}%` } as React.CSSProperties}
           className={
             isListeningReview
-              ? `flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0 w-full ${
+              ? `flex flex-col lg:flex-row lg:items-stretch w-full ${
                   focusMode
                     ? allowFocusOuterScroll
                       ? "shrink-0 lg:h-[76dvh] lg:min-h-[460px]"
                       : "flex-1 min-h-0"
-                    : "lg:h-[calc(100dvh-13.5rem)] lg:min-h-[460px]"
+                    : "flex-1 lg:min-h-[460px] lg:overflow-hidden"
                 }`
               : isListening
-              ? `w-full ${
+              ? `w-full px-3 py-3 sm:px-5 ${
                   focusMode
                     ? allowFocusOuterScroll
                       ? "space-y-3"
-                      : "flex-1 min-h-0 overflow-y-auto exam-focus-pane pr-0.5 space-y-3"
-                    : "space-y-3"
+                      : "flex-1 min-h-0 overflow-y-auto exam-focus-pane space-y-3"
+                    : "flex-1 space-y-3"
                 }`
-              : `flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-0 ${
+              : `flex flex-col lg:flex-row lg:items-stretch ${
                   focusMode
                     ? allowFocusOuterScroll
                       ? "shrink-0 lg:h-[78dvh] lg:min-h-[460px]"
                       : "flex-1 min-h-0"
                     : lockReadingDesktopViewport
-                    ? "lg:flex-1 lg:min-h-0"
-                    : "lg:h-[calc(100dvh-14.5rem)] lg:min-h-[460px]"
+                    ? "flex-1 lg:min-h-0 lg:overflow-hidden"
+                    : "flex-1 lg:min-h-[460px]"
                 }`
           }
         >
@@ -3060,15 +2962,15 @@ function ExamSession({
             fontSize={fontSize}
             activeQuestionNumber={activeEvidenceQuestion}
             onSelectQuestion={handleClickEvidenceBadge}
-            className={`${mobilePane === "passage" ? "flex" : "hidden lg:flex"} lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full`}
+            className={`${mobilePane === "passage" ? "flex" : "hidden lg:flex"} rounded-none border-0 lg:border-r border-slate-200 dark:border-slate-800 lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full`}
             onListen={evidence => setListeningEvidence({ ...evidence })}
           />}
           {/* Reading passage and optional legacy section material */}
           {!isListeningReview && (!isListening || currentSection.passage || currentSection.audioScript && !currentSection.audioUrl ||
-            currentSection.headingBank || sectionGroupsList[effectiveSectionIdx]?.passageDiagram) && <Card
+            currentSection.headingBank || sectionGroupsList[effectiveSectionIdx]?.passageDiagram) && <div
             className={`${
-              isListening ? "block" : mobilePane === "passage" ? "block" : "hidden lg:block"
-            } p-3.5 sm:p-4 xl:p-5 space-y-3.5 ${isListening ? "mx-auto max-w-5xl w-full" : "lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto"} ${
+              isListening ? "block rounded-2xl border border-slate-200 dark:border-slate-800 mx-auto max-w-5xl w-full" : mobilePane === "passage" ? "block" : "hidden lg:block"
+            } bg-white dark:bg-slate-900 p-4 sm:p-6 xl:px-8 xl:py-6 space-y-4 ${isListening ? "" : "lg:basis-[var(--exam-split)] lg:grow-0 lg:shrink-0 lg:min-w-0 lg:h-full lg:overflow-y-auto lg:border-r lg:border-slate-200 dark:lg:border-slate-800"} ${
               focusMode && !isListening ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
             }`}
           >
@@ -3216,7 +3118,7 @@ function ExamSession({
                 />
               </PenDrawingSurface>
             )}
-          </Card>}
+          </div>}
 
           {/* DESKTOP DRAGGABLE SPLIT SEPARATOR (↔) — Reading & Listening Review */}
           {(!isListening || isListeningReview) && <div
@@ -3286,14 +3188,14 @@ function ExamSession({
             aria-hidden={Boolean(activeExplanationQuestionId)}
             className={`${
               isListeningReview
-                ? `${mobilePane === "questions" ? "block" : "hidden lg:block"} lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-3.5 lg:pr-1 ${
+                ? `${mobilePane === "questions" ? "block" : "hidden lg:block"} lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto p-3.5 sm:p-5 space-y-3.5 ${
                     focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
                   } [&_[id^=question-card-]]:scroll-mt-8`
                 : isListening
                 ? "mx-auto w-full max-w-5xl min-w-0 space-y-3.5 [&_[id^=question-card-]]:scroll-mt-44 [&_[id^=question-card-]]:scroll-mb-24"
                 : `${
                     mobilePane === "questions" ? "block" : "hidden lg:block"
-                  } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto space-y-3.5 lg:pr-1 [&_[id^=question-card-]]:scroll-mt-8 [&_[id^=question-card-]]:scroll-mb-20 ${
+                  } lg:flex-1 lg:min-w-0 lg:h-full lg:overflow-y-auto p-3.5 sm:p-5 space-y-3.5 [&_[id^=question-card-]]:scroll-mt-8 [&_[id^=question-card-]]:scroll-mb-20 ${
                     focusMode ? "flex-1 min-h-0 overflow-y-auto exam-focus-pane" : ""
                   }`
             } ${
@@ -3397,6 +3299,7 @@ function ExamSession({
         activeQuestionId={questionId || null}
         focusMode={focusMode}
         isEn={isEn}
+        skill={examSkill}
         onJumpToQuestion={jumpToQuestion}
       />
 
@@ -3453,6 +3356,7 @@ function ExamSession({
         allDetails={scopedGradedDetails}
         isEn={isEn}
         focusMode={focusMode}
+        standalone={isStandaloneExam}
         onClose={() => setActiveExplanationQuestionId(null)}
         onSelectDetail={(next) => {
           setActiveExplanationQuestionId(next.questionId);

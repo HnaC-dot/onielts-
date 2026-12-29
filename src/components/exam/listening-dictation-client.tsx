@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ExamLeaveDialog, useExamLeaveGuard } from "./exam-leave-guard";
 import { ListeningPlayer, type ListeningPlayerHandle } from "./listening-player";
+import { ExamSkillBadge, ExamThemeToggle, examRoomClassName, examRoomStyles } from "./exam-chrome";
 
 const modeClass = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition";
 const inactiveMode = `${modeClass} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`;
@@ -481,7 +482,7 @@ export function ListeningDictationClient({
   const hasEmptyDictation = parts.length === 0 || total === 0;
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-6 sm:px-6">
+    <div data-exam-room="true" data-exam-standalone="true" className={`${examRoomClassName("listening")} min-h-dvh`}>
       <ExamLeaveDialog
         open={leaveGuard.isOpen}
         isEn={isEn}
@@ -489,78 +490,84 @@ export function ListeningDictationClient({
         onStay={leaveGuard.cancelLeave}
         onConfirmLeave={leaveGuard.confirmLeave}
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <Link
-            href="/tests/listening"
-            onClick={flushDraftAndPause}
-            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-400"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden />
-            {isEn ? "Listening Tests" : "Kho đề Listening"}
-          </Link>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            {isEn
-              ? "Listen and fill the numbered blanks with the words you hear. They may express the correct IELTS answer in different words."
-              : "Nghe và điền đúng từ hoặc cụm từ trong audio. Với câu chọn đáp án, lời thoại có thể diễn đạt cùng ý bằng từ khác."}
-          </p>
-        </div>
-        {!hasEmptyDictation && (
-          <div className="flex flex-wrap items-center gap-2">
-            {(completed > 0 || Boolean(results)) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={handleReset}
-                onBlur={() => setConfirmReset(false)}
-                className={confirmReset ? "border-red-500 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-300 dark:hover:bg-red-950/40" : ""}
-              >
-                <RotateCcw className="size-3.5" aria-hidden />
-                {confirmReset
-                  ? isEn ? "Confirm reset?" : "Xác nhận làm lại?"
-                  : isEn ? "Reset" : "Làm lại"}
+      <div className="sticky top-0 z-30">
+        <header className={`${examRoomStyles.topBar} flex flex-wrap items-center justify-between gap-2 py-2`}>
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+            <Link
+              href="/tests/listening"
+              onClick={flushDraftAndPause}
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden />
+              <span className="hidden sm:inline">{isEn ? "Listening" : "Kho đề"}</span>
+            </Link>
+            <ExamSkillBadge skill="listening" />
+            <h1 className="min-w-0 truncate text-sm font-bold text-slate-900 dark:text-white">{title}</h1>
+          </div>
+          {!hasEmptyDictation && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <ExamThemeToggle isEn={isEn} />
+              {(completed > 0 || Boolean(results)) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={handleReset}
+                  onBlur={() => setConfirmReset(false)}
+                  className={confirmReset ? "border-red-500 text-red-700 hover:bg-red-50 dark:border-red-500 dark:text-red-300 dark:hover:bg-red-950/40" : ""}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  {confirmReset
+                    ? isEn ? "Confirm reset?" : "Xác nhận làm lại?"
+                    : isEn ? "Reset" : "Làm lại"}
+                </Button>
+              )}
+              <Button type="button" size="sm" disabled={busy || completed === 0} onClick={checkAnswers}>
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                {busy
+                  ? isEn ? "Checking..." : "Đang kiểm tra..."
+                  : `${isEn ? "Check answers" : "Kiểm tra đáp án"} (${completed}/${total})`}
               </Button>
-            )}
-            <Button type="button" disabled={busy || completed === 0} onClick={checkAnswers}>
-              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {busy
-                ? isEn ? "Checking..." : "Đang kiểm tra..."
-                : `${isEn ? "Check answers" : "Kiểm tra đáp án"} (${completed}/${total})`}
-            </Button>
+            </div>
+          )}
+        </header>
+
+        {part && !hasEmptyDictation && (
+          <div className="border-b border-sky-200/80 bg-white dark:border-sky-900/60 dark:bg-slate-950">
+            <ListeningPlayer
+              key={part.id}
+              section={{ ...part, questions: [] }}
+              exam={false}
+              autoplay={false}
+              initialTime={0}
+              evidence={evidence}
+              hideTranscript
+              isEn={isEn}
+              preloadMetadata
+              playbackRate={playbackRate}
+              onPlaybackRateChange={handlePlaybackRateChange}
+              initialVolume={volume}
+              onVolumeChange={handleVolumeChange}
+              playerHandleRef={playerRef}
+              onEnded={() => {}}
+              onProgress={handleProgress}
+            />
           </div>
         )}
-      </header>
+      </div>
 
-      {part && !hasEmptyDictation && (
-        <div className="sticky top-16 z-30 rounded-xl bg-white shadow-xs dark:bg-slate-950">
-          <ListeningPlayer
-            key={part.id}
-            section={{ ...part, questions: [] }}
-            exam={false}
-            autoplay={false}
-            initialTime={0}
-            evidence={evidence}
-            hideTranscript
-            isEn={isEn}
-            preloadMetadata
-            playbackRate={playbackRate}
-            onPlaybackRateChange={handlePlaybackRateChange}
-            initialVolume={volume}
-            onVolumeChange={handleVolumeChange}
-            playerHandleRef={playerRef}
-            onEnded={() => {}}
-            onProgress={handleProgress}
-          />
-        </div>
-      )}
+      <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-4 sm:px-6">
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          {isEn
+            ? "Listen and fill the numbered blanks with the words you hear. They may express the correct IELTS answer in different words."
+            : "Nghe và điền đúng từ hoặc cụm từ trong audio. Với câu chọn đáp án, lời thoại có thể diễn đạt cùng ý bằng từ khác."}
+        </p>
 
-      <Card className="space-y-3 rounded-2xl border-slate-200 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-slate-900/70">
+      <Card className="space-y-3 rounded-2xl border-slate-200 bg-white p-3 shadow-none dark:border-slate-800 dark:bg-slate-900/70">
         <nav
           aria-label={isEn ? "Practice mode" : "Chế độ luyện tập"}
-          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-950"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950"
         >
           <Link className={inactiveMode} href={examUrl} onClick={flushDraftAndPause}>
             <CheckCircle2 className="size-3.5" />
@@ -574,7 +581,7 @@ export function ListeningDictationClient({
             <ListChecks className="size-3.5" />
             {isEn ? "Practice by Question Type" : "Luyện theo dạng"}
           </Link>
-          <span aria-current="page" className={`${modeClass} bg-emerald-600 text-white`}>
+          <span aria-current="page" className={`${modeClass} bg-sky-700 text-white`}>
             <Headphones className="size-3.5" />
             {isEn ? "Dictation" : "Nghe chép"}
           </span>
@@ -587,10 +594,10 @@ export function ListeningDictationClient({
                 type="button"
                 key={entry.id}
                 aria-pressed={i === index}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   i === index
-                    ? "border-emerald-700 bg-emerald-600 text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-emerald-500"
+                    ? "border-sky-700 bg-sky-700 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-sky-500"
                 }`}
                 onClick={() => {
                   setEvidence(undefined);
@@ -890,6 +897,7 @@ export function ListeningDictationClient({
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

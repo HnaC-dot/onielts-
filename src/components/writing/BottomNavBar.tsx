@@ -8,6 +8,7 @@ import {
   Send,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { examRoomStyles } from '@/components/exam/exam-chrome';
 
 export interface BottomNavBarProps {
   activePart: 1 | 2;
@@ -59,7 +60,7 @@ export function BottomNavBar({
       : allParts;
 
   return (
-    <footer className="print:hidden shrink-0 border-t border-slate-200 bg-white px-2.5 py-2 sm:px-5 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
+    <footer className={`${examRoomStyles.bottomBar} print:hidden shrink-0 pt-2 sm:py-2`}>
       <div className={`flex items-center justify-between gap-1.5 sm:gap-2.5 ${isSubmitted ? 'flex-wrap' : 'flex-nowrap'}`}>
         {/* Left: Part 1 & Part 2 quick switch tabs (fullTestHref Link kept outside role="tablist" for valid ARIA) */}
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -74,20 +75,24 @@ export function BottomNavBar({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectPart(part.num)}
-                  className={`inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold whitespace-nowrap transition cursor-pointer sm:gap-2 sm:px-3 ${
+                  className={`inline-flex min-h-11 sm:min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition cursor-pointer sm:gap-2 sm:px-3 ${
                     isActive
-                      ? 'border-emerald-700 bg-emerald-700 text-white shadow-xs'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
+                      ? 'border-amber-600 bg-amber-50 text-amber-950 ring-1 ring-amber-500/30 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-100'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>Task {part.num}</span>
                   <span
                     className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                      isActive
-                        ? 'bg-white/20 text-white'
+                      isSubmitted
+                        ? isActive
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                         : reachedMin
                         ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
+                        : isActive
+                        ? 'bg-amber-200/70 text-amber-950 dark:bg-amber-900/70 dark:text-amber-200'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
                     {isSubmitted ? (
@@ -114,7 +119,7 @@ export function BottomNavBar({
           {practicePart && fullTestHref && (
             <Link
               href={fullTestHref}
-              className="hidden sm:inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-white hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:text-emerald-300"
+              className="hidden sm:inline-flex min-h-9 items-center rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-amber-300 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-amber-300"
             >
               Chuyển sang đủ 2 Task
             </Link>
@@ -129,7 +134,7 @@ export function BottomNavBar({
               id="writing-submit-btn"
               disabled={isSubmitting}
               onClick={onSubmitClick}
-              className="h-9 px-3 text-xs shadow-sm sm:h-10 sm:px-5 sm:text-sm"
+              className="min-h-11 sm:min-h-9 px-3.5 text-xs font-bold sm:px-5 sm:text-sm"
             >
               <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Nộp bài

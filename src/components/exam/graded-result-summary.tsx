@@ -87,14 +87,14 @@ export function GradedResultSummary({
   return (
     <Card
       id="test-result-summary"
-      className="scroll-mt-44 shrink-0 space-y-2.5 border-emerald-200/90 bg-gradient-to-r from-emerald-50/70 via-white to-white px-3.5 py-2.5 text-xs shadow-xs dark:border-emerald-900/60 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900"
+      className="scroll-mt-44 shrink-0 space-y-2.5 border-slate-200 bg-white px-4 py-3 text-xs shadow-none dark:border-slate-800 dark:bg-slate-900"
     >
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Prominent Band / Accuracy score + Correct / Wrong / Blank stats */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <div className="flex items-center gap-2.5">
             {hasOfficialBand && graded.bandScore !== null ? (
-              <div className="inline-flex items-baseline gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-white shadow-2xs">
+              <div className="inline-flex items-baseline gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-white">
                 <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
                   Band
                 </span>
