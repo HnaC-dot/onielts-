@@ -66,7 +66,10 @@ export default async function WritingTestPage({
     getLocale(),
     getAuthState(),
   ]);
-  const rawRow = await getPublishedWritingRow(slug);
+  const [rawRow, allPublished] = await Promise.all([
+    getPublishedWritingRow(slug),
+    getIeltsTestSummaries(false).catch(() => []),
+  ]);
   const fullTest = toPublishedWritingTest(rawRow);
   if (!fullTest) notFound();
   // MASTER-107: Never leak internal Task 1 chart `imageDescription` (AI grading reference) to pre-submit client HTML/props
@@ -86,7 +89,6 @@ export default async function WritingTestPage({
     part: query.part === "1" || query.part === "2" ? query.part : undefined,
   });
 
-  const allPublished = await getIeltsTestSummaries(false).catch(() => []);
   const thisSource = rawRow ? getTestSource(rawRow) : undefined;
   const related = allPublished
     .filter((t) => t.slug !== test.slug && t.skill === "writing" && (t.writingExam || t.writingSource))

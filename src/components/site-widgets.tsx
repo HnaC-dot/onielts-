@@ -30,6 +30,7 @@ import {
   readAnalyticsConsent,
   writeAnalyticsConsent,
 } from "@/lib/cookie-consent";
+import { getVietnamDateString } from "@/lib/utils";
 import type { SiteAppearanceConfig } from "@/lib/appearance-shared";
 
 interface SiteWidgetsProps {
@@ -76,9 +77,9 @@ export function SiteWidgets({
   const router = useRouter();
   const isEn = locale === "en";
 
+  const adminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminOrAuthRoute =
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/") ||
+    adminRoute ||
     pathname === "/auth" ||
     pathname.startsWith("/auth/");
 
@@ -109,7 +110,8 @@ export function SiteWidgets({
   const popupDialogRef = useRef<HTMLDivElement | null>(null);
   const popupCloseBtnRef = useRef<HTMLButtonElement | null>(null);
 
-  const todayKey = new Date(serverNowMs).toISOString().slice(0, 10);
+  // POST-047: Use Vietnam date (UTC+7) rather than UTC for once-per-day popup frequency.
+  const todayKey = getVietnamDateString(new Date(serverNowMs));
 
   const bannerActive =
     !suppressOverlays &&
@@ -326,7 +328,7 @@ export function SiteWidgets({
     <AuthHintProvider authenticated={authenticated} userId={userId}>
       {/* Admin Draft Preview Bar */}
       {isPreviewingDraft && isAdmin && (
-        <div data-preview-bar="" className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm">
+        <div data-preview-bar="" className={`${adminRoute ? "relative" : "sticky top-0"} z-50 flex flex-wrap items-center justify-center gap-3 bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm`}>
           <span className="inline-flex items-center gap-1.5">
             <Eye className="h-3.5 w-3.5" />
             {isEn

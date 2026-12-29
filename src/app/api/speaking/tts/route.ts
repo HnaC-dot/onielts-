@@ -79,14 +79,18 @@ export async function POST(req: Request) {
     );
   }
 
+  let reservedDb: ReturnType<typeof createSupabaseAdminClient> = null;
+  let reservedCharacters = 0;
+
   if (isSupabaseConfigured() || process.env.NODE_ENV === "production") {
     const db = createSupabaseAdminClient();
     if (!db) {
       return NextResponse.json({ error: "Chưa kiểm tra được hạn mức giọng đọc." }, { status: 503 });
     }
+    const charCount = Array.from(parsedText).length;
     const { data, error } = await db.rpc("reserve_speaking_tts_characters", {
       p_user_id: user.id,
-      p_characters: Array.from(parsedText).length,
+      p_characters: charCount,
       p_user_limit: dailyLimit(process.env.AZURE_TTS_USER_DAILY_CHARACTERS, 10_000),
       p_site_limit: dailyLimit(process.env.AZURE_TTS_SITE_DAILY_CHARACTERS, 75_000),
     });
@@ -98,6 +102,8 @@ export async function POST(req: Request) {
         status: data === "denied" ? 403 : 429,
       });
     }
+    reservedDb = db;
+    reservedCharacters = charCount;
   }
 
   try {
@@ -111,6 +117,17 @@ export async function POST(req: Request) {
       },
     });
   } catch (err) {
+    // POST-052: Refund reserved character quota if upstream Azure TTS fails
+    if (reservedDb && reservedCharacters > 0) {
+      try {
+        await reservedDb.rpc("refund_speaking_tts_characters", {
+          p_user_id: user.id,
+          p_characters: reservedCharacters,
+        });
+      } catch {
+        // Best-effort refund; never mask original upstream error
+      }
+    }
     logError("speaking.tts_azure_failed", err);
     return NextResponse.json(
       { error: "Không thể tổng hợp giọng đọc lúc này." },

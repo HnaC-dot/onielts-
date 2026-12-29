@@ -77,7 +77,6 @@ export const AudioRecorderUploader = forwardRef<
 
   const [isRecording, setIsRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
-  const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
   const [retakeExpandedFor, setRetakeExpandedFor] = useState<Blob | 'none' | null>(null);
   const [confirmShortSubmit, setConfirmShortSubmit] = useState(false);
@@ -132,6 +131,8 @@ export const AudioRecorderUploader = forwardRef<
   const startingMicRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const levelRafRef = useRef<number | null>(null);
+  const waveBarRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const micStatusRef = useRef<HTMLSpanElement | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const secondsRef = useRef(0);
@@ -147,6 +148,29 @@ export const AudioRecorderUploader = forwardRef<
     updatePendingAudioRef.current = updatePendingAudio;
   }, [updatePendingAudio]);
 
+  // POST-044: Update live mic visualizer bars directly via DOM refs (0 React re-renders/frame)
+  const applyMicLevelToDom = useCallback((scaled: number) => {
+    const active = scaled > 0.05;
+    for (let i = 0; i < WAVE_BAR_MULTIPLIERS.length; i += 1) {
+      const bar = waveBarRefs.current[i];
+      if (!bar) continue;
+      const pct = Math.max(
+        18,
+        Math.min(100, Math.round((0.15 + scaled * WAVE_BAR_MULTIPLIERS[i]) * 100))
+      );
+      bar.style.height = `${pct}%`;
+      bar.classList.toggle('bg-emerald-500', active);
+      bar.classList.toggle('dark:bg-emerald-400', active);
+      bar.classList.toggle('bg-slate-300', !active);
+      bar.classList.toggle('dark:bg-slate-600', !active);
+    }
+    if (micStatusRef.current) {
+      micStatusRef.current.textContent = active
+        ? 'Mic đang thu tốt'
+        : 'Hãy nói gần micro...';
+    }
+  }, []);
+
   const stopMeter = useCallback(() => {
     if (levelRafRef.current !== null) {
       window.cancelAnimationFrame(levelRafRef.current);
@@ -156,8 +180,8 @@ export const AudioRecorderUploader = forwardRef<
       void audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
     }
-    setMicLevel(0);
-  }, []);
+    applyMicLevelToDom(0);
+  }, [applyMicLevelToDom]);
 
   const stopTracks = useCallback(() => {
     stopMeter();
@@ -197,14 +221,14 @@ export const AudioRecorderUploader = forwardRef<
         }
         const rms = Math.sqrt(sumSquares / samples.length);
         const scaled = Math.min(1, rms * 4.2);
-        setMicLevel(scaled);
+        applyMicLevelToDom(scaled);
         levelRafRef.current = window.requestAnimationFrame(tick);
       };
       levelRafRef.current = window.requestAnimationFrame(tick);
     } catch {
       // Gracefully fall back if Web Audio API is unavailable
     }
-  }, []);
+  }, [applyMicLevelToDom]);
 
   // Restore pending audio captured before guest sign-in
   useEffect(() => {
@@ -678,25 +702,21 @@ export const AudioRecorderUploader = forwardRef<
                 aria-label="Tín hiệu âm thanh micro trực tiếp"
                 className="flex h-8 items-center justify-center gap-1.5"
               >
-                {WAVE_BAR_MULTIPLIERS.map((mult, idx) => {
-                  const pct = Math.max(
-                    18,
-                    Math.min(100, Math.round((0.15 + micLevel * mult) * 100))
-                  );
-                  return (
-                    <span
-                      key={idx}
-                      style={{ height: `${pct}%` }}
-                      className={`w-1.5 rounded-full transition-[height] duration-75 ${
-                        micLevel > 0.05
-                          ? 'bg-emerald-500 dark:bg-emerald-400'
-                          : 'bg-slate-300 dark:bg-slate-600'
-                      }`}
-                    />
-                  );
-                })}
-                <span className="ml-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  {micLevel > 0.05 ? 'Mic đang thu tốt' : 'Hãy nói gần micro...'}
+                {WAVE_BAR_MULTIPLIERS.map((_, idx) => (
+                  <span
+                    key={idx}
+                    ref={(el) => {
+                      waveBarRefs.current[idx] = el;
+                    }}
+                    style={{ height: '18%' }}
+                    className="w-1.5 rounded-full bg-slate-300 transition-[height] duration-75 dark:bg-slate-600"
+                  />
+                ))}
+                <span
+                  ref={micStatusRef}
+                  className="ml-2 text-[11px] font-medium text-slate-500 dark:text-slate-400"
+                >
+                  Hãy nói gần micro...
                 </span>
               </div>
 

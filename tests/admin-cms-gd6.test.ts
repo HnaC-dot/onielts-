@@ -244,7 +244,7 @@ describe("GĐ6 Site-wide SEO & Redirect 301 Validation", () => {
     expect(layoutFile).toContain("googleSiteVerification");
     expect(layoutFile).toContain("GA4_ID_REGEX");
 
-    const seoLib = read("src/lib/seo.ts");
+    const seoLib = read("src/lib/seo-utils.ts");
     expect(seoLib).toContain("summary_large_image");
   });
 });

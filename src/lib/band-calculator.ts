@@ -10,6 +10,7 @@ import { DEFAULT_BAND_CONVERSIONS } from "./seed-data";
  * - .625 rounds DOWN to .5 (e.g. 6.625 -> 6.5)
  */
 export function roundIeltsBand(score: number): number {
+  if (!Number.isFinite(score)) return 0;
   const clamped = Math.max(0, Math.min(9, score));
   // Multiply by 2, then apply standard half-up rounding (with tiny epsilon for float precision)
   const doubled = clamped * 2;

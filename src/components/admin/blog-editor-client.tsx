@@ -36,7 +36,7 @@ import {
   type ContentTitleSizeOverride,
 } from "@/lib/heading-typography";
 import { escapeHtml } from "@/lib/sanitize";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import { RichTextEditor } from "./rich-text-editor";
 import { SeoPanel } from "./seo-panel";
 import { MediaPickerModal } from "./media-picker-modal";

@@ -80,7 +80,10 @@ export default async function SpeakingTestPage({
     getLocale(),
     getAuthState(),
   ]);
-  const rawRow = await getPublishedSpeakingRow(slug);
+  const [rawRow, allPublished] = await Promise.all([
+    getPublishedSpeakingRow(slug),
+    getIeltsTestSummaries(false).catch(() => []),
+  ]);
   const test = rawRow?.is_published ? toSpeakingTest(rawRow) : null;
   if (!test) notFound();
 
@@ -91,7 +94,6 @@ export default async function SpeakingTestPage({
     part: query.part,
   });
 
-  const allPublished = await getIeltsTestSummaries(false).catch(() => []);
   const thisSource = rawRow ? getTestSource(rawRow) : undefined;
   const related = allPublished
     .filter((t) => t.slug !== test.slug && t.skill === "speaking" && (t.speakingExam || t.speakingSource))

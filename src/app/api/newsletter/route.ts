@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { verifyBotProtection } from "@/lib/bot-protection";
 import { subscribeNewsletterEmail } from "@/lib/cms-content-production";
@@ -52,7 +52,18 @@ export async function POST(req: Request) {
   }
 
   if (!res.alreadySubscribed) {
-    void sendNewsletterWelcomeEmail(res.subscriber.email);
+    // POST-043: Keep serverless function alive until Resend finishes welcome email
+    try {
+      if (typeof after === "function") {
+        after(async () => {
+          await sendNewsletterWelcomeEmail(res.subscriber.email);
+        });
+      } else {
+        void sendNewsletterWelcomeEmail(res.subscriber.email);
+      }
+    } catch {
+      void sendNewsletterWelcomeEmail(res.subscriber.email);
+    }
   }
 
   return NextResponse.json(

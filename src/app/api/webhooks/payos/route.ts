@@ -4,7 +4,8 @@ import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { logError } from "@/lib/logger";
 
 export async function POST(req: Request) {
-  const rl = await checkRateLimit(`webhook:payos:${getRequestClientKey(req)}`, 60, 60_000);
+  // POST-039: Allow higher burst ceiling (300/min) for PayOS shared egress IP during flash sales
+  const rl = await checkRateLimit(`webhook:payos:${getRequestClientKey(req)}`, 300, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { ok: false, message: "Too many webhook requests." },

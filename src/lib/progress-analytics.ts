@@ -1040,7 +1040,7 @@ export async function getUserProgressHistory(
           testSlug: d.test_slug,
           rawScore: d.raw_score,
           maxScore: d.max_score,
-          bandScore: d.band_score > 0 ? d.band_score : null,
+          bandScore: d.band_score != null ? d.band_score : null,
           durationSeconds: d.duration_seconds,
           completedAt: d.submitted_at || d.started_at,
         });
@@ -1467,7 +1467,7 @@ export async function getUserAttemptReview(
         durationSeconds: d.duration_seconds,
         rawScore: d.raw_score,
         maxScore: d.max_score,
-        bandScore: d.band_score > 0 ? d.band_score : null,
+        bandScore: d.band_score != null ? d.band_score : null,
         testSlug: d.test_slug,
         breakdownByType: graded?.breakdownByType ?? d.breakdown_by_type,
         questionDetails: graded?.details.map((det) => ({

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { LearnVideo, SeoMeta } from "@/lib/types";
 import { extractYoutubeVideoId } from "@/lib/sanitize";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import {
   formatSecondsClock,
   parseSrtOrVtt,

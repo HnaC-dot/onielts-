@@ -49,7 +49,7 @@ import {
 } from "@/lib/test-cms-shared";
 import { speakingExamSchema } from "@/lib/speaking-exam-schema";
 import { writingExamSchema } from "@/lib/writing-exam-schema";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import { escapeHtml } from "@/lib/sanitize";
 import { splitPassageParagraphs } from "@/lib/test-groups";
 import { auditHeadingStructure } from "@/lib/heading-typography";

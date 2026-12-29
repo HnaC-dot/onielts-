@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { getVietnamDateString } from "@/lib/utils";
 import type { DailyStudyPlanPayload } from "@/lib/study-plan";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -22,8 +23,7 @@ const BAND_CHOICES = [4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0];
 const DAILY_MINUTE_CHOICES = [30, 45, 60, 90];
 
 function addDaysYmd(days: number): string {
-  const dt = new Date(Date.now() + days * 86_400_000);
-  return dt.toISOString().slice(0, 10);
+  return getVietnamDateString(new Date(Date.now() + days * 86_400_000));
 }
 
 export interface StudyPlanCardProps {

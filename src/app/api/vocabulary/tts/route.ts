@@ -6,7 +6,7 @@ export const maxDuration = 15;
 const MAX_TEXT_LENGTH = 450;
 const CHUNK_LIMIT = 180;
 const MAX_CHUNKS = 3;
-const UPSTREAM_TIMEOUT_MS = 6500;
+const UPSTREAM_TIMEOUT_MS = 4500;
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -145,19 +145,18 @@ export async function GET(req: Request) {
     );
   }
 
+  // POST-043: Fetch TTS chunks concurrently so worst-case latency stays <= 9s (< 15s maxDuration)
   const chunks = splitTextForGoogleTts(text);
-  const buffers: Uint8Array[] = [];
-
-  for (const chunk of chunks) {
-    const audio = await fetchGoogleTtsChunk(chunk, lang);
-    if (!audio) {
-      return NextResponse.json(
-        { error: "Không thể tải giọng đọc lúc này." },
-        { status: 502, headers: { "Cache-Control": "no-store" } }
-      );
-    }
-    buffers.push(audio);
+  const results = await Promise.all(
+    chunks.map((chunk) => fetchGoogleTtsChunk(chunk, lang))
+  );
+  if (results.some((audio) => !audio)) {
+    return NextResponse.json(
+      { error: "Không thể tải giọng đọc lúc này." },
+      { status: 502, headers: { "Cache-Control": "no-store" } }
+    );
   }
+  const buffers = results as Uint8Array[];
 
   const totalLength = buffers.reduce((sum, b) => sum + b.byteLength, 0);
   const merged = new Uint8Array(totalLength);

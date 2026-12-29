@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/admin-auth";
 import {
+  getAdminProfilePage,
   getBlogPosts,
   getConversationTopics,
   getCourses,
@@ -11,6 +12,7 @@ import {
   getWritingExercises,
   listAllProfiles,
 } from "@/lib/db";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +79,22 @@ export async function GET(req: Request) {
   }
 
   if (q.length >= 2) {
+    // POST-041: Use server-filtered paginated profile search on Supabase instead of downloading all profiles.
+    const loadProfiles = async () => {
+      if (!isAdmin) return [];
+      if (isSupabaseConfigured()) {
+        const page = await getAdminProfilePage({
+          q,
+          role: "",
+          premium: "",
+          locked: "",
+          start: 0,
+          pageSize: 10,
+        });
+        return page.profiles;
+      }
+      return listAllProfiles();
+    };
     const [tests, posts, courses, conversations, exercises, sounds, dictations, videos, profiles] =
       await Promise.all([
         getIeltsTestSummaries(true),
@@ -87,7 +105,7 @@ export async function GET(req: Request) {
         getPronunciationSounds(true),
         getDictationLessons(true),
         getLearnVideos(true),
-        isAdmin ? listAllProfiles() : Promise.resolve([]),
+        loadProfiles(),
       ]);
 
     for (const t of tests) {

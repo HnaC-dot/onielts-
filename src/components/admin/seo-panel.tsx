@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { SeoMeta } from "@/lib/types";
-import { evaluateSeoChecklist } from "@/lib/seo";
+import { evaluateSeoChecklist } from "@/lib/seo-utils";
 import { MediaPickerModal } from "./media-picker-modal";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

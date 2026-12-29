@@ -76,6 +76,7 @@ import {
   subscribeVocabAudioSettings,
   type VocabAudioSettings,
 } from "@/lib/vocab-audio";
+import { useAuthOwnerId } from "./auth-hint-context";
 import { openAddFlashcardModal } from "./flashcard-quick-add";
 import { Card } from "./ui/card";
 import { Button, buttonVariants } from "./ui/button";
@@ -83,7 +84,8 @@ import { Badge } from "./ui/badge";
 import { useDialogA11y } from "./ui/accessible-dialog";
 
 const SOUND_STORAGE_KEY = "onielts_vocabloop_sound_v1";
-const STARRED_STORAGE_KEY = "onielts:vocabloop:starred:v1";
+const starredStorageKey = (ownerId: string) =>
+  `onielts:vocabloop:starred:v2:${ownerId || "guest"}`;
 const SPEED_RECALL_LIMIT_MS = 8000;
 const SPEED_BONUS_MS = 4500;
 const SESSION_TARGET_SIZE = 12;
@@ -279,6 +281,8 @@ export function FlashcardsClient({
 }) {
   const locale = useLocale();
   const isEn = locale === "en";
+  const ownerId = useAuthOwnerId();
+  const ownerStarredKey = starredStorageKey(ownerId);
 
   const [sets, setSets] = useState<FlashcardSet[]>(initialSets);
   const [cards, setCards] = useState<FlashcardItem[]>(initialCards);
@@ -320,12 +324,14 @@ export function FlashcardsClient({
         if (saved === "0") {
           setSoundEnabled(false);
         }
-        const rawStars = window.localStorage.getItem(STARRED_STORAGE_KEY);
+        const rawStars = window.localStorage.getItem(ownerStarredKey);
         if (rawStars) {
           const parsed = JSON.parse(rawStars);
           if (Array.isArray(parsed)) {
             setStarredIds(parsed.filter((item): item is string => typeof item === "string"));
           }
+        } else {
+          setStarredIds([]);
         }
       } catch {
         // ignore storage errors
@@ -337,7 +343,7 @@ export function FlashcardsClient({
       window.cancelAnimationFrame(id);
       unsubscribeAudio();
     };
-  }, []);
+  }, [ownerStarredKey]);
 
   const flushPendingFlipSync = useCallback(() => {
     const pending = pendingFlipSyncRef.current;
@@ -362,13 +368,13 @@ export function FlashcardsClient({
         ? prev.filter((id) => id !== cardId)
         : [cardId, ...prev];
       try {
-        window.localStorage.setItem(STARRED_STORAGE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(ownerStarredKey, JSON.stringify(next));
       } catch {
         // ignore
       }
       return next;
     });
-  }, []);
+  }, [ownerStarredKey]);
 
   const updateAudioSettings = useCallback((patch: Partial<VocabAudioSettings>) => {
     setAudioSettings((prev) => {

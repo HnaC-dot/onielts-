@@ -23,7 +23,7 @@ import {
   cleanMetaDescription,
   serializeJsonLd,
   truncateMetaDescription,
-} from "@/lib/seo";
+} from "@/lib/seo-utils";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
 import { readingPassageTitle } from "@/lib/reading-display";

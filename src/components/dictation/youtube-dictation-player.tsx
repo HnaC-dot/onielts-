@@ -187,6 +187,8 @@ export function YouTubeDictationPlayer({
   const translationCacheRef = useRef<Map<string, string>>(new Map());
   const dictCacheRef = useRef<Map<string, DictionaryLookupResult>>(new Map());
   const dictAudioRef = useRef<HTMLAudioElement | null>(null);
+  const translateAbortRef = useRef<AbortController | null>(null);
+  const dictAbortRef = useRef<AbortController | null>(null);
   const progressLoadedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ctrlPressedAloneRef = useRef(false);
@@ -456,19 +458,42 @@ export function YouTubeDictationPlayer({
         .catch(() => setSyncStatus("error"));
     };
 
+    // POST-040: Debounce dictation cloud sync to 3000ms (5x fewer DB writes on Supabase Free)
+    // while flushing any unsent snapshot via keepalive fetch on pagehide.
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => sendSync(payload), 600);
+    pendingPayloadRef.current = payload;
+    saveTimerRef.current = setTimeout(() => sendSync(payload), 3000);
 
     const onOnline = () => {
       if (pendingPayloadRef.current) {
         sendSync(pendingPayloadRef.current);
       }
     };
+    const onPageHide = () => {
+      const pending = pendingPayloadRef.current;
+      if (!pending || !isAuthenticated) return;
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      pendingPayloadRef.current = null;
+      void fetch("/api/dictation/progress", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...pending,
+          baseRevision: revisionRef.current,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    };
     window.addEventListener("online", onOnline);
+    window.addEventListener("pagehide", onPageHide);
 
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("pagehide", onPageHide);
     };
   }, [
     videoId,
@@ -594,6 +619,8 @@ export function YouTubeDictationPlayer({
         dictAudioRef.current.pause();
         dictAudioRef.current = null;
       }
+      translateAbortRef.current?.abort();
+      dictAbortRef.current?.abort();
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -601,9 +628,21 @@ export function YouTubeDictationPlayer({
     };
   }, [videoId, computeCueBounds, playSentenceAt]);
 
-  // 5. Segment auto-pause / auto-replay timer loop (50ms precision)
+  // 5. POST-031: Segment auto-pause / auto-replay timer loop (active ONLY while playing;
+  //    pauses cleanly when tab becomes hidden so background timer throttling never bleeds audio).
   useEffect(() => {
-    if (!playerReady) return;
+    if (!playerReady || !isPlaying) return;
+    const onVisibilityChange = () => {
+      if (document.hidden && activeTabRef.current === "dictation") {
+        try {
+          playerRef.current?.pauseVideo();
+          setIsPlaying(false);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     const interval = setInterval(() => {
       const player = playerRef.current;
       if (!player || !window.YT) return;
@@ -652,9 +691,12 @@ export function YouTubeDictationPlayer({
           }
         }
 
-        // Compensate for YouTube IFrame getCurrentTime + pauseVideo audio buffer latency (~130–160ms)
-        // so back-to-back sentences never leak the first syllable of the following sentence.
-        const pauseLeadSec = Math.min(0.22, Math.max(0.1, 0.15 * speedRef.current));
+        // POST-031: Cap pauseLeadSec proportionally on short sentences so <1s cues aren't cut in half
+        const segmentLen = Math.max(0.1, endSec - segmentStartRef.current);
+        const pauseLeadSec = Math.min(
+          0.22,
+          Math.max(0.04, Math.min(0.15 * speedRef.current, segmentLen * 0.22))
+        );
         if (now >= endSec - pauseLeadSec) {
           if (autoReplayRef.current) {
             const start = segmentStartRef.current;
@@ -675,9 +717,12 @@ export function YouTubeDictationPlayer({
       } catch {
         // ignore transient player state errors
       }
-    }, 25);
-    return () => clearInterval(interval);
-  }, [playerReady, computeCueBounds]);
+    }, 50);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [playerReady, isPlaying, computeCueBounds]);
 
   const playCueSegment = useCallback(
     (cue: DictationCue | null) => {
@@ -707,6 +752,8 @@ export function YouTubeDictationPlayer({
     (nextIdx: number, autoPlay = true) => {
       if (cues.length === 0) return;
       const clamped = Math.max(0, Math.min(cues.length - 1, nextIdx));
+      translateAbortRef.current?.abort();
+      dictAbortRef.current?.abort();
       safeIndexRef.current = clamped;
       pausedAtEndRef.current = false;
       setCurrentIndex(clamped);
@@ -739,11 +786,11 @@ export function YouTubeDictationPlayer({
     setEvaluation(res);
     if (res.isExactMatch) {
       setCompletedIndices((prev) =>
-        prev.includes(currentIndex) ? prev : [...prev, currentIndex].sort((a, b) => a - b)
+        prev.includes(safeIndex) ? prev : [...prev, safeIndex].sort((a, b) => a - b)
       );
       setShowPronunciationWords(true);
     }
-  }, [currentCue, typed, currentIndex]);
+  }, [currentCue, typed, safeIndex]);
 
   const handleHint = useCallback(() => {
     if (!currentCue) return;
@@ -753,12 +800,12 @@ export function YouTubeDictationPlayer({
     setEvaluation(res);
     if (res.isExactMatch) {
       setCompletedIndices((prev) =>
-        prev.includes(currentIndex) ? prev : [...prev, currentIndex].sort((a, b) => a - b)
+        prev.includes(safeIndex) ? prev : [...prev, safeIndex].sort((a, b) => a - b)
       );
       setShowPronunciationWords(true);
     }
     textareaRef.current?.focus();
-  }, [currentCue, typed, currentIndex]);
+  }, [currentCue, typed, safeIndex]);
 
   const handleTranslate = useCallback(async () => {
     if (!currentCue) return;
@@ -775,6 +822,10 @@ export function YouTubeDictationPlayer({
       return;
     }
 
+    translateAbortRef.current?.abort();
+    const controller = new AbortController();
+    translateAbortRef.current = controller;
+
     setTranslating(true);
     setTranslateError("");
     try {
@@ -782,12 +833,15 @@ export function YouTubeDictationPlayer({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: currentCue.text, sl: "en", tl: "vi" }),
+        signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       const data = (await res.json()) as {
         ok?: boolean;
         translatedText?: string;
         error?: string;
       };
+      if (controller.signal.aborted) return;
       if (res.ok && data.translatedText) {
         translationCacheRef.current.set(currentCue.text, data.translatedText);
         setTranslation(data.translatedText);
@@ -796,10 +850,15 @@ export function YouTubeDictationPlayer({
           data.error || "Không thể dịch câu này lúc này."
         );
       }
-    } catch {
+    } catch (err) {
+      if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+        return;
+      }
       setTranslateError("Lỗi kết nối dịch vụ dịch thuật.");
     } finally {
-      setTranslating(false);
+      if (translateAbortRef.current === controller) {
+        setTranslating(false);
+      }
     }
   }, [currentCue, initialTranslations, safeIndex]);
 
@@ -845,13 +904,19 @@ export function YouTubeDictationPlayer({
         return;
       }
 
+      dictAbortRef.current?.abort();
+      const controller = new AbortController();
+      dictAbortRef.current = controller;
+
       setLookingUpWord(clean);
       try {
         const res = await fetch(
           `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(
             clean
-          )}`
+          )}`,
+          { signal: controller.signal }
         );
+        if (controller.signal.aborted) return;
         if (!res.ok) {
           const fallbackInfo: DictionaryLookupResult = {
             word: clean,
@@ -866,6 +931,7 @@ export function YouTubeDictationPlayer({
           phonetic?: string;
           phonetics?: Array<{ text?: string; audio?: string }>;
         }>;
+        if (controller.signal.aborted) return;
         const first = entries[0];
         const phonetic =
           first?.phonetic?.trim() ||
@@ -881,7 +947,10 @@ export function YouTubeDictationPlayer({
         };
         dictCacheRef.current.set(clean, info);
         playResult(info);
-      } catch {
+      } catch (err) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === "AbortError")) {
+          return;
+        }
         const fallbackInfo: DictionaryLookupResult = {
           word: clean,
           phonetic: "",
@@ -889,7 +958,9 @@ export function YouTubeDictationPlayer({
         };
         playResult(fallbackInfo);
       } finally {
-        setLookingUpWord(null);
+        if (dictAbortRef.current === controller) {
+          setLookingUpWord(null);
+        }
       }
     },
     [speakFallback]
@@ -1087,7 +1158,13 @@ export function YouTubeDictationPlayer({
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "transcript"}
-                onClick={() => setActiveTab("transcript")}
+                onClick={() => {
+                  // POST-031: Clear stale Dictation cue boundary so Full Transcript plays continuously
+                  segmentEndRef.current = null;
+                  awaitingSeekRef.current = null;
+                  pausedAtEndRef.current = false;
+                  setActiveTab("transcript");
+                }}
                 className={`inline-flex items-center gap-1 rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   activeTab === "transcript"
                     ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-400"

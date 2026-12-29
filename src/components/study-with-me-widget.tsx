@@ -359,7 +359,8 @@ export default function StudyWithMeWidget({
         const sb = createSupabaseBrowserClient();
         if (!sb) return;
 
-        const presenceId = `${ownerId}:${getPresenceClientId()}`;
+        // POST-038: Never broadcast raw Supabase user UUID over public Realtime Presence channel.
+        const presenceId = getPresenceClientId();
         const channel = sb.channel("study-room:global", {
           config: { presence: { key: presenceId } },
         });

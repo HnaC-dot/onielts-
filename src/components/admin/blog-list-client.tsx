@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { BlogPost } from "@/lib/types";
 import { BLOG_CATEGORIES, resolveBlogStatus } from "@/lib/blog-shared";
-import { evaluateSeoChecklist } from "@/lib/seo";
+import { evaluateSeoChecklist } from "@/lib/seo-utils";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Card } from "@/components/ui/card";

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { ContentPublishStatus, SeoMeta, WritingExercise } from "@/lib/types";
 import { WRITING_CRITERIA_OPTIONS } from "@/lib/learning-cms-shared";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SeoPanel } from "./seo-panel";

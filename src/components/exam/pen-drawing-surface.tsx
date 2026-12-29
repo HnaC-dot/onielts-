@@ -967,9 +967,10 @@ export function PenDrawingSurface({
     savePenStrokes(storageKey, strokes);
   }, [persist, storageKey, strokes]);
 
-  // Measure real content height, width, per-block anchors & per-character anchors so strokes stay
-  // pixel-locked to their exact words even when Submit injects explanations, inline badges, or reflows text.
+  // POST-018: Gate MutationObserver & ResizeObserver so Pen Mode OFF incurs 0 forced reflows during exams.
+  const shouldTrackSurfaceLayout = enabled || strokes.length > 0;
   useEffect(() => {
+    if (!shouldTrackSurfaceLayout) return;
     const el = contentRef.current;
     if (!el) return;
 
@@ -1046,7 +1047,7 @@ export function PenDrawingSurface({
       }
       mutationObserver?.disconnect();
     };
-  }, []);
+  }, [shouldTrackSurfaceLayout]);
 
   const hasMeasuredSize = size.width > 0 && size.height > 0;
 

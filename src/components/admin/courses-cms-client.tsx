@@ -23,7 +23,7 @@ import {
   Video,
 } from "lucide-react";
 import type { CourseItem, MediaAsset, SeoMeta } from "@/lib/types";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import { auditHeadingStructure } from "@/lib/heading-typography";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";

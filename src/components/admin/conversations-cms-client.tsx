@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { ContentPublishStatus, ConversationTopic, SeoMeta } from "@/lib/types";
 import { CONVERSATION_PARTS } from "@/lib/learning-cms-shared";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SeoPanel } from "./seo-panel";

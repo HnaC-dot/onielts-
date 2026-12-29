@@ -40,12 +40,13 @@ export async function readBoundedBody(req: Request, limit = MAX_FUNCTION_BODY) {
  * generic 500 Internal Server Error handler.
  */
 export async function readJsonBody<T = unknown>(
-  req: Request, limit?: number
+  req: Request,
+  limit = MAX_FUNCTION_BODY
 ): Promise<{ ok: true; data: T } | { ok: false; response: NextResponse }> {
   try {
-    const bounded = limit ? await readBoundedBody(req, limit) : null;
-    if (bounded && !bounded.ok) return bounded;
-    const data = (await (bounded?.body ?? req).json()) as T;
+    const bounded = await readBoundedBody(req, limit);
+    if (!bounded.ok) return bounded;
+    const data = (await bounded.body.json()) as T;
     return { ok: true, data };
   } catch {
     return {

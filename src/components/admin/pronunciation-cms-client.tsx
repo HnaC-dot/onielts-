@@ -17,7 +17,7 @@ import {
   Volume2,
 } from "lucide-react";
 import type { MediaAsset, PronunciationSound, SeoMeta } from "@/lib/types";
-import { slugifyVi } from "@/lib/seo";
+import { slugifyVi } from "@/lib/seo-utils";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { MediaPickerModal } from "./media-picker-modal";

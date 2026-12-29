@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useMemo } from "react";
 
 interface AuthHintValue {
   authenticated: boolean;
@@ -34,8 +34,13 @@ export function AuthHintProvider({
       ? "authenticated"
       : "guest";
 
+  const value = useMemo<AuthHintValue>(
+    () => ({ authenticated, ownerId }),
+    [authenticated, ownerId]
+  );
+
   return (
-    <AuthHintContext.Provider value={{ authenticated, ownerId }}>
+    <AuthHintContext.Provider value={value}>
       {children}
     </AuthHintContext.Provider>
   );

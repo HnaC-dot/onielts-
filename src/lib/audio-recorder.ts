@@ -6,7 +6,6 @@
  */
 
 export const MAX_AUDIO_DURATION_SEC = 180;
-export const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
 
 const PREFERRED_MIME_TYPES = [
   "audio/webm;codecs=opus",

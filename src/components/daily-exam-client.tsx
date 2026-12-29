@@ -394,7 +394,7 @@ export function DailyExamClient({
                 <ChallengeInviteButton
                   pathname="/daily-exam"
                   testTitle={isEn ? test.title_en : test.title_vi}
-                  bandScore={attempt.band_score > 0 ? attempt.band_score : null}
+                  bandScore={attempt.band_score != null ? attempt.band_score : null}
                   rawScore={attempt.raw_score}
                   maxScore={attempt.max_score}
                   durationSeconds={attempt.duration_seconds}
