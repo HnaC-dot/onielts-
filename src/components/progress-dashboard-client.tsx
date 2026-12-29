@@ -48,6 +48,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useDialogA11y } from "@/components/ui/accessible-dialog";
+import {
+  PUBLIC_SKILL_META,
+  PublicPageHeader,
+  PublicPageShell,
+} from "@/components/public/page-shell";
 
 interface ProgressDashboardClientProps {
   showCourseProgress: boolean;
@@ -629,68 +634,85 @@ export function ProgressDashboardClient({
   );
 
   return (
-    <div className="mx-auto max-w-6xl overflow-x-clip px-4 py-8 sm:px-6 space-y-6">
-      {/* Header + Primary Practice CTA */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isEn ? "Learning Progress" : "Tiến độ học tập"}
-            </h1>
+    <PublicPageShell pattern="workspace" className="overflow-x-clip">
+      <PublicPageHeader
+        title={
+          <span className="inline-flex flex-wrap items-center gap-2.5">
+            <span>{isEn ? "Learning Progress" : "Tiến độ học tập"}</span>
             <Badge variant={summary.isPremium ? "default" : "secondary"}>
               {summary.isPremium ? (
                 <span className="inline-flex items-center gap-1">
-                  <Crown className="h-3 w-3" /> Premium
+                  <Crown className="h-3 w-3" aria-hidden="true" /> Premium
                 </span>
               ) : (
                 "Free"
               )}
             </Badge>
-          </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400">{userName}</p>
-          {statusMsg && (
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              {statusMsg}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/wrapped">
-            <Button variant="outline">
-              <Sparkles className="h-4 w-4 text-amber-500" />
-              IELTS Wrapped
-            </Button>
-          </Link>
-          <Link href="/tests">
-            <Button>
-              {isEn ? "Practice Tests" : "Làm thêm đề"}
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* HERO OVERALL IELTS BAND CARD (4 Skills) */}
-      <Card className="overflow-hidden border-emerald-200/90 bg-gradient-to-br from-emerald-50/80 via-white to-white p-5 sm:p-6 dark:border-emerald-900/70 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-              <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
-                Overall
+          </span>
+        }
+        description={
+          <span>
+            {userName}
+            {statusMsg && (
+              <span className="ml-3 font-semibold text-emerald-700 dark:text-emerald-400">
+                · {statusMsg}
               </span>
-              <span className="text-4xl font-extrabold leading-none tabular-nums">
+            )}
+          </span>
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/mistakes"
+              className={buttonVariants({ variant: "outline", className: "min-h-11" })}
+            >
+              <Target className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              {isEn ? "Mistake Notebook" : "Sổ lỗi sai"}
+            </Link>
+            <Link
+              href="/wrapped"
+              className={buttonVariants({ variant: "outline", className: "min-h-11" })}
+            >
+              <Sparkles className="h-4 w-4 text-amber-500" aria-hidden="true" />
+              IELTS Wrapped
+            </Link>
+            <Link
+              href={practiceHref}
+              prefetch={false}
+              className={buttonVariants({ className: "min-h-11" })}
+            >
+              {missingSkill
+                ? isEn
+                  ? `Complete ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
+                  : `Bổ sung ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
+                : isEn
+                ? `Boost ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
+                : `Luyện ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        }
+      />
+
+      {/* CLEAN OVERALL BAND + 4 SKILLS SUMMARY */}
+      <Card className="overflow-hidden border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900 space-y-5">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-emerald-700 text-white">
+              <span className="text-[11px] font-semibold opacity-90">Overall</span>
+              <span className="text-3xl font-extrabold leading-tight tabular-nums">
                 {summary.estimatedBands.overall !== null
                   ? summary.estimatedBands.overall.toFixed(1)
                   : "—"}
               </span>
-              <span className="mt-1 text-[10px] font-medium opacity-85">
-                {completedSkillCount}/4 {isEn ? "skills" : "kỹ năng"}
+              <span className="text-[10px] font-medium opacity-85 tabular-nums">
+                {completedSkillCount}/4 {isEn ? "skills" : "môn"}
               </span>
             </div>
 
             <div className="min-w-0 space-y-1.5">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                 {completedSkillCount === 4
                   ? isEn
                     ? "Estimated IELTS Overall Band (4 Skills)"
@@ -709,7 +731,7 @@ export function ProgressDashboardClient({
                   <span className="inline-flex items-center gap-2">
                     <span>
                       {isEn ? "Target Band:" : "Mục tiêu:"}{" "}
-                      <strong className="text-emerald-700 dark:text-emerald-400">
+                      <strong className="text-emerald-700 tabular-nums dark:text-emerald-400">
                         Band {summary.targetBand.toFixed(1)}
                       </strong>
                     </span>
@@ -719,7 +741,7 @@ export function ProgressDashboardClient({
                         setTargetDraft(summary.targetBand);
                         setEditingTarget(true);
                       }}
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 cursor-pointer"
                     >
                       {isEn ? "Edit" : "Đổi mục tiêu"}
                     </button>
@@ -730,7 +752,7 @@ export function ProgressDashboardClient({
                       aria-label="Target Band"
                       value={targetDraft}
                       onChange={(e) => setTargetDraft(Number(e.target.value))}
-                      className="rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-bold text-slate-900 dark:bg-slate-900 dark:text-white"
+                      className="min-h-10 rounded-lg border border-emerald-500 bg-white px-2.5 text-xs font-bold text-slate-900 dark:bg-slate-950 dark:text-white"
                     >
                       {TARGET_BAND_OPTIONS.map((b) => (
                         <option key={b} value={b}>
@@ -743,32 +765,34 @@ export function ProgressDashboardClient({
                       size="sm"
                       disabled={savingTarget}
                       onClick={handleSaveTarget}
+                      className="min-h-10"
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       {isEn ? "Save" : "Lưu"}
                     </Button>
                     <button
                       type="button"
                       onClick={() => setEditingTarget(false)}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      aria-label={isEn ? "Cancel" : "Hủy"}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </span>
                 )}
 
                 {overallGap !== null && (
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
                       overallGap <= 0
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                        ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        : "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                     }`}
                   >
                     {overallGap <= 0
                       ? isEn
-                        ? "Target reached!"
-                        : "Đã đạt mục tiêu!"
+                        ? "Target reached"
+                        : "Đã đạt mục tiêu"
                       : isEn
                       ? `-${overallGap.toFixed(1)} band to target`
                       : `Còn thiếu ${overallGap.toFixed(1)} band`}
@@ -778,7 +802,7 @@ export function ProgressDashboardClient({
 
               {summary.estimatedBands.overall !== null && (
                 <div className="max-w-sm pt-1">
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <div
                       className="h-full rounded-full bg-emerald-600 transition-all"
                       style={{ width: `${overallProgressPct}%` }}
@@ -786,52 +810,79 @@ export function ProgressDashboardClient({
                   </div>
                 </div>
               )}
-              {completedSkillCount > 0 && completedSkillCount < 4 && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {isEn
-                    ? "Official IELTS Overall requires all 4 skills (full 40Q tests for Reading/Listening + Onie Writing & Speaking)."
-                    : "Điểm Overall chuẩn IELTS cần đủ 4 kỹ năng (đề đủ 40 câu cho Reading/Listening + bài chấm Writing & Speaking)."}
-                </p>
-              )}
             </div>
           </div>
 
-          {/* Quick next-action buttons */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {latest && (
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-10"
+                className="min-h-11"
                 disabled={reviewLoading || clearing}
                 onClick={() => void handleOpenReview(latest.kind, latest.id)}
               >
-                <Eye className="size-4" />
+                <Eye className="h-4 w-4" aria-hidden="true" />
                 {isEn ? "Review latest" : "Xem bài gần nhất"}
               </Button>
             )}
             <Link
               href="/mock-test"
-              className={buttonVariants({ variant: "outline", className: "min-h-10" })}
+              className={buttonVariants({ variant: "outline", className: "min-h-11" })}
             >
-              <Award className="size-4 text-emerald-600" />
+              <Award className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               {isEn ? "4-Skill TRF PDF" : "Phiếu điểm TRF"}
             </Link>
-            <Link
-              href={practiceHref}
-              prefetch={false}
-              className={buttonVariants({ className: "min-h-10" })}
-            >
-              {missingSkill
-                ? isEn
-                  ? `Complete ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
-                  : `Bổ sung ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
-                : isEn
-                ? `Boost ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`
-                : `Cải thiện ${nextSkill.charAt(0).toUpperCase() + nextSkill.slice(1)}`}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
+        </div>
+
+        {/* Integrated 4-Skill Band Strip */}
+        <div className="grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800">
+          {skillCards.map((sk) => {
+            const Icon = sk.icon;
+            const meta = PUBLIC_SKILL_META[sk.key];
+            const gap = calculateBandGap(sk.band, summary.targetBand);
+            return (
+              <Link
+                key={sk.key}
+                href={sk.href}
+                className={`group flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/50 p-4 transition ${meta.borderHoverCls} hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:bg-slate-900 space-y-2`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                    <Icon className={`h-4 w-4 ${meta.accentTextCls}`} aria-hidden="true" />
+                    {sk.label}
+                  </span>
+                  {gap !== null ? (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        gap <= 0
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                          : "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                      }`}
+                    >
+                      {gap <= 0 ? (isEn ? "On target" : "Đạt") : `-${gap.toFixed(1)}`}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">
+                      {isEn ? "Unscored" : "Chưa có"}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <p className={`text-2xl font-extrabold tabular-nums ${meta.accentTextCls}`}>
+                    {sk.band !== null ? sk.band.toFixed(1) : "—"}
+                  </p>
+                  {sk.band !== null && (
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isEn ? "Avg (last 5)" : "TB 5 bài gần nhất"}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{sk.latestText}</p>
+              </Link>
+            );
+          })}
         </div>
       </Card>
 
@@ -871,117 +922,51 @@ export function ProgressDashboardClient({
         </div>
       )}
 
-      {/* 4 Skill Cards: Estimated Band vs Target Gap */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {skillCards.map((sk) => {
-          const Icon = sk.icon;
-          const gap = calculateBandGap(sk.band, summary.targetBand);
-          return (
-            <Link key={sk.key} href={sk.href}>
-              <Card className="h-full p-5 transition hover:border-emerald-400 hover:shadow-xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-                    <Icon className="h-4 w-4 text-emerald-600" />
-                    {sk.label}
-                  </span>
-                  {gap !== null ? (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        gap <= 0
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                          : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-                      }`}
-                    >
-                      {gap <= 0
-                        ? isEn
-                          ? "On target"
-                          : "Đạt mục tiêu"
-                        : `-${gap.toFixed(1)} vs ${summary.targetBand.toFixed(1)}`}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-slate-400">
-                      {isEn ? "No band yet" : "Chưa ước tính"}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <p className="text-3xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    {sk.band !== null ? sk.band.toFixed(1) : "—"}
-                  </p>
-                  {sk.band !== null && (
-                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                      {isEn ? "Avg (last 5)" : "TB 5 bài gần nhất"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {sk.latestText}
-                </p>
-              </Card>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* KPI Row: Streak, Weekly Study Time, Total Submissions (all 4 skills), Flashcards Learned */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-5">
+      {/* Compact Metrics Row (flat hairline surface, no redundant 4-card stack) */}
+      <Card className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-4 sm:divide-x sm:divide-y-0 dark:divide-slate-800">
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>{isEn ? "Study Streak" : "Chuỗi ngày học"}</span>
-            <Flame className="h-4 w-4 text-amber-500" />
+            <Flame className="h-4 w-4 text-amber-500" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+          <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
             {summary.streakCount} {isEn ? "days" : "ngày"}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {isEn ? "Updated daily (UTC+7)" : "Tính liên tiếp theo ngày (giờ VN)"}
-          </p>
-        </Card>
+        </div>
 
-        <Card className="p-5">
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Study Time (7 days)" : "Thời gian học tuần này"}</span>
-            <Clock className="h-4 w-4 text-sky-600" />
+            <span>{isEn ? "Study Time (7d)" : "Giờ học tuần này"}</span>
+            <Clock className="h-4 w-4 text-sky-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+          <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
             {formatStudyTime(summary.weeklyStudySeconds, isEn)}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {isEn ? "All 4 skills & Daily Exam" : "Tổng Reading, Listening, Writing & Speaking"}
-          </p>
-        </Card>
+        </div>
 
-        <Card className="p-5">
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Completed Sessions" : "Tổng bài đã nộp"}</span>
-            <BookOpen className="h-4 w-4 text-emerald-600" />
+            <span>{isEn ? "Submissions" : "Tổng bài nộp"}</span>
+            <BookOpen className="h-4 w-4 text-emerald-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+          <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
             {totalSubmissionsCount}
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {summary.counts.testsCompleted + summary.counts.dailyExamsCompleted}{" "}
-            {isEn ? "R/L & Daily" : "R/L & Ngày"} · {summary.counts.writingCount} Writing ·{" "}
-            {summary.counts.speakingCount} Speaking
-          </p>
-        </Card>
+        </div>
 
-        <Card className="p-5">
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>{isEn ? "Flashcards Learned" : "Từ Flashcard đã học"}</span>
-            <Layers className="h-4 w-4 text-violet-600" />
+            <span>{isEn ? "Flashcards" : "Thẻ đã học"}</span>
+            <Layers className="h-4 w-4 text-violet-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+          <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
             {summary.counts.flashcardsLearned}
-            <span className="text-base font-medium text-slate-400">
+            <span className="text-sm font-medium text-slate-400">
               /{summary.counts.flashcardsTotal}
             </span>
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {isEn ? "Reviewed at least once" : "Số từ đã ôn tập ít nhất 1 lần"}
-          </p>
-        </Card>
-      </div>
+        </div>
+      </Card>
 
       {/* Premium users see charts right above History; Free users see their History FIRST */}
       {summary.isPremium && renderPremiumAnalytics()}
@@ -1318,6 +1303,6 @@ export function ProgressDashboardClient({
           </div>
         </div>
       )}
-    </div>
+    </PublicPageShell>
   );
 }

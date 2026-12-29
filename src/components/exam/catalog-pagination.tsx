@@ -109,7 +109,7 @@ export function CatalogPagination({
 
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-6 sm:flex-row dark:border-slate-800">
-      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+      <p className="text-xs font-medium text-slate-600 tabular-nums dark:text-slate-400">
         {isEn
           ? `Showing ${startIndex}–${endIndex} of ${totalItems} tests · Page ${currentPage}/${totalPages}`
           : `Hiển thị ${startIndex}–${endIndex} / ${totalItems} đề · Trang ${currentPage}/${totalPages}`}

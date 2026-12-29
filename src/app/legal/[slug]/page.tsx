@@ -14,6 +14,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageShell, publicPageStyles as ps } from "@/components/public/page-shell";
 
 export async function generateMetadata({
   params,
@@ -73,7 +74,7 @@ export default async function LegalPage({
       : null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
+    <PublicPageShell width="narrow" pattern="editorial">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -85,19 +86,26 @@ export default async function LegalPage({
         />
       )}
 
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: title },
+        ]}
+      />
+
       <Card className="p-6 sm:p-10 space-y-6">
-        <div>
-          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+        <div className="border-b border-slate-100 pb-5 dark:border-slate-800">
+          <p className="text-xs font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
             {isEn ? `Last updated: ${updatedLabel}` : `Cập nhật lần cuối: ${updatedLabel}`}
           </p>
-          <h1 className="ht-pages-h1 mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="ht-pages-h1 mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             {title}
           </h1>
         </div>
 
         <div
           data-heading-scope="pages"
-          className="cms-richtext prose prose-sm prose-slate max-w-none leading-7 text-slate-700 dark:prose-invert dark:text-slate-300"
+          className={`cms-richtext max-w-none text-slate-700 dark:text-slate-300 ${ps.editorialProse}`}
           dangerouslySetInnerHTML={{ __html: safeHtml }}
         />
 
@@ -139,6 +147,6 @@ export default async function LegalPage({
           </Link>
         </div>
       </Card>
-    </div>
+    </PublicPageShell>
   );
 }

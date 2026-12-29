@@ -467,7 +467,7 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
+    <div className="mx-auto w-full max-w-md px-4 py-10 sm:py-16">
       {useGoogleIdToken && !gisUnavailable && (
         <Script
           src="https://accounts.google.com/gsi/client"
@@ -479,11 +479,11 @@ export default function AuthPage() {
       <div className="mb-6 flex justify-center">
         <BrandLogo />
       </div>
-      <Card className="p-6 sm:p-8">
-        <h1 className="text-center text-2xl font-bold text-slate-900 dark:text-white">
+      <Card className="p-5 sm:p-8 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <h1 className="text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           {t("title")}
         </h1>
-        <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-center text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {t("subtitle")}
         </p>
 
@@ -591,7 +591,7 @@ export default function AuthPage() {
                 {t("emailLabel")}
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" aria-hidden="true" />
+                <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
                 <input
                   id="auth-email"
                   name="email"
@@ -601,7 +601,7 @@ export default function AuthPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("emailPlaceholder")}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-base sm:text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
             </div>
@@ -609,7 +609,7 @@ export default function AuthPage() {
               onToken={setTurnstileToken}
               resetSignal={turnstileReset}
             />
-            <Button type="submit" disabled={loading} className="w-full">
+            <Button type="submit" size="lg" disabled={loading} className="min-h-12 w-full">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {t("sendOtp")}
             </Button>
@@ -640,10 +640,10 @@ export default function AuthPage() {
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                 placeholder="000000"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-lg font-bold tracking-widest text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-lg font-bold tracking-widest text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
-            <Button type="submit" disabled={loading} className="w-full">
+            <Button type="submit" size="lg" disabled={loading} className="min-h-12 w-full">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {t("verifyOtp")}
             </Button>
@@ -657,8 +657,8 @@ export default function AuthPage() {
         )}
 
         {demoEnabled && (
-          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-            <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+            <p className="text-xs font-bold text-slate-900 dark:text-white">
               {t("demoTitle")}
             </p>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
@@ -671,7 +671,7 @@ export default function AuthPage() {
                 size="sm"
                 id="demo-login-free"
                 onClick={() => handleDemoSwitch("demo-free-001")}
-                className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left"
+                className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left"
               >
                 <User className="h-4 w-4 shrink-0 text-slate-500" />
                 <span className="min-w-0 break-words">{t("demoFree")} (minh.anh@onielts.vn)</span>
@@ -682,7 +682,7 @@ export default function AuthPage() {
                 size="sm"
                 id="demo-login-premium"
                 onClick={() => handleDemoSwitch("demo-premium-002")}
-                className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left"
+                className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left"
               >
                 <Crown className="h-4 w-4 shrink-0 text-amber-500" />
                 <span className="min-w-0 break-words">{t("demoPremium")} (hoang.nam@onielts.vn)</span>
@@ -693,7 +693,7 @@ export default function AuthPage() {
                 size="sm"
                 id="demo-login-admin"
                 onClick={() => handleDemoSwitch("demo-admin-003")}
-                className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left"
+                className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left"
               >
                 <Shield className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span className="min-w-0 break-words">{t("demoAdmin")} (admin@onielts.vn)</span>

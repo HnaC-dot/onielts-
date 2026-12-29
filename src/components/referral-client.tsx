@@ -58,16 +58,16 @@ export function ReferralClient({
 
   return (
     <div className="space-y-6">
-      <Card className="p-6 sm:p-8 bg-emerald-50/50 border-emerald-200 dark:border-emerald-900 dark:bg-emerald-950/30 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-white">
-            <Gift className="h-5 w-5" />
+      <Card className="p-5 sm:p-7 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <Gift className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
               {isEn ? "Your Personal Referral Link" : "Liên kết giới thiệu của riêng bạn"}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
               {isEn
                 ? "Automatic Premium bonus days are credited to your account when an invited friend upgrades to Premium (up to 90 bonus days/year; no cash payout)."
                 : "Hệ thống tự động cộng thêm ngày Premium vào tài khoản của bạn khi bạn bè nâng cấp gói trả phí qua liên kết này (tối đa 90 ngày thưởng/năm; không quy đổi tiền mặt)."}
@@ -82,10 +82,11 @@ export function ReferralClient({
             readOnly
             value={shareUrl}
             onClick={(e) => e.currentTarget.select()}
-            className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            aria-label={isEn ? "Personal referral link" : "Liên kết giới thiệu cá nhân"}
+            className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           />
-          <Button type="button" onClick={() => void handleCopy()}>
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <Button type="button" onClick={() => void handleCopy()} className="min-h-11">
+            {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
             {copied ? (isEn ? "Copied!" : "Đã sao chép!") : isEn ? "Copy Link" : "Sao chép link"}
           </Button>
         </div>
@@ -103,24 +104,24 @@ export function ReferralClient({
         )}
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
+      <Card className="grid divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-slate-800">
+        <div className="p-5">
           <p className="text-xs text-slate-500">{isEn ? "Your Code" : "Mã giới thiệu"}</p>
           <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 dark:text-emerald-400">
             {referralCode}
           </p>
-        </Card>
-        <Card className="p-5">
+        </div>
+        <div className="p-5">
           <p className="text-xs text-slate-500">{isEn ? "Friends Signed Up" : "Bạn bè đã đăng ký"}</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{referrals.length}</p>
-        </Card>
-        <Card className="p-5">
+          <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums dark:text-white">{referrals.length}</p>
+        </div>
+        <div className="p-5">
           <p className="text-xs text-slate-500">{isEn ? "Upgraded to Premium" : "Đã nâng cấp Premium"}</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+          <p className="mt-1 text-2xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
             {convertedCount}
           </p>
-        </Card>
-      </div>
+        </div>
+      </Card>
 
       <Card className="p-6">
         <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">

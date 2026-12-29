@@ -6,6 +6,7 @@ import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 const TOTAL_TOOLS_HUB_COUNT = GENERAL_AI_TOOLS.length + 2; // AI tools + Text-to-Speech + Band Calculator
 
@@ -24,17 +25,22 @@ export default async function ToolsHubPage() {
   const isEn = locale === "en";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Onie Learning Tools for IELTS" : "Bộ công cụ Onie luyện thi IELTS"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+    <PublicPageShell pattern="catalog">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Onie Tools" : "Công cụ Onie" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "Onie Learning Tools for IELTS" : "Bộ công cụ Onie luyện thi IELTS"}
+        description={
+          isEn
             ? `Practise with ${GENERAL_AI_TOOLS.length} language tools from Onie, listen to text aloud and calculate your IELTS band.`
-            : `Luyện tập với ${GENERAL_AI_TOOLS.length} công cụ xử lý văn bản của Onie, nghe đọc văn bản và tính điểm IELTS.`}
-        </p>
-      </div>
+            : `Luyện tập với ${GENERAL_AI_TOOLS.length} công cụ xử lý văn bản của Onie, nghe đọc văn bản và tính điểm IELTS.`
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {GENERAL_AI_TOOLS.map((tool) => (
@@ -103,6 +109,6 @@ export default async function ToolsHubPage() {
           </Card>
         </Link>
       </div>
-    </div>
+    </PublicPageShell>
   );
 }

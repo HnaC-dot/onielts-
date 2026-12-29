@@ -13,6 +13,7 @@ import {
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { CoursePlayerClient } from "@/components/course-player-client";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata({
   params,
@@ -64,7 +65,7 @@ export default async function CourseDetailPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
+    <PublicPageShell pattern="workspace">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(courseJsonLd) }}
@@ -72,6 +73,14 @@ export default async function CourseDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Courses" : "Khóa học IELTS", href: "/courses" },
+          { label: isEn ? course.title_en : course.title_vi },
+        ]}
       />
 
       {!course.is_published && isPreview && (
@@ -115,6 +124,6 @@ export default async function CourseDetailPage({
         initialCompletedIds={prog?.completed_lesson_ids ?? []}
         initialLessonId={query.lesson}
       />
-    </div>
+    </PublicPageShell>
   );
 }

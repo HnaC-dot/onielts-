@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { PaywallModal } from "@/components/paywall-modal";
 import { WritingTask2GuideView } from "@/components/writing/WritingTask2GuideView";
 import type { WritingTask2Guide } from "@/lib/writing-task2-guide";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell, publicPageStyles as ps } from "@/components/public/page-shell";
 
 interface GeneratedSample {
   title: string;
@@ -102,37 +103,36 @@ export default function WritingGeneratorPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href="/writing"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-        >
-          {isEn ? "Onie Writing Checker" : "Chấm Writing với Onie"}
-        </Link>
-        <Link href="/writing/generator" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
-          {isEn ? "Band 9 Generator" : "Tạo bài mẫu Band 9"}
-        </Link>
-        <Link
-          href="/writing/exercises"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-        >
-          {isEn ? "Sentence Exercises" : "Bài tập nâng cấp câu"}
-        </Link>
-      </div>
+    <PublicPageShell width="medium" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: "Writing", href: "/writing" },
+          { label: isEn ? "Band 9 Generator" : "Tạo bài mẫu Band 9" },
+        ]}
+      />
 
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Band 9 IELTS Writing Sample Generator" : "Trình tạo bài mẫu Writing Band 9.0"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+      <PublicPageHeader
+        title={isEn ? "Band 9 IELTS Writing Sample Generator" : "Trình tạo bài mẫu Writing Band 9.0"}
+        description={
+          isEn
             ? "Generate an original Band 9 model essay with Vietnamese outline, C1/C2 vocabulary list, and examiner notes."
-            : "Tạo bài mẫu gốc chuẩn Band 9.0 kèm dàn ý tiếng Việt, bảng cụm từ C1/C2 và nhận xét giám khảo."}
-        </p>
-      </div>
+            : "Tạo bài mẫu gốc chuẩn Band 9.0 kèm dàn ý tiếng Việt, bảng cụm từ C1/C2 và nhận xét giám khảo."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/writing" className={ps.utilityLink}>
+              {isEn ? "Writing Tests" : "Kho đề Writing"}
+            </Link>
+            <Link href="/writing/exercises" className={ps.utilityLink}>
+              {isEn ? "Sentence Exercises" : "Nâng cấp câu"}
+            </Link>
+          </div>
+        }
+      />
 
-      <Card className="p-6">
+      <Card className="p-5 sm:p-6">
         <form onSubmit={handleGenerate} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -142,7 +142,7 @@ export default function WritingGeneratorPage() {
               <select
                 value={taskType}
                 onChange={(e) => setTaskType(e.target.value as typeof taskType)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               >
                 <option value="task_2">Writing Task 2 (Essay)</option>
                 <option value="academic_t1">Academic Writing Task 1 (Chart/Process)</option>
@@ -156,7 +156,7 @@ export default function WritingGeneratorPage() {
               <select
                 value={stance}
                 onChange={(e) => setStance(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               >
                 <option value="balanced">Cân bằng có lập trường rõ (Balanced)</option>
                 <option value="strongly_agree">Đồng tình mạnh mẽ (Strongly Agree)</option>
@@ -283,6 +283,6 @@ export default function WritingGeneratorPage() {
 
       <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
         skill="generator" usage={blockedUsage} />
-    </div>
+    </PublicPageShell>
   );
 }

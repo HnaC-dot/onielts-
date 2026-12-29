@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMonthlyWrappedForUser } from "@/lib/wrapped-server";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { WrappedClient } from "@/components/wrapped-client";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -35,9 +36,16 @@ export default async function WrappedPage({
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
+    <PublicPageShell width="narrow" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Learning Progress" : "Tiến độ học tập", href: "/progress" },
+          { label: "IELTS Wrapped" },
+        ]}
+      />
       <div className="text-center space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="ht-pages-h1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           {isEn
             ? `IELTS Wrapped · ${wrappedData.monthLabelEn}`
             : `IELTS Wrapped · ${wrappedData.monthLabelVi}`}
@@ -54,6 +62,6 @@ export default async function WrappedPage({
         isAuthenticated={Boolean(user)}
         userName={user?.full_name || null}
       />
-    </div>
+    </PublicPageShell>
   );
 }

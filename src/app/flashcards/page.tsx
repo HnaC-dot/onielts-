@@ -9,6 +9,11 @@ import { getServerNowMs } from "@/lib/site-content";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { totalEntries } from "@/app/vocabulary/catalog";
 import { FlashcardsClient } from "@/components/flashcards-client";
+import {
+  PublicPageHeader,
+  PublicPageShell,
+  publicPageStyles as ps,
+} from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
@@ -50,51 +55,35 @@ export default async function FlashcardsPage({
       : undefined;
 
   return (
-    <div className="mx-auto max-w-6xl px-3.5 py-4 sm:px-6 sm:py-6 space-y-4 sm:space-y-6">
-      {/* Unified Vocabulary Ecosystem Sub-Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        <div className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex items-center gap-2">
-          <Link
-            href="/vocabulary"
-            prefetch={false}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-700 dark:hover:text-emerald-300"
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
+    <PublicPageShell pattern="workspace" tight>
+      <PublicPageHeader
+        title={isEn ? "VocabLoop — IELTS Flashcards" : "VocabLoop — Trạm Sạc Từ IELTS"}
+        description={
+          isEn
+            ? `FSRS spaced repetition, 3D Spacebar flip cards, and direct sync from ${totalEntries} Cambridge 21 Reading words.`
+            : `Ôn từ vựng theo thuật toán FSRS 4 cấp độ hoặc lật thẻ 3D bằng phím Space, đồng bộ trực tiếp từ kho ${totalEntries} từ Cambridge 21.`
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/vocabulary" prefetch={false} className={ps.utilityLink}>
+              <BookOpen className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               {isEn ? "Reading Vocab" : "Học theo bài"}
+            </Link>
+            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white">
+              <Zap className="h-4 w-4 shrink-0" aria-hidden="true" />
+              VocabLoop (FSRS)
             </span>
-          </Link>
-          <span className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-2xs">
-            <Zap className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
-              {isEn ? "VocabLoop (FSRS)" : "VocabLoop (FSRS)"}
-            </span>
-          </span>
-        </div>
-        <Link
-          href="/vocabulary/so-tay"
-          prefetch={false}
-          className="hidden sm:inline text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-        >
-          {isEn ? "Open Reading Notebook →" : "Mở Sổ tay bài đọc →"}
-        </Link>
-      </div>
-
-      <div className="space-y-1">
-        <div className="hidden sm:inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
-          VocabLoop · FSRS
-        </div>
-        <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn
-            ? "VocabLoop — IELTS Vocabulary"
-            : "VocabLoop — Trạm Sạc Từ IELTS"}
-        </h1>
-        <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400">
-          {isEn
-            ? `4-level FSRS spaced repetition, 3D Spacebar flip cards, live memory energy bars, and direct sync from ${totalEntries} Cambridge 21 Reading words.`
-            : `Sạc nhanh 10–15 từ với thuật toán FSRS 4 cấp độ hoặc lật thẻ 3D bằng phím Space, đồng bộ trực tiếp từ kho ${totalEntries} từ Cambridge 21.`}
-        </p>
-      </div>
+            <Link
+              href="/vocabulary/so-tay"
+              prefetch={false}
+              className="hidden sm:inline-flex min-h-11 items-center px-2 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              {isEn ? "Reading Notebook →" : "Sổ tay bài đọc →"}
+            </Link>
+          </div>
+        }
+      />
 
       <FlashcardsClient
         key={`${initialTab}:${initialSetId ?? "all"}`}
@@ -105,6 +94,6 @@ export default async function FlashcardsPage({
         initialTab={initialTab}
         initialSetId={initialSetId}
       />
-    </div>
+    </PublicPageShell>
   );
 }

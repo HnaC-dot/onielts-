@@ -55,22 +55,22 @@ export function AttemptReviewModal({
       role="dialog"
       aria-modal="true"
       aria-label={reviewData?.title || (isEn ? "Attempt Review" : "Xem lại bài làm")}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 focus:outline-none"
+        className="flex max-h-[90dvh] sm:max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-5 sm:py-4 dark:border-slate-800">
           <div className="min-w-0">
             <h3 className="truncate text-base font-bold text-slate-900 dark:text-white">
               {reviewData?.title || (isEn ? "Attempt Review" : "Xem lại bài làm")}
             </h3>
             {reviewData && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 tabular-nums">
                 {reviewData.rawScore !== undefined && reviewData.maxScore !== undefined
                   ? `${reviewData.rawScore}/${reviewData.maxScore} ${isEn ? "correct" : "câu đúng"} · `
                   : ""}
@@ -86,10 +86,10 @@ export function AttemptReviewModal({
               <Link
                 href={fullReviewHref}
                 onClick={onClose}
-                className={buttonVariants({ size: "sm" })}
+                className={buttonVariants({ size: "sm", className: "min-h-11" })}
               >
                 {isEn ? "Open Full Review" : "Mở phòng chữa bài"}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             )}
             <button
@@ -97,9 +97,9 @@ export function AttemptReviewModal({
               type="button"
               onClick={onClose}
               aria-label={isEn ? "Close" : "Đóng"}
-              className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { AlertCircle, Loader2, Play, Square, Volume2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 const SAMPLE_SCRIPTS = [
   {
@@ -283,28 +284,32 @@ export default function TextToSpeechPage() {
   const isActive = status !== "idle";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-            {isEn ? "Text-to-Speech (IELTS Voices)" : "Chuyển văn bản thành giọng nói (TTS)"}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {isEn
-              ? "Listen to English essays, cue cards, and vocabulary in UK, US, or Australian English using browser speech synthesis."
-              : "Nghe phát âm bài mẫu Speaking/Writing và từ vựng tiếng Anh theo giọng Anh – Mỹ – Úc với tốc độ tùy chỉnh."}
-          </p>
-        </div>
-      </div>
+    <PublicPageShell width="medium" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Onie Tools" : "Công cụ Onie", href: "/tools" },
+          { label: "Text-to-Speech" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "Text-to-Speech (IELTS Voices)" : "Chuyển văn bản thành giọng nói (TTS)"}
+        description={
+          isEn
+            ? "Listen to English essays, cue cards, and vocabulary in UK, US, or Australian English using browser speech synthesis."
+            : "Nghe phát âm bài mẫu Speaking/Writing và từ vựng tiếng Anh theo giọng Anh – Mỹ – Úc với tốc độ tùy chỉnh."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
-      <Card className="p-6 space-y-5">
+      <Card className="p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap gap-2">
           {SAMPLE_SCRIPTS.map((s) => (
             <button
               key={s.label}
               type="button"
               onClick={() => setText(s.text)}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-emerald-500 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
+              className="min-h-11 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
             >
               {s.label}
             </button>
@@ -316,18 +321,20 @@ export default function TextToSpeechPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={3000}
-          className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+          aria-label={isEn ? "Text to read aloud" : "Văn bản cần đọc"}
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label htmlFor="tts-accent" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               {isEn ? "Accent" : "Giọng đọc"}
             </label>
             <select
+              id="tts-accent"
               value={accent}
               onChange={(e) => setAccent(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
             >
               <option value="en-GB">British English (en-GB)</option>
               <option value="en-US">American English (en-US)</option>
@@ -336,19 +343,20 @@ export default function TextToSpeechPage() {
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="tts-rate" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isEn ? "Playback Speed" : "Tốc độ đọc"}
               </label>
-              <Badge variant="secondary">{rate.toFixed(2)}x</Badge>
+              <Badge variant="secondary" className="tabular-nums">{rate.toFixed(2)}x</Badge>
             </div>
             <input
+              id="tts-rate"
               type="range"
               min={0.6}
               max={1.4}
               step={0.05}
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
-              className="mt-3 w-full accent-emerald-600"
+              className="mt-3 w-full accent-emerald-700"
             />
           </div>
         </div>
@@ -401,6 +409,6 @@ export default function TextToSpeechPage() {
           </div>
         )}
       </Card>
-    </div>
+    </PublicPageShell>
   );
 }

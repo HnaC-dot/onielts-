@@ -1,5 +1,5 @@
-/* Keep the shared footer server-rendered. Scope changes to the adjacent home page. */
-main:has([data-homepage]) ~ .footer {
+/* Keep the shared footer server-rendered across all public pages while excluding Admin. */
+main:not(:has([data-admin-workspace])) ~ .footer {
   --accent: color-mix(in srgb, var(--primary) 87%, var(--foreground));
   margin-top: 0;
   background: var(--background);
@@ -102,6 +102,6 @@ main:has([data-homepage]) ~ .footer {
   }
 }
 
-:global(.dark) main:has([data-homepage]) ~ .footer {
+:global(.dark) main:not(:has([data-admin-workspace])) ~ .footer {
   --accent: color-mix(in srgb, var(--primary) 40%, var(--foreground));
 }

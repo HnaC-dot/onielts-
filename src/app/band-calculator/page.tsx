@@ -14,6 +14,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { BandCalculatorClient } from "@/components/band-calculator-client";
 import { Card } from "@/components/ui/card";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
@@ -101,7 +102,7 @@ export default async function BandCalculatorPage() {
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
+    <PublicPageShell pattern="workspace">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -115,27 +116,26 @@ export default async function BandCalculatorPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
 
-      <div>
-        <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/" className="hover:text-emerald-700 hover:underline">
-            {isEn ? "Home" : "Trang chủ"}
-          </Link>
-          <span>/</span>
-          <span className="font-semibold text-slate-700 dark:text-slate-300">
-            {isEn ? "Band Calculator" : "Tính điểm Band IELTS"}
-          </span>
-        </nav>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Band Calculator" : "Tính điểm Band IELTS" },
+        ]}
+      />
+
+      <PublicPageHeader
+        title={
+          isEn
             ? "IELTS Band Score Calculator Online (2026)"
-            : "Công cụ Tính điểm Band IELTS Online (Overall & 40 câu)"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+            : "Công cụ tính điểm Band IELTS (Overall & 40 câu)"
+        }
+        description={
+          isEn
             ? "Instantly calculate Overall, Listening, Academic & General Reading, Writing (1/3 + 2/3), and Speaking bands with official IELTS rounding."
-            : "Nhập điểm 4 kỹ năng hoặc số câu đúng (0–40) để tính nhanh Band Overall, Reading, Listening, Writing (tỷ trọng 1/3 – 2/3) và One Skill Retake theo chuẩn IDP & British Council."}
-        </p>
-      </div>
+            : "Nhập điểm 4 kỹ năng hoặc số câu đúng (0–40) để tính nhanh Band Overall, Reading, Listening, Writing (tỷ trọng 1/3 – 2/3) và One Skill Retake theo chuẩn IDP & British Council."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       <BandCalculatorClient conversionRows={rows} />
 
@@ -331,7 +331,7 @@ export default async function BandCalculatorPage() {
       </section>
 
       {/* Internal Linking CTA strip to 4 skills + Blog */}
-      <Card className="p-6 bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-900">
+      <Card className="p-5 sm:p-6 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -346,44 +346,32 @@ export default async function BandCalculatorPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href={READING_TESTS_HUB}
-              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white hover:bg-emerald-800"
             >
               IELTS Reading
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
             <Link
               href={LISTENING_TESTS_HUB}
-              className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-sky-500 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             >
               IELTS Listening
             </Link>
             <Link
               href="/writing"
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-amber-500 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             >
               IELTS Writing
             </Link>
             <Link
               href="/speaking"
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:border-rose-500 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             >
               IELTS Speaking
-            </Link>
-            <Link
-              href="/blog/de-thi-ielts-writing-forecast-2026-va-bai-mau"
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              {isEn ? "Forecast 2026" : "Forecast Quý 3 2026"}
-            </Link>
-            <Link
-              href="/blog/cach-tinh-diem-band-ielts-chuan-2026"
-              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              {isEn ? "Scoring Guide" : "Hướng dẫn tính Band"}
             </Link>
           </div>
         </div>
       </Card>
-    </div>
+    </PublicPageShell>
   );
 }

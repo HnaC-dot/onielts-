@@ -6,6 +6,7 @@ import { getPlatformCounts } from "@/lib/platform-stats";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { listeningHubHref, LISTENING_TESTS_HUB, READING_TESTS_HUB } from "@/lib/public-navigation";
 import { Card } from "@/components/ui/card";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   const counts = await getPlatformCounts();
@@ -89,17 +90,22 @@ export default async function HtmlSitemapPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-          {isEn ? "HTML Sitemap" : "Sơ đồ trang Ôn IELTS"}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+    <PublicPageShell pattern="catalog">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "HTML Sitemap" : "Sơ đồ trang" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "HTML Sitemap" : "Sơ đồ trang Ôn IELTS"}
+        description={
+          isEn
             ? "Find practice tests, listening lessons, and study resources on Ôn IELTS."
-            : "Tìm đề thi, bài luyện nghe và tài liệu học trên Ôn IELTS."}
-        </p>
-      </div>
+            : "Tìm đề thi, bài luyện nghe và tài liệu học trên Ôn IELTS."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {groups.map((g) => (
@@ -139,6 +145,6 @@ export default async function HtmlSitemapPage() {
           </div>
         </Card>
       </div>
-    </div>
+    </PublicPageShell>
   );
 }

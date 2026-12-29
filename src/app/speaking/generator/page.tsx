@@ -10,6 +10,7 @@ import { speakEnglish } from "@/lib/audio-recorder";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PaywallModal } from "@/components/paywall-modal";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell, publicPageStyles as ps } from "@/components/public/page-shell";
 
 interface SpeakingGenResult {
   partTitle: string;
@@ -76,29 +77,31 @@ export default function SpeakingGeneratorPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <Link href="/speaking" className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
-          {isEn ? "Onie Speaking Checker" : "Chấm Speaking với Onie"}
-        </Link>
-        <Link href="/speaking/generator" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
-          {isEn ? "Parts 1–3 Sample Generator" : "Tạo câu trả lời mẫu Parts 1–3"}
-        </Link>
+    <PublicPageShell width="medium" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: "Speaking", href: "/speaking" },
+          { label: isEn ? "Sample Generator" : "Tạo câu trả lời mẫu" },
+        ]}
+      />
 
-      </div>
-
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Speaking samples and cue cards by Onie" : "Trình tạo đề & câu trả lời mẫu Speaking Parts 1–3"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+      <PublicPageHeader
+        title={isEn ? "Speaking samples and cue cards by Onie" : "Trình tạo đề & câu trả lời mẫu Speaking Parts 1–3"}
+        description={
+          isEn
             ? "Create original Part 1 Q&As, Part 2 Cue Cards, and Part 3 discussions with Band 8.5 answers and audio playback."
-            : "Tạo câu hỏi Part 1, thẻ Cue Card Part 2 và câu hỏi thảo luận Part 3 chuẩn Band 8.5 kèm giọng đọc mẫu."}
-        </p>
-      </div>
+            : "Tạo câu hỏi Part 1, thẻ Cue Card Part 2 và câu hỏi thảo luận Part 3 chuẩn Band 8.5 kèm giọng đọc mẫu."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+        actions={
+          <Link href="/speaking" className={ps.utilityLink}>
+            {isEn ? "Speaking Tests" : "Kho đề Speaking"}
+          </Link>
+        }
+      />
 
-      <Card className="p-6">
+      <Card className="p-5 sm:p-6">
         <form onSubmit={handleGenerate} className="grid gap-4 sm:grid-cols-12 sm:items-end">
           <div className="sm:col-span-4">
             <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -107,7 +110,7 @@ export default function SpeakingGeneratorPage() {
             <select
               value={part}
               onChange={(e) => setPart(e.target.value as typeof part)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
             >
               <option value="part_1">Part 1 — Everyday Q&A</option>
               <option value="part_2">Part 2 — Cue Card (2 mins)</option>
@@ -123,11 +126,11 @@ export default function SpeakingGeneratorPage() {
               required
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
             />
           </div>
           <div className="sm:col-span-3">
-            <Button type="submit" size="lg" id="generate-speaking-btn" disabled={loading} className="w-full">
+            <Button type="submit" size="lg" id="generate-speaking-btn" disabled={loading} className="min-h-11 w-full">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {isEn ? "Generate" : "Tạo mẫu"}
             </Button>
@@ -269,6 +272,6 @@ export default function SpeakingGeneratorPage() {
 
       <PaywallModal open={paywallOpen} onClose={() => setPaywallOpen(false)}
         skill="generator" usage={blockedUsage} />
-    </div>
+    </PublicPageShell>
   );
 }

@@ -6,6 +6,7 @@ import { ArrowRight, GraduationCap, Loader2, Send, Sparkles } from "lucide-react
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 interface MentorPlanStep {
   phase: string;
@@ -97,20 +98,25 @@ export default function MentorPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-          <GraduationCap className="h-6 w-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
-            Onie giúp bạn lập lộ trình học
-          </h1>
-          <p className="text-xs text-slate-500">
-            Tư vấn hoàn toàn bằng tiếng Việt, thiết kế thời khóa biểu ôn tập cá nhân hóa theo ngày thi
-          </p>
-        </div>
-      </div>
+    <PublicPageShell width="medium" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: "Trang chủ", href: "/" },
+          { label: "Mentor Onie" },
+        ]}
+      />
+      <PublicPageHeader
+        title={
+          <span className="inline-flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <GraduationCap className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span>Onie giúp bạn lập lộ trình học</span>
+          </span>
+        }
+        description="Tư vấn hoàn toàn bằng tiếng Việt, thiết kế thời khóa biểu ôn tập cá nhân hóa theo mục tiêu Band và ngày thi."
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       {/* Quick Starter Chips */}
       <div className="flex flex-wrap gap-2">
@@ -119,9 +125,9 @@ export default function MentorPage() {
             key={q}
             type="button"
             onClick={() => void sendMessage(q)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:border-emerald-500 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
           >
-            <Sparkles className="mr-1 inline h-3 w-3 text-emerald-600" />
+            <Sparkles className="mr-1.5 inline h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             {q}
           </button>
         ))}
@@ -230,14 +236,14 @@ export default function MentorPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Nhập mục tiêu Band, điểm hiện tại và thời gian học mỗi ngày..."
-            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+            className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
           />
-          <Button type="submit" id="mentor-send-btn" disabled={loading || input.trim().length < 2}>
-            <Send className="h-4 w-4" />
+          <Button type="submit" id="mentor-send-btn" disabled={loading || input.trim().length < 2} className="min-h-11">
+            <Send className="h-4 w-4" aria-hidden="true" />
             Gửi
           </Button>
         </form>
       </Card>
-    </div>
+    </PublicPageShell>
   );
 }

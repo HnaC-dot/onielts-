@@ -395,8 +395,10 @@ export function ConversationsClient({
             size="icon"
             onClick={startVoiceInput}
             title={isEn ? "Speak reply" : "Nhập bằng giọng nói"}
+            aria-label={isEn ? "Speak reply" : "Nhập bằng giọng nói"}
+            className="min-h-11 min-w-11 shrink-0"
           >
-            <Mic className={`h-4 w-4 ${listening ? "animate-pulse" : ""}`} />
+            <Mic className={`h-4 w-4 ${listening ? "animate-pulse" : ""}`} aria-hidden="true" />
           </Button>
           <input
             id="conversation-input"
@@ -408,10 +410,10 @@ export function ConversationsClient({
                 ? "Speak or type your English reply..."
                 : "Nói hoặc gõ câu trả lời tiếng Anh của bạn..."
             }
-            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
+            className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
           />
-          <Button type="submit" id="conversation-send-btn" disabled={loading || !input.trim()}>
-            <Send className="h-4 w-4" />
+          <Button type="submit" id="conversation-send-btn" disabled={loading || !input.trim()} className="min-h-11">
+            <Send className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">{isEn ? "Send" : "Gửi"}</span>
           </Button>
         </form>

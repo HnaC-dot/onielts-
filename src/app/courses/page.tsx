@@ -9,6 +9,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   const courses = await getCourses(false);
@@ -35,17 +36,22 @@ export default async function CoursesIndexPage() {
   const courseProgress = await getUserCourseProgress(user?.id ?? null);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
-      <div>
-        <h1 className="ht-courses-h1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Structured IELTS Courses" : "Khóa học IELTS theo lộ trình"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+    <PublicPageShell pattern="catalog">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "IELTS Courses" : "Khóa học IELTS" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "Structured IELTS Courses" : "Khóa học IELTS theo lộ trình"}
+        description={
+          isEn
             ? "Follow step-by-step original IELTS courses with tracked lesson completion and quick quizzes."
-            : "Học bài bản từng kỹ năng kèm thanh theo dõi tiến độ hoàn thành và câu hỏi ôn tập ngay sau bài học."}
-        </p>
-      </div>
+            : "Học bài bản từng kỹ năng kèm thanh theo dõi tiến độ hoàn thành và câu hỏi ôn tập ngay sau bài học."
+        }
+        headingClassName="ht-courses-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       {courses.length === 0 ? (
         <Card className="p-8 text-center space-y-4">
@@ -137,6 +143,6 @@ export default async function CoursesIndexPage() {
           })}
         </div>
       )}
-    </div>
+    </PublicPageShell>
   );
 }

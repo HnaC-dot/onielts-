@@ -6,6 +6,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   const sounds = await getPronunciationSounds(false);
@@ -38,17 +39,22 @@ export default async function PronunciationIndexPage() {
   ] as const;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-10">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Interactive IPA Pronunciation Chart" : "Bảng luyện phát âm chuẩn IPA"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+    <PublicPageShell pattern="catalog">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "IPA Pronunciation" : "Phát âm IPA" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "Interactive IPA Pronunciation Chart" : "Bảng luyện phát âm chuẩn IPA"}
+        description={
+          isEn
             ? "Select any IPA sound to view mouth placement, Vietnamese learner tips, audio examples, and feedback from Onie."
-            : "Chọn từng âm IPA để xem khẩu hình, mẹo khắc phục lỗi phát âm người Việt, nghe từ mẫu và ghi âm chấm điểm tham khảo."}
-        </p>
-      </div>
+            : "Chọn từng âm IPA để xem khẩu hình, mẹo khắc phục lỗi phát âm người Việt, nghe từ mẫu và ghi âm chấm điểm tham khảo."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       {allSounds.length === 0 ? (
         <Card className="p-8 text-center space-y-4">
@@ -81,12 +87,12 @@ export default async function PronunciationIndexPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {sounds.map((s) => (
                   <Link key={s.slug} href={`/pronunciation/${s.slug}`}>
-                    <Card className="h-full p-5 transition hover:border-emerald-400 hover:shadow-md">
+                    <Card className="h-full p-5 transition hover:border-rose-400 dark:hover:border-rose-700">
                       <div className="flex items-center justify-between">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-xl font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                           {s.symbol}
                         </span>
-                        <Badge variant="secondary">{s.examples.length} từ</Badge>
+                        <Badge variant="secondary" className="tabular-nums">{s.examples.length} {isEn ? "words" : "từ"}</Badge>
                       </div>
                       <h3 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
                         {isEn ? s.title_en : s.title_vi}
@@ -102,6 +108,6 @@ export default async function PronunciationIndexPage() {
           );
         })
       )}
-    </div>
+    </PublicPageShell>
   );
 }

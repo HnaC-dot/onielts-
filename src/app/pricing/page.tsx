@@ -11,6 +11,7 @@ import { demoEnabled } from "@/content/demo/writing";
 import { PricingDemoLink } from "@/components/demo/writing-preview";
 import { PricingClient } from "@/components/pricing-client";
 import { Card } from "@/components/ui/card";
+import { PublicPageShell } from "@/components/public/page-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,7 @@ export default async function PricingPage({ searchParams }: {
       : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10 space-y-6 sm:space-y-9">
+    <PublicPageShell width="medium" pattern="editorial">
       {faqJsonLd && (
         <script
           type="application/ld+json"
@@ -66,13 +67,13 @@ export default async function PricingPage({ searchParams }: {
         />
       )}
 
-      <div className="text-center max-w-2xl mx-auto space-y-2">
-        <h1 className="text-balance text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
+      <div className="text-center max-w-2xl mx-auto space-y-2.5">
+        <h1 className="ht-pages-h1 text-balance text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
           {isEn
             ? "Choose your Premium plan"
             : "Chọn gói Ôn IELTS Premium"}
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-400">
           {isEn
             ? "Practise Writing and Speaking daily with feedback from Onie AI. One-time VietQR payment, no auto-renewal, 24h refund policy."
             : "Luyện Writing và Speaking mỗi ngày với góp ý từ trợ lý AI Onie. Thanh toán 1 lần qua VietQR, không tự gia hạn, hoàn tiền trong 24h."}
@@ -110,7 +111,7 @@ export default async function PricingPage({ searchParams }: {
           </div>
         </section>
       )}
-    </div>
+    </PublicPageShell>
   );
 }
 

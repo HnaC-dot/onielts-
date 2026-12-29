@@ -11,6 +11,7 @@ import {
 import { IELTS_PERSONAS } from "@/lib/ielts-persona";
 import { HeIeltsQuizClient } from "@/components/he-ielts-quiz-client";
 import { Card } from "@/components/ui/card";
+import { PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
@@ -84,7 +85,7 @@ export default async function HeIeltsPage({
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-10">
+    <PublicPageShell width="medium" pattern="workspace">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -94,11 +95,11 @@ export default async function HeIeltsPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
 
-      <div className="text-center space-y-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
+      <div className="text-center space-y-2.5">
+        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
           {isEn ? "90-Second Free Quiz · No Sign-In" : "Mini-test 90 giây · Không cần đăng nhập"}
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        </p>
+        <h1 className="ht-pages-h1 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
           {isEn
             ? "Which IELTS Learner Archetype Are You?"
             : "Bạn thuộc hệ người ôn IELTS nào?"}
@@ -106,7 +107,7 @@ export default async function HeIeltsPage({
         <p className="mx-auto max-w-xl text-sm sm:text-base text-slate-600 dark:text-slate-400">
           {isEn
             ? "Answer 6 quick questions (2 Reading TFNG traps, 2 Band 8.0 upgrades, 2 real study habits) to reveal your archetype and get a shareable 9:16 Story card."
-            : "Trả lời nhanh 6 câu (2 bẫy Reading TFNG, 2 câu nâng Band 8.0, 2 thói quen học) để Onie bắt mạch điểm mù và tặng thẻ Story 9:16 siêu chất."}
+            : "Trả lời nhanh 6 câu (2 bẫy Reading TFNG, 2 câu nâng Band 8.0, 2 thói quen học) để Onie bắt mạch điểm mù và tặng thẻ Story 9:16."}
         </p>
       </div>
 
@@ -223,6 +224,6 @@ export default async function HeIeltsPage({
           ))}
         </div>
       </section>
-    </div>
+    </PublicPageShell>
   );
 }

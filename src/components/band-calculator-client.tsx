@@ -13,6 +13,7 @@ import {
 } from "@/lib/band-calculator";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
+import { PUBLIC_SKILL_META, publicPageStyles as ps } from "./public/page-shell";
 
 const BAND_STEPS = [
   0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9,
@@ -107,17 +108,15 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
   return (
     <div className="space-y-6">
       {/* Tab pills */}
-      <div className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={isEn ? "Calculator mode" : "Chế độ tính điểm"} className={ps.filterRail}>
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
+            role="tab"
+            aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition cursor-pointer ${
-              tab === item.id
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-            }`}
+            className={`${ps.pill} ${tab === item.id ? ps.pillActive : ""}`}
           >
             {item.label}
           </button>
@@ -127,60 +126,63 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
       {/* OVERALL */}
       {tab === "overall" && (
         <div className="grid gap-6 lg:grid-cols-12">
-          <Card className="p-6 lg:col-span-7 space-y-5">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <Card className="p-5 sm:p-6 lg:col-span-7 space-y-5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {isEn ? "Select your 4 skill scores" : "Chọn điểm 4 kỹ năng của bạn"}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                { label: "Listening", val: lBand, set: setLBand, id: "calc-listening" },
-                { label: "Reading", val: rBand, set: setRBand, id: "calc-reading" },
-                { label: "Writing", val: wBand, set: setWBand, id: "calc-writing" },
-                { label: "Speaking", val: sBand, set: setSBand, id: "calc-speaking" },
-              ].map((s) => (
-                <div key={s.id} className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor={s.id} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      {s.label}
-                    </label>
-                    <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                      {s.val.toFixed(1)}
-                    </span>
+                { key: "listening" as const, label: "Listening", val: lBand, set: setLBand, id: "calc-listening" },
+                { key: "reading" as const, label: "Reading", val: rBand, set: setRBand, id: "calc-reading" },
+                { key: "writing" as const, label: "Writing", val: wBand, set: setWBand, id: "calc-writing" },
+                { key: "speaking" as const, label: "Speaking", val: sBand, set: setSBand, id: "calc-speaking" },
+              ].map((s) => {
+                const meta = PUBLIC_SKILL_META[s.key];
+                return (
+                  <div key={s.id} className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor={s.id} className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        {s.label}
+                      </label>
+                      <span className={`text-base font-extrabold tabular-nums ${meta.accentTextCls}`}>
+                        {s.val.toFixed(1)}
+                      </span>
+                    </div>
+                    <select
+                      id={s.id}
+                      value={s.val}
+                      onChange={(e) => s.set(Number(e.target.value))}
+                      className="mt-2.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium tabular-nums dark:border-slate-700 dark:bg-slate-900"
+                    >
+                      {BAND_STEPS.map((b) => (
+                        <option key={b} value={b}>
+                          Band {b.toFixed(1)}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <select
-                    id={s.id}
-                    value={s.val}
-                    onChange={(e) => s.set(Number(e.target.value))}
-                    className="mt-2.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-950"
-                  >
-                    {BAND_STEPS.map((b) => (
-                      <option key={b} value={b}>
-                        Band {b.toFixed(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
 
-          <Card className="p-6 lg:col-span-5 flex flex-col justify-between bg-emerald-50/40 dark:bg-emerald-950/20">
+          <Card className="p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div>
-              <Badge>{isEn ? "Official Rounding" : "Làm tròn chuẩn IELTS"}</Badge>
+              <Badge>{isEn ? "Official IELTS Rounding" : "Làm tròn chuẩn IELTS"}</Badge>
               <div className="mt-5 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {isEn ? "Overall Band Score" : "Điểm Overall IELTS"}
                 </p>
                 <p
                   id="overall-band-output"
-                  className="mt-2 text-6xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400"
+                  className="mt-2 text-6xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-400"
                 >
                   {overallResult.overall.toFixed(1)}
                 </p>
-                <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
                   {getBandLabel(overallResult.overall, isEn)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 tabular-nums dark:text-slate-400">
                   {isEn
                     ? `Exact mean: ${overallResult.average}`
                     : `Trung bình cộng chính xác: ${overallResult.average}`}
@@ -188,12 +190,12 @@ export function BandCalculatorClient({ conversionRows }: BandCalculatorClientPro
               </div>
             </div>
 
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-white p-3.5 text-xs text-slate-600 dark:border-emerald-900 dark:bg-slate-900 dark:text-slate-300">
+            <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
               <p className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-                <Info className="h-3.5 w-3.5 text-emerald-600" />
+                <Info className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
                 {isEn ? "Rounding Rule" : "Quy tắc làm tròn"}
               </p>
-              <p className="mt-1">
+              <p className="mt-1 leading-relaxed">
                 {isEn
                   ? ".25 rounds UP to .5 (6.25 → 6.5) and .75 rounds UP to the next whole band (6.75 → 7.0)."
                   : "Số lẻ .25 làm tròn lên .5 (6.25 → 6.5), số lẻ .75 làm tròn lên số nguyên kế tiếp (6.75 → 7.0)."}

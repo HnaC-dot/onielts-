@@ -21,8 +21,9 @@ import {
 import { formatWritingTaskLabel } from "@/lib/progress-shared";
 import type { SessionUser, WritingSubmission } from "@/lib/types";
 import { Card } from "./ui/card";
-import { Button } from "./ui/button";
+import { Button, buttonVariants } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { PUBLIC_SKILL_META } from "./public/page-shell";
 
 interface ProfileProgressSnapshot {
   estimatedBands: {
@@ -140,10 +141,10 @@ export function ProfileClient({
 
   const skillsSummary = progressSnapshot
     ? [
-        { label: "Reading", band: progressSnapshot.estimatedBands.reading },
-        { label: "Listening", band: progressSnapshot.estimatedBands.listening },
-        { label: "Writing", band: progressSnapshot.estimatedBands.writing },
-        { label: "Speaking", band: progressSnapshot.estimatedBands.speaking },
+        { key: "reading" as const, label: "Reading", band: progressSnapshot.estimatedBands.reading },
+        { key: "listening" as const, label: "Listening", band: progressSnapshot.estimatedBands.listening },
+        { key: "writing" as const, label: "Writing", band: progressSnapshot.estimatedBands.writing },
+        { key: "speaking" as const, label: "Speaking", band: progressSnapshot.estimatedBands.speaking },
       ]
     : [];
 
@@ -151,15 +152,15 @@ export function ProfileClient({
     <div className="grid gap-6 lg:grid-cols-12">
       {/* 4-Skill Progress Overview synced with /progress */}
       {progressSnapshot && (
-        <Card className="p-5 sm:p-6 lg:col-span-12 border-emerald-200/80 bg-gradient-to-br from-emerald-50/60 via-white to-white dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+        <Card className="p-5 sm:p-6 lg:col-span-12 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
-                <TrendingUp className="h-6 w-6" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white">
+                <TrendingUp className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                  {isEn ? "Estimated IELTS Overall" : "Band ước tính hiện tại (4 kỹ năng)"}
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {isEn ? "Estimated IELTS Overall (4 skills)" : "Band ước tính hiện tại (4 kỹ năng)"}
                 </p>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
                   <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
@@ -169,40 +170,44 @@ export function ProfileClient({
                       ? "No full band yet"
                       : "Chưa có điểm tổng"}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                    <Flame className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800 tabular-nums dark:bg-amber-950/60 dark:text-amber-300">
+                    <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                     {progressSnapshot.streakCount} {isEn ? "day streak" : "ngày liên tiếp"}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
                     {progressSnapshot.totalSubmissions}{" "}
-                    {isEn ? "submissions across 4 skills" : "lượt nộp ở 4 kỹ năng"}
+                    {isEn ? "submissions" : "lượt nộp bài"}
                   </span>
                 </div>
               </div>
             </div>
 
-            <Link href="/progress">
-              <Button size="sm">
-                {isEn ? "Open Full Progress" : "Mở bảng Tiến độ chi tiết"}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+            <Link
+              href="/progress"
+              className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}
+            >
+              {isEn ? "Open Full Progress" : "Mở Tiến độ chi tiết"}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 border-t border-emerald-200/60 pt-4 dark:border-emerald-900/50">
-            {skillsSummary.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950/60"
-              >
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  {item.label}
-                </p>
-                <p className="mt-0.5 text-base font-extrabold tabular-nums text-slate-900 dark:text-white">
-                  {item.band !== null ? item.band.toFixed(1) : "—"}
-                </p>
-              </div>
-            ))}
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+            {skillsSummary.map((item) => {
+              const meta = PUBLIC_SKILL_META[item.key];
+              return (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950/60"
+                >
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    {item.label}
+                  </p>
+                  <p className={`mt-0.5 text-lg font-extrabold tabular-nums ${meta.accentTextCls}`}>
+                    {item.band !== null ? item.band.toFixed(1) : "—"}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </Card>
       )}
@@ -232,7 +237,7 @@ export function ProfileClient({
               type="text"
               disabled
               value={user.email}
-              className="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900"
             />
           </div>
 
@@ -245,7 +250,7 @@ export function ProfileClient({
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
             />
           </div>
 
@@ -257,7 +262,7 @@ export function ProfileClient({
               <select
                 value={currentBand}
                 onChange={(e) => setCurrentBand(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
               >
                 {[4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5].map((b) => (
                   <option key={b} value={b}>
@@ -273,7 +278,7 @@ export function ProfileClient({
               <select
                 value={targetBand}
                 onChange={(e) => setTargetBand(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950"
               >
                 {[4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => (
                   <option key={b} value={b}>
@@ -304,7 +309,7 @@ export function ProfileClient({
           </label>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving} className="min-h-11">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {isEn ? "Save Changes" : "Lưu thay đổi"}
             </Button>
@@ -368,21 +373,17 @@ export function ProfileClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Link href="/pricing">
-            <Button size="sm">
-              {user.isPremium
-                ? isEn
-                  ? "Extend Premium"
-                  : "Gia hạn thêm gói"
-                : isEn
-                ? "Upgrade to Premium"
-                : "Nâng cấp Premium"}
-            </Button>
+          <Link href="/pricing" className={buttonVariants({ size: "sm", className: "min-h-11" })}>
+            {user.isPremium
+              ? isEn
+                ? "Extend Premium"
+                : "Gia hạn thêm gói"
+              : isEn
+              ? "Upgrade to Premium"
+              : "Nâng cấp Premium"}
           </Link>
-          <Link href="/progress">
-            <Button variant="outline" size="sm">
-              {isEn ? "View Progress" : "Xem bảng Tiến độ"}
-            </Button>
+          <Link href="/progress" className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}>
+            {isEn ? "View Progress" : "Xem bảng Tiến độ"}
           </Link>
         </div>
       </Card>
@@ -547,14 +548,14 @@ export function ProfileClient({
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               placeholder="DELETE"
               aria-label={isEn ? "Type DELETE to confirm" : "Gõ DELETE để xác nhận"}
-              className="w-40 rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-mono uppercase dark:border-red-800 dark:bg-slate-950"
+              className="min-h-11 w-40 rounded-xl border border-red-300 bg-white px-3 py-2 text-sm font-mono uppercase dark:border-red-800 dark:bg-slate-950"
             />
             <Button
               type="button"
               size="sm"
               variant="outline"
               disabled={deletingAccount || deleteConfirmText.trim() !== "DELETE"}
-              className="border-red-300 text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/60"
+              className="min-h-11 border-red-300 text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/60"
               onClick={async () => {
                 if (deleteConfirmText.trim() !== "DELETE") return;
                 setDeletingAccount(true);

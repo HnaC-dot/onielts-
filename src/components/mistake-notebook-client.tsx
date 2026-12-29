@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
@@ -27,6 +26,11 @@ import { ExplanationMarkdown } from "./exam/explanation-markdown";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button, buttonVariants } from "./ui/button";
+import {
+  PublicBreadcrumb,
+  PublicPageHeader,
+  PublicPageShell,
+} from "./public/page-shell";
 
 interface DrillCheckFeedback {
   isCorrect: boolean;
@@ -199,88 +203,86 @@ export function MistakeNotebookClient({
     : "";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <Link
-            href="/progress"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            {isEn ? "Back to Learning Progress" : "Quay lại Tiến độ học tập"}
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-            {isEn ? "Mistake Notebook & Wrong-Question Drill" : "Sổ tay lỗi sai & Ôn lại câu từng sai"}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {isEn
-              ? `Answer a missed question correctly ${MISTAKE_MASTERY_THRESHOLD} times in a row to mark it Mastered.`
-              : `Trả lời đúng ${MISTAKE_MASTERY_THRESHOLD} lần liên tiếp để đánh dấu Đã thuộc và xóa bẫy IELTS khỏi danh sách ôn.`}
-          </p>
-        </div>
+    <PublicPageShell width="medium" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Learning Progress" : "Tiến độ học tập", href: "/progress" },
+          { label: isEn ? "Mistake Notebook" : "Sổ tay lỗi sai" },
+        ]}
+      />
 
-        <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={() => {
-              if (drillQueueKeys.length === 0 && activeItems.length > 0) {
-                startCustomDrill(activeItems.map((i) => i.key));
-              } else {
-                setViewMode("drill");
-              }
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-              viewMode === "drill"
-                ? "bg-emerald-600 text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {isEn ? "Drill Mode" : "Ôn tập ngay"} ({activeItems.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("list")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-              viewMode === "list"
-                ? "bg-emerald-600 text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <Target className="h-3.5 w-3.5" />
-            {isEn ? "All Mistakes" : "Danh sách"} ({items.length})
-          </button>
-        </div>
-      </div>
+      <PublicPageHeader
+        title={isEn ? "Mistake Notebook & Wrong-Question Drill" : "Sổ tay lỗi sai & Luyện lại câu sai"}
+        description={
+          isEn
+            ? `Answer a missed question correctly ${MISTAKE_MASTERY_THRESHOLD} times in a row to mark it Mastered.`
+            : `Trả lời đúng ${MISTAKE_MASTERY_THRESHOLD} lần liên tiếp để đánh dấu Đã thuộc và xóa bẫy IELTS khỏi danh sách ôn.`
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+        actions={
+          <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            <button
+              type="button"
+              onClick={() => {
+                if (drillQueueKeys.length === 0 && activeItems.length > 0) {
+                  startCustomDrill(activeItems.map((i) => i.key));
+                } else {
+                  setViewMode("drill");
+                }
+              }}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer tabular-nums ${
+                viewMode === "drill"
+                  ? "bg-emerald-700 text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {isEn ? "Drill Mistakes" : "Luyện lại lỗi sai"} ({activeItems.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer tabular-nums ${
+                viewMode === "list"
+                  ? "bg-emerald-700 text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              }`}
+            >
+              <Target className="h-3.5 w-3.5" aria-hidden="true" />
+              {isEn ? "All Mistakes" : "Danh sách"} ({items.length})
+            </button>
+          </div>
+        }
+      />
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card className="p-4">
+      {/* Compact Metric Strip */}
+      <Card className="grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-800">
+        <div className="p-4">
           <p className="text-xs font-medium text-slate-500">
             {isEn ? "Needs Review" : "Cần ôn lại"}
           </p>
           <p className="mt-1 text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">
             {activeItems.length}
           </p>
-        </Card>
-        <Card className="p-4">
+        </div>
+        <div className="p-4">
           <p className="text-xs font-medium text-slate-500">
             {isEn ? "Mastered (2×)" : "Đã thuộc (2× đúng)"}
           </p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+          <p className="mt-1 text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {masteredItems.length}
           </p>
-        </Card>
-        <Card className="p-4">
+        </div>
+        <div className="p-4">
           <p className="text-xs font-medium text-slate-500">
             {isEn ? "Total Tracked" : "Tổng lỗi ghi nhận"}
           </p>
           <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
             {items.length}
           </p>
-        </Card>
-      </div>
+        </div>
+      </Card>
 
       {/* Empty state */}
       {items.length === 0 ? (
@@ -784,6 +786,6 @@ export function MistakeNotebookClient({
           )}
         </div>
       )}
-    </div>
+    </PublicPageShell>
   );
 }

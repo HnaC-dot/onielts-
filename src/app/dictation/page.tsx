@@ -5,6 +5,7 @@ import { getDictationLessons } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { fetchYouTubeChannelFeeds } from "@/lib/youtube-dictation-server";
 import { DictationHubClient } from "@/components/dictation/dictation-hub-client";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata({
   searchParams,
@@ -61,23 +62,30 @@ export default async function DictationPage({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {matchedLesson
+    <PublicPageShell pattern="catalog">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Video Dictation" : "Chép chính tả YouTube" },
+        ]}
+      />
+      <PublicPageHeader
+        title={
+          matchedLesson
             ? isEn
               ? matchedLesson.title_en || matchedLesson.title_vi
               : matchedLesson.title_vi
             : isEn
             ? "YouTube & IELTS Dictation Studio"
-            : "Chép chính tả YouTube & Luyện nghe IELTS"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+            : "Chép chính tả YouTube & Luyện nghe IELTS"
+        }
+        description={
+          isEn
             ? "Practice sentence-by-sentence dictation from any YouTube video (CNBC, CNN, or custom URL) alongside IELTS Shadowing lessons."
-            : "Luyện nghe chép chính tả từng câu từ video YouTube bất kỳ (CNBC, CNN hoặc dán link) kết hợp kho bài mẫu IELTS & Shadowing."}
-        </p>
-      </div>
+            : "Luyện nghe chép chính tả từng câu từ video YouTube bất kỳ (CNBC, CNN hoặc dán link) kết hợp kho bài mẫu IELTS & Shadowing."
+        }
+        headingClassName="ht-tests-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       <DictationHubClient
         lessons={lessons}
@@ -86,6 +94,6 @@ export default async function DictationPage({
         initialVideos={feed.videos}
         initialFeedError={feed.partialError}
       />
-    </div>
+    </PublicPageShell>
   );
 }

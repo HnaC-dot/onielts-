@@ -1091,7 +1091,7 @@ export function YouTubeDictationPlayer({
   const currentNote = notes[String(currentIndex)] ?? "";
 
   return (
-    <div className={embedded ? "space-y-5" : "mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 space-y-5"}>
+    <div className={embedded ? "space-y-5" : "mx-auto w-[min(92rem,100%-2*clamp(1rem,4vw,3rem))] py-6 space-y-5"}>
       {/* Header Bar */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1100,9 +1100,9 @@ export function YouTubeDictationPlayer({
               <>
                 <Link
                   href="/luyen-nghe"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                  className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   {isEn ? "Back to Video Dictation" : "Quay lại Video chép chính tả"}
                 </Link>
                 <h1 className="line-clamp-2 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -1110,7 +1110,7 @@ export function YouTubeDictationPlayer({
                 </h1>
               </>
             )}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
               {!embedded && <Badge variant="secondary">{videoMeta.channelName}</Badge>}
               {cues.length > 0 && (
                 <span>
@@ -1121,13 +1121,13 @@ export function YouTubeDictationPlayer({
               )}
               {isAuthenticated && syncStatus === "saved" && (
                 <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                  <Cloud className="h-3.5 w-3.5" />
+                  <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
                   {isEn ? "Synced" : "Đã đồng bộ"}
                 </span>
               )}
               {isAuthenticated && syncStatus === "error" && (
                 <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                  <Cloud className="h-3.5 w-3.5" />
+                  <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
                   {isEn ? "Offline — will retry sync" : "Chưa đồng bộ — sẽ tự thử lại"}
                 </span>
               )}
@@ -1139,17 +1139,17 @@ export function YouTubeDictationPlayer({
             <div
               role="tablist"
               aria-label={isEn ? "Practice view" : "Chế độ xem bài luyện"}
-              className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900"
+              className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "dictation"}
                 onClick={() => setActiveTab("dictation")}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                   activeTab === "dictation"
-                    ? "bg-white text-emerald-700 shadow-xs dark:bg-slate-800 dark:text-emerald-400"
-                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                    ? "bg-emerald-700 text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 {isEn ? "Dictation" : "Chép chính tả"}

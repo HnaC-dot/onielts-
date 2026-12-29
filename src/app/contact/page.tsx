@@ -7,6 +7,7 @@ import { CheckCircle2, Clock, Mail, Scale, Send } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 export default function ContactPage() {
   const locale = useLocale();
@@ -59,7 +60,13 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
+    <PublicPageShell width="narrow" pattern="editorial">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Contact" : "Liên hệ" },
+        ]}
+      />
       {/* Direct Support & Legal Channels (E-E-A-T Trust Signals) */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-4 space-y-1.5">
@@ -151,7 +158,7 @@ export default function ContactPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
               <div>
@@ -163,7 +170,7 @@ export default function ContactPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
                 />
               </div>
             </div>
@@ -176,7 +183,7 @@ export default function ContactPage() {
                 required
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
             <div>
@@ -188,21 +195,21 @@ export default function ContactPage() {
                 required
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base sm:text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
             <TurnstileWidget
               onToken={setTurnstileToken}
               resetSignal={turnstileReset}
             />
-            {error && <p className="text-xs text-red-600">{error}</p>}
-            <Button type="submit" disabled={loading}>
-              <Send className="h-4 w-4" />
+            {error && <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+            <Button type="submit" disabled={loading} className="min-h-11 w-full sm:w-auto">
+              <Send className="h-4 w-4" aria-hidden="true" />
               {isEn ? "Send Message" : "Gửi tin nhắn"}
             </Button>
           </form>
         )}
       </Card>
-    </div>
+    </PublicPageShell>
   );
 }

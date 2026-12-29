@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
 import React from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { Headphones } from "lucide-react";
@@ -12,6 +11,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { PronunciationPracticeClient } from "@/components/pronunciation-practice-client";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata({
   params,
@@ -59,7 +59,7 @@ export default async function PronunciationDetailPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
+    <PublicPageShell width="medium" pattern="workspace">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -71,18 +71,22 @@ export default async function PronunciationDetailPage({
         </div>
       )}
 
-      <Link href="/pronunciation" className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-        ← {isEn ? "Back to IPA Chart" : "Quay lại bảng IPA"}
-      </Link>
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "IPA Chart" : "Phát âm IPA", href: "/pronunciation" },
+          { label: sound.symbol },
+        ]}
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-2xl font-bold text-white shadow-sm">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-2xl font-bold text-rose-700 border border-rose-200/80 dark:border-rose-800/70 dark:bg-rose-950/60 dark:text-rose-300">
             {sound.symbol}
           </div>
           <div>
             <Badge variant="secondary">{sound.category}</Badge>
-            <h1 className="mt-1 text-3xl font-bold text-slate-900 dark:text-white">
+            <h1 className="ht-pages-h1 mt-1 text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
               {isEn ? sound.title_en : sound.title_vi}
             </h1>
           </div>
@@ -127,6 +131,6 @@ export default async function PronunciationDetailPage({
       </div>
 
       <PronunciationPracticeClient sound={sound} />
-    </div>
+    </PublicPageShell>
   );
 }

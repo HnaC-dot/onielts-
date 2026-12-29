@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
   BookOpen,
   Check,
   CheckCircle2,
@@ -27,6 +26,12 @@ import type { IeltsSkill } from "@/lib/types";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button, buttonVariants } from "./ui/button";
+import {
+  PUBLIC_SKILL_META,
+  PublicBreadcrumb,
+  PublicPageHeader,
+  PublicPageShell,
+} from "./public/page-shell";
 
 const SKILL_CARDS_META: Array<{
   skill: IeltsSkill;
@@ -83,68 +88,120 @@ export function MockTestClient({
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
-      {/* Header (hidden when printing TRF certificate) */}
-      <div className="print:hidden flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <Badge className="gap-1">
-            <Award className="h-3.5 w-3.5" />
-            {isEn ? "Full 4-Skill Mock & Predicted TRF" : "Thi thử 4 Kỹ năng & Phiếu điểm TRF"}
-          </Badge>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-            {isEn
-              ? "IELTS 4-Skill Mock Exams & Predicted Band Report"
-              : "Phòng Thi Thử 4 Kỹ Năng & Phiếu Điểm Dự Kiến IELTS"}
-          </h1>
-          <p className="max-w-2xl text-sm text-slate-600 dark:text-slate-400">
-            {isEn
-              ? "Complete Listening, Reading, Writing, and Speaking together from the same Cambridge set and print your Predicted IELTS Test Report Form (TRF)."
-              : "Ghép trọn bộ Listening, Reading, Writing và Speaking theo cùng 1 đề chuẩn thi máy (2h45p) và xuất Phiếu điểm dự kiến (Predicted TRF PDF)."}
-          </p>
-        </div>
+    <PublicPageShell pattern="workspace">
+      <div className="print:hidden">
+        <PublicBreadcrumb
+          items={[
+            { label: isEn ? "Home" : "Trang chủ", href: "/" },
+            { label: isEn ? "IELTS Tests" : "Kho đề IELTS", href: "/tests" },
+            { label: isEn ? "4-Skill Mock Test" : "Thi thử 4 kỹ năng" },
+          ]}
+        />
+      </div>
 
-        <div
-          role="tablist"
-          aria-label={isEn ? "Mock test view" : "Chế độ xem Thi thử"}
-          className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "bundles"}
-            onClick={() => setActiveTab("bundles")}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-              activeTab === "bundles"
-                ? "bg-emerald-700 text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {isEn ? "4-Skill Mock Sets" : "Bộ đề 4 Kỹ năng"} ({bundles.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "trf"}
-            onClick={() => setActiveTab("trf")}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-              activeTab === "trf"
-                ? "bg-emerald-700 text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {isEn ? "Predicted TRF PDF" : "Phiếu điểm TRF"}
-          </button>
-        </div>
+      {/* Header (hidden when printing TRF certificate) */}
+      <div className="print:hidden">
+        <PublicPageHeader
+          title={
+            isEn
+              ? "IELTS 4-Skill Mock Exams & Predicted TRF"
+              : "Thi thử IELTS 4 kỹ năng & Phiếu điểm TRF"
+          }
+          description={
+            isEn
+              ? "Complete Listening, Reading, Writing, and Speaking together from the same Cambridge set and print your Predicted IELTS Test Report Form (TRF)."
+              : "Ghép trọn bộ Listening, Reading, Writing và Speaking theo cùng 1 đề chuẩn thi máy (2h45p) và xuất Phiếu điểm dự kiến (Predicted TRF PDF)."
+          }
+          headingClassName="ht-tests-h1 text-2xl sm:text-3xl font-bold"
+          actions={
+            <div
+              role="tablist"
+              aria-label={isEn ? "Mock test view" : "Chế độ xem Thi thử"}
+              className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "bundles"}
+                onClick={() => setActiveTab("bundles")}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer tabular-nums ${
+                  activeTab === "bundles"
+                    ? "bg-emerald-700 text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? "4-Skill Sets" : "Bộ đề 4 kỹ năng"} ({bundles.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "trf"}
+                onClick={() => setActiveTab("trf")}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  activeTab === "trf"
+                    ? "bg-emerald-700 text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {isEn ? "Predicted TRF PDF" : "Phiếu điểm TRF"}
+              </button>
+            </div>
+          }
+        />
       </div>
 
       {/* Tab 1: Full Mock Bundles */}
       {activeTab === "bundles" && (
         <div className="print:hidden space-y-4">
+          {/* 3-step mock process guide */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                step: "1",
+                vi: "Chọn 1 bộ đề chuẩn Cambridge",
+                en: "Pick a 4-skill Cambridge set",
+                descVi: "Listening (30p), Reading (60p), Writing (60p) và Speaking (14p) được nhóm sẵn theo cùng bộ sách.",
+                descEn: "Listening (30m), Reading (60m), Writing (60m) and Speaking (14m) grouped by collection.",
+              },
+              {
+                step: "2",
+                vi: "Làm từng kỹ năng và lưu tiến độ",
+                en: "Complete skills at your own pace",
+                descVi: "Điểm Band từng môn tự động đồng bộ và đánh dấu hoàn thành ngay trên thẻ bộ đề.",
+                descEn: "Band scores sync automatically with completion badges on each skill slot.",
+              },
+              {
+                step: "3",
+                vi: "Xuất Phiếu điểm dự kiến TRF",
+                en: "Export your Predicted TRF PDF",
+                descVi: "Tính Overall chuẩn làm tròn .25/.75 và in hoặc chia sẻ kết quả theo thang CEFR.",
+                descEn: "Official .25/.75 rounding with CEFR level ready to print or share.",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xs font-bold text-emerald-800 tabular-nums dark:bg-emerald-950/70 dark:text-emerald-300">
+                  {item.step}
+                </span>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {isEn ? item.en : item.vi}
+                  </p>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {isEn ? item.descEn : item.descVi}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {!isAuthenticated && (
-            <Card className="flex flex-wrap items-center justify-between gap-3 border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-              <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+            <Card className="flex flex-wrap items-center justify-between gap-3 border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-sm text-slate-700 dark:text-slate-300">
                 {isEn
                   ? "Sign in to automatically track completion checkmarks and generate your personal Predicted IELTS TRF."
                   : "Đăng nhập để tự động lưu dấu tích hoàn thành từng kỹ năng và xuất Phiếu điểm dự kiến TRF mang tên bạn."}
@@ -153,7 +210,7 @@ export function MockTestClient({
                 href="/auth?next=/mock-test"
                 rel="nofollow"
                 prefetch={false}
-                className={buttonVariants({ size: "sm" })}
+                className={buttonVariants({ size: "sm", className: "min-h-11" })}
               >
                 {isEn ? "Sign in" : "Đăng nhập ngay"}
               </Link>
@@ -171,24 +228,24 @@ export function MockTestClient({
               {bundles.map((bundle) => (
                 <Card
                   key={bundle.id}
-                  className="flex flex-col justify-between p-5 space-y-4 transition hover:border-emerald-300 hover:shadow-sm"
+                  className="flex flex-col justify-between p-5 space-y-4 transition hover:border-emerald-400"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge>
+                        <Badge className="tabular-nums">
                           {bundle.availableSkillsCount}/4{" "}
                           {isEn ? "skills" : "kỹ năng"}
                         </Badge>
                         {bundle.completedSkillsCount > 0 && (
-                          <Badge variant="amber">
+                          <Badge variant="amber" className="tabular-nums">
                             {bundle.completedSkillsCount}/{bundle.availableSkillsCount}{" "}
                             {isEn ? "done" : "đã làm"}
                           </Badge>
                         )}
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 whitespace-nowrap">
-                        <Clock className="h-3.5 w-3.5" />~{bundle.totalMinutes}{" "}
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 tabular-nums whitespace-nowrap">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />~{bundle.totalMinutes}{" "}
                         {isEn ? "min" : "phút"}
                       </span>
                     </div>
@@ -198,7 +255,7 @@ export function MockTestClient({
                         {isEn ? bundle.titleEn : bundle.titleVi}
                       </h2>
                       {bundle.predictedOverall !== null && (
-                        <p className="mt-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        <p className="mt-0.5 text-xs font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
                           {isEn
                             ? `Current Mock Overall: Band ${bundle.predictedOverall.toFixed(1)}`
                             : `Điểm Overall bộ đề này: Band ${bundle.predictedOverall.toFixed(1)}`}
@@ -206,18 +263,19 @@ export function MockTestClient({
                       )}
                     </div>
 
-                    {/* 4-skill horizontal checklist */}
+                    {/* 4-skill color-coded checklist */}
                     <div className="grid grid-cols-2 gap-2">
                       {SKILL_CARDS_META.map(({ skill, label, icon: Icon }) => {
                         const slot = bundle.slots[skill];
+                        const meta = PUBLIC_SKILL_META[skill];
                         if (!slot) {
                           return (
                             <div
                               key={skill}
-                              className="flex items-center justify-between rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs text-slate-400 dark:border-slate-800"
+                              className="flex min-h-11 items-center justify-between rounded-xl border border-dashed border-slate-200 px-3 py-2 text-xs text-slate-400 dark:border-slate-800"
                             >
                               <span className="inline-flex items-center gap-1.5">
-                                <Icon className="h-3.5 w-3.5" />
+                                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                                 {label}
                               </span>
                               <span>—</span>
@@ -228,21 +286,21 @@ export function MockTestClient({
                           <Link
                             key={skill}
                             href={slot.href}
-                            className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                            className={`flex min-h-11 items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                               slot.completed
                                 ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
-                                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+                                : `border-slate-200 bg-white text-slate-700 ${meta.borderHoverCls} dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200`
                             }`}
                           >
                             <span className="inline-flex items-center gap-1.5">
                               {slot.completed ? (
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                               ) : (
-                                <Icon className="h-3.5 w-3.5 text-slate-500" />
+                                <Icon className={`h-3.5 w-3.5 ${meta.accentTextCls}`} aria-hidden="true" />
                               )}
                               {label}
                             </span>
-                            <span className="font-extrabold tabular-nums">
+                            <span className="font-bold tabular-nums">
                               {slot.bandScore !== null
                                 ? slot.bandScore.toFixed(1)
                                 : `${slot.durationMinutes}p`}
@@ -253,23 +311,23 @@ export function MockTestClient({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => {
                         setSelectedBundleId(bundle.id);
                         setActiveTab("trf");
                       }}
-                      className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 cursor-pointer"
+                      className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-400 cursor-pointer"
                     >
                       {isEn ? "View TRF for this set" : "Xem phiếu điểm TRF bộ này"}
                     </button>
                     <Link
                       href={bundle.nextSkillHref}
-                      className={buttonVariants({ size: "sm" })}
+                      className={buttonVariants({ size: "sm", className: "min-h-11" })}
                     >
                       {isEn ? bundle.nextSkillLabelEn : bundle.nextSkillLabelVi}
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>
                 </Card>
@@ -316,7 +374,7 @@ export function MockTestClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={handleCopyShare}>
+            <Button type="button" variant="outline" size="sm" onClick={handleCopyShare} className="min-h-11">
               {copied ? (
                 <Check className="h-4 w-4 text-emerald-600" />
               ) : (
@@ -330,7 +388,7 @@ export function MockTestClient({
                 ? "Copy share summary"
                 : "Sao chép chia sẻ"}
             </Button>
-            <Button type="button" size="sm" onClick={() => window.print()}>
+            <Button type="button" size="sm" onClick={() => window.print()} className="min-h-11">
               <Printer className="h-4 w-4" />
               {isEn ? "Print / Export TRF PDF" : "In / Xuất Phiếu điểm PDF"}
             </Button>
@@ -460,6 +518,6 @@ export function MockTestClient({
           </div>
         </div>
       </div>
-    </div>
+    </PublicPageShell>
   );
 }

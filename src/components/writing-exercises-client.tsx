@@ -135,32 +135,32 @@ export function WritingExercisesClient({
       <div className="flex flex-wrap gap-2">
         <Link
           href="/writing"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
         >
           {isEn ? "Onie Writing Checker" : "Chấm Writing với Onie"}
         </Link>
         <Link
           href="/writing/generator"
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
         >
           {isEn ? "Band 9 Generator" : "Tạo bài mẫu Band 9"}
         </Link>
-        <Link href="/writing/exercises" className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white">
+        <Link href="/writing/exercises" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-3.5 text-xs font-bold text-white">
           {isEn ? "Sentence Exercises" : "Bài tập nâng cấp câu"}
         </Link>
       </div>
 
       {/* Topic Selector */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
         {exercises.map((ex) => (
           <button
             key={ex.id}
             type="button"
             onClick={() => setActiveSlug(ex.slug)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            className={`min-h-11 shrink-0 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
               ex.slug === active.slug
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                ? "bg-emerald-700 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             }`}
           >
             {isEn ? ex.title_en : ex.title_vi}

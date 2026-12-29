@@ -3,6 +3,7 @@ import { getLocale } from "next-intl/server";
 import { getConversationTopics } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { ConversationsClient } from "@/components/conversations-client";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   const topics = await getConversationTopics(false);
@@ -30,19 +31,25 @@ export default async function ConversationsPage({
   const isEn = locale === "en";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Role-play with Onie" : "Luyện hội thoại IELTS cùng Onie"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+    <PublicPageShell pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Speaking" : "Speaking", href: "/speaking" },
+          { label: isEn ? "Role-play with Onie" : "Hội thoại cùng Onie" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "Role-play with Onie" : "Luyện hội thoại IELTS cùng Onie"}
+        description={
+          isEn
             ? "Build speaking fluency with voice-enabled IELTS role-plays, instant coaching tips, and Band 8 reply suggestions."
-            : "Rèn phản xạ nói tiếng Anh tự nhiên với đầu vào/ra giọng nói, nhận xét tức thì và gợi ý câu trả lời chuẩn Band 8."}
-        </p>
-      </div>
+            : "Rèn phản xạ nói tiếng Anh tự nhiên với đầu vào/ra giọng nói, nhận xét tức thì và gợi ý câu trả lời chuẩn Band 8."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       <ConversationsClient topics={topics} initialTopicSlug={params.topic} />
-    </div>
+    </PublicPageShell>
   );
 }

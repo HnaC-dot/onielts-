@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -19,6 +18,7 @@ import {
   type DictationCue,
 } from "@/lib/youtube-dictation";
 import { Badge } from "@/components/ui/badge";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata({
   params,
@@ -100,7 +100,7 @@ export default async function VideoDetailPage({
     repairDanglingDictationCues(rawInitialCues, rawInitialTranslations, videoContext);
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <PublicPageShell width="wide" pattern="workspace">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(videoJsonLd) }}
@@ -116,20 +116,24 @@ export default async function VideoDetailPage({
         </div>
       )}
 
-      <Link href={listeningHubHref()} className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-        ← {isEn ? "Video Dictation" : "Video chép chính tả"}
-      </Link>
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Video Dictation" : "Video chép chính tả", href: listeningHubHref() },
+          { label: isEn ? video.title_en : video.title_vi },
+        ]}
+      />
 
-      <div>
-        <div className="flex items-center gap-2">
+      <div className="border-b border-slate-200 pb-4 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge>{video.level}</Badge>
           <Badge variant="secondary">{video.duration_label}</Badge>
           {video.is_premium && <Badge variant="amber">Premium</Badge>}
         </div>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="ht-tests-h1 mt-2 text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
           {isEn ? video.title_en : video.title_vi}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1.5 max-w-3xl text-sm text-slate-600 dark:text-slate-400">
           {isEn ? video.description_en : video.description_vi}
         </p>
       </div>
@@ -149,6 +153,6 @@ export default async function VideoDetailPage({
         embedded
         authNextPath={`/videos/${video.slug}`}
       />
-    </div>
+    </PublicPageShell>
   );
 }

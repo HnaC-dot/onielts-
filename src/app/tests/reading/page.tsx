@@ -20,6 +20,7 @@ import {
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
 import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 const pathname = READING_TESTS_HUB;
 
@@ -143,7 +144,7 @@ export default async function ReadingTestsPage({
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-8 px-4 py-5 sm:py-10 sm:px-6">
+    <PublicPageShell pattern="catalog">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }}
@@ -155,6 +156,14 @@ export default async function ReadingTestsPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+      />
+
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "IELTS Tests" : "Kho đề IELTS", href: "/tests" },
+          { label: "Reading" },
+        ]}
       />
 
       <ObjectiveCatalogHeader
@@ -214,13 +223,13 @@ export default async function ReadingTestsPage({
       <ForecastClusterStrip activeSkill="reading" isEn={isEn} variant="hub" />
 
       {/* Visible FAQ section matching FAQPage JSON-LD (Google Structured Data policy compliance) */}
-      <section aria-labelledby="reading-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">
+      <section aria-labelledby="reading-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 id="reading-hub-faq" className="text-lg font-bold text-slate-900 dark:text-white">
           {isEn ? "Frequently Asked Questions — IELTS Reading" : "Câu hỏi thường gặp về luyện đề IELTS Reading"}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {faqs.map((faq) => (
-            <div key={faq.question} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/60">
+            <div key={faq.question} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 {faq.question}
               </h3>
@@ -230,15 +239,15 @@ export default async function ReadingTestsPage({
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-semibold">
-          <Link href="/band-calculator" className="text-emerald-700 hover:underline dark:text-emerald-400">
+        <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold">
+          <Link href="/band-calculator" className="inline-flex min-h-11 items-center text-emerald-700 hover:underline dark:text-emerald-400">
             {isEn ? "Check IELTS Reading Band Conversion Table →" : "Xem bảng quy đổi điểm Reading 0–40 →"}
           </Link>
-          <Link href="/blog" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+          <Link href="/blog" className="inline-flex min-h-11 items-center text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
             {isEn ? "IELTS Reading Tips & Strategies →" : "Đọc chiến thuật làm IELTS Reading →"}
           </Link>
         </div>
       </section>
-    </div>
+    </PublicPageShell>
   );
 }

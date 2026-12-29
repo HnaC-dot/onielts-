@@ -16,6 +16,20 @@ const SKILL_ICON = {
   speaking: Mic,
 } as const;
 
+const SKILL_ICON_COLOR = {
+  writing: "text-amber-600 dark:text-amber-400",
+  reading: "text-emerald-600 dark:text-emerald-400",
+  listening: "text-sky-600 dark:text-sky-400",
+  speaking: "text-rose-600 dark:text-rose-400",
+} as const;
+
+const SKILL_ACTIVE_BORDER = {
+  writing: "border-amber-500/70 bg-amber-50/70 text-amber-950 dark:border-amber-600/70 dark:bg-amber-950/35 dark:text-amber-200",
+  reading: "border-emerald-600/70 bg-emerald-50/70 text-emerald-950 dark:border-emerald-500/70 dark:bg-emerald-950/35 dark:text-emerald-200",
+  listening: "border-sky-500/70 bg-sky-50/70 text-sky-950 dark:border-sky-500/70 dark:bg-sky-950/35 dark:text-sky-200",
+  speaking: "border-rose-500/70 bg-rose-50/70 text-rose-950 dark:border-rose-500/70 dark:bg-rose-950/35 dark:text-rose-200",
+} as const;
+
 export function ForecastClusterStrip({
   activeSkill,
   isEn,
@@ -54,15 +68,15 @@ export function ForecastClusterStrip({
   }
 
   return (
-    <Card className="border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
+    <Card className="border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
       <div className="space-y-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <p className="inline-flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
-              <Flame className="h-4 w-4" />
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
               {isEn
-                ? "IELTS Forecast Q1 2027 — 4 Skills"
-                : "Trọn bộ IELTS Forecast Quý 1 2027 — 4 kỹ năng"}
+                ? "IELTS Forecast Q1 2027 · 4 skills"
+                : "IELTS Forecast Quý 1 2027 · 4 kỹ năng"}
             </p>
             <h2 className="text-base font-bold text-slate-900 sm:text-lg dark:text-white">
               {primary && variant === "hub"
@@ -74,7 +88,7 @@ export function ForecastClusterStrip({
                 : "Khám phá đủ 4 bài tổng hợp đề thi IELTS Forecast Quý 1 2027"}
             </h2>
             {primary && variant === "hub" && (
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {isEn ? primary.descriptionEn : primary.descriptionVi}
               </p>
             )}
@@ -83,19 +97,19 @@ export function ForecastClusterStrip({
             <Link
               href={primary.href}
               prefetch={false}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
             >
               <span>{isEn ? "Open Q1 2027 Guide" : "Xem bộ đề Q1 2027"}</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           ) : (
             <Link
               href={FORECAST_Q1_2027_MASTER_HUB.href}
               prefetch={false}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-emerald-600 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:text-emerald-300"
             >
               <span>{isEn ? "Full Q4 2026 & Q1 2027 Hub" : "Tổng hợp Q4 2026 & Q1 2027"}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
         </div>
@@ -109,23 +123,23 @@ export function ForecastClusterStrip({
                 key={item.slug}
                 href={item.href}
                 prefetch={false}
-                className={`group flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
+                className={`group flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
                   isActive
-                    ? "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-200"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-emerald-300"
+                    ? SKILL_ACTIVE_BORDER[item.skill]
+                    : "border-slate-200 bg-slate-50/70 text-slate-800 hover:border-emerald-500 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-200 dark:hover:border-emerald-700"
                 }`}
               >
                 <span className="inline-flex items-center gap-2 min-w-0">
-                  <Icon className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                  <span className="truncate">{isEn ? item.shortEn : item.shortVi}</span>
+                  <Icon className={`h-4 w-4 shrink-0 ${SKILL_ICON_COLOR[item.skill]}`} aria-hidden="true" />
+                  <span className="leading-snug">{isEn ? item.shortEn : item.shortVi}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0 opacity-75 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+                <ArrowRight className="h-4 w-4 shrink-0 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
               </Link>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-emerald-200/60 pt-3 text-xs text-slate-600 dark:border-emerald-900/50 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
           <span className="font-semibold text-slate-700 dark:text-slate-300">
             {isEn ? "Archive 2026:" : "Kho Forecast 2026:"}
           </span>
@@ -134,7 +148,7 @@ export function ForecastClusterStrip({
               key={item.slug}
               href={item.href}
               prefetch={false}
-              className="font-medium hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
+              className="inline-flex min-h-8 items-center font-medium hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
             >
               {isEn ? item.shortEn : item.shortVi}
             </Link>

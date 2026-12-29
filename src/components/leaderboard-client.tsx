@@ -9,6 +9,7 @@ import { formatDuration } from "@/lib/utils";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { buttonVariants } from "./ui/button";
+import { publicPageStyles as ps } from "./public/page-shell";
 
 export interface StreakLeaderRow {
   id: string;
@@ -74,11 +75,11 @@ export function LeaderboardClient({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="tablist"
           aria-label={isEn ? "Leaderboard periods" : "Kỳ xếp hạng"}
-          className="flex flex-wrap gap-2"
+          className={ps.filterRail}
         >
           {tabs.map((item) => (
             <button
@@ -87,11 +88,7 @@ export function LeaderboardClient({
               role="tab"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`min-h-10 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                tab === item.id
-                  ? "bg-emerald-700 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
+              className={`${ps.pill} ${tab === item.id ? ps.pillActive : ""}`}
             >
               {item.label}
             </button>
@@ -100,9 +97,9 @@ export function LeaderboardClient({
 
         <Link
           href="/daily-exam"
-          className={buttonVariants({ size: "sm", className: "min-h-10" })}
+          className={buttonVariants({ size: "sm", className: "min-h-11 shrink-0" })}
         >
-          <Flame className="h-4 w-4" />
+          <Flame className="h-4 w-4" aria-hidden="true" />
           {isEn ? "Join Today's Exam" : "Thi Đề hôm nay"}
         </Link>
       </div>

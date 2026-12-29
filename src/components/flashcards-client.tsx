@@ -1699,50 +1699,60 @@ export function FlashcardsClient({
 
       {/* Top Tabs + Quick Utility Actions */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex rounded-2xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div
+          role="tablist"
+          aria-label={isEn ? "VocabLoop modes" : "Chế độ học VocabLoop"}
+          className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "charge"}
             onClick={() => setActiveTab("charge")}
-            className={`inline-flex items-center justify-center gap-1 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
               activeTab === "charge"
-                ? "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-700 text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Zap className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{isEn ? "Charge" : "Sạc 4 Cấp"}</span>
+            <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{isEn ? "Quick Charge" : "Sạc nhanh"}</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "flip"}
             onClick={() => {
               setCardFlipped(false);
               setFeedback(null);
               setActiveTab("flip");
             }}
-            className={`inline-flex items-center justify-center gap-1 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
               activeTab === "flip"
-                ? "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-700 text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <Layers className="h-3.5 w-3.5 shrink-0" />
+            <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              <span className="sm:hidden">{isEn ? "3D Flip" : "Lật 3D"}</span>
-              <span className="hidden sm:inline">{isEn ? "3D Flip (Space)" : "Lật thẻ 3D (Space)"}</span>
+              <span className="sm:hidden">{isEn ? "Flip" : "Lật thẻ"}</span>
+              <span className="hidden sm:inline">{isEn ? "Flip Cards (Space)" : "Lật thẻ (Space)"}</span>
             </span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "vault"}
             onClick={() => setActiveTab("vault")}
-            className={`inline-flex items-center justify-center gap-1 rounded-xl px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 sm:px-3.5 py-2 text-xs font-bold transition cursor-pointer tabular-nums ${
               activeTab === "vault"
-                ? "bg-emerald-600 text-white shadow-xs"
+                ? "bg-emerald-700 text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
-            <BatteryCharging className="h-3.5 w-3.5 shrink-0" />
+            <BatteryCharging className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              {isEn ? `Vault (${cards.length})` : `Kho (${cards.length})`}
+              {isEn ? `Vault (${cards.length})` : `Kho từ (${cards.length})`}
             </span>
           </button>
         </div>
@@ -1756,51 +1766,55 @@ export function FlashcardsClient({
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11"
             onClick={() => {
               setActionError("");
               setSetTitleDraft("");
               setSetModalMode("create");
             }}
           >
-            <FolderPlus className="h-4 w-4 text-emerald-600" />
+            <FolderPlus className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
             {isEn ? "New Deck" : "Tạo bộ thẻ"}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11"
             onClick={() => openAddFlashcardModal("")}
           >
-            <BookmarkPlus className="h-4 w-4 text-emerald-600" />
+            <BookmarkPlus className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
             {isEn ? "Add Card" : "Thêm thẻ mới"}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="min-h-11"
             disabled={deckScopedCards.length === 0}
             onClick={handleExportAnkiCsv}
           >
-            <Download className="h-4 w-4 text-emerald-600" />
-            {isEn ? "Anki CSV" : "Xuất CSV (Anki)"}
+            <Download className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+            {isEn ? "Anki CSV" : "Xuất CSV"}
           </Button>
           {dueDeckCards.length > 0 && (
             <Button
               type="button"
               size="sm"
+              className="min-h-11 tabular-nums"
               onClick={() =>
                 startSession(
                   buildMicroSessionQueue(dueDeckCards, false, SESSION_TARGET_SIZE)
                 )
               }
             >
-              <Zap className="h-4 w-4" />
+              <Zap className="h-4 w-4" aria-hidden="true" />
               {dueDeckCards.length < deckScopedCards.length
                 ? isEn
-                  ? `Study Due Cards (${dueDeckCards.length})`
+                  ? `Study Due (${dueDeckCards.length})`
                   : `Ôn thẻ đến hạn (${dueDeckCards.length})`
                 : isEn
-                ? `Charge Vocab (${Math.min(SESSION_TARGET_SIZE, dueDeckCards.length)})`
+                ? `Charge (${Math.min(SESSION_TARGET_SIZE, dueDeckCards.length)})`
                 : `Sạc nhanh (${Math.min(SESSION_TARGET_SIZE, dueDeckCards.length)})`}
             </Button>
           )}
@@ -3086,12 +3100,15 @@ export function FlashcardsClient({
                 >
                   {/* FRONT FACE */}
                   <div
+                    aria-hidden={cardFlipped}
                     style={{
                       gridArea: "1 / 1",
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                     }}
-                    className="relative flex flex-col justify-between rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-white p-4 sm:p-7 shadow-lg dark:border-emerald-900/70 dark:from-emerald-950/35 dark:via-slate-900 dark:to-slate-900"
+                    className={`relative flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 sm:p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900 ${
+                      cardFlipped ? "pointer-events-none" : ""
+                    }`}
                   >
                     <div
                       className="flex items-center justify-between gap-2"
@@ -3121,7 +3138,7 @@ export function FlashcardsClient({
                               : "Gắn sao từ ưu tiên"
                           }
                           aria-pressed={starredSet.has(currentCard.id)}
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition cursor-pointer ${
+                          className={`inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border transition cursor-pointer ${
                             starredSet.has(currentCard.id)
                               ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-700 dark:bg-amber-950/60"
                               : "border-slate-200 bg-white text-slate-400 hover:text-amber-500 dark:border-slate-700 dark:bg-slate-900"
@@ -3185,7 +3202,7 @@ export function FlashcardsClient({
                                 )
                               }
                               aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
+                              className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
                             >
                               <Volume2 className="h-4 w-4" />
                             </button>
@@ -3212,13 +3229,16 @@ export function FlashcardsClient({
 
                   {/* BACK FACE */}
                   <div
+                    aria-hidden={!cardFlipped}
                     style={{
                       gridArea: "1 / 1",
                       backfaceVisibility: "hidden",
                       WebkitBackfaceVisibility: "hidden",
                       transform: "rotateY(180deg)",
                     }}
-                    className="relative flex flex-col justify-between rounded-3xl border border-emerald-400/70 bg-gradient-to-br from-white via-emerald-50/40 to-emerald-50/80 p-4 sm:p-7 shadow-lg dark:border-emerald-700/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/35"
+                    className={`relative flex flex-col justify-between rounded-3xl border border-emerald-400/70 bg-white p-5 sm:p-8 shadow-sm dark:border-emerald-700/70 dark:bg-slate-900 ${
+                      !cardFlipped ? "pointer-events-none" : ""
+                    }`}
                   >
                     <div
                       className="flex items-center justify-between gap-2"
@@ -3248,7 +3268,7 @@ export function FlashcardsClient({
                               : "Gắn sao từ ưu tiên"
                           }
                           aria-pressed={starredSet.has(currentCard.id)}
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition cursor-pointer ${
+                          className={`inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border transition cursor-pointer ${
                             starredSet.has(currentCard.id)
                               ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-700 dark:bg-amber-950/60"
                               : "border-slate-200 bg-white text-slate-400 hover:text-amber-500 dark:border-slate-700 dark:bg-slate-900"
@@ -3269,7 +3289,7 @@ export function FlashcardsClient({
                             )
                           }
                           aria-label={isEn ? "Pronounce word" : "Phát âm từ"}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
+                          className="inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300 cursor-pointer"
                         >
                           <Volume2 className="h-4 w-4" />
                         </button>
@@ -3444,7 +3464,7 @@ export function FlashcardsClient({
                           autoAdvance: true,
                         })
                       }
-                      className={`flex flex-col items-center justify-center rounded-2xl border px-3 py-2.5 text-center transition cursor-pointer ${opt.cls}`}
+                      className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl border px-3 py-2.5 text-center transition cursor-pointer ${opt.cls}`}
                     >
                       <span className="flex items-center gap-1.5 text-sm font-extrabold">
                         <kbd className="rounded border border-current/30 bg-white/70 px-1.5 py-0.5 font-mono text-[10px] dark:bg-slate-900/50">

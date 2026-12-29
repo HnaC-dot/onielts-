@@ -3,6 +3,7 @@ import { getLocale } from "next-intl/server";
 import { getWritingExercises } from "@/lib/db";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { WritingExercisesClient } from "@/components/writing-exercises-client";
+import { PublicBreadcrumb, PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   const exercises = await getWritingExercises(false);
@@ -32,19 +33,25 @@ export default async function WritingExercisesPage({
   const isEn = locale === "en";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Writing Improvement Exercises" : "Bài tập nâng cấp câu viết IELTS"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
+    <PublicPageShell width="medium" pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: "Writing", href: "/writing" },
+          { label: isEn ? "Sentence Upgrades" : "Nâng cấp câu viết" },
+        ]}
+      />
+      <PublicPageHeader
+        title={isEn ? "Writing Improvement Exercises" : "Bài tập nâng cấp câu viết IELTS"}
+        description={
+          isEn
             ? "Transform plain Band 5.5 sentences into polished Band 8.0+ academic expressions step by step."
-            : "Luyện biến đổi từng câu viết đơn giản từ Band 5.5 lên Band 8.0+ với phân tích lỗi và gợi ý từ Onie."}
-        </p>
-      </div>
+            : "Luyện biến đổi từng câu viết đơn giản từ Band 5.5 lên Band 8.0+ với phân tích lỗi và gợi ý từ Onie."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
 
       <WritingExercisesClient exercises={exercises} initialSlug={params.slug} />
-    </div>
+    </PublicPageShell>
   );
 }

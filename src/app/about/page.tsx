@@ -10,6 +10,7 @@ import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   const page = await getStaticPageBySlug("about", false);
@@ -69,7 +70,7 @@ export default async function AboutPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-10">
+    <PublicPageShell width="medium" pattern="editorial">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
@@ -77,6 +78,13 @@ export default async function AboutPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(aboutPageJsonLd) }}
+      />
+
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: title },
+        ]}
       />
 
       <div className="max-w-3xl space-y-4">
@@ -211,11 +219,11 @@ export default async function AboutPage() {
               : "Bắt đầu ngay với đề thi thử miễn phí chuẩn máy tính hoặc công cụ tính điểm Band."}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link href="/tests"><Button>{isEn ? "Practice Tests" : "Làm đề thi"}</Button></Link>
-          <Link href="/band-calculator"><Button variant="outline">{isEn ? "Band Calculator" : "Tính điểm Band"}</Button></Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/tests"><Button className="min-h-11">{isEn ? "Practice Tests" : "Làm đề thi"}</Button></Link>
+          <Link href="/band-calculator"><Button variant="outline" className="min-h-11">{isEn ? "Band Calculator" : "Tính điểm Band"}</Button></Link>
         </div>
       </Card>
-    </div>
+    </PublicPageShell>
   );
 }

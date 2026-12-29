@@ -13,6 +13,7 @@ import {
 import { ObjectiveCatalogGrid, ObjectiveCatalogHeader } from "@/components/exam/objective-test-catalog";
 import { PracticeGuideLinks } from "@/components/exam/practice-guide-links";
 import { ForecastClusterStrip } from "@/components/seo/forecast-cluster-strip";
+import { PublicBreadcrumb, PublicPageShell } from "@/components/public/page-shell";
 import { sortTestsByCollection } from "@/lib/test-ordering";
 import { getTestSource } from "@/lib/test-sources";
 import type { IeltsTest } from "@/lib/types";
@@ -113,10 +114,17 @@ export default async function ListeningTestsPage({
   const faqJsonLd = buildFaqPageJsonLd(faqs);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 sm:space-y-8 px-4 py-5 sm:py-10 sm:px-6">
+    <PublicPageShell pattern="catalog">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemList) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }} />
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "IELTS Tests" : "Kho đề IELTS", href: "/tests" },
+          { label: "Listening" },
+        ]}
+      />
       <ObjectiveCatalogHeader
         title={title}
         description={description}
@@ -166,13 +174,13 @@ export default async function ListeningTestsPage({
 
       <ForecastClusterStrip activeSkill="listening" isEn={isEn} variant="hub" />
 
-      <section aria-labelledby="listening-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-slate-800 dark:bg-slate-900/50">
+      <section aria-labelledby="listening-hub-faq" className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 id="listening-hub-faq" className="text-lg font-bold text-slate-900 dark:text-white">
           {isEn ? "Frequently Asked Questions — IELTS Listening" : "Câu hỏi thường gặp về luyện đề IELTS Listening"}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {faqs.map((faq) => (
-            <div key={faq.question} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950/60">
+            <div key={faq.question} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 {faq.question}
               </h3>
@@ -182,15 +190,15 @@ export default async function ListeningTestsPage({
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-semibold">
-          <Link href="/luyen-nghe" className="text-emerald-700 hover:underline dark:text-emerald-400">
+        <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold">
+          <Link href="/luyen-nghe" className="inline-flex min-h-11 items-center text-emerald-700 hover:underline dark:text-emerald-400">
             {isEn ? "Practice YouTube Dictation & Shadowing →" : "Luyện nghe chép chính tả & Shadowing →"}
           </Link>
-          <Link href="/band-calculator" className="text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
+          <Link href="/band-calculator" className="inline-flex min-h-11 items-center text-slate-600 hover:text-emerald-700 hover:underline dark:text-slate-300">
             {isEn ? "IELTS Listening Band Table →" : "Xem bảng quy đổi điểm Listening →"}
           </Link>
         </div>
       </section>
-    </div>
+    </PublicPageShell>
   );
 }

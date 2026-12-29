@@ -10,6 +10,7 @@ import { AuthErrorActions } from "@/components/auth-error-actions";
 import { buildPublicPageMetadata } from "@/lib/seo-server";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { PublicPageHeader, PublicPageShell } from "@/components/public/page-shell";
 
 export async function generateMetadata() {
   return buildPublicPageMetadata({
@@ -82,17 +83,16 @@ export default async function ProfilePage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? "Learner Profile" : "Hồ sơ học viên"}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          {isEn
-            ? "Manage your target IELTS band, subscription status, and essay privacy."
-            : "Cập nhật mục tiêu điểm Band, theo dõi gói Premium và quản lý quyền riêng tư bài viết."}
-        </p>
-      </div>
+    <PublicPageShell pattern="workspace">
+      <PublicPageHeader
+        title={isEn ? "Learner Profile" : "Hồ sơ học viên"}
+        description={
+          isEn
+            ? "Manage your target IELTS band, subscription status, leaderboard visibility, and personal data rights."
+            : "Cập nhật mục tiêu Band, theo dõi gói Premium, tùy chọn hiển thị bảng xếp hạng và quyền dữ liệu cá nhân."
+        }
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
       <ProfileClient
         user={user}
         submissions={submissions}
@@ -110,6 +110,6 @@ export default async function ProfilePage() {
             : null
         }
       />
-    </div>
+    </PublicPageShell>
   );
 }

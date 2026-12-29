@@ -24,6 +24,7 @@ import { DictationClient } from "../dictation-client";
 import { Card } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
+import { publicPageStyles as ps } from "../public/page-shell";
 
 interface DictationHubClientProps {
   lessons: DictationLesson[];
@@ -114,33 +115,27 @@ export function DictationHubClient({
   return (
     <div className="space-y-6">
       {/* Top Studio Mode Switcher */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+      <div className={ps.filterRail}>
         <button
           type="button"
           onClick={() => setHubTab("youtube")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
-            hubTab === "youtube"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-          }`}
+          className={`${ps.pill} ${hubTab === "youtube" ? ps.pillActive : ""}`}
         >
-          <Video className="h-4 w-4" />
-          {isEn ? "YouTube Dictation (CNN / CNBC / Any URL)" : "YouTube Dictation (CNN · CNBC · Link bất kỳ)"}
+          <Video className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {isEn ? "YouTube Dictation (CNN / CNBC / URL)" : "YouTube Dictation (CNN · CNBC · Dán link)"}
         </button>
 
         <button
           type="button"
           onClick={() => setHubTab("ielts")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition cursor-pointer ${
-            hubTab === "ielts"
-              ? "bg-emerald-600 text-white shadow-sm"
-              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-          }`}
+          className={`${ps.pill} ${hubTab === "ielts" ? ps.pillActive : ""}`}
         >
-          <Headphones className="h-4 w-4" />
-          {isEn
-            ? `IELTS Lessons & Shadowing (${lessons.length})`
-            : `Bài mẫu IELTS & Shadowing (${lessons.length})`}
+          <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="tabular-nums">
+            {isEn
+              ? `IELTS Lessons & Shadowing (${lessons.length})`
+              : `Bài mẫu IELTS & Shadowing (${lessons.length})`}
+          </span>
         </button>
       </div>
 
@@ -153,22 +148,19 @@ export function DictationHubClient({
       ) : (
         <div className="space-y-6">
           {/* Paste any YouTube URL Card */}
-          <Card className="border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 sm:p-6 dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-slate-950 dark:to-slate-950">
-            <div className="flex flex-col gap-4">
+          <Card className="border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col gap-3.5">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  <Link2 className="h-3.5 w-3.5" />
-                  {isEn ? "Practice with any English YouTube video" : "Luyện nghe với bất kỳ video YouTube tiếng Anh nào"}
-                </div>
-                <h2 className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
+                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
+                  <Link2 className="h-4 w-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                   {isEn
-                    ? "Paste a YouTube link to start sentence-by-sentence dictation"
+                    ? "Paste any YouTube link to start dictation"
                     : "Dán link YouTube bất kỳ để luyện chép chính tả từng câu"}
                 </h2>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                   {isEn
-                    ? "Auto-extracts & normalizes English captions into 5–12s sentences, with word-level diff, Vietnamese translation, IPA pronunciation, and SRT paste fallback."
-                    : "Tự động lấy & gom phụ đề tiếng Anh thành từng câu 5–12 giây, chấm lỗi từng từ, dịch tiếng Việt, tra phiên âm IPA và hỗ trợ dán SRT thủ công."}
+                    ? "Auto-extracts English captions into 5–12s sentences with word-level diff, Vietnamese translation, IPA lookup, and SRT paste fallback."
+                    : "Tự động lấy & gom phụ đề tiếng Anh thành từng câu 5–12 giây, chấm lỗi từng từ, dịch tiếng Việt, tra phiên âm IPA và hỗ trợ dán SRT."}
                 </p>
               </div>
 
@@ -185,17 +177,17 @@ export function DictationHubClient({
                   }}
                   placeholder="https://www.youtube.com/watch?v=... hoặc https://youtu.be/..."
                   aria-label={isEn ? "YouTube video URL" : "Đường dẫn video YouTube"}
-                  className="h-11 flex-1 rounded-xl border border-slate-300 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
-                <Button type="submit" size="default" className="h-11 px-5 shrink-0">
-                  <PlayCircle className="h-4 w-4" />
+                <Button type="submit" size="default" className="min-h-11 px-5 shrink-0">
+                  <PlayCircle className="h-4 w-4" aria-hidden="true" />
                   {isEn ? "Start Dictation" : "Luyện ngay"}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </form>
 
               {urlError && (
-                <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                   {urlError}
                 </p>
               )}
@@ -204,22 +196,22 @@ export function DictationHubClient({
 
           {/* Latest News Feed Header & Channel Filter */}
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
-                  <Tv className="h-5 w-5 text-emerald-600" />
+                <h2 className="flex items-center gap-2 text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  <Tv className="h-5 w-5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                   {isEn
                     ? "Latest News Clips (CNBC & CNN)"
                     : "Video tin tức mới nhất (CNBC & CNN)"}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {isEn
-                    ? "Updated automatically from official YouTube RSS feeds — click any video to practice."
-                    : "Cập nhật tự động từ RSS chính thức của YouTube (không cần API key) — bấm vào video để luyện ngay."}
+                    ? "Updated from official YouTube RSS feeds — pick any video to start practicing."
+                    : "Cập nhật từ RSS chính thức của YouTube — chọn bất kỳ video nào để bắt đầu nghe chép."}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
                 {(
                   [
                     { id: "all", label: isEn ? `All (${videos.length})` : `Tất cả (${videos.length})` },
@@ -233,11 +225,7 @@ export function DictationHubClient({
                     key={tab.id}
                     type="button"
                     onClick={() => setChannelFilter(tab.id)}
-                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                      channelFilter === tab.id
-                        ? "bg-emerald-600 text-white"
-                        : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
+                    className={`${ps.pill} tabular-nums ${channelFilter === tab.id ? ps.pillActive : ""}`}
                   >
                     {tab.label}
                   </button>
@@ -249,8 +237,10 @@ export function DictationHubClient({
                   disabled={feedLoading}
                   onClick={() => void handleRefreshFeed()}
                   title={isEn ? "Refresh latest videos" : "Tải lại video mới nhất"}
+                  aria-label={isEn ? "Refresh latest videos" : "Tải lại video mới nhất"}
+                  className="min-h-11 min-w-11 shrink-0"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${feedLoading ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`h-4 w-4 ${feedLoading ? "animate-spin" : ""}`} aria-hidden="true" />
                 </Button>
               </div>
             </div>

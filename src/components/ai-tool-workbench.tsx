@@ -18,6 +18,13 @@ import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { useAuthOwnerId } from "@/components/auth-hint-context";
+import {
+  PublicBreadcrumb,
+  PublicFilterPill,
+  PublicPageHeader,
+  PublicPageShell,
+  publicPageStyles as ps,
+} from "./public/page-shell";
 
 interface HistoryEntry {
   id: string;
@@ -137,42 +144,36 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
-      {/* Tool switcher strip */}
-      <div className="flex flex-wrap gap-2">
+    <PublicPageShell pattern="workspace">
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Onie Tools" : "Công cụ Onie", href: "/tools" },
+          { label: isEn ? tool.titleEn : tool.titleVi },
+        ]}
+      />
+
+      <PublicPageHeader
+        title={isEn ? tool.titleEn : tool.titleVi}
+        description={isEn ? tool.descriptionEn : tool.descriptionVi}
+        headingClassName="ht-pages-h1 text-2xl sm:text-3xl font-bold"
+      />
+
+      {/* Tool switcher rail */}
+      <nav aria-label={isEn ? "Switch AI tool" : "Chuyển công cụ"} className={ps.filterRail}>
         {allTools.map((t) => (
-          <Link
+          <PublicFilterPill
             key={t.slug}
             href={`/tools/${t.slug}`}
-            className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-              t.slug === tool.slug
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            }`}
-          >
-            {isEn ? t.titleEn : t.titleVi}
-          </Link>
+            label={isEn ? t.titleEn : t.titleVi}
+            active={t.slug === tool.slug}
+          />
         ))}
-        <Link
-          href="/tools/text-to-speech"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-        >
-          Text-to-Speech
-        </Link>
-      </div>
-
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {isEn ? tool.titleEn : tool.titleVi}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          {isEn ? tool.descriptionEn : tool.descriptionVi}
-        </p>
-      </div>
+        <PublicFilterPill href="/tools/text-to-speech" label="Text-to-Speech" />
+      </nav>
 
       {/* Main Split Workbench */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={ps.splitWorkspace}>
         {/* Input side */}
         <Card className="p-6">
           <form onSubmit={handleRun} className="space-y-4">
@@ -224,7 +225,7 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
                     onChange={(e) =>
                       setOptions((prev) => ({ ...prev, [opt.key]: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium dark:border-slate-700 dark:bg-slate-950"
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-950"
                   >
                     {opt.choices.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -300,7 +301,12 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
                   {meta.cached && <Badge variant="secondary">Cached</Badge>}
                   {meta.mocked && <Badge variant="amber">Demo Onie</Badge>}
                 </div>
-                <Button variant="outline" size="sm" onClick={handleCopy}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                onClick={handleCopy}
+              >
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -395,6 +401,6 @@ export function AiToolWorkbench({ tool, allTools }: AiToolWorkbenchProps) {
           </div>
         </Card>
       )}
-    </div>
+    </PublicPageShell>
   );
 }

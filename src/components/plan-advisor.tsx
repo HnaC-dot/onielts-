@@ -22,8 +22,8 @@ export function PlanAdvisor({ plans, promo, now, expiry, en, disabled, slug, onS
   const [exam, setExam] = useState("");
   const result = exam ? recommendPlan(plans, promo, exam, now, expiry) : null;
   return (
-    <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={event => {
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <form className="flex flex-wrap items-center gap-2.5" onSubmit={event => {
         event.preventDefault();
         if (!date || disabled) return;
         setExam(date);
@@ -31,14 +31,14 @@ export function PlanAdvisor({ plans, promo, now, expiry, en, disabled, slug, onS
         trackEvent("plan_recommendation", { result: suggestion.kind,
           plan_months: suggestion.kind === "suggested" ? suggestion.plan.duration_months : undefined });
       }}>
-        <label htmlFor="exam-date" className="grow text-sm font-bold">
+        <label htmlFor="exam-date" className="grow text-sm font-semibold text-slate-900 dark:text-white">
           {en ? "When is your IELTS exam?" : "Bạn dự định thi IELTS khi nào?"}
         </label>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <input id="exam-date" required type="date" min={getVietnamDateString(new Date(now))}
-            className="min-h-11 min-w-0 max-w-full flex-1 rounded-xl border bg-white px-2 dark:bg-slate-950 sm:flex-none"
+            className="min-h-11 min-w-0 max-w-full flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm dark:border-slate-700 dark:bg-slate-950 sm:flex-none"
             value={date} onChange={e => { setDate(e.target.value); setExam(""); }} />
-          <button disabled={!date || disabled} className="min-h-11 rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white disabled:opacity-60">
+          <button disabled={!date || disabled} className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition hover:border-emerald-600 hover:text-emerald-800 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 cursor-pointer">
             {en ? "Find a plan" : "Gợi ý gói"}
           </button>
         </div>

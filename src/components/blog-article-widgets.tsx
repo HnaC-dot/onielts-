@@ -61,16 +61,16 @@ export function BlogShareButtons({
       <button
         type="button"
         onClick={() => void handleCopy()}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
       >
         {copied ? (
           <>
-            <Check className="h-3.5 w-3.5 text-emerald-600" />
+            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
             {isEn ? "Copied!" : "Đã sao chép"}
           </>
         ) : (
           <>
-            <Copy className="h-3.5 w-3.5" />
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             {isEn ? "Copy link" : "Sao chép link"}
           </>
         )}
@@ -80,7 +80,7 @@ export function BlogShareButtons({
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-400"
+        className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-blue-400"
       >
         Facebook
       </a>
@@ -89,7 +89,7 @@ export function BlogShareButtons({
         href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
       >
         X / Twitter
       </a>
@@ -97,7 +97,7 @@ export function BlogShareButtons({
       <button
         type="button"
         onClick={() => void handleNativeShare()}
-        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-900 dark:text-sky-400 cursor-pointer"
+        className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-50 dark:border-slate-700 dark:bg-slate-900 dark:text-sky-400 cursor-pointer"
       >
         {isEn ? "More" : "Chia sẻ nhanh"}
       </button>
@@ -178,13 +178,13 @@ export function BlogNewsletterBox({
   };
 
   return (
-    <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-white to-sky-50/50 p-6 sm:p-8 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900">
+    <Card className="border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1.5 max-w-lg">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            <Mail className="h-3.5 w-3.5" />
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             {isEn ? "IELTS Weekly Digest" : "Bản tin tự học IELTS"}
-          </div>
+          </p>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             {isEn
               ? "Subscribe to get new articles via email"
@@ -222,10 +222,10 @@ export function BlogNewsletterBox({
               aria-label={
                 isEn ? "Email address" : "Địa chỉ email nhận bài mới"
               }
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
-            <Button type="submit" size="sm" disabled={submitting} className="py-2.5">
-              <Send className="h-3.5 w-3.5" />
+            <Button type="submit" size="sm" disabled={submitting} className="min-h-11 px-4">
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
               {submitting
                 ? isEn
                   ? "Sending..."

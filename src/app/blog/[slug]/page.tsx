@@ -50,6 +50,11 @@ import {
 } from "@/components/blog-article-widgets";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  PublicBreadcrumb,
+  PublicPageShell,
+  publicPageStyles as ps,
+} from "@/components/public/page-shell";
 
 export async function generateMetadata({
   params,
@@ -176,7 +181,8 @@ export default async function BlogDetailPage({
   const faqJsonLd = faqItems.length > 0 ? buildFaqPageJsonLd(faqItems) : null;
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6">
+    <PublicPageShell width="narrow" pattern="editorial">
+      <article className="space-y-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
@@ -207,15 +213,13 @@ export default async function BlogDetailPage({
         </div>
       )}
 
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/" className="hover:text-emerald-700 dark:hover:text-emerald-400">
-          {isEn ? "Home" : "Trang chủ"}
-        </Link>
-        <span>/</span>
-        <Link href="/blog" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-          {isEn ? "Blog" : "Blog & Mẹo thi"}
-        </Link>
-      </nav>
+      <PublicBreadcrumb
+        items={[
+          { label: isEn ? "Home" : "Trang chủ", href: "/" },
+          { label: isEn ? "Blog" : "Blog & Mẹo thi", href: "/blog" },
+          { label: post.category },
+        ]}
+      />
 
       <Card className="overflow-hidden">
         <BlogCover
@@ -373,7 +377,7 @@ export default async function BlogDetailPage({
           <AnnotationSurface contextId={`blog:${post.slug}:${isEn ? "en" : "vi"}`} source={isEn ? post.title_en : post.title_vi}>
             <div
             data-heading-scope="blog"
-            className="cms-richtext border-t border-slate-100 pt-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300 [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24"
+            className={`cms-richtext border-t border-slate-100 pt-6 text-slate-800 dark:border-slate-800 dark:text-slate-200 [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24 ${ps.editorialProse}`}
             dangerouslySetInnerHTML={{ __html: htmlWithAnchors }}
             />
           </AnnotationSurface>
@@ -559,6 +563,7 @@ export default async function BlogDetailPage({
           </div>
         </section>
       )}
-    </article>
+      </article>
+    </PublicPageShell>
   );
 }

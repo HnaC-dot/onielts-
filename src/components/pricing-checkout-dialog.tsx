@@ -100,9 +100,9 @@ export function PricingCheckoutDialog({
             type="button"
             onClick={onClose}
             aria-label={isEn ? "Close payment details" : "Đóng thông tin thanh toán"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -141,7 +141,7 @@ export function PricingCheckoutDialog({
               <p className="text-xs text-slate-500">
                 {isEn ? "Order Code" : "Mã đơn hàng"}: <strong>#{checkout.orderCode}</strong>
               </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+              <p className="mt-1 text-2xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
                 {formatVnd(checkout.amountVnd)}
               </p>
               {checkout.discountVnd > 0 && (
