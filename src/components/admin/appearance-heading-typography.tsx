@@ -42,6 +42,7 @@ import {
   type HeadingWeightPreset,
 } from "@/lib/heading-typography";
 import type { HomeSectionConfig, ThemeConfig } from "@/lib/appearance-shared";
+import { ConfirmDialog } from "./confirm-dialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +69,7 @@ export function AppearanceHeadingTypography({
   const [previewViewport, setPreviewViewport] = useState<keyof typeof previewWidths>(
     "desktop"
   );
+  const [resetOpen, setResetOpen] = useState(false);
   const [showCssVars, setShowCssVars] = useState(false);
 
   const areaCfg = value[activeArea] ?? DEFAULT_HEADING_TYPOGRAPHY[activeArea];
@@ -166,21 +168,26 @@ export function AppearanceHeadingTypography({
       {/* Dynamically load any Google Fonts selected in draft for real-time preview */}
       {previewFontHref && <link rel="stylesheet" href={previewFontHref} />}
 
-      {/* Top Info Banner */}
+      <ConfirmDialog
+        open={resetOpen}
+        title={`Khôi phục kiểu chữ cho “${areaMeta.label}”?`}
+        description="Các cỡ chữ, phông và căn lề đang chỉnh ở khu vực này sẽ trở về mặc định. Bản đang xuất bản được giữ nguyên."
+        confirmLabel="Khôi phục kiểu chữ"
+        destructive={false}
+        onCancel={() => setResetOpen(false)}
+        onConfirm={() => {
+          resetActiveArea();
+          setResetOpen(false);
+        }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-900/60">
         <div className="space-y-0.5">
           <p className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
             <Type className="h-4 w-4 text-emerald-600" />
-            Kiểu chữ tiêu đề theo từng khu vực (CSS Variables co giãn{" "}
-            <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">
-              clamp()
-            </code>
-            )
+            Kiểu tiêu đề theo từng khu vực
           </p>
           <p className="text-[11px] text-slate-600 dark:text-slate-400">
-            Ô nhập tiêu đề trong CMS vẫn giữ nguyên văn bản thuần (cho{" "}
-            <code>&lt;title&gt;</code>, <code>og:title</code>, slug, sitemap, menu,
-            breadcrumb). Khi chưa chỉnh gì, giá trị mặc định khớp 100% giao diện hiện có.
+            Các thay đổi về kiểu chữ không ảnh hưởng tới văn bản tiêu đề, URL hay SEO.
           </p>
         </div>
 
@@ -202,7 +209,7 @@ export function AppearanceHeadingTypography({
 
       {/* 5-Area Selector Pills */}
       <div
-        role="tablist"
+        role="group"
         aria-label="Chọn khu vực chỉnh kiểu chữ tiêu đề"
         className="flex flex-wrap gap-2"
       >
@@ -216,12 +223,11 @@ export function AppearanceHeadingTypography({
             <button
               key={area.id}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setActiveArea(area.id)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                 active
-                  ? "bg-emerald-600 text-white shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
               }`}
             >
@@ -257,7 +263,7 @@ export function AppearanceHeadingTypography({
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={resetActiveArea}
+                onClick={() => setResetOpen(true)}
                 className="text-xs text-slate-600 hover:text-emerald-700"
               >
                 <RotateCcw className="h-3.5 w-3.5" />

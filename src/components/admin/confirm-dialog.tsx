@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import { useLocale } from "next-intl";
 import { AlertTriangle, X } from "lucide-react";
 import { AdminDialog } from "./admin-dialog";
 import { Button } from "@/components/ui/button";
@@ -21,22 +21,23 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = "Xác nhận",
-  cancelLabel = "Hủy",
+  confirmLabel,
+  cancelLabel,
   destructive = true,
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const en = useLocale() === "en";
   if (!open) return null;
 
   return (
     <AdminDialog label={title} onClose={loading ? undefined : onCancel}>
       <div className="max-h-full w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+        <div className="flex items-start justify-between gap-2 wrap-anywhere">
+          <div className="flex min-w-0 items-start gap-3">
             <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              className={`hidden sm:flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                 destructive
                   ? "bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400"
                   : "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
@@ -51,7 +52,7 @@ export function ConfirmDialog({
               >
                 {title}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {description}
               </p>
             </div>
@@ -60,7 +61,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            aria-label="Đóng"
+            aria-label={en ? "Close" : "Đóng"}
             className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -74,21 +75,18 @@ export function ConfirmDialog({
             size="sm"
             onClick={onCancel}
             disabled={loading}
+            className="min-h-11 h-auto whitespace-normal"
           >
-            {cancelLabel}
+            {cancelLabel ?? (en ? "Cancel" : "Hủy")}
           </Button>
           <Button
             type="button"
             size="sm"
             onClick={() => onConfirm()}
             disabled={loading}
-            className={
-              destructive
-                ? "bg-red-600 hover:bg-red-700 text-white"
-                : undefined
-            }
+            className={`min-h-11 h-auto whitespace-normal ${destructive ? "bg-red-600 hover:bg-red-700 text-white" : ""}`}
           >
-            {loading ? "Đang xử lý..." : confirmLabel}
+            {loading ? (en ? "Working…" : "Đang xử lý…") : confirmLabel ?? (en ? "Confirm" : "Xác nhận")}
           </Button>
         </div>
       </div>

@@ -1,23 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  Copy,
   ExternalLink,
-  PenTool,
-  Pencil,
   Plus,
   Save,
-  Search,
-  Trash2,
 } from "lucide-react";
 import type { ContentPublishStatus, SeoMeta, WritingExercise } from "@/lib/types";
 import { WRITING_CRITERIA_OPTIONS } from "@/lib/learning-cms-shared";
 import { slugifyVi } from "@/lib/seo-utils";
+import { LearningList, RemoveDraftItem, useLearningList, type LearningPage } from "./learning-list";
+import styles from "./management.module.css";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SeoPanel } from "./seo-panel";
@@ -116,13 +113,15 @@ function exerciseToForm(ex: WritingExercise): WritingExerciseForm {
 }
 
 export function WritingExercisesCmsClient({
-  initialItems,
+  initial,
+  canDelete,
 }: {
-  initialItems: WritingExercise[];
+  initial: LearningPage<WritingExercise>;
+  canDelete: boolean;
 }) {
   const toast = useAdminToast();
-  const [items, setItems] = useState<WritingExercise[]>(initialItems);
-  const [search, setSearch] = useState("");
+  const list = useLearningList("writing-exercises", initial);
+  const { en, reloadItems } = list;
   const [editing, setEditing] = useState<WritingExerciseForm | null>(null);
   const [slugLocked, setSlugLocked] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -140,23 +139,6 @@ export function WritingExercisesCmsClient({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty, editing]);
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((ex) => {
-      if (!q) return true;
-      const hay = `${ex.title_vi} ${ex.title_en} ${ex.slug} ${ex.topic} ${ex.targetSkill}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [items, search]);
-
-  const reloadItems = async () => {
-    const res = await fetch("/api/admin/learning/writing-exercises?pageSize=100");
-    if (res.ok) {
-      const data = await res.json();
-      setItems(data.items ?? []);
-    }
-  };
 
   const updateForm = (patch: Partial<WritingExerciseForm>) => {
     setEditing((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -242,7 +224,7 @@ export function WritingExercisesCmsClient({
           : "Đã tạo bài tập nâng cấp câu mới!"
       );
       setDirty(false);
-      await reloadItems();
+      reloadItems();
       setEditing(exerciseToForm(data.item));
       setSlugLocked(true);
     } finally {
@@ -260,7 +242,7 @@ export function WritingExercisesCmsClient({
       return;
     }
     toast.success("Đã nhân bản bài tập thành bản nháp!");
-    await reloadItems();
+    reloadItems();
   };
 
   const handleDelete = async () => {
@@ -278,7 +260,7 @@ export function WritingExercisesCmsClient({
       }
       toast.success(`Đã xóa bài tập "${deleteTarget.title_vi}".`);
       setDeleteTarget(null);
-      await reloadItems();
+      reloadItems();
     } finally {
       setDeleting(false);
     }
@@ -287,8 +269,8 @@ export function WritingExercisesCmsClient({
   if (editing) {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className={styles.editorBar}>
+          <div>
             <Button
               type="button"
               variant="outline"
@@ -327,10 +309,10 @@ export function WritingExercisesCmsClient({
         <Card className="p-5 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="writing-editing-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Tiêu đề bài tập (VI) *
               </label>
-              <input
+              <input id="writing-editing-title_vi"
                 type="text"
                 value={editing.title_vi}
                 onChange={(e) => {
@@ -345,10 +327,10 @@ export function WritingExercisesCmsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="writing-editing-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Tiêu đề bài tập (EN)
               </label>
-              <input
+              <input id="writing-editing-title_en"
                 type="text"
                 value={editing.title_en}
                 onChange={(e) => updateForm({ title_en: e.target.value })}
@@ -359,10 +341,10 @@ export function WritingExercisesCmsClient({
 
           <div className="grid gap-4 sm:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="writing-editing-slug" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Slug *
               </label>
-              <input
+              <input id="writing-editing-slug"
                 type="text"
                 value={editing.slug}
                 onChange={(e) => {
@@ -373,10 +355,10 @@ export function WritingExercisesCmsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="writing-editing-topic" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Chủ đề (Topic) *
               </label>
-              <input
+              <input id="writing-editing-topic"
                 type="text"
                 value={editing.topic}
                 onChange={(e) => updateForm({ topic: e.target.value })}
@@ -385,10 +367,10 @@ export function WritingExercisesCmsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="writing-editing-status" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Trạng thái
               </label>
-              <select
+              <select id="writing-editing-status"
                 value={editing.status}
                 onChange={(e) =>
                   updateForm({ status: e.target.value as ContentPublishStatus })
@@ -400,10 +382,10 @@ export function WritingExercisesCmsClient({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="writing-editing-sort_order" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Thứ tự
               </label>
-              <input
+              <input id="writing-editing-sort_order"
                 type="number"
                 min={0}
                 value={editing.sort_order}
@@ -463,7 +445,7 @@ export function WritingExercisesCmsClient({
 
         {/* Sentences Editor */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               Danh sách câu thực hành Band 5.5 → Band 8.0+ ({editing.sentences.length} câu)
             </h2>
@@ -483,7 +465,7 @@ export function WritingExercisesCmsClient({
 
           {editing.sentences.map((s, idx) => (
             <Card key={s.id} className="p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
                 <Badge>Câu #{idx + 1}</Badge>
                 <div className="flex items-center gap-1">
                   <Button
@@ -491,6 +473,7 @@ export function WritingExercisesCmsClient({
                     size="sm"
                     variant="ghost"
                     disabled={idx === 0}
+                    aria-label={`Chuyển câu ${idx + 1} lên`}
                     onClick={() => moveSentence(idx, idx - 1)}
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
@@ -500,34 +483,30 @@ export function WritingExercisesCmsClient({
                     size="sm"
                     variant="ghost"
                     disabled={idx === editing.sentences.length - 1}
+                    aria-label={`Chuyển câu ${idx + 1} xuống`}
                     onClick={() => moveSentence(idx, idx + 1)}
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="text-red-600"
+                  <RemoveDraftItem
+                    name={`câu ${idx + 1}`}
                     disabled={editing.sentences.length <= 1}
-                    onClick={() =>
+                    onRemove={() =>
                       updateForm({
                         sentences: editing.sentences.filter((_, i) => i !== idx),
                       })
                     }
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  />
                 </div>
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="space-y-3">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-amber-800 dark:text-amber-300">
+                    <label htmlFor={`writing-s-weakSentence-${idx}`} className="mb-1 block text-sm font-semibold text-amber-800 dark:text-amber-300">
                       Câu gốc mức Band 5.5 *
                     </label>
-                    <textarea
+                    <textarea id={`writing-s-weakSentence-${idx}`}
                       rows={2}
                       value={s.weakSentence}
                       onChange={(e) =>
@@ -538,10 +517,10 @@ export function WritingExercisesCmsClient({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <label htmlFor={`writing-s-issue_vi-${idx}`} className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                       Phân tích điểm yếu (VI) *
                     </label>
-                    <input
+                    <input id={`writing-s-issue_vi-${idx}`}
                       type="text"
                       value={s.issue_vi}
                       onChange={(e) =>
@@ -552,10 +531,10 @@ export function WritingExercisesCmsClient({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <label htmlFor={`writing-s-hint_vi-${idx}`} className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                       Gợi ý nâng cấp cho học viên (VI) *
                     </label>
-                    <input
+                    <input id={`writing-s-hint_vi-${idx}`}
                       type="text"
                       value={s.hint_vi}
                       onChange={(e) =>
@@ -569,10 +548,10 @@ export function WritingExercisesCmsClient({
 
                 <div className="space-y-3">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    <label htmlFor={`writing-s-band8Model-${idx}`} className="mb-1 block text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                       Câu mẫu chuẩn Band 8.0+ *
                     </label>
-                    <textarea
+                    <textarea id={`writing-s-band8Model-${idx}`}
                       rows={3}
                       value={s.band8Model}
                       onChange={(e) =>
@@ -583,10 +562,10 @@ export function WritingExercisesCmsClient({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <label htmlFor={`writing-s-upgradesText-${idx}`} className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                       Cụm từ ăn điểm (Key Upgrades — cách nhau bằng dấu phẩy)
                     </label>
-                    <input
+                    <input id={`writing-s-upgradesText-${idx}`}
                       type="text"
                       value={s.upgradesText}
                       onChange={(e) =>
@@ -622,112 +601,31 @@ export function WritingExercisesCmsClient({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý Bài tập nâng cấp câu viết (Band 5.5 → 8.0+)
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Soạn các bộ câu gốc Band 5.5, điểm yếu, gợi ý và câu mẫu Band 8.0+ theo từng tiêu chí Writing IELTS.
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setEditing(createEmptyExercise());
-            setSlugLocked(false);
-            setDirty(false);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Tạo bài tập mới
-        </Button>
-      </div>
-
-      <Card className="p-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tiêu đề, chủ đề, tiêu chí..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-          />
-        </div>
-        <Badge variant="secondary">{filteredItems.length} bộ bài tập</Badge>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filteredItems.map((ex) => (
-          <Card key={ex.id} className="flex flex-col justify-between p-5 space-y-4">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge>{ex.topic}</Badge>
-                  <Badge variant={ex.status === "draft" ? "secondary" : "default"}>
-                    {ex.status === "draft" ? "Nháp" : "Đang hiện"}
-                  </Badge>
-                </div>
-                <PenTool className="h-4 w-4 text-emerald-600" />
-              </div>
-
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                {ex.title_vi}
-              </h2>
-              <p className="rounded-xl bg-slate-50 p-3 text-xs italic text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-                “{ex.sentences[0]?.weakSentence ?? "Chưa có câu"}”
-              </p>
-              <p className="text-xs text-slate-500">
-                {ex.sentences.length} câu thực hành · {ex.targetSkill}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setEditing(exerciseToForm(ex));
-                    setSlugLocked(true);
-                    setDirty(false);
-                  }}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Sửa
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleDuplicate(ex)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Link
-                  href={`/writing/exercises?slug=${ex.slug}`}
-                  target="_blank"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-red-600"
-                onClick={() => setDeleteTarget(ex)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <LearningList
+        list={list}
+        title={en ? "Writing exercises" : "Nâng cấp câu viết"}
+        createLabel={en ? "New exercise" : "Tạo bài tập"}
+        searchLabel={en ? "Search title, topic or skill" : "Tìm tiêu đề, chủ đề, kỹ năng"}
+        onCreate={() => {
+          setEditing(createEmptyExercise());
+          setSlugLocked(false);
+          setDirty(false);
+        }}
+        onEdit={item => {
+          setEditing(exerciseToForm(item));
+          setSlugLocked(true);
+          setDirty(false);
+        }}
+        onDuplicate={handleDuplicate}
+        onDelete={canDelete ? setDeleteTarget : undefined}
+        describe={item => ({
+          published: item.status !== "draft",
+          preview: `/writing/exercises?slug=${item.slug}`,
+          summary: <>{item.topic} · {item.targetSkill} · {item.sentences.length} {en ? "sentences" : "câu"}</>,
+          details: <q>{item.sentences[0]?.weakSentence ?? "—"}</q>,
+        })}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -738,6 +636,6 @@ export function WritingExercisesCmsClient({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
-    </div>
+    </>
   );
 }

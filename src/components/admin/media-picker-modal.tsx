@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   FileAudio,
@@ -16,6 +16,7 @@ import type { MediaAsset } from "@/lib/types";
 import { uploadCmsFile } from "@/lib/media-upload-client";
 import { compressImageIfNeeded } from "@/lib/image-compress";
 import { useAdminToast } from "./toast-provider";
+import { ListPager } from "./management-controls";
 import { AdminDialog } from "./admin-dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,18 +36,26 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function MediaPickerModal({
-  open,
+export function MediaPickerModal({ open, ...props }: MediaPickerModalProps) {
+  return open ? <MediaPicker {...props} /> : null;
+}
+
+function MediaPicker({
   onClose,
   onSelect,
   acceptKind = "all",
   defaultFolder = "blog",
   title = "Chọn từ Thư viện Media",
-}: MediaPickerModalProps) {
+}: Omit<MediaPickerModalProps, "open">) {
   const toast = useAdminToast();
+  const requestId = useRef(0);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
   const [items, setItems] = useState<MediaAsset[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [uploaded, setUploaded] = useState("");
   const [uploading, setUploading] = useState(false);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<"all" | "image" | "svg" | "audio" | "pdf">(
@@ -55,12 +64,16 @@ export function MediaPickerModal({
   const [selected, setSelected] = useState<MediaAsset | null>(null);
 
   const loadAssets = useCallback(
-    async (searchText: string, filterKind: string) => {
+    async (searchText: string, filterKind: string, nextPage = 1) => {
+      const current = ++requestId.current;
+      setSelected(null);
+      setUploaded("");
+      setSearch(searchText);
       setLoading(true);
       setLoadFailed(false);
       try {
         const params = new URLSearchParams({
-          page: "1",
+          page: String(nextPage),
           pageSize: "24",
           kind: filterKind,
           includeUsage: "0",
@@ -69,43 +82,43 @@ export function MediaPickerModal({
         const res = await fetch(`/api/admin/media?${params.toString()}`);
         if (!res.ok) throw new Error();
         const data = await res.json();
+        if (current !== requestId.current) return;
         setItems(data.items ?? []);
+        setPage(data.page ?? nextPage);
+        setTotal(data.total ?? 0);
       } catch {
+        if (current !== requestId.current) return;
         setItems([]);
         setLoadFailed(true);
       } finally {
-        setLoading(false);
+        if (current === requestId.current) setLoading(false);
       }
     },
     []
   );
 
   useEffect(() => {
-    if (!open) return;
     let cancelled = false;
-    (async () => {
-      if (!cancelled) {
-        await loadAssets("", acceptKind);
-      }
-    })();
+    queueMicrotask(() => {
+      if (!cancelled) void loadAssets("", acceptKind);
+    });
     return () => {
       cancelled = true;
     };
-  }, [open, acceptKind, loadAssets]);
-
-  if (!open) return null;
+  }, [acceptKind, loadAssets]);
 
   const handleQuickUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setUploaded("");
     setUploading(true);
     try {
       const processed = await compressImageIfNeeded(file);
       const asset = await uploadCmsFile(processed, defaultFolder);
       setItems((prev) => [asset, ...prev]);
       setSelected(asset);
-      toast.success(
+      setUploaded(
         processed.wasCompressed
           ? `Đã nén & tải lên ${asset.filename} (${formatBytes(processed.originalSize)} → ${formatBytes(processed.compressedSize)})`
           : `Đã tải lên ${asset.filename}`
@@ -121,7 +134,7 @@ export function MediaPickerModal({
     <AdminDialog label={title} onClose={onClose}>
       <div className="max-h-full w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="[@media(min-height:520px)]:sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             {title}
           </h2>
@@ -136,23 +149,26 @@ export function MediaPickerModal({
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/70 px-5 py-3 dark:border-slate-800 dark:bg-slate-950/50">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void loadAssets(q, kind);
-            }}
-            className="flex flex-1 flex-wrap items-center gap-2 min-w-[220px]"
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-background px-3 py-3">
+          <div
+            role="search"
+            className="flex min-w-0 flex-1 basis-96 flex-wrap items-center gap-2"
           >
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <div className="relative min-w-0 flex-1 basis-44">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 aria-label="Tìm theo tên hoặc mô tả tệp"
                 value={q}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    if (!loading && !uploading) void loadAssets(q, kind);
+                  }
+                }}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Tìm theo tên file hoặc alt text..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                placeholder="Tên hoặc mô tả tệp"
+                className="min-h-11 w-full rounded-xl border border-border bg-surface pl-9 pr-3 text-base"
               />
             </div>
             <select
@@ -163,26 +179,26 @@ export function MediaPickerModal({
                 void loadAssets(q, next);
               }}
               aria-label="Lọc loại file"
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+              className="min-h-11 min-w-0 flex-1 basis-36 rounded-xl border border-border bg-surface px-2 text-base"
             >
               <option value="all">Tất cả</option>
-              <option value="image">Ảnh (PNG/JPG/WEBP)</option>
+              <option value="image">Hình ảnh</option>
               <option value="svg">Sơ đồ SVG</option>
-              <option value="audio">Âm thanh MP3/WAV</option>
+              <option value="audio">Âm thanh</option>
               <option value="pdf">Tài liệu PDF</option>
             </select>
-            <Button type="submit" aria-label="Tìm tệp" size="sm" variant="outline" disabled={loading}>
+            <Button type="button" onClick={() => void loadAssets(q, kind)} aria-label="Tìm tệp" className="min-h-11 min-w-11" size="sm" variant="outline" disabled={loading || uploading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
-          </form>
+          </div>
 
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 focus-within:ring-2 focus-within:ring-offset-2 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 focus-within:ring-2 focus-within:ring-offset-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
             <Upload className="h-3.5 w-3.5" />
             {uploading ? "Đang tải lên..." : "Tải file mới"}
             <input
               type="file"
               className="sr-only"
-              disabled={uploading}
+              disabled={uploading || loading}
               accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,audio/mpeg,audio/mp3,audio/wav,audio/ogg,application/pdf"
               onChange={handleQuickUpload}
             />
@@ -192,14 +208,17 @@ export function MediaPickerModal({
         <p className="px-5 py-2 text-xs text-slate-500">Ảnh ≤ 5 MB · SVG ≤ 2 MB · PDF ≤ 10 MB · Âm thanh ≤ 25 MB</p>
         {/* Grid */}
         <div className="p-4">
+          {uploaded && <p role="status" className="mb-3 text-sm text-muted-foreground wrap-anywhere">{uploaded}</p>}
           {items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 py-14 text-center text-xs text-slate-500 dark:border-slate-800">
+            <div role="status" className="py-3 text-center text-sm text-muted-foreground">
               <ImageIcon className="mx-auto mb-2 h-7 w-7 opacity-40" />
               {loading
                 ? "Đang tải thư viện Media..."
                 : loadFailed
                   ? "Không tải được thư viện. Bấm Tìm tệp để thử lại."
-                  : "Chưa có tệp phù hợp. Chọn Tải file mới để thêm tệp."}
+                  : search.trim() || kind !== "all"
+                    ? "Không có tệp phù hợp. Đổi bộ lọc hoặc tải tệp mới."
+                    : "Thư viện trống. Chọn Tải file mới để thêm tệp."}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -211,14 +230,19 @@ export function MediaPickerModal({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setSelected(item)}
+                    aria-pressed={isSelected}
+                    disabled={loading || uploading}
+                    onClick={() => {
+                      setSelected(item);
+                      setUploaded("");
+                    }}
                     className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                       isSelected
                         ? "border-emerald-500 ring-2 ring-emerald-500/30"
                         : "border-slate-200 hover:border-emerald-300 dark:border-slate-800"
                     }`}
                   >
-                    <div className="relative flex h-28 items-center justify-center bg-slate-100 dark:bg-slate-950">
+                    <div className="relative flex h-24 w-full items-center justify-center bg-slate-100 dark:bg-slate-950">
                       {isVisual ? (
                         <img
                           src={item.public_url}
@@ -240,7 +264,7 @@ export function MediaPickerModal({
                       <p className="truncate text-[11px] font-semibold text-slate-900 dark:text-white">
                         {item.filename}
                       </p>
-                      <div className="flex items-center justify-between text-[10px] text-slate-500">
+                      <div className="flex flex-wrap items-center justify-between text-xs text-slate-500">
                         <span>{formatBytes(item.size_bytes)}</span>
                         <Badge variant="secondary">{item.folder}</Badge>
                       </div>
@@ -252,11 +276,16 @@ export function MediaPickerModal({
           )}
         </div>
 
+        {total > 24 && (
+          <ListPager page={page} pages={Math.ceil(total / 24)} total={total} loading={loading || uploading}
+            onChange={(next) => void loadAssets(search, kind, next)} />
+        )}
+
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:sticky sm:bottom-0 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 [@media(min-height:520px)]:sticky bottom-0 dark:border-slate-800 dark:bg-slate-900">
           <div className="min-w-0 flex-1 basis-48 text-xs text-slate-500">
             {selected ? (
-              <span className="truncate block">
+              <span title={selected.filename} className="block line-clamp-2 wrap-anywhere">
                 Đã chọn: <strong className="text-slate-900 dark:text-white">{selected.filename}</strong>{" "}
                 ({formatBytes(selected.size_bytes)}
                 {selected.width && selected.height ? ` · ${selected.width}×${selected.height}` : ""})
@@ -272,7 +301,7 @@ export function MediaPickerModal({
             <Button
               type="button"
               size="sm"
-              disabled={!selected}
+              disabled={!selected || uploading || loading}
               onClick={() => {
                 if (selected) {
                   onSelect(selected);

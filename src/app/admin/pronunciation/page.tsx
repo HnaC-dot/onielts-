@@ -11,10 +11,10 @@ export const metadata = {
 };
 
 export default async function AdminPronunciationPage() {
-  await requireStaffPage("editor");
-  const { items } = await listLearningItems("pronunciation", {
+  const staff = await requireStaffPage("editor");
+  const initial = await listLearningItems("pronunciation", {
     page: 1,
-    pageSize: 100,
+    pageSize: 15,
   });
-  return <PronunciationCmsClient initialItems={items} />;
+  return <PronunciationCmsClient initial={initial} canDelete={staff.role === "admin"} />;
 }

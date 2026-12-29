@@ -13,6 +13,8 @@ import {
 import type { MediaAsset, SiteGeneralSettings } from "@/lib/types";
 import { useAdminToast } from "./toast-provider";
 import { MediaPickerModal } from "./media-picker-modal";
+import { AdminTitle } from "./admin-title";
+import styles from "./management.module.css";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -42,6 +44,8 @@ export function SettingsCmsClient({
       }
       if (data.settings) setSettings(data.settings);
       toast.success("Đã lưu Cài đặt chung website thành công!");
+    } catch {
+      toast.error("Không thể lưu cài đặt. Các thay đổi vẫn còn trong biểu mẫu.");
     } finally {
       setSaving(false);
     }
@@ -49,15 +53,8 @@ export function SettingsCmsClient({
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Cài đặt chung Website
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Quản lý thương hiệu, thông tin liên hệ, mạng xã hội, chân trang và thanh thông báo toàn trang (chỉ Admin).
-          </p>
-        </div>
+      <div className={styles.editorBar}>
+        <AdminTitle>Cài đặt chung</AdminTitle>
         <Button type="submit" size="sm" disabled={saving}>
           <Save className="h-4 w-4" />
           {saving ? "Đang lưu..." : "Lưu tất cả cài đặt"}
@@ -65,18 +62,18 @@ export function SettingsCmsClient({
       </div>
 
       {/* Brand & Logo */}
-      <Card className="p-5 space-y-4">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+      <Card className="p-4 sm:p-5 space-y-4">
+        <h2 className="flex items-center gap-2 font-bold text-foreground">
           <Settings className="h-4 w-4 text-emerald-600" />
           Thương hiệu &amp; Khẩu hiệu
-        </div>
+        </h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-siteName" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Tên website *
             </label>
-            <input
+            <input id="settings-settings-siteName"
               type="text"
               required
               value={settings.siteName}
@@ -85,11 +82,11 @@ export function SettingsCmsClient({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-logoUrl" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Logo tùy chỉnh (chọn từ Media Library)
             </label>
             <div className="flex gap-2">
-              <input
+              <input id="settings-settings-logoUrl"
                 type="text"
                 value={settings.logoUrl}
                 onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
@@ -118,10 +115,10 @@ export function SettingsCmsClient({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-taglineVi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Khẩu hiệu / Mô tả chân trang (VI)
             </label>
-            <textarea
+            <textarea id="settings-settings-taglineVi"
               rows={2}
               value={settings.taglineVi}
               onChange={(e) => setSettings({ ...settings, taglineVi: e.target.value })}
@@ -129,10 +126,10 @@ export function SettingsCmsClient({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-taglineEn" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Khẩu hiệu / Mô tả chân trang (EN)
             </label>
-            <textarea
+            <textarea id="settings-settings-taglineEn"
               rows={2}
               value={settings.taglineEn}
               onChange={(e) => setSettings({ ...settings, taglineEn: e.target.value })}
@@ -142,10 +139,10 @@ export function SettingsCmsClient({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label htmlFor="settings-settings-disclaimerVi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             Thông báo miễn trừ trách nhiệm IELTS ở chân trang (VI)
           </label>
-          <textarea
+          <textarea id="settings-settings-disclaimerVi"
             rows={2}
             value={settings.disclaimerVi}
             onChange={(e) => setSettings({ ...settings, disclaimerVi: e.target.value })}
@@ -154,10 +151,10 @@ export function SettingsCmsClient({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label htmlFor="settings-settings-footerCopyrightVi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
             Dòng bản quyền chân trang (dùng <code>{"{year}"}</code> cho năm hiện tại)
           </label>
-          <input
+          <input id="settings-settings-footerCopyrightVi"
             type="text"
             value={settings.footerCopyrightVi}
             onChange={(e) =>
@@ -169,12 +166,12 @@ export function SettingsCmsClient({
       </Card>
 
       {/* Top Announcement Bar */}
-      <Card className="p-5 space-y-4">
+      <Card className="p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+          <h2 className="flex items-center gap-2 font-bold text-foreground">
             <Bell className="h-4 w-4 text-amber-500" />
             Thanh thông báo nổi bật trên cùng (Announcement Bar)
-          </div>
+          </h2>
           <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
             <input
               type="checkbox"
@@ -190,10 +187,10 @@ export function SettingsCmsClient({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-announcementTextVi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Nội dung thông báo (VI)
             </label>
-            <input
+            <input id="settings-settings-announcementTextVi"
               type="text"
               value={settings.announcementTextVi}
               onChange={(e) =>
@@ -203,10 +200,10 @@ export function SettingsCmsClient({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-announcementTextEn" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Nội dung thông báo (EN)
             </label>
-            <input
+            <input id="settings-settings-announcementTextEn"
               type="text"
               value={settings.announcementTextEn}
               onChange={(e) =>
@@ -216,10 +213,10 @@ export function SettingsCmsClient({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-announcementHref" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Đường dẫn khi bấm vào
             </label>
-            <input
+            <input id="settings-settings-announcementHref"
               type="text"
               value={settings.announcementHref}
               onChange={(e) =>
@@ -234,16 +231,16 @@ export function SettingsCmsClient({
 
       {/* Contact & Social */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+        <Card className="p-4 sm:p-5 space-y-3">
+          <h2 className="flex items-center gap-2 font-bold text-foreground">
             <Mail className="h-4 w-4 text-emerald-600" />
             Thông tin liên hệ hỗ trợ
-          </div>
+          </h2>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-supportEmail" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Email hỗ trợ
             </label>
-            <input
+            <input id="settings-settings-supportEmail"
               type="email"
               value={settings.supportEmail}
               onChange={(e) =>
@@ -254,10 +251,10 @@ export function SettingsCmsClient({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-hotline" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Hotline / Zalo hỗ trợ
             </label>
-            <input
+            <input id="settings-settings-hotline"
               type="text"
               value={settings.hotline}
               onChange={(e) => setSettings({ ...settings, hotline: e.target.value })}
@@ -266,10 +263,10 @@ export function SettingsCmsClient({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label htmlFor="settings-settings-address" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
               Địa chỉ
             </label>
-            <input
+            <input id="settings-settings-address"
               type="text"
               value={settings.address}
               onChange={(e) => setSettings({ ...settings, address: e.target.value })}
@@ -278,18 +275,18 @@ export function SettingsCmsClient({
           </div>
         </Card>
 
-        <Card className="p-5 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+        <Card className="p-4 sm:p-5 space-y-3">
+          <h2 className="flex items-center gap-2 font-bold text-foreground">
             <Globe className="h-4 w-4 text-emerald-600" />
             Liên kết Mạng xã hội (chân trang &amp; JSON-LD)
-          </div>
+          </h2>
           <p className="text-[11px] text-slate-500">
             Nhập đường dẫn kênh/trang chính thức của Ôn IELTS (VD: <code>https://youtube.com/@onielts</code>). Để trống nếu chưa có kênh — link trang chủ chung như <code>https://youtube.com</code> sẽ tự động ẩn ở chân trang.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold">YouTube URL</label>
-              <input
+              <label htmlFor="settings-settings-socialYoutube" className="mb-1 block text-sm font-semibold">YouTube URL</label>
+              <input id="settings-settings-socialYoutube"
                 type="url"
                 value={settings.socialYoutube}
                 onChange={(e) =>
@@ -300,8 +297,8 @@ export function SettingsCmsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">Facebook URL</label>
-              <input
+              <label htmlFor="settings-settings-socialFacebook" className="mb-1 block text-sm font-semibold">Facebook URL</label>
+              <input id="settings-settings-socialFacebook"
                 type="url"
                 value={settings.socialFacebook}
                 onChange={(e) =>
@@ -312,8 +309,8 @@ export function SettingsCmsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">TikTok URL</label>
-              <input
+              <label htmlFor="settings-settings-socialTiktok" className="mb-1 block text-sm font-semibold">TikTok URL</label>
+              <input id="settings-settings-socialTiktok"
                 type="url"
                 value={settings.socialTiktok}
                 onChange={(e) =>
@@ -324,8 +321,8 @@ export function SettingsCmsClient({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">Zalo OA / Nhóm học</label>
-              <input
+              <label htmlFor="settings-settings-socialZalo" className="mb-1 block text-sm font-semibold">Zalo OA / Nhóm học</label>
+              <input id="settings-settings-socialZalo"
                 type="url"
                 value={settings.socialZalo}
                 onChange={(e) =>

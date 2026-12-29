@@ -1,20 +1,15 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import {
-  CreditCard,
-  Crown,
-  Lock,
-  Search,
-  Shield,
-  Unlock,
-  Users,
-} from "lucide-react";
+import { Lock, Unlock } from "lucide-react";
 import type { OrderRecord, UserRole } from "@/lib/types";
 import type { AdminUserSummary } from "@/lib/cms-system";
 import { formatVnd } from "@/lib/utils";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
+import { AdminTitle } from "./admin-title";
+import { EmptyList, ListSearch, ListPager, SectionSwitcher } from "./management-controls";
+import styles from "./management.module.css";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -124,6 +119,8 @@ export function UsersCmsClient({
       }
       toast.success(successMsg);
       setReload(value => value + 1);
+    } catch {
+      toast.error("Không thể cập nhật tài khoản. Hãy thử lại.");
     } finally {
       setBusyId(null);
     }
@@ -131,100 +128,28 @@ export function UsersCmsClient({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Người dùng, Phân quyền &amp; Premium
-        </h1>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Quản lý tài khoản học viên, nâng/hạ quyền Editor/Admin, khóa tài khoản vi phạm, cấp hoặc thu hồi Premium và xem lịch sử đơn hàng.
-        </p>
+      <AdminTitle>Người dùng &amp; Premium</AdminTitle>
+      <div className={styles.metrics}>
+        <div>
+          <span>Tài khoản</span>
+          <strong>{stats.totalUsers}</strong>
+          <small>{stats.staffUsers} Admin/Editor · {stats.lockedUsers} đang khóa</small>
+        </div>
+        <div><span>Premium còn hạn</span><strong>{stats.premiumUsers}</strong></div>
+        <div><span>Đơn đã thanh toán</span><strong>{stats.paidOrders}</strong></div>
+        <div><span>Tổng doanh thu</span><strong>{formatVnd(stats.totalRevenueVnd)}</strong></div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Tổng người dùng</span>
-            <Users className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
-            {stats.totalUsers}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {stats.staffUsers} Admin/Editor · {stats.lockedUsers} đang khóa
-          </p>
-        </Card>
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Hội viên Premium</span>
-            <Crown className="h-4 w-4 text-amber-500" />
-          </div>
-          <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
-            {stats.premiumUsers}
-          </p>
-          <p className="text-[11px] text-slate-500">Đang còn hạn hoạt động</p>
-        </Card>
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Đơn đã thanh toán</span>
-            <CreditCard className="h-4 w-4 text-sky-600" />
-          </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
-            {stats.paidOrders}
-          </p>
-          <p className="text-[11px] text-slate-500">Tính trên toàn bộ lịch sử</p>
-        </Card>
-        <Card className="p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Tổng doanh thu</span>
-            <Shield className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-            {formatVnd(stats.totalRevenueVnd)}
-          </p>
-          <p className="text-[11px] text-slate-500">PayOS VietQR &amp; gói 1 lần</p>
-        </Card>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        <button
-          type="button"
-          onClick={() => setTab("users")}
-          className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-            tab === "users"
-              ? "bg-emerald-600 text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          }`}
-        >
-          Danh sách tài khoản ({total})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("orders")}
-          className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-            tab === "orders"
-              ? "bg-emerald-600 text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-          }`}
-        >
-          Lịch sử đơn hàng ({orders.length})
-        </button>
-      </div>
+      <SectionSwitcher label="Quản lý" value={tab} onChange={setTab} items={[
+        { id: "users", label: "Tài khoản" },
+        { id: "orders", label: `Đơn hàng (${orders.length})` },
+      ]} />
 
       {tab === "users" ? (
         <div className="space-y-4">
-          <Card className="p-4 flex flex-wrap items-center gap-3">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                placeholder="Tìm theo email, họ tên, mã giới thiệu..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-              />
-            </div>
+          <div className={styles.toolbar}>
+            <ListSearch value={search} onChange={value => { setSearch(value); setPage(1); }}
+              label="Tìm email, họ tên, mã giới thiệu" />
             <select
               value={roleFilter}
               onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
@@ -256,14 +181,27 @@ export function UsersCmsClient({
               <option value="false">Đang hoạt động</option>
               <option value="true">Đã khóa</option>
             </select>
-          </Card>
+          </div>
 
-          <Card className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+          {loadError ? (
+            <div className={styles.empty} role="alert">
+              <p>Không tải được danh sách tài khoản.</p>
+              <Button variant="outline" onClick={() => setReload(v => v + 1)}>Thử lại</Button>
+            </div>
+          ) : !total && !loading ? (
+            <EmptyList filtered={Boolean(search.trim() || roleFilter || premiumFilter || lockedFilter)}
+              onReset={() => { setSearch(""); setRoleFilter(""); setPremiumFilter(""); setLockedFilter(""); setPage(1); }}>
+              Chưa có tài khoản.
+            </EmptyList>
+          ) : (
+          <Card>
+            <div className="overflow-x-auto">
+
+            <table className={styles.accounts}>
+              <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900">
                 <tr>
                   <th className="px-4 py-3">Tài khoản</th>
-                  <th className="px-4 py-3">Vai trò (Role)</th>
+                  <th className="px-4 py-3">Vai trò</th>
                   <th className="px-4 py-3">Premium</th>
                   <th className="px-4 py-3">Chi tiêu &amp; Streak</th>
                   <th className="px-4 py-3 text-right">Thao tác nhanh</th>
@@ -294,8 +232,8 @@ export function UsersCmsClient({
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500">{u.email}</p>
-                        <p className="font-mono text-[10px] text-slate-400">
+                        <p className="text-xs text-muted-foreground">{u.email}</p>
+                        <p className="text-xs text-muted-foreground">
                           Ref: {u.referral_code} · Mục tiêu {u.target_band}
                         </p>
                       </td>
@@ -322,7 +260,7 @@ export function UsersCmsClient({
                         {u.isPremiumActive ? (
                           <div className="space-y-0.5">
                             <Badge variant="amber">Premium</Badge>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-xs text-muted-foreground">
                               {u.role === "admin"
                                 ? "Toàn quyền Admin"
                                 : u.premium_expires_at
@@ -338,12 +276,12 @@ export function UsersCmsClient({
                         <p className="font-semibold text-slate-800 dark:text-slate-200">
                           {formatVnd(u.totalSpentVnd)} ({u.paidOrderCount} đơn)
                         </p>
-                        <p className="text-[11px] text-slate-500">
-                          🔥 Streak: {u.streak_count} ngày
+                        <p className="text-xs text-muted-foreground">
+                          Chuỗi học {u.streak_count} ngày
                         </p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center sm:justify-end gap-1.5">
                           <Button
                             type="button"
                             size="sm"
@@ -400,6 +338,7 @@ export function UsersCmsClient({
                               size="sm"
                               variant={u.is_locked ? "secondary" : "ghost"}
                               disabled={isBusy}
+                              aria-label={`${u.is_locked ? "Mở khóa" : "Khóa"} ${u.email}`}
                               className={u.is_locked ? "" : "text-red-600"}
                               onClick={() =>
                                 setConfirmAction({
@@ -429,21 +368,15 @@ export function UsersCmsClient({
                 })}
               </tbody>
             </table>
-            <div className="flex items-center justify-between gap-3 p-4 text-xs">
-              {loadError ? (
-                <button role="alert" onClick={() => setReload(v => v + 1)}>Không tải được tài khoản. Thử lại</button>
-              ) : <span aria-live="polite">{loading ? "Đang tải..." : total ? "Trang " + page + "/" + pages : "Không tìm thấy tài khoản."}</span>}
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>Trước</Button>
-                <Button size="sm" variant="outline" disabled={loading || page >= pages} onClick={() => setPage(page + 1)}>Sau</Button>
-              </div>
             </div>
+            <ListPager page={page} pages={pages} total={total} loading={loading} onChange={setPage} />
           </Card>
+          )}
         </div>
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+            <thead className="border-b border-slate-200 bg-slate-50 text-sm font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900">
               <tr>
                 <th className="px-4 py-3">Mã đơn</th>
                 <th className="px-4 py-3">Gói &amp; Cổng TT</th>
@@ -465,7 +398,7 @@ export function UsersCmsClient({
                     <td className="px-4 py-3 font-mono font-bold">#{o.order_code}</td>
                     <td className="px-4 py-3">
                       <p className="font-semibold">{o.plan_slug} ({o.duration_months} tháng)</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-muted-foreground">
                         {o.provider.toUpperCase()}
                         {o.promo_code ? ` · Mã: ${o.promo_code}` : ""}
                       </p>

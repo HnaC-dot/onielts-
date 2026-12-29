@@ -11,10 +11,10 @@ export const metadata = {
 };
 
 export default async function AdminWritingExercisesPage() {
-  await requireStaffPage("editor");
-  const { items } = await listLearningItems("writing-exercises", {
+  const staff = await requireStaffPage("editor");
+  const initial = await listLearningItems("writing-exercises", {
     page: 1,
-    pageSize: 100,
+    pageSize: 15,
   });
-  return <WritingExercisesCmsClient initialItems={items} />;
+  return <WritingExercisesCmsClient initial={initial} canDelete={staff.role === "admin"} />;
 }

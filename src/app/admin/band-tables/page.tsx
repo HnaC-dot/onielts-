@@ -1,6 +1,6 @@
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { AdminTitle } from "@/components/admin/admin-title";
+import { ShieldAlert } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
 import { getBandConversionTables } from "@/lib/db";
 import { BandTablesClient } from "@/components/admin/band-tables-client";
@@ -32,19 +32,8 @@ export default async function AdminBandTablesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <Link
-          href="/admin"
-          className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Quay lại Dashboard
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Bảng quy đổi số câu đúng sang điểm Band IELTS
-        </h1>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-          Dùng trực tiếp cho công cụ <code>/band-calculator</code> và hệ thống tự chấm đề thi 40 câu Reading Academic, Reading General và Listening.
-        </p>
+        <AdminTitle>Bảng quy đổi Band</AdminTitle>
+        <p className="mt-1 text-sm text-muted-foreground">Các khoảng điểm áp dụng cho công cụ tính Band và đề Reading, Listening 40 câu.</p>
       </div>
 
       <BandTablesClient initialRows={rows} />

@@ -1,28 +1,24 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   Bot,
-  Copy,
   ExternalLink,
-  MessageSquare,
-  Pencil,
   Plus,
   Save,
-  Search,
   Sparkles,
-  Trash2,
 } from "lucide-react";
 import type { ContentPublishStatus, ConversationTopic, SeoMeta } from "@/lib/types";
 import { CONVERSATION_PARTS } from "@/lib/learning-cms-shared";
 import { slugifyVi } from "@/lib/seo-utils";
+import { LearningList, RemoveDraftItem, useLearningList, type LearningPage } from "./learning-list";
+import styles from "./management.module.css";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SeoPanel } from "./seo-panel";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 type ConversationForm = {
@@ -104,16 +100,17 @@ function topicToForm(t: ConversationTopic): ConversationForm {
 }
 
 export function ConversationsCmsClient({
-  initialItems,
+  initial,
+  canDelete,
   aiModel,
 }: {
-  initialItems: ConversationTopic[];
+  initial: LearningPage<ConversationTopic>;
+  canDelete: boolean;
   aiModel: string;
 }) {
   const toast = useAdminToast();
-  const [items, setItems] = useState<ConversationTopic[]>(initialItems);
-  const [search, setSearch] = useState("");
-  const [partFilter, setPartFilter] = useState("");
+  const list = useLearningList("conversations", initial);
+  const { en, reloadItems } = list;
   const [editing, setEditing] = useState<ConversationForm | null>(null);
   const [slugLocked, setSlugLocked] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -131,26 +128,6 @@ export function ConversationsCmsClient({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty, editing]);
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((t) => {
-      if (partFilter && t.part !== partFilter) return false;
-      if (q) {
-        const hay = `${t.title_vi} ${t.title_en} ${t.slug} ${t.part} ${t.description_vi}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [items, search, partFilter]);
-
-  const reloadItems = async () => {
-    const res = await fetch("/api/admin/learning/conversations?pageSize=100");
-    if (res.ok) {
-      const data = await res.json();
-      setItems(data.items ?? []);
-    }
-  };
 
   const updateForm = (patch: Partial<ConversationForm>) => {
     setEditing((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -209,7 +186,7 @@ export function ConversationsCmsClient({
           : "Đã thêm chủ đề Hội thoại AI mới!"
       );
       setDirty(false);
-      await reloadItems();
+      reloadItems();
       setEditing(topicToForm(data.item));
       setSlugLocked(true);
     } finally {
@@ -228,7 +205,7 @@ export function ConversationsCmsClient({
       return;
     }
     toast.success("Đã nhân bản chủ đề thành bản nháp!");
-    await reloadItems();
+    reloadItems();
   };
 
   const handleDelete = async () => {
@@ -246,7 +223,7 @@ export function ConversationsCmsClient({
       }
       toast.success(`Đã xóa chủ đề "${deleteTarget.title_vi}".`);
       setDeleteTarget(null);
-      await reloadItems();
+      reloadItems();
     } finally {
       setDeleting(false);
     }
@@ -255,8 +232,8 @@ export function ConversationsCmsClient({
   if (editing) {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className={styles.editorBar}>
+          <div>
             <Button
               type="button"
               variant="outline"
@@ -296,10 +273,10 @@ export function ConversationsCmsClient({
           <Card className="p-5 lg:col-span-2 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Tên chủ đề (Tiếng Việt) *
                 </label>
-                <input
+                <input id="conversations-editing-title_vi"
                   type="text"
                   value={editing.title_vi}
                   onChange={(e) => {
@@ -314,10 +291,10 @@ export function ConversationsCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Tên chủ đề (Tiếng Anh) *
                 </label>
-                <input
+                <input id="conversations-editing-title_en"
                   type="text"
                   value={editing.title_en}
                   onChange={(e) => updateForm({ title_en: e.target.value })}
@@ -329,10 +306,10 @@ export function ConversationsCmsClient({
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-slug" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Slug *
                 </label>
-                <input
+                <input id="conversations-editing-slug"
                   type="text"
                   value={editing.slug}
                   onChange={(e) => {
@@ -343,10 +320,10 @@ export function ConversationsCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-part" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Phần thi Speaking
                 </label>
-                <select
+                <select id="conversations-editing-part"
                   value={editing.part}
                   onChange={(e) =>
                     updateForm({ part: e.target.value as ConversationTopic["part"] })
@@ -361,10 +338,10 @@ export function ConversationsCmsClient({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-level" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Trình độ Band
                 </label>
-                <input
+                <input id="conversations-editing-level"
                   type="text"
                   value={editing.level}
                   onChange={(e) => updateForm({ level: e.target.value })}
@@ -375,10 +352,10 @@ export function ConversationsCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="conversations-editing-opener" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Câu mở đầu hội thoại của AI (Tiếng Anh) *
               </label>
-              <textarea
+              <textarea id="conversations-editing-opener"
                 rows={2}
                 value={editing.opener}
                 onChange={(e) => updateForm({ opener: e.target.value })}
@@ -388,10 +365,10 @@ export function ConversationsCmsClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-description_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Mô tả ngắn (VI) *
                 </label>
-                <textarea
+                <textarea id="conversations-editing-description_vi"
                   rows={2}
                   value={editing.description_vi}
                   onChange={(e) => updateForm({ description_vi: e.target.value })}
@@ -399,10 +376,10 @@ export function ConversationsCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-description_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Mô tả ngắn (EN)
                 </label>
-                <textarea
+                <textarea id="conversations-editing-description_en"
                   rows={2}
                   value={editing.description_en}
                   onChange={(e) => updateForm({ description_en: e.target.value })}
@@ -412,10 +389,10 @@ export function ConversationsCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="conversations-editing-vocabText" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Từ vựng / Collocations gợi ý (phân tách bằng dấu phẩy)
               </label>
-              <input
+              <input id="conversations-editing-vocabText"
                 type="text"
                 value={editing.vocabText}
                 onChange={(e) => updateForm({ vocabText: e.target.value })}
@@ -426,7 +403,7 @@ export function ConversationsCmsClient({
 
             {/* Sample Follow-up Questions */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Bộ câu hỏi mẫu trong chủ đề
                 </label>
@@ -457,20 +434,16 @@ export function ConversationsCmsClient({
                     placeholder={`Câu hỏi mẫu #${idx + 1}...`}
                     className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
                   />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
+                  <RemoveDraftItem
+                    name={`câu hỏi mẫu ${idx + 1}`}
+                    onRemove={() =>
                       updateForm({
                         sampleQuestions: editing.sampleQuestions.filter(
                           (_, i) => i !== idx
                         ),
                       })
                     }
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                  </Button>
+                  />
                 </div>
               ))}
             </div>
@@ -508,14 +481,14 @@ export function ConversationsCmsClient({
 
           <div className="space-y-4">
             <Card className="p-5 space-y-4">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <h2 className="font-semibold text-foreground">
                 Xuất bản & Thứ tự
               </h2>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-status" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Trạng thái
                 </label>
-                <select
+                <select id="conversations-editing-status"
                   value={editing.status}
                   onChange={(e) =>
                     updateForm({ status: e.target.value as ContentPublishStatus })
@@ -527,10 +500,10 @@ export function ConversationsCmsClient({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="conversations-editing-sort_order" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Thứ tự hiển thị
                 </label>
-                <input
+                <input id="conversations-editing-sort_order"
                   type="number"
                   min={0}
                   value={editing.sort_order}
@@ -580,140 +553,35 @@ export function ConversationsCmsClient({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý Hội thoại AI (Speaking Role-play)
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Cấu hình chủ đề hội thoại, từ vựng gợi ý, câu hỏi mẫu và System Prompt điều khiển trực tiếp trợ lý Speaking AI.
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setEditing(createEmptyConversation());
-            setSlugLocked(false);
-            setDirty(false);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Thêm chủ đề mới
-        </Button>
-      </div>
-
-      <Card className="p-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên chủ đề, slug, từ vựng..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-          />
-        </div>
-        <select
-          value={partFilter}
-          onChange={(e) => setPartFilter(e.target.value)}
-          aria-label="Lọc theo Part"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950"
-        >
-          <option value="">Tất cả phần thi</option>
-          {CONVERSATION_PARTS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-        <Badge variant="secondary">{filteredItems.length} chủ đề</Badge>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filteredItems.map((topic) => (
-          <Card key={topic.id ?? topic.slug} className="flex flex-col justify-between p-5 space-y-4">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge>{topic.part}</Badge>
-                  <Badge variant={topic.status === "draft" ? "secondary" : "default"}>
-                    {topic.status === "draft" ? "Nháp" : "Đang hiện"}
-                  </Badge>
-                  {topic.systemPrompt?.trim() && (
-                    <Badge variant="amber">Custom Prompt</Badge>
-                  )}
-                </div>
-                <MessageSquare className="h-4 w-4 text-emerald-600" />
-              </div>
-
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  {topic.title_vi}
-                </h2>
-                <p className="text-xs text-slate-500">{topic.title_en}</p>
-              </div>
-
-              <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
-                {topic.description_vi}
-              </p>
-
-              <div className="flex flex-wrap gap-1">
-                {topic.suggestedVocab.slice(0, 3).map((v) => (
-                  <span
-                    key={v}
-                    className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                  >
-                    {v}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setEditing(topicToForm(topic));
-                    setSlugLocked(true);
-                    setDirty(false);
-                  }}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Sửa
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleDuplicate(topic)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Link
-                  href={`/conversations?topic=${topic.slug}`}
-                  target="_blank"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-red-600"
-                onClick={() => setDeleteTarget(topic)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <LearningList
+        list={list}
+        title={en ? "AI conversations" : "Hội thoại AI"}
+        createLabel={en ? "New topic" : "Thêm chủ đề"}
+        searchLabel={en ? "Search topic, slug or description" : "Tìm tên chủ đề, slug, mô tả"}
+        options={{
+          label: en ? "All parts" : "Tất cả phần thi",
+          values: CONVERSATION_PARTS.map(value => ({ value, name: value })),
+        }}
+        onCreate={() => {
+          setEditing(createEmptyConversation());
+          setSlugLocked(false);
+          setDirty(false);
+        }}
+        onEdit={item => {
+          setEditing(topicToForm(item));
+          setSlugLocked(true);
+          setDirty(false);
+        }}
+        onDuplicate={handleDuplicate}
+        onDelete={canDelete ? setDeleteTarget : undefined}
+        describe={item => ({
+          published: item.status !== "draft",
+          preview: `/conversations?topic=${item.slug}`,
+          summary: <>{item.part} · {item.level}{item.systemPrompt?.trim() && " · Custom Prompt"}</>,
+          details: <>{en ? item.title_vi : item.title_en}<p>{en ? item.description_en : item.description_vi}</p><p>{item.suggestedVocab.join(", ")}</p></>,
+        })}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -724,6 +592,6 @@ export function ConversationsCmsClient({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
-    </div>
+    </>
   );
 }

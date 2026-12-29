@@ -11,10 +11,10 @@ export const metadata = {
 };
 
 export default async function AdminVideosPage() {
-  await requireStaffPage("editor");
-  const { items } = await listLearningItems("videos", {
+  const staff = await requireStaffPage("editor");
+  const initial = await listLearningItems("videos", {
     page: 1,
-    pageSize: 100,
+    pageSize: 15,
   });
-  return <VideosCmsClient initialItems={items} />;
+  return <VideosCmsClient initial={initial} canDelete={staff.role === "admin"} />;
 }

@@ -1,6 +1,6 @@
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { AdminTitle } from "@/components/admin/admin-title";
+
 import { getAuthState } from "@/lib/auth";
 import { isStaffRole } from "@/lib/admin-auth";
 import {
@@ -73,23 +73,7 @@ export default async function AdminLegacyPage({
 
   return (
     <div className="space-y-5">
-      <div>
-        <Link
-          href="/admin"
-          className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Quay lại Dashboard
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Quản trị nhanh (6 Tab)
-        </h1>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-          {isAdmin
-            ? "Toàn bộ công cụ quản trị hiện có (Đề thi, Blog, Bảng Band, Gói giá, Người dùng, Chi phí AI) kèm ghi nhật ký hoạt động tự động."
-            : "Chế độ Biên tập viên (Editor): chỉ hiển thị các tab quản lý nội dung Đề thi, Blog và theo dõi AI."}
-        </p>
-      </div>
+      <AdminTitle>Quản trị nhanh</AdminTitle>
 
       <AdminClient
         key={initialTab}

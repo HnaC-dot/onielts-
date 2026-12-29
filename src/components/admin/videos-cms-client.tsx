@@ -1,21 +1,16 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Copy,
   ExternalLink,
   FileUp,
-  Pencil,
-  Play,
+  Video,
   Plus,
   Save,
-  Search,
   Subtitles,
-  Trash2,
-  Video,
 } from "lucide-react";
 import type { LearnVideo, SeoMeta } from "@/lib/types";
 import { extractYoutubeVideoId } from "@/lib/sanitize";
@@ -25,6 +20,9 @@ import {
   parseSrtOrVtt,
   parseSubtitlesToTranscript,
 } from "@/lib/subtitle-parser";
+import { LearningList, RemoveDraftItem, useLearningList, type LearningPage } from "./learning-list";
+import { SectionSwitcher } from "./management-controls";
+import styles from "./management.module.css";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SeoPanel } from "./seo-panel";
@@ -94,13 +92,15 @@ function videoToForm(v: LearnVideo): VideoForm {
 }
 
 export function VideosCmsClient({
-  initialItems,
+  initial,
+  canDelete,
 }: {
-  initialItems: LearnVideo[];
+  initial: LearningPage<LearnVideo>;
+  canDelete: boolean;
 }) {
   const toast = useAdminToast();
-  const [items, setItems] = useState<LearnVideo[]>(initialItems);
-  const [search, setSearch] = useState("");
+  const list = useLearningList("videos", initial);
+  const { en, reloadItems } = list;
   const [editing, setEditing] = useState<VideoForm | null>(null);
   const [slugLocked, setSlugLocked] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -125,23 +125,6 @@ export function VideosCmsClient({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty, editing]);
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((v) => {
-      if (!q) return true;
-      const hay = `${v.title_vi} ${v.title_en} ${v.slug} ${v.youtube_id} ${v.level}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [items, search]);
-
-  const reloadItems = async () => {
-    const res = await fetch("/api/admin/learning/videos?pageSize=100");
-    if (res.ok) {
-      const data = await res.json();
-      setItems(data.items ?? []);
-    }
-  };
 
   const updateForm = (patch: Partial<VideoForm>) => {
     setEditing((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -253,7 +236,7 @@ export function VideosCmsClient({
           : "Đã tạo video tương tác mới!"
       );
       setDirty(false);
-      await reloadItems();
+      reloadItems();
       setEditing(videoToForm(data.item));
       setSlugLocked(true);
     } finally {
@@ -271,7 +254,7 @@ export function VideosCmsClient({
       return;
     }
     toast.success("Đã nhân bản video thành bản nháp!");
-    await reloadItems();
+    reloadItems();
   };
 
   const handleDelete = async () => {
@@ -288,7 +271,7 @@ export function VideosCmsClient({
       }
       toast.success(`Đã xóa video "${deleteTarget.title_vi}".`);
       setDeleteTarget(null);
-      await reloadItems();
+      reloadItems();
     } finally {
       setDeleting(false);
     }
@@ -302,8 +285,8 @@ export function VideosCmsClient({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className={styles.editorBar}>
+          <div>
             <Button
               type="button"
               variant="outline"
@@ -346,40 +329,26 @@ export function VideosCmsClient({
           </div>
         </div>
 
-        {/* Sub-tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          {[
-            { id: "info" as const, label: "1. Thông tin & Link YouTube" },
-            {
-              id: "subtitles" as const,
-              label: `2. Trình sửa Phụ đề & Import .SRT/.VTT (${editing.transcript.length})`,
-            },
-            { id: "seo" as const, label: "3. SEO & VideoObject Schema" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                activeTab === tab.id
-                  ? "bg-emerald-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SectionSwitcher
+          label="Nội dung"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: "info", label: "Thông tin và YouTube" },
+            { id: "subtitles", label: `Phụ đề và nhập SRT/VTT (${editing.transcript.length})` },
+            { id: "seo", label: "SEO và VideoObject" },
+          ]}
+        />
 
         {/* TAB 1: INFO */}
         {activeTab === "info" && (
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="p-5 lg:col-span-2 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="videos-editing-youtube_input" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Link YouTube hoặc YouTube Video ID *
                 </label>
-                <input
+                <input id="videos-editing-youtube_input"
                   type="text"
                   value={editing.youtube_input}
                   onChange={(e) => updateForm({ youtube_input: e.target.value })}
@@ -394,10 +363,10 @@ export function VideosCmsClient({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="videos-editing-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Tiêu đề Video (VI) *
                   </label>
-                  <input
+                  <input id="videos-editing-title_vi"
                     type="text"
                     value={editing.title_vi}
                     onChange={(e) => {
@@ -411,10 +380,10 @@ export function VideosCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="videos-editing-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Tiêu đề Video (EN)
                   </label>
-                  <input
+                  <input id="videos-editing-title_en"
                     type="text"
                     value={editing.title_en}
                     onChange={(e) => updateForm({ title_en: e.target.value })}
@@ -425,10 +394,10 @@ export function VideosCmsClient({
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="videos-editing-slug" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Slug (/videos/...) *
                   </label>
-                  <input
+                  <input id="videos-editing-slug"
                     type="text"
                     value={editing.slug}
                     onChange={(e) => {
@@ -439,10 +408,10 @@ export function VideosCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="videos-editing-level" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Trình độ (Level)
                   </label>
-                  <input
+                  <input id="videos-editing-level"
                     type="text"
                     value={editing.level}
                     onChange={(e) => updateForm({ level: e.target.value })}
@@ -451,10 +420,10 @@ export function VideosCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="videos-editing-duration_label" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Thời lượng (MM:SS)
                   </label>
-                  <input
+                  <input id="videos-editing-duration_label"
                     type="text"
                     value={editing.duration_label}
                     onChange={(e) => updateForm({ duration_label: e.target.value })}
@@ -465,10 +434,10 @@ export function VideosCmsClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="videos-editing-description_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Mô tả Video (VI) *
                 </label>
-                <textarea
+                <textarea id="videos-editing-description_vi"
                   rows={3}
                   value={editing.description_vi}
                   onChange={(e) => updateForm({ description_vi: e.target.value })}
@@ -476,10 +445,10 @@ export function VideosCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="videos-editing-description_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Mô tả Video (EN)
                 </label>
-                <textarea
+                <textarea id="videos-editing-description_en"
                   rows={2}
                   value={editing.description_en}
                   onChange={(e) => updateForm({ description_en: e.target.value })}
@@ -490,13 +459,15 @@ export function VideosCmsClient({
 
             <div className="space-y-4">
               <Card className="p-5 space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h2 className="font-semibold text-foreground">
                   Xem trước YouTube
                 </h2>
                 {ytThumb ? (
                   <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
                     <img
                       src={ytThumb}
+                      key={ytThumb}
+                      onError={event => { event.currentTarget.hidden = true; }}
                       alt={editing.title_vi || "YouTube thumbnail"}
                       className="aspect-video w-full object-cover"
                     />
@@ -512,7 +483,7 @@ export function VideosCmsClient({
               </Card>
 
               <Card className="p-5 space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h2 className="font-semibold text-foreground">
                   Xuất bản
                 </h2>
                 <label className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800 cursor-pointer">
@@ -622,7 +593,7 @@ export function VideosCmsClient({
               </Card>
             )}
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
                 Tổng cộng {editing.transcript.length} dòng phụ đề tương tác
               </p>
@@ -688,20 +659,15 @@ export function VideosCmsClient({
                         />
                       </label>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="text-red-600"
+                    <RemoveDraftItem
+                      name={`dòng phụ đề ${idx + 1}`}
                       disabled={editing.transcript.length <= 1}
-                      onClick={() =>
+                      onRemove={() =>
                         updateForm({
                           transcript: editing.transcript.filter((_, i) => i !== idx),
                         })
                       }
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    />
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-2">
@@ -746,130 +712,34 @@ export function VideosCmsClient({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý Video chép chính tả (YouTube + Phụ đề từng câu)
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Quản lý video YouTube, nhập phụ đề trực tiếp từ file .SRT / .VTT và tự sinh schema VideoObject chuẩn SEO.
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setEditing(createEmptyVideo());
-            setSlugLocked(false);
-            setActiveTab("info");
-            setDirty(false);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Thêm Video mới
-        </Button>
-      </div>
-
-      <Card className="p-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên video, YouTube ID, trình độ..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-          />
-        </div>
-        <Badge variant="secondary">{filteredItems.length} video</Badge>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filteredItems.map((video) => (
-          <Card key={video.id} className="flex flex-col justify-between overflow-hidden">
-            <div>
-              <div className="relative aspect-video bg-slate-900">
-                <img
-                  src={`https://i.ytimg.com/vi/${video.youtube_id}/hqdefault.jpg`}
-                  alt={video.title_vi}
-                  className="h-full w-full object-cover opacity-90"
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600/90 text-white shadow-lg">
-                    <Play className="h-5 w-5 fill-current pl-0.5" />
-                  </span>
-                </div>
-                <span className="absolute left-3 top-3 flex gap-1.5">
-                  <Badge variant={video.is_published === false ? "secondary" : "default"}>
-                    {video.is_published === false ? "Nháp" : "Đang hiện"}
-                  </Badge>
-                  <Badge variant="secondary">{video.level}</Badge>
-                </span>
-                <span className="absolute bottom-2 right-2 rounded bg-black/75 px-2 py-0.5 text-[11px] font-bold text-white">
-                  {video.duration_label}
-                </span>
-              </div>
-
-              <div className="p-5 space-y-2">
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  {video.title_vi}
-                </h2>
-                <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
-                  {video.description_vi}
-                </p>
-                <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                  <Video className="h-3.5 w-3.5" />
-                  <span className="font-mono">{video.youtube_id}</span>
-                  <span>· {video.transcript.length} dòng phụ đề</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setEditing(videoToForm(video));
-                    setSlugLocked(true);
-                    setActiveTab("info");
-                    setDirty(false);
-                  }}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Sửa
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleDuplicate(video)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Link
-                  href={`/videos/${video.slug}?preview=1`}
-                  target="_blank"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-red-600"
-                onClick={() => setDeleteTarget(video)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <LearningList
+        list={list}
+        title={en ? "Video dictation" : "Video chép chính tả"}
+        createLabel={en ? "New video" : "Thêm video"}
+        searchLabel={en ? "Search title, YouTube ID or level" : "Tìm tên video, YouTube ID, trình độ"}
+        onCreate={() => {
+          setEditing(createEmptyVideo());
+          setSlugLocked(false);
+          setActiveTab("info");
+          setDirty(false);
+        }}
+        onEdit={item => {
+          setEditing(videoToForm(item));
+          setSlugLocked(true);
+          setActiveTab("info");
+          setDirty(false);
+        }}
+        onDuplicate={handleDuplicate}
+        onDelete={canDelete ? setDeleteTarget : undefined}
+        describe={item => ({
+          published: item.is_published !== false,
+          preview: `/videos/${item.slug}?preview=1`,
+          thumbnail: <Video size={22} />,
+          summary: <>{item.level} · {item.duration_label} · {item.transcript.length} {en ? "captions" : "dòng phụ đề"}</>,
+          details: <>{en ? item.description_en : item.description_vi}<p>YouTube ID {item.youtube_id}</p></>,
+        })}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -880,6 +750,6 @@ export function VideosCmsClient({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
-    </div>
+    </>
   );
 }

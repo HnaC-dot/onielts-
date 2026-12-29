@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, Mail, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Download, RefreshCw, Trash2 } from "lucide-react";
 import type { NewsletterSubscriber } from "@/lib/content-production-shared";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { EmptyList, ListSearch } from "./management-controls";
+import styles from "./management.module.css";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 interface SubscribersCmsClientProps {
@@ -49,7 +51,9 @@ export function SubscribersCmsClient({
         const data = await res.json();
         setItems(data.items ?? []);
         if (typeof data.tableReady === "boolean") setTableReady(data.tableReady);
-      }
+      } else toast.error("Không tải được danh sách mới.");
+    } catch {
+      toast.error("Không tải được danh sách mới.");
     } finally {
       setLoading(false);
     }
@@ -71,6 +75,8 @@ export function SubscribersCmsClient({
       setItems((prev) => prev.filter((x) => x.id !== deleteTarget.id));
       toast.success(`Đã xóa ${deleteTarget.email} khỏi danh sách.`);
       setDeleteTarget(null);
+    } catch {
+      toast.error("Không thể xóa email.");
     } finally {
       setDeleting(false);
     }
@@ -90,48 +96,24 @@ export function SubscribersCmsClient({
         </div>
       )}
 
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-1 flex-wrap items-center gap-2.5 min-w-[220px]">
-            <div className="relative flex-1 min-w-[200px] max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Tìm theo email hoặc slug bài viết nguồn..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-            <Badge variant="secondary">Tổng: {filtered.length} email</Badge>
-            {!isAdmin && (
-              <Badge variant="outline">Chế độ ẩn email (Chỉ Admin xuất CSV/xóa)</Badge>
-            )}
-          </div>
+      <div className={styles.toolbar}>
+        <ListSearch label="Tìm email hoặc slug bài viết" value={q} onChange={setQ} />
+        <span className={styles.count} role="status">{filtered.length} email</span>
+        <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void handleRefresh()}>
+          <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
+          Tải lại
+        </Button>
+        {isAdmin ? (
+          <a href={filtered.length ? exportUrl : undefined} aria-disabled={!filtered.length} download
+            className={buttonVariants({ className: "min-h-11 aria-disabled:cursor-default aria-disabled:opacity-50" })}>
+            <Download size={16} />Xuất CSV
+          </a>
+        ) : <p>Email được ẩn một phần. Chỉ Admin có thể xuất CSV và xóa.</p>}
+      </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loading}
-              onClick={() => void handleRefresh()}
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Tải lại
-            </Button>
-            {isAdmin && (
-              <a href={exportUrl} download>
-                <Button type="button" size="sm" disabled={filtered.length === 0}>
-                  <Download className="h-3.5 w-3.5" />
-                  Xuất danh sách CSV ({filtered.length})
-                </Button>
-              </a>
-            )}
-          </div>
-        </div>
-      </Card>
-
+      {!filtered.length ? (
+        <EmptyList filtered={Boolean(q.trim())} onReset={() => setQ("")}>Chưa có email đăng ký.</EmptyList>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -147,18 +129,7 @@ export function SubscribersCmsClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={isAdmin ? 5 : 4}
-                    className="px-4 py-12 text-center text-slate-500"
-                  >
-                    <Mail className="mx-auto mb-2 h-6 w-6 opacity-40" />
-                    Chưa có email đăng ký nhận bài viết nào.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((sub) => (
+              {filtered.map((sub) => (
                   <tr
                     key={sub.id}
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-900/50"
@@ -202,12 +173,12 @@ export function SubscribersCmsClient({
                       </td>
                     )}
                   </tr>
-                ))
-              )}
+                ))}
             </tbody>
           </table>
         </div>
       </Card>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

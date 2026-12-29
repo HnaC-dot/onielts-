@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { Activity, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { AdminAuditLog } from "@/lib/types";
+import { EmptyList, ListPager, ListSearch } from "./management-controls";
+import styles from "./management.module.css";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,10 +57,16 @@ export function AuditLogsClient({
   const [actorRole, setActorRole] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const active = React.useRef<AbortController | null>(null);
   const pageSize = 20;
 
   const fetchLogs = useCallback(
     async (nextPage: number, q: string, entity: string, role: string) => {
+      active.current?.abort();
+      const controller = new AbortController();
+      active.current = controller;
+      setFailed(false);
       setLoading(true);
       try {
         const params = new URLSearchParams({
@@ -68,16 +76,19 @@ export function AuditLogsClient({
         if (q.trim()) params.set("q", q.trim());
         if (entity) params.set("entityType", entity);
         if (role) params.set("actorRole", role);
-        const res = await fetch(`/api/admin/audit-logs?${params.toString()}`);
+        const res = await fetch(`/api/admin/audit-logs?${params.toString()}`, { signal: controller.signal });
         if (res.ok) {
           const data = await res.json();
+          if (controller.signal.aborted) return;
           setItems(data.items ?? []);
           setTotal(data.total ?? 0);
           setTableReady(Boolean(data.tableReady));
           setPage(data.page ?? nextPage);
-        }
+        } else setFailed(true);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     },
     []
@@ -94,24 +105,14 @@ export function AuditLogsClient({
         </div>
       )}
 
-      <Card className="p-4">
-        <form
+      <form
           onSubmit={(e) => {
             e.preventDefault();
             fetchLogs(1, search, entityType, actorRole);
           }}
-          className="flex flex-wrap items-center gap-2.5"
+          className={styles.toolbar}
         >
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo email, hành động, nội dung..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-          </div>
+          <ListSearch label="Tìm email, hành động, nội dung" value={search} onChange={setSearch} />
           <select
             value={entityType}
             onChange={(e) => {
@@ -145,8 +146,14 @@ export function AuditLogsClient({
             Lọc
           </Button>
         </form>
-      </Card>
 
+      {failed ? (
+        <p role="alert">Không tải được nhật ký. Nhấn Lọc để thử lại.</p>
+      ) : !items.length && !loading ? (
+        <EmptyList filtered={Boolean(search.trim() || entityType || actorRole)} onReset={() => {
+          setSearch(""); setEntityType(""); setActorRole(""); fetchLogs(1, "", "", "");
+        }}>Chưa có nhật ký hoạt động.</EmptyList>
+      ) : (
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -160,15 +167,7 @@ export function AuditLogsClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    <Activity className="mx-auto mb-2 h-6 w-6 opacity-40" />
-                    Chưa có bản ghi nhật ký hoạt động nào phù hợp.
-                  </td>
-                </tr>
-              ) : (
-                items.map((log) => (
+              {items.map((log) => (
                   <tr
                     key={log.id}
                     className="hover:bg-slate-50/70 dark:hover:bg-slate-900/50"
@@ -203,40 +202,15 @@ export function AuditLogsClient({
                       {log.summary}
                     </td>
                   </tr>
-                ))
-              )}
+                ))}
             </tbody>
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-slate-800">
-          <span>
-            Tổng <strong>{total}</strong> bản ghi · Trang {page}/{totalPages}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page <= 1 || loading}
-              onClick={() => fetchLogs(page - 1, search, entityType, actorRole)}
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              Trước
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages || loading}
-              onClick={() => fetchLogs(page + 1, search, entityType, actorRole)}
-            >
-              Sau
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
+        <ListPager page={page} pages={totalPages} total={total} loading={loading}
+          onChange={next => fetchLogs(next, search, entityType, actorRole)} />
       </Card>
+      )}
     </div>
   );
 }

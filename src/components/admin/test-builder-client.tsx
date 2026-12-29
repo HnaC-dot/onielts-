@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useAuthOwnerId } from "@/components/auth-hint-context";
 import {
   AlertTriangle,
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   CheckCircle2,
   ChevronDown,
@@ -41,7 +41,6 @@ import {
   createQuestionGroupSkeleton,
   formatAcceptedAnswersInput,
   OPTION_TYPES_SET,
-  parseAcceptedAnswersInput,
   QUESTION_TYPE_CATALOG,
   renumberTestSections,
   syncSectionGroupsWithQuestions,
@@ -64,7 +63,11 @@ import { TestLivePreviewModal } from "./test-live-preview-modal";
 import { useAdminToast } from "./toast-provider";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { AnswerField, useTestRemoval } from "./test-question-fields";
+import { questionIssues, questionTarget, type OutlineTarget } from "./test-outline";
+import { TestOutlineSelect } from "./test-outline-select";
+import styles from "./tests-workspace.module.css";
 
 const PASSAGE_HTML_RE = /<(?:p|div|h[1-6]|blockquote|li|br|ul|ol|strong|em|b|i)\b/i;
 
@@ -222,6 +225,8 @@ function buildStandard40Skeleton(skill: "reading" | "listening"): TestSection[] 
 
 export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   const router = useRouter();
+  const en = useLocale() === "en";
+  const { confirmRemoval, confirmation } = useTestRemoval();
   const toast = useAdminToast();
   const ownerId = useAuthOwnerId();
   const isEdit = Boolean(initialTest);
@@ -260,6 +265,12 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     initialTest?.sections ?? makeDefaultSections("reading")
   );
   const [activeSecIdx, setActiveSecIdx] = useState(0);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [jump, setJump] = useState<OutlineTarget | null>(null);
+  const [showChecks, setShowChecks] = useState(false);
+  const [showDetails, setShowDetails] = useState(!isEdit);
+  const [confirmDraft, setConfirmDraft] = useState(false);
+  const checksRef = useRef<HTMLDivElement>(null);
   const [expandedQIds, setExpandedQIds] = useState<Record<string, boolean>>({});
   const [newQType, setNewQType] = useState<QuestionType>("tfng");
 
@@ -459,6 +470,39 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     ]
   );
 
+  const jumpTo = (target: OutlineTarget) => {
+    setActiveSecIdx(target.sectionIndex);
+    if (target.groupId) {
+      setQuestionEditorMode("group");
+      setCollapsedGroups(prev => ({ ...prev, [target.groupId!]: false }));
+    } else if (target.questionId) {
+      setQuestionEditorMode("flat");
+      setExpandedQIds(prev => ({ ...prev, [target.questionId!]: true }));
+    }
+    setJump(target);
+  };
+
+  // Wait for React to reveal the target, including collapsed groups in another passage.
+  useLayoutEffect(() => {
+    if (!jump) return;
+    const id = jump.questionId ? `editor-question-${jump.questionId}`
+      : jump.groupId ? `editor-group-${jump.groupId}` : "editor-section";
+    const target = document.getElementById(id);
+    const field = jump.questionId
+      ? target?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? target?.querySelector<HTMLElement>("[data-prompt]") ?? target
+      : target;
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [jump]);
+
+  const revealChecks = () => {
+    setShowChecks(true);
+    requestAnimationFrame(() => {
+      checksRef.current?.focus({ preventScroll: true });
+      checksRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    });
+  };
+
   // Restore sessionStorage draft check on mount (owner-scoped — MASTER-062)
   useEffect(() => {
     try {
@@ -481,17 +525,28 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       e.preventDefault();
       e.returnValue = "";
     };
+    // Next.js client links bypass beforeunload. Only guard links that replace this editor.
+    const onLink = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+      if (link.origin !== location.origin || (link.pathname === location.pathname && link.search === location.search)) return;
+      if (!window.confirm(en ? "Leave the editor with unsaved changes?" : "Bạn có thay đổi chưa lưu. Vẫn rời khỏi trang?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener("click", onLink, true);
     window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, [isDirty]);
+    return () => {
+      document.removeEventListener("click", onLink, true);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [isDirty, en]);
 
-  // Debounced auto-save draft to localStorage
-  const firstRender = useRef(true);
+  // Never replace a recoverable session draft just by opening the editor.
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (!isDirty) return;
     const timer = setTimeout(() => {
       try {
         window.sessionStorage.setItem(
@@ -536,6 +591,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
     }, 1800);
     return () => clearTimeout(timer);
   }, [
+    isDirty,
     draftKey,
     skill,
     mod,
@@ -563,6 +619,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   ]);
 
   const markDirty = () => {
+    setErrorMsg("");
+    setAutoSavedAt(null);
     if (!isDirty) setIsDirty(true);
   };
 
@@ -770,10 +828,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
           ? `Cảnh báo: Đề ${skill === "reading" ? "Reading" : "Listening"} mới có ${validationReport.questionCount}/40 câu. Chưa thể xuất bản khi dưới 40 câu — hãy bổ sung đủ 40 câu hoặc bấm "Lưu Nháp".`
           : `Cảnh báo — Chưa thể xuất bản: ${validationReport.errors[0]}`;
       setErrorMsg(under40Msg);
-      toast.error(under40Msg);
-      if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      revealChecks();
       return;
     }
 
@@ -845,6 +900,15 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
 
     const parsed = cmsTestFormSchema.safeParse(payload);
     if (!parsed.success) {
+      const path = parsed.error.issues[0]?.path ?? [];
+      if (path[0] === "sections" && typeof path[1] === "number") {
+        const section = sections[path[1]];
+        const question = path[2] === "questions" && typeof path[3] === "number" ? section?.questions[path[3]] : null;
+        if (section) jumpTo(question ? questionTarget(section, path[1], question.id) : { sectionIndex: path[1] });
+      } else {
+        setShowDetails(true);
+        document.getElementById("test-details")?.scrollIntoView({ behavior: "instant", block: "start" });
+      }
       const msg = parsed.error.issues[0]?.message || "Vui lòng kiểm tra lại thông tin đề thi.";
       setErrorMsg(msg);
       toast.error(msg);
@@ -876,6 +940,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       }
       setIsDirty(false);
       setIsPublished(publishTarget);
+      setAutoSavedAt(null);
+      setRestorableDraft(null);
 
       if (data.redirectCreated) {
         toast.success(
@@ -936,7 +1002,15 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
   const combinedPassages = sections.map((s) => `${s.title}\n${s.passage ?? ""}`).join("\n");
 
   return (
-    <div className="space-y-5">
+    <div className={styles.editor} onFocusCapture={event => {
+      const target = event.target;
+      if (!target.matches("input, select, textarea, [contenteditable]") || target.closest("dialog")) return;
+      const toolbar = event.currentTarget.querySelector<HTMLElement>(`.${styles.toolbar}`);
+      if (!toolbar || toolbar.contains(target) || getComputedStyle(toolbar).position !== "sticky") return;
+      if (target.getBoundingClientRect().top < toolbar.getBoundingClientRect().bottom) {
+        target.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    }}>
       {isEdit && initialTest?.listening && (
         <div
           role="alert"
@@ -953,92 +1027,70 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
           </Link>
         </div>
       )}
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={styles.heading}>
         <div>
-          <Link
-            href="/admin/tests"
-            onClick={(e) => {
-              if (isDirty && !window.confirm("Bạn có thay đổi chưa lưu. Vẫn rời khỏi trang?")) {
-                e.preventDefault();
-              }
-            }}
-            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Danh sách Đề thi IELTS
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isEdit ? "Chỉnh sửa Đề thi IELTS" : "Tạo Đề thi IELTS mới (Trực quan)"}
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>
+              {isEdit ? (en ? "Edit test" : "Soạn đề") : (en ? "Create test" : "Tạo đề")}
+              {" "}{skill.charAt(0).toUpperCase() + skill.slice(1)}
             </h1>
             <Badge variant={isPublished ? "default" : "secondary"}>
-              {isPublished ? "Đã đăng" : "Nháp"}
+              {isPublished ? (en ? "Published" : "Đã đăng") : (en ? "Draft" : "Nháp")}
             </Badge>
-            {autoSavedAt && (
-              <span className="text-[11px] text-slate-400">
-                Tự lưu nháp lúc {autoSavedAt}
-              </span>
-            )}
           </div>
+          {isDirty && <p role="status" className="mt-1 text-sm text-muted-foreground">
+            {autoSavedAt
+              ? `${en ? "Saved to this tab only" : "Chỉ lưu tạm trong thẻ này"} · ${autoSavedAt}`
+              : (en ? "Unsaved changes" : "Có thay đổi chưa lưu")}
+          </p>}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setJsonModalOpen((v) => !v)}
-          >
-            <FileJson className="h-3.5 w-3.5" /> Nhập JSON
+        <div className={styles.actions}>
+          <Button variant="ghost" size="sm" aria-expanded={jsonModalOpen} onClick={() => setJsonModalOpen(v => !v)}>
+            <FileJson size={16} /> {en ? "Import JSON" : "Nhập JSON"}
           </Button>
-          {isObjective && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setLivePreviewOpen(true)}
-              className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
-            >
-              <Eye className="h-3.5 w-3.5" /> Xem trước trực tiếp
-            </Button>
-          )}
           {isEdit && initialTest && (
-            <a
-              href={
-                isPublished
-                  ? `/tests/${slug || initialTest.slug}`
-                  : `/tests/${slug || initialTest.slug}?preview=1`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Button type="button" size="sm" variant="outline">
-                <ExternalLink className="h-3.5 w-3.5" /> Mở tab đề
-              </Button>
+            <a className={buttonVariants({ variant: "ghost", size: "sm" })}
+              href={`/tests/${initialTest.slug}${isPublished ? "" : "?preview=1"}`} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={16} /> {en ? "Saved version" : "Mở bản đã lưu"}
             </a>
           )}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={saving}
-            onClick={() => void handleSave(false)}
-          >
-            Lưu Nháp
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={saving}
-            onClick={() => void handleSave(true)}
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? "Đang lưu..." : "Kiểm tra & Xuất bản"}
-          </Button>
         </div>
       </div>
 
+      <div className={styles.toolbar}>
+        {isObjective && (
+          <TestOutlineSelect sections={sections} active={safeSecIdx} report={validationReport}
+            skill={skill} onJump={jumpTo} />
+        )}
+        <button className={validationReport.canPublish ? styles.ready : styles.invalid}
+          onClick={() => showChecks ? setShowChecks(false) : revealChecks()}
+          aria-expanded={showChecks} aria-controls="test-checks">
+          {validationReport.canPublish ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
+          {isObjective && <span>{validationReport.questionCount}/40</span>}
+          <span>{!validationReport.canPublish
+            ? `${validationReport.errors.length} ${en ? "issues" : "lỗi"}`
+            : validationReport.warnings.length > 0
+              ? `${validationReport.warnings.length} ${en ? "notes" : "lưu ý"}`
+              : (en ? "Ready" : "Đạt")}</span>
+          <ChevronDown size={15} />
+        </button>
+        <div className={styles.save}>
+          {isObjective && (
+            <Button type="button" size="sm" variant="outline" onClick={() => setLivePreviewOpen(true)}
+              aria-label={en ? "Live preview" : "Xem trước trực tiếp"}>
+              <Eye size={16} /> {en ? "Preview" : "Xem trước"}
+            </Button>
+          )}
+          <Button type="button" size="sm" variant="outline" disabled={saving}
+            onClick={() => isPublished ? setConfirmDraft(true) : void handleSave(false)}>
+            {en ? "Save draft" : "Lưu nháp"}
+          </Button>
+          <Button type="button" size="sm" disabled={saving} onClick={() => void handleSave(true)}>
+            <Save size={16} />
+            {saving ? (en ? "Saving…" : "Đang lưu…") : (en ? "Publish" : "Xuất bản")}
+          </Button>
+        </div>
+      </div>
       {/* Restore Auto-Saved Draft */}
       {restorableDraft && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
@@ -1095,93 +1147,87 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         </Card>
       )}
 
-      {/* Pre-Publish Automatic 40-Question Validator Banner */}
-      <Card
-        className={`p-4 border ${
-          validationReport.canPublish
-            ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20"
-            : "border-amber-200 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/20"
-        }`}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1 text-xs">
-            <p className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-              {validationReport.canPublish ? (
-                <>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Đạt chuẩn kiểm tra tự động trước khi xuất bản
-                  {isObjective ? ` (${validationReport.questionCount}/40 câu, không trùng/thiếu, khớp {{n}}, đủ đáp án)` : ""}
-                </>
-              ) : (
-                <>
-                  <AlertTriangle className="h-4 w-4 text-amber-600" />
-                  Chưa đủ điều kiện xuất bản (vẫn có thể Lưu Nháp) —{" "}
-                  {isObjective ? `${validationReport.questionCount}/40 câu` : `${validationReport.errors.length} lỗi`}
-                </>
-              )}
-            </p>
-            {validationReport.errors.length > 0 && (
-              <ul className="list-disc pl-5 text-red-700 dark:text-red-300 space-y-0.5">
-                {validationReport.errors.map((err, i) => (
-                  <li key={i}>{err}</li>
-                ))}
-              </ul>
-            )}
-            {validationReport.warnings.length > 0 && (
-              <ul className="list-disc pl-5 text-amber-800 dark:text-amber-300 space-y-0.5">
-                {validationReport.warnings.slice(0, 4).map((w, i) => (
-                  <li key={i}>{w}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-
+      {isObjective && validationReport.questionCount === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground">{en ? "Start from an empty test or use a template." : "Soạn từng phần hoặc bắt đầu bằng khung đề có sẵn."}</p>
+          <Button
+            type="button"
+            size="sm" variant="outline"
+            onClick={() => {
+              const skel = buildStandard40Skeleton(skill as "reading" | "listening");
+              if (isDirty && sections.some(section => section.passage || section.audioUrl || section.audioScript)
+                && !window.confirm("Tạo khung mới sẽ thay nội dung các phần đang soạn. Tiếp tục?")) return;
+              setSections(skel);
+              setShowChecks(false);
+              setActiveSecIdx(0);
+              setQuestionEditorMode("group");
+              markDirty();
+              toast.success(
+                skill === "reading"
+                  ? "Đã tạo khung 3 Passage chuẩn 40 câu theo Nhóm CBT (13 + 13 + 14)!"
+                  : "Đã tạo khung 4 Part chuẩn 40 câu theo Nhóm CBT (10 + 10 + 10 + 10)!"
+              );
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5" /> Tạo khung 40 câu chuẩn
+          </Button>
+        </div>
+      )}
+      <div id="test-checks" className={styles.checks} ref={checksRef} tabIndex={-1}
+        hidden={!showChecks}>
+        <div className={styles.heading}>
+          <h2>{en ? "Publication checks" : "Kiểm tra trước khi xuất bản"}</h2>
           {isObjective && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={handleRenumberAll}
-              >
-                <ListOrdered className="h-3.5 w-3.5" /> Tự đánh số 1 → N
+            <div className={styles.actions}>
+              <Button type="button" size="sm" variant="outline" onClick={handleRenumberAll}>
+                <ListOrdered size={16} /> {en ? "Renumber" : "Đánh số lại"}
               </Button>
-              {validationReport.questionCount === 0 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    const skel = buildStandard40Skeleton(skill as "reading" | "listening");
-                    setSections(skel);
-                    setActiveSecIdx(0);
-                    setQuestionEditorMode("group");
-                    markDirty();
-                    toast.success(
-                      skill === "reading"
-                        ? "Đã tạo khung 3 Passage chuẩn 40 câu theo Nhóm CBT (13 + 13 + 14)!"
-                        : "Đã tạo khung 4 Part chuẩn 40 câu theo Nhóm CBT (10 + 10 + 10 + 10)!"
-                    );
-                  }}
-                >
-                  <Sparkles className="h-3.5 w-3.5" /> Tạo khung 40 câu chuẩn
-                </Button>
-              )}
             </div>
           )}
         </div>
-      </Card>
+        {validationReport.canPublish && !validationReport.warnings.length && (
+          <p>{en ? "All checks passed." : "Đã đạt các yêu cầu kiểm tra tự động."}</p>
+        )}
+        {validationReport.errors.length > 0 && (
+          <ul className="ml-5 list-disc text-red-700 dark:text-red-300">
+            {validationReport.errors.map((err, i) => <li key={i}>{err}</li>)}
+          </ul>
+        )}
+        {isObjective && (
+          <div className="flex flex-wrap gap-1">
+            {sections.map((section, index) => section.questions.map(question => {
+              const issues = questionIssues(section, question, validationReport, en);
+              return issues.length ? (
+                <Button key={question.id} variant="outline" size="sm"
+                  onClick={() => jumpTo(questionTarget(section, index, question.id))}
+                  title={issues.join(", ")}>
+                  {en ? "Question" : "Câu"} {question.number}
+                </Button>
+              ) : null;
+            }))}
+          </div>
+        )}
+        {validationReport.warnings.length > 0 && (
+          <ul className="ml-5 list-disc text-amber-800 dark:text-amber-300">
+            {validationReport.warnings.map((warning, i) => <li key={i}>{warning}</li>)}
+          </ul>
+        )}
+      </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
           {errorMsg}
         </div>
       )}
 
-      {/* General Metadata Card */}
-      <Card className="p-5 space-y-4">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-          1. Thông tin chung của Đề thi
-        </h2>
+      <section id="test-details" className={styles.metadata}>
+        <button className={styles.toggle} aria-expanded={showDetails} aria-controls="test-fields"
+          onClick={() => setShowDetails(shown => !shown)}>
+          <span>{en ? "Test details" : "Thông tin đề"}</span>
+          <span>{titleVi || (en ? "Untitled" : "Chưa có tiêu đề")}</span>
+          {showDetails ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </button>
+        <div id="test-fields" hidden={!showDetails} className="space-y-4 p-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
           <div className="space-y-1">
             <label className="font-semibold text-slate-700 dark:text-slate-300">
@@ -1236,7 +1282,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
               type="number"
               min={5}
               max={180}
-              value={durationMinutes}
+              aria-label="Thời gian (phút)" value={durationMinutes}
               onChange={(e) => {
                 setDurationMinutes(Math.max(5, Number(e.target.value) || 60));
                 markDirty();
@@ -1274,7 +1320,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
             </label>
             <input
               type="text"
-              value={titleVi}
+              aria-label="Tiêu đề tiếng Việt" value={titleVi}
               onChange={(e) => {
                 const v = e.target.value;
                 setTitleVi(v);
@@ -1291,7 +1337,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
             </label>
             <input
               type="text"
-              value={titleEn}
+              aria-label="Tiêu đề tiếng Anh" value={titleEn}
               onChange={(e) => {
                 setTitleEn(e.target.value);
                 markDirty();
@@ -1308,10 +1354,10 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
               Slug URL *
             </label>
             <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-900">
-              <span className="text-slate-400">/tests/</span>
+              <span className="text-muted-foreground">/tests/</span>
               <input
                 type="text"
-                value={slug}
+                aria-label="Slug URL" value={slug}
                 onChange={(e) => {
                   setSlug(slugifyVi(e.target.value));
                   setSlugTouched(true);
@@ -1332,7 +1378,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
             </label>
             <input
               type="text"
-              value={descriptionVi}
+              aria-label="Mô tả ngắn" value={descriptionVi}
               onChange={(e) => {
                 setDescriptionVi(e.target.value);
                 markDirty();
@@ -1369,35 +1415,26 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
             </span>
           </label>
         </div>
-      </Card>
+        </div>
+      </section>
 
       {/* READING / LISTENING SECTIONS & VISUAL QUESTION BUILDER */}
       {isObjective && (
         <div className="space-y-4">
           {/* Section Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className={styles.heading}>
+            <div className={styles.actions}>
               {sections.map((sec, idx) => (
                 <button
                   key={sec.id}
                   type="button"
                   onClick={() => setActiveSecIdx(idx)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                    idx === safeSecIdx
-                      ? "bg-emerald-600 text-white shadow-xs"
-                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                  }`}
+                  aria-pressed={idx === safeSecIdx}
+                  title={sec.title}
+                  className={styles.sectionTab}
                 >
-                  <span>{sec.title || `Phần ${idx + 1}`}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] ${
-                      idx === safeSecIdx
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-100 text-slate-500 dark:bg-slate-800"
-                    }`}
-                  >
-                    {sec.questions.length} câu
-                  </span>
+                  {skill === "reading" ? "Passage" : "Part"} {idx + 1}
+                  <span>{sec.questions.length} {en ? "Q" : "câu"}</span>
                 </button>
               ))}
               <Button type="button" size="sm" variant="outline" onClick={addSection}>
@@ -1410,8 +1447,11 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={removeCurrentSection}
-                className="text-red-600 hover:bg-red-50"
+                onClick={() => confirmRemoval(
+                  `Xóa “${currentSec?.title}” cùng ${currentSec?.questions.length} câu hỏi và đáp án trong phần này khỏi bản đang soạn?`,
+                  removeCurrentSection
+                )}
+                className="text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Xóa phần này
               </Button>
@@ -1419,7 +1459,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
           </div>
 
           {currentSec && (
-            <Card className="p-5 space-y-5">
+            <section id="editor-section" tabIndex={-1} className={styles.canvas}>
               <div className="grid gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-1">
                   <label className="font-semibold text-slate-700 dark:text-slate-300">
@@ -1427,7 +1467,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                   </label>
                   <input
                     type="text"
-                    value={currentSec.title}
+                    aria-label="Tiêu đề Section / Part" value={currentSec.title}
                     onChange={(e) => updateCurrentSection({ title: e.target.value })}
                     placeholder="VD: Passage 1: Urban Microclimates"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold dark:border-slate-700 dark:bg-slate-950"
@@ -1439,7 +1479,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                   </label>
                   <input
                     type="text"
-                    value={currentSec.instruction ?? ""}
+                    aria-label="Hướng dẫn làm phần này" value={currentSec.instruction ?? ""}
                     onChange={(e) =>
                       updateCurrentSection({ instruction: e.target.value })
                     }
@@ -1458,13 +1498,10 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                 const passageMode = passageModeBySecId[currentSec.id] ?? detectedMode;
 
                 return (
-                  <div className="space-y-2 text-xs">
+                  <div className="space-y-2 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="font-semibold text-slate-700 dark:text-slate-300">
-                        Đoạn văn bài đọc{" "}
-                        {passageMode === "plain"
-                          ? "(phân tách các đoạn bằng 1 dòng trống — VD đặt nhãn A, B, C ở đầu đoạn)"
-                          : "(hỗ trợ gắn kiểu 'Tiêu đề bài đọc' & tiêu đề phụ H2/H3 đồng bộ ngoài web)"}
+                        {en ? "Reading passage" : "Bài đọc"}
                       </label>
                       <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-900">
                         <button
@@ -1484,10 +1521,10 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                           className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                             passageMode === "plain"
                               ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
-                              : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                              : "text-muted-foreground hover:text-slate-800 dark:text-slate-400"
                           }`}
                         >
-                          Văn bản thuần
+                          {en ? "Plain text" : "Văn bản thuần"}
                         </button>
                         <button
                           type="button"
@@ -1504,11 +1541,11 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                           }}
                           className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
                             passageMode === "rich"
-                              ? "bg-emerald-600 text-white shadow-xs"
-                              : "text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                              ? "bg-primary text-white shadow-xs"
+                              : "text-muted-foreground hover:text-slate-800 dark:text-slate-400"
                           }`}
                         >
-                          Trình soạn bài đọc (Tiêu đề bài đọc)
+                          {en ? "Rich text" : "Định dạng"}
                         </button>
                       </div>
                     </div>
@@ -1517,17 +1554,17 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                       <RichTextEditor
                         key={`${currentSec.id}-reading-passage`}
                         preset="reading-passage"
-                        value={rawPassage}
+                        aria-label="Đoạn văn bài đọc" value={rawPassage}
                         onChange={(html) => updateCurrentSection({ passage: html })}
                         placeholder="Nhập tiêu đề bài đọc rồi bấm nút 'Tiêu đề bài đọc', sau đó nhập các đoạn văn A, B, C..."
                       />
                     ) : (
                       <textarea
-                        rows={10}
-                        value={rawPassage}
+                        rows={8}
+                        aria-label="Đoạn văn bài đọc" value={rawPassage}
                         onChange={(e) => updateCurrentSection({ passage: e.target.value })}
                         placeholder="Paragraph A&#10;Nội dung đoạn A...&#10;&#10;Paragraph B&#10;Nội dung đoạn B..."
-                        className="w-full rounded-xl border border-slate-200 bg-white p-3 leading-6 dark:border-slate-700 dark:bg-slate-950"
+                        className="w-full rounded-xl border border-border bg-surface p-4 text-base leading-7"
                       />
                     )}
                   </div>
@@ -1553,7 +1590,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                   </div>
                   <input
                     type="text"
-                    value={currentSec.audioUrl ?? ""}
+                    aria-label="URL âm thanh" value={currentSec.audioUrl ?? ""}
                     onChange={(e) => updateCurrentSection({ audioUrl: e.target.value })}
                     placeholder="URL file MP3 (từ Supabase Media Library hoặc /audio/listening/...)"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
@@ -1567,12 +1604,12 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                     </label>
                     <textarea
                       rows={5}
-                      value={currentSec.audioScript ?? ""}
+                      aria-label="Bản ghi" value={currentSec.audioScript ?? ""}
                       onChange={(e) =>
                         updateCurrentSection({ audioScript: e.target.value })
                       }
                       placeholder="Nhập transcript hội thoại / bài giảng Listening..."
-                      className="w-full rounded-xl border border-slate-200 bg-white p-3 leading-6 dark:border-slate-700 dark:bg-slate-950"
+                      className="w-full rounded-xl border border-border bg-surface p-4 text-base leading-7"
                     />
                   </div>
                 </div>
@@ -1582,11 +1619,11 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                 <LegacySectionDiagramEditor key={currentSec.id} section={currentSec} onUpdate={updateCurrentSection} />
 
                 {/* Heading Bank for Matching Headings */}
-                <div className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 dark:border-slate-800">
+                <details key={currentSec.id + "-headings"} className="space-y-2">
+                  <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+                    Matching Headings ({currentSec.headingBank?.length ?? 0})
+                  </summary>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      Danh sách Headings (cho Matching Headings)
-                    </span>
                     <Button
                       type="button"
                       size="sm"
@@ -1604,7 +1641,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                     </Button>
                   </div>
                   {(currentSec.headingBank ?? []).length === 0 ? (
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-muted-foreground">
                       Bỏ trống nếu phần này không có dạng câu hỏi Matching Headings.
                     </p>
                   ) : (
@@ -1633,13 +1670,13 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                             className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-950"
                           />
                           <button
-                            type="button"
-                            onClick={() => {
+                            type="button" aria-label={`Xóa Heading ${h.id || hIdx + 1}`}
+                            onClick={() => confirmRemoval(`Xóa Heading ${h.id || hIdx + 1} khỏi bản đang soạn?`, () => {
                               const next = (currentSec.headingBank ?? []).filter(
                                 (_, i) => i !== hIdx
                               );
                               updateCurrentSection({ headingBank: next });
-                            }}
+                            })}
                             className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1648,15 +1685,15 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                       ))}
                     </div>
                   )}
-                </div>
+                </details>
               </div>
 
               {/* Questions Toolbar & Editor Mode Switcher (GĐ6) */}
               <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Câu hỏi trong {currentSec.title} ({currentSec.questions.length} câu
+                    <h3 className="text-base font-semibold">
+                      Câu hỏi ({currentSec.questions.length} câu
                       {currentSec.groups && currentSec.groups.length > 0
                         ? ` · ${currentSec.groups.length} nhóm`
                         : ""}
@@ -1675,7 +1712,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                         onClick={() => setQuestionEditorMode("group")}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition cursor-pointer ${
                           questionEditorMode === "group"
-                            ? "bg-emerald-600 text-white shadow-xs"
+                            ? "bg-primary text-white shadow-xs"
                             : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                         }`}
                       >
@@ -1713,7 +1750,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                           }
                           setExpandedQIds(next);
                         }}
-                        className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+                        className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
                       >
                         Mở rộng / Thu gọn tất cả
                       </button>
@@ -1753,6 +1790,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
               {questionEditorMode === "group" ? (
                 <QuestionGroupEditor
                   section={currentSec}
+                  collapsedGroups={collapsedGroups}
+                  setCollapsedGroups={setCollapsedGroups}
+                  report={validationReport}
                   skill={skill as "reading" | "listening"}
                   nextQuestionNumber={nextQuestionNumber}
                   onUpdateSection={updateCurrentSection}
@@ -1760,7 +1800,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                   makeId={nextClientId}
                 />
               ) : currentSec.questions.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-xs text-slate-500 dark:border-slate-800">
+                <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-muted-foreground dark:border-slate-800">
                   Chưa có câu hỏi nào trong phần này. Chọn dạng câu hỏi và bấm <strong>&quot;Thêm 1 câu&quot;</strong> hoặc <strong>&quot;+5 câu&quot;</strong> ở góc phải!
                 </div>
               ) : (
@@ -1771,13 +1811,15 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                       (t) => t.value === q.type
                     );
                     const needsOpts = OPTION_TYPES_SET.has(q.type);
-                    const hasAnswer = q.correctAnswers.some((a) => a.trim().length > 0);
+                    const issues = questionIssues(currentSec, q, validationReport, en);
 
                     return (
                       <div
                         key={q.id}
+                        id={`editor-question-${q.id}`}
+                        tabIndex={-1}
                         className={`rounded-xl border transition ${
-                          !hasAnswer || !q.prompt.trim()
+                          issues.length > 0
                             ? "border-amber-300 bg-amber-50/20 dark:border-amber-900/60"
                             : "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
                         }`}
@@ -1795,7 +1837,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                             aria-expanded={expanded}
                             className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2 text-left cursor-pointer"
                           >
-                            <span className="flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white">
+                            <span className="flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-white">
                               {q.number}
                             </span>
                             <Badge variant="secondary">
@@ -1804,13 +1846,13 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                             <span className="min-w-0 flex-1 basis-36 truncate text-xs font-medium text-slate-800 dark:text-slate-200">
                               {q.prompt || "(Chưa nhập nội dung câu hỏi)"}
                             </span>
-                            {hasAnswer ? (
+                            {!issues.length ? (
                               <span className="hidden sm:inline rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                 {formatAcceptedAnswersInput(q.correctAnswers)}
                               </span>
                             ) : (
                               <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
-                                Thiếu đáp án
+                                {issues.join(", ")}
                               </span>
                             )}
                           </button>
@@ -1821,7 +1863,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                               onClick={() => moveQuestion(qIdx, -1)}
                               disabled={qIdx === 0}
                               title="Lên"
-                              className="p-1 text-slate-500 hover:bg-slate-100 rounded disabled:opacity-30 cursor-pointer"
+                              className="p-1 text-muted-foreground hover:bg-slate-100 rounded disabled:opacity-30 cursor-pointer"
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
                             </button>
@@ -1830,7 +1872,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                               onClick={() => moveQuestion(qIdx, 1)}
                               disabled={qIdx === currentSec.questions.length - 1}
                               title="Xuống"
-                              className="p-1 text-slate-500 hover:bg-slate-100 rounded disabled:opacity-30 cursor-pointer"
+                              className="p-1 text-muted-foreground hover:bg-slate-100 rounded disabled:opacity-30 cursor-pointer"
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
                             </button>
@@ -1838,13 +1880,13 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                               type="button"
                               onClick={() => duplicateQuestion(q)}
                               title="Nhân bản câu hỏi"
-                              className="p-1 text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                              className="p-1 text-muted-foreground hover:bg-slate-100 rounded cursor-pointer"
                             >
                               <Copy className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
-                              onClick={() => removeQuestion(q.id)}
+                              onClick={() => confirmRemoval(`Xóa câu ${q.number} cùng đáp án và giải thích khỏi bản đang soạn?`, () => removeQuestion(q.id))}
                               title="Xóa câu hỏi"
                               className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
                             >
@@ -1860,7 +1902,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                               }
                               aria-expanded={expanded}
                               aria-label={expanded ? `Thu gọn câu ${q.number}` : `Mở rộng câu ${q.number}`}
-                              className="p-1 text-slate-500 cursor-pointer"
+                              className="p-1 text-muted-foreground cursor-pointer"
                             >
                               {expanded ? (
                                 <ChevronUp className="h-4 w-4" />
@@ -1883,7 +1925,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                   type="number"
                                   min={1}
                                   max={60}
-                                  value={q.number}
+                                  aria-label={`Số thứ tự câu ${q.number}`} value={q.number}
                                   onChange={(e) =>
                                     updateQuestion(q.id, {
                                       number: Math.max(1, Number(e.target.value) || 1),
@@ -1898,7 +1940,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                   Dạng câu hỏi
                                 </label>
                                 <select
-                                  value={q.type}
+                                  aria-label={`Dạng câu ${q.number}`} value={q.type}
                                   onChange={(e) => {
                                     const nextType = e.target.value as QuestionType;
                                     const nextMeta = QUESTION_TYPE_CATALOG.find(
@@ -1927,18 +1969,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                 <label className="font-semibold text-slate-600 dark:text-slate-400">
                                   Đáp án đúng (dùng <code>/</code> cho nhiều đáp án) *
                                 </label>
-                                <input
-                                  type="text"
-                                  value={formatAcceptedAnswersInput(q.correctAnswers)}
-                                  onChange={(e) =>
-                                    updateQuestion(q.id, {
-                                      correctAnswers: parseAcceptedAnswersInput(
-                                        e.target.value
-                                      ),
-                                    })
-                                  }
+                                <AnswerField question={q}
+                                  onChange={correctAnswers => updateQuestion(q.id, { correctAnswers })}
                                   placeholder={typeMeta?.answerHint ?? "VD: colour / color"}
-                                  className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-mono font-bold text-emerald-800 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
                                 />
                               </div>
                             </div>
@@ -1949,6 +1982,8 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                               </label>
                               <textarea
                                 rows={2}
+                                aria-label={`Nội dung câu hỏi ${q.number}`}
+                                data-prompt
                                 value={q.prompt}
                                 onChange={(e) =>
                                   updateQuestion(q.id, { prompt: e.target.value })
@@ -1973,9 +2008,9 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                         <button
                                           type="button"
                                           onClick={() =>
-                                            updateQuestion(q.id, { options: undefined })
+                                            confirmRemoval(`Xóa toàn bộ lựa chọn của câu ${q.number} và đổi sang dạng điền từ?`, () => updateQuestion(q.id, { options: undefined }))
                                           }
-                                          className="text-[11px] font-semibold text-slate-500 hover:text-red-600 hover:underline cursor-pointer"
+                                          className="text-[11px] font-semibold text-muted-foreground hover:text-red-600 hover:underline cursor-pointer"
                                         >
                                           Xóa hết (dạng điền từ)
                                         </button>
@@ -2008,14 +2043,14 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                                         className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 dark:border-slate-700 dark:bg-slate-950"
                                       />
                                       <button
-                                        type="button"
-                                        onClick={() =>
+                                        type="button" aria-label={`Xóa lựa chọn ${optIdx + 1} của câu ${q.number}`}
+                                        onClick={() => confirmRemoval(`Xóa lựa chọn ${optIdx + 1} của câu ${q.number} khỏi bản đang soạn?`, () =>
                                           updateQuestion(q.id, {
                                             options: (q.options ?? []).filter(
                                               (_, i) => i !== optIdx
                                             ),
                                           })
-                                        }
+                                        )}
                                         className="p-1 text-red-500 cursor-pointer"
                                       >
                                         <Trash2 className="h-3 w-3" />
@@ -2069,7 +2104,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                   })}
                 </div>
               )}
-            </Card>
+            </section>
           )}
         </div>
       )}
@@ -2142,7 +2177,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
                 markDirty();
               }}
               placeholder="Some people believe that governments should invest more in public transport..."
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 leading-6 dark:border-slate-700 dark:bg-slate-950"
+              className="w-full rounded-xl border border-border bg-surface p-4 text-base leading-7"
             />
           </div>
           <div className="space-y-1">
@@ -2271,6 +2306,23 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
         </div>
       )}
 
+      {confirmation}
+      <ConfirmDialog
+        open={confirmDraft}
+        title={en ? "Move to draft?" : "Chuyển đề đã đăng về nháp?"}
+        description={en
+          ? `Saving “${titleVi}” as a draft will hide it from students until you publish again.`
+          : `Khi lưu “${titleVi}” thành bản nháp, học viên sẽ không thấy đề cho đến lần xuất bản tiếp theo.`}
+        destructive={false}
+        cancelLabel={en ? "Cancel" : "Hủy"}
+        confirmLabel={en ? "Save draft" : "Lưu nháp"}
+        onCancel={() => setConfirmDraft(false)}
+        onConfirm={() => {
+          setConfirmDraft(false);
+          void handleSave(false);
+        }}
+      />
+
       {/* Media Pickers */}
       <MediaPickerModal
         open={audioPickerOpen}
@@ -2303,7 +2355,7 @@ export function TestBuilderClient({ initialTest }: TestBuilderClientProps) {
       <ConfirmDialog
         open={deleteOpen}
         title="Xác nhận xóa đề thi IELTS"
-        description={`Xóa vĩnh viễn đề "${titleVi}"?`}
+        description={`Xóa vĩnh viễn đề “${initialTest?.title_vi}” và các lượt làm liên quan? Học viên sẽ không thể mở lại đề.`}
         confirmLabel="Xóa đề thi"
         destructive
         loading={deleting}

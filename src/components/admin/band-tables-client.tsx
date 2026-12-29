@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Calculator, ExternalLink, Save } from "lucide-react";
+import { SectionSwitcher } from "./management-controls";
+import { ExternalLink, Save } from "lucide-react";
 import type { BandConversionRow, BandConversionSkill } from "@/lib/types";
 import { useAdminToast } from "./toast-provider";
 import { Card } from "@/components/ui/card";
@@ -13,9 +14,9 @@ interface BandTablesClientProps {
 }
 
 const SKILL_TABS: Array<{ id: BandConversionSkill; label: string }> = [
-  { id: "reading_academic", label: "Reading Academic (40 câu)" },
-  { id: "reading_general", label: "Reading General (40 câu)" },
-  { id: "listening", label: "Listening (40 câu)" },
+  { id: "reading_academic", label: "Reading Academic" },
+  { id: "reading_general", label: "Reading General" },
+  { id: "listening", label: "Listening" },
 ];
 
 export function BandTablesClient({ initialRows }: BandTablesClientProps) {
@@ -55,6 +56,8 @@ export function BandTablesClient({ initialRows }: BandTablesClientProps) {
         return;
       }
       toast.success("Đã lưu Bảng quy đổi Band và cập nhật /band-calculator!");
+    } catch {
+      toast.error("Không thể lưu bảng quy đổi. Các thay đổi vẫn còn trong biểu mẫu.");
     } finally {
       setSaving(false);
     }
@@ -63,36 +66,19 @@ export function BandTablesClient({ initialRows }: BandTablesClientProps) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {SKILL_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSkill(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                skill === t.id
-                  ? "bg-emerald-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              <Calculator className="h-3.5 w-3.5" />
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
+        <SectionSwitcher value={skill} items={SKILL_TABS} onChange={setSkill} label="Kỹ năng" />
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/band-calculator"
             target="_blank"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
           >
-            Xem /band-calculator
+            Tính thử điểm
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
           <Button type="button" size="sm" disabled={saving} onClick={handleSaveSkill}>
             <Save className="h-3.5 w-3.5" />
-            {saving ? "Đang lưu..." : "Lưu toàn bộ bảng này"}
+            {saving ? "Đang lưu..." : "Lưu bảng"}
           </Button>
         </div>
       </div>
@@ -123,6 +109,7 @@ export function BandTablesClient({ initialRows }: BandTablesClientProps) {
                         step="0.5"
                         min={0}
                         max={9}
+                        aria-label={`Band · dòng ${row.band_score}`}
                         value={d.band_score}
                         onChange={(e) =>
                           setDrafts((prev) => ({
@@ -138,6 +125,7 @@ export function BandTablesClient({ initialRows }: BandTablesClientProps) {
                         type="number"
                         min={0}
                         max={40}
+                        aria-label={`Số câu đúng tối thiểu · dòng ${row.band_score}`}
                         value={d.min_raw}
                         onChange={(e) =>
                           setDrafts((prev) => ({
@@ -153,6 +141,7 @@ export function BandTablesClient({ initialRows }: BandTablesClientProps) {
                         type="number"
                         min={0}
                         max={40}
+                        aria-label={`Số câu đúng tối đa · dòng ${row.band_score}`}
                         value={d.max_raw}
                         onChange={(e) =>
                           setDrafts((prev) => ({

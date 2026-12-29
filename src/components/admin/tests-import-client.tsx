@@ -20,7 +20,7 @@ import {
 } from "@/lib/content-production-shared";
 import { useAdminToast } from "./toast-provider";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants, Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 interface PreviewTest {
@@ -176,13 +176,13 @@ export function TestsImportClient() {
 
   return (
     <div className="space-y-5">
-      <Card className="p-5 space-y-4">
+      <Card className="p-3 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Bước 1: Chọn định dạng &amp; tải file mẫu chuẩn
+              Chọn định dạng
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="mt-1 text-sm text-muted-foreground">
               CSV phù hợp cho đề Reading/Listening (mỗi dòng là 1 câu hỏi, tự gom theo <code>test_slug</code> &amp; <code>section_title</code>). JSON hỗ trợ đầy đủ cả 4 kỹ năng, bao gồm Academic Writing hai Task và Speaking ba Part. Mỗi lô tối đa 50 đề.
             </p>
           </div>
@@ -223,6 +223,8 @@ export function TestsImportClient() {
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
           <button
             type="button"
+            aria-pressed={format === "csv"}
+            disabled={validating || importing}
             onClick={() => {
               setFormat("csv");
               setReport(null);
@@ -234,10 +236,12 @@ export function TestsImportClient() {
             }`}
           >
             <FileSpreadsheet className="h-4 w-4" />
-            Định dạng CSV
+            CSV
           </button>
           <button
             type="button"
+            aria-pressed={format === "json"}
+            disabled={validating || importing}
             onClick={() => {
               setFormat("json");
               setReport(null);
@@ -249,13 +253,14 @@ export function TestsImportClient() {
             }`}
           >
             <FileJson className="h-4 w-4" />
-            Định dạng JSON
+            JSON
           </button>
 
           <Button
             type="button"
             size="sm"
             variant="ghost"
+            disabled={validating || importing}
             onClick={() => {
               setContent(
                 format === "csv" ? CSV_IMPORT_TEMPLATE : JSON_IMPORT_TEMPLATE
@@ -279,11 +284,12 @@ export function TestsImportClient() {
                 ? `File đã chọn: ${fileName}`
                 : "Chọn file .csv hoặc .json từ máy tính (tối đa 2 MB)"}
             </span>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-muted-foreground">
               Hoặc dán trực tiếp nội dung vào khung bên dưới
             </span>
             <input
               type="file"
+              disabled={validating || importing}
               accept=".csv,.json,text/csv,application/json"
               onChange={handleFileChange}
               className="sr-only"
@@ -292,6 +298,8 @@ export function TestsImportClient() {
 
           <textarea
             rows={10}
+            aria-label={`Nội dung ${format.toUpperCase()}`}
+            disabled={validating || importing}
             value={content}
             onChange={(e) => {
               setContent(e.target.value);
@@ -307,35 +315,36 @@ export function TestsImportClient() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Cột <code>options</code> dùng dấu <code>|</code> để ngăn cách lựa chọn; cột <code>correct_answers</code> dùng dấu <code>/</code> cho nhiều đáp án đúng.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              disabled={validating || !content.trim()}
+              variant={report?.canImport ? "outline" : "default"}
+              disabled={validating || importing || !content.trim()}
               onClick={() => void handleValidate()}
             >
-              {validating ? "Đang kiểm tra..." : "Bước 2: Kiểm tra lỗi từng dòng"}
+              {validating ? "Đang kiểm tra..." : "Kiểm tra lỗi từng dòng"}
             </Button>
             <Button
               type="button"
               size="sm"
-              disabled={!report?.canImport || importing}
+              variant={report?.canImport ? "default" : "outline"}
+              disabled={!report?.canImport || importing || validating}
               onClick={() => void handleImport()}
             >
               {importing
                 ? "Đang nhập..."
-                : `Bước 3: Nhập ${report?.validCount ?? 0} đề (Trạng thái Nháp)`}
+                : `Nhập ${report?.validCount ?? 0} đề nháp`}
             </Button>
           </div>
         </div>
       </Card>
 
       {report && (
-        <Card className="p-5 space-y-4">
+        <Card className="p-3 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
               Kết quả kiểm tra dữ liệu ({report.format.toUpperCase()})
@@ -423,7 +432,7 @@ export function TestsImportClient() {
                       </span>
                       <Badge variant="secondary">Nháp</Badge>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-slate-500">
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">
                       /tests/{p.slug}
                     </p>
                     <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
@@ -454,15 +463,13 @@ export function TestsImportClient() {
                   <p className="font-bold text-slate-900 dark:text-white">
                     {t.title_vi}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     {t.skill.toUpperCase()} · {t.questionCount} câu · Trạng thái:{" "}
                     <strong>Nháp</strong>
                   </p>
                 </div>
-                <Link href={`/admin/tests/${t.id}`}>
-                  <Button type="button" size="sm" variant="outline">
-                    Mở chỉnh sửa <ExternalLink className="h-3 w-3" />
-                  </Button>
+                <Link href={`/admin/tests/${t.id}`} className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+                  Mở chỉnh sửa <ExternalLink size={16} />
                 </Link>
               </div>
             ))}

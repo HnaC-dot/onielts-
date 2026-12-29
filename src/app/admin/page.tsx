@@ -1,405 +1,189 @@
-import React from "react";
 import Link from "next/link";
+import { getLocale } from "next-intl/server";
 import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  BookOpen,
-  Cpu,
-  CreditCard,
-  FileCode2,
-  FileText,
-  Globe,
-  Image as ImageIcon,
-  Inbox,
-  Palette,
-  Settings,
-  Users,
-  Video,
+  AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, ChevronRight, FileText,
+  Inbox, Lightbulb, Palette, PenLine, Plus, Video,
 } from "lucide-react";
 import { getAuthState } from "@/lib/auth";
-import { getAdminDashboardSummary } from "@/lib/admin-auth";
+import { getAdminDashboardSummary, isStaffRole } from "@/lib/admin-auth";
+import { listInboxBundle } from "@/lib/cms-system";
+import { isUnread } from "@/components/admin/inbox-view";
+import { AdminTitle } from "@/components/admin/admin-title";
+import { SkillDrawing, skills } from "@/components/home/skills";
 import { formatVnd } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import styles from "./dashboard.module.css";
 
 export const metadata = {
   title: "Dashboard Quản trị",
   robots: { index: false, follow: false },
 };
 
-const ROADMAP_MODULES = [
-  {
-    phase: "GĐ1",
-    status: "active" as const,
-    title: "Phân quyền, Khung CMS & Nhật ký",
-    desc: "Role admin/editor/learner, khóa tài khoản, bảo vệ Proxy + Server, tìm nhanh ⌘K, nhật ký hoạt động.",
-    href: "/admin/audit",
-    icon: Activity,
-  },
-  {
-    phase: "GĐ2",
-    status: "active" as const,
-    title: "Thư viện Media & Blog + SEO",
-    desc: "Upload ảnh/MP3/PDF/SVG lên Supabase Storage, tự nén ảnh, soạn thảo Blog giàu định dạng + khung SEO & xem trước Google/FB.",
-    href: "/admin/blog",
-    icon: ImageIcon,
-  },
-  {
-    phase: "GĐ3",
-    status: "active" as const,
-    title: "Trình tạo Đề thi IELTS",
-    desc: "Form tạo đủ 13 dạng câu hỏi, tự kiểm tra 40 câu trước xuất bản, quản lý bảng quy đổi Band.",
-    href: "/admin/tests",
-    icon: BookOpen,
-  },
-  {
-    phase: "GĐ4",
-    status: "active" as const,
-    title: "Video chép chính tả",
-    desc: "Quản lý danh sách Video YouTube kèm phụ đề chuẩn từng câu (.srt/.vtt) hiển thị trên mục Video chép chính tả.",
-    href: "/admin/videos",
-    icon: Video,
-  },
-  {
-    phase: "GĐ5",
-    status: "active" as const,
-    title: "Người dùng, Hộp thư & Trang tĩnh",
-    desc: "Quản lý user/Premium/gói giá/Referral, hộp thư liên hệ & đề xuất tính năng, sửa /about, /legal/*, FAQs và cài đặt chung.",
-    href: "/admin/users",
-    icon: Settings,
-  },
-  {
-    phase: "GĐ6",
-    status: "active" as const,
-    title: "SEO toàn trang & Redirect 301",
-    desc: "Dynamic sitemap.xml, robots.txt, Google Search Console & GA4, JSON-LD tự động, quản lý Redirect 301/302 chạy trực tiếp trên Proxy và kiểm tra sức khỏe SEO.",
-    href: "/admin/seo",
-    icon: Globe,
-  },
-  {
-    phase: "UI",
-    status: "active" as const,
-    title: "Giao diện & Trang chủ (CMS Builder)",
-    desc: "Kéo-thả khối Trang chủ, màu/font/bo góc CSS variables, Logo sáng/tối, sửa tên Menu VI/EN, Footer, Banner/Popup hẹn giờ, Chat nổi, 404, Bảo trì, Văn bản VI/EN & Lịch sử phiên bản.",
-    href: "/admin/appearance",
-    icon: Palette,
-  },
-];
-
 export default async function AdminDashboardPage() {
-  const authState = await getAuthState();
-  const user = authState.user;
-  const isAdmin = user?.role === "admin";
-  const summary = await getAdminDashboardSummary({ includeAdminData: isAdmin });
+  const [{ user }, locale] = await Promise.all([getAuthState(), getLocale()]);
+  if (!user || user.is_locked || !isStaffRole(user.role)) return null;
+  const isAdmin = user.role === "admin";
+  const en = locale === "en";
+  // summary.unreadContacts counts all remote contacts. Mirror the inbox view,
+  // including its 200-message limit, without sending messages to the client.
+  const [summary, { contacts }] = await Promise.all([
+    getAdminDashboardSummary({ includeAdminData: isAdmin }),
+    listInboxBundle(),
+  ]);
   const { counts } = summary;
+  const unread = contacts.filter(isUnread).length;
+  const number = new Intl.NumberFormat(en ? "en" : "vi");
+  const dates = new Intl.DateTimeFormat(en ? "en-GB" : "vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+  });
+
+  const tasks = [
+    { label: en ? "Unread messages" : "Tin nhắn chưa đọc", href: "/admin/inbox?filter=unread", value: unread,
+      icon: Inbox, note: contacts.length >= 200 ? (en ? "Latest 200 messages" : "Trong 200 tin gần nhất") : null },
+    { label: en ? "Open suggestions" : "Đề xuất đang mở", href: "/admin/inbox?filter=open", value: counts.openFeatureRequests, icon: Lightbulb },
+    { label: en ? "Today’s test" : "Đề thi hôm nay", href: "/admin/daily-exam", icon: CalendarDays,
+      value: summary.hasDailyExamToday ? (en ? "Assigned" : "Đã chọn") : (en ? "Unassigned" : "Chưa chọn") },
+  ];
+  const actions = [
+    { label: en ? "Write a post" : "Viết bài", icon: PenLine, href: "/admin/blog/new" },
+    { label: en ? "Manage videos" : "Quản lý video", icon: Video, href: "/admin/videos" },
+    isAdmin ? { label: en ? "Customize appearance" : "Tùy chỉnh giao diện", icon: Palette, href: "/admin/appearance" }
+      : { label: en ? "Content calendar" : "Lịch nội dung", icon: CalendarDays, href: "/admin/calendar" },
+  ];
+  const publications = [
+    { label: en ? "IELTS tests" : "Đề thi IELTS", href: "/admin/tests", icon: BookOpen, total: counts.tests, live: counts.publishedTests },
+    { label: en ? "Blog posts" : "Bài viết Blog", href: "/admin/blog", icon: FileText, total: counts.blogPosts, live: counts.publishedBlogPosts },
+  ];
+  const tools = [
+    ["/admin/tests/import", en ? "Import tests" : "Nhập đề"],
+    ["/admin/tests/listening", "IELTS Listening"],
+    ["/admin/media", en ? "Media library" : "Thư viện Media", counts.mediaAssets],
+    ["/admin/calendar", en ? "Content calendar" : "Lịch nội dung"],
+    ["/admin/courses", en ? "Courses" : "Khóa học", counts.courses],
+    ["/admin/dictation", en ? "Dictation" : "Chép chính tả", counts.dictations],
+    ["/admin/pronunciation", en ? "Pronunciation" : "Phát âm", counts.ipaSounds],
+    ["/admin/writing-exercises", en ? "Writing exercises" : "Bài tập viết", counts.writingExercises],
+    ["/admin/conversations", en ? "Conversations" : "Hội thoại"],
+    ["/admin/videos", "Video", counts.videos],
+    ["/admin/pages", en ? "Pages & FAQs" : "Trang tĩnh & FAQs"],
+    ["/admin/analytics", en ? "Learning analytics" : "Thống kê học tập"],
+    ...(isAdmin ? [["/admin/seo", "SEO"], ["/admin/settings", en ? "General settings" : "Cài đặt chung"],
+      ["/admin/pricing", en ? "Pricing & referrals" : "Gói giá & giới thiệu"]] as const : []),
+  ] as const;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Tổng quan CMS Ôn IELTS
-            </h1>
-            <Badge variant={isAdmin ? "default" : "secondary"}>
-              {isAdmin ? "Admin" : "Editor"}
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {isAdmin
-              ? "Toàn quyền quản trị đề thi, nội dung học tập, giao diện trang chủ, người dùng, doanh thu và nhật ký hệ thống."
-              : "Quyền Biên tập viên (Editor): quản lý nội dung đề thi, blog và tài liệu học tập (không đổi cài đặt hệ thống hay xóa user)."}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/admin/tests/new">
-            <Button size="sm">
-              <BookOpen className="h-4 w-4" />
-              Tạo đề thi mới
-            </Button>
-          </Link>
-          <Link href="/admin/videos">
-            <Button size="sm" variant="outline">
-              <Video className="h-4 w-4" />
-              Video chép chính tả
-            </Button>
-          </Link>
-          <Link href="/admin/blog/new">
-            <Button size="sm" variant="outline">
-              <FileText className="h-4 w-4" />
-              Viết bài Blog
-            </Button>
-          </Link>
-          {isAdmin && (
-            <Link href="/admin/appearance">
-              <Button size="sm" variant="outline">
-                <Palette className="h-4 w-4" />
-                Giao diện & Trang chủ
-              </Button>
-            </Link>
-          )}
-        </div>
+    <div className={styles.dashboard}>
+      <div className={styles.heading}>
+        <AdminTitle>Dashboard</AdminTitle>
+        <Link className={styles.create} href="/admin/tests/new"><Plus size={20} />{en ? "Create test" : "Tạo đề"}</Link>
       </div>
-
-      {/* Migration 0005 readiness alert */}
       {!summary.auditTableReady && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="space-y-1">
-            <p className="font-bold">
-              Chưa phát hiện bảng CMS Giai đoạn 1 trên Supabase (0005_admin_cms_schema.sql)
-            </p>
-            <p className="leading-relaxed">
-              Hãy mở Supabase SQL Editor và chạy toàn bộ file{" "}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono dark:bg-amber-900/60">
-                supabase/migrations/0005_admin_cms_schema.sql
-              </code>{" "}
-              để kích hoạt bảng Nhật ký hoạt động, phân quyền Editor, khóa tài khoản và bucket lưu trữ Media.
-            </p>
+        <div role="alert" className={styles.warning}>
+          <AlertTriangle size={20} />
+          <div>
+            <strong>{en ? "The audit log is unavailable." : "Nhật ký hoạt động chưa sẵn sàng."}</strong>
+            <p>{en ? "Check the CMS migration in Supabase." : "Kiểm tra bản cập nhật CMS trên Supabase."} <code>supabase/migrations/0005_admin_cms_schema.sql</code></p>
           </div>
         </div>
       )}
-
-      {/* KPI Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Kho Đề thi IELTS</span>
-            <BookOpen className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="text-3xl font-bold text-slate-900 dark:text-white">
-            {counts.tests}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {counts.publishedTests} đã đăng · R:{counts.testsBySkill.reading} · L:
-            {counts.testsBySkill.listening} · W:{counts.testsBySkill.writing} · S:
-            {counts.testsBySkill.speaking}
-          </p>
-        </Card>
-
-        <Card className="p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Nội dung Học tập & Blog</span>
-            <FileText className="h-4 w-4 text-sky-600" />
-          </div>
-          <p className="text-3xl font-bold text-slate-900 dark:text-white">
-            {counts.blogPosts + counts.videos}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {counts.publishedBlogPosts}/{counts.blogPosts} Blog · {counts.videos} Video chép chính tả
-          </p>
-        </Card>
-
-        {isAdmin ? (
-          <Card className="p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Người dùng & Premium</span>
-              <Users className="h-4 w-4 text-violet-600" />
-            </div>
-            <p className="text-3xl font-bold text-slate-900 dark:text-white">
-              {counts.users}
-            </p>
-            <p className="text-[11px] text-slate-500">
-              {counts.premiumUsers} Premium · {counts.staffCount} Admin/Editor
-            </p>
-          </Card>
-        ) : (
-          <Card className="p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Thư viện Media & Hộp thư</span>
-              <Inbox className="h-4 w-4 text-violet-600" />
-            </div>
-            <p className="text-3xl font-bold text-slate-900 dark:text-white">
-              {counts.mediaAssets}
-            </p>
-            <p className="text-[11px] text-slate-500">
-              {counts.unreadContacts} tin liên hệ · {counts.openFeatureRequests} đề xuất mở
-            </p>
-          </Card>
-        )}
-
-        {isAdmin ? (
-          <Card className="p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Doanh thu & Chi phí AI</span>
-              <CreditCard className="h-4 w-4 text-amber-600" />
-            </div>
-            <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-              {formatVnd(counts.totalRevenueVnd)}
-            </p>
-            <p className="text-[11px] text-slate-500">
-              {counts.paidOrders}/{counts.totalOrders} đơn đã thanh toán · AI: ${counts.totalAiCostUsd.toFixed(4)} (
-              {counts.aiCalls} lượt)
-            </p>
-          </Card>
-        ) : (
-          <Card className="p-5 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>Lượt chấm AI gần đây</span>
-              <Cpu className="h-4 w-4 text-amber-600" />
-            </div>
-            <p className="text-3xl font-bold text-slate-900 dark:text-white">
-              {counts.aiCalls}
-            </p>
-            <p className="text-[11px] text-slate-500">
-              {counts.totalAiTokens?.toLocaleString("vi-VN")} token AI
-            </p>
-          </Card>
-        )}
-      </div>
-
-      {/* Secondary quick counts strip */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { label: "Video chép chính tả", count: counts.videos, icon: Video, href: "/admin/videos" },
-          { label: "Tệp Media", count: counts.mediaAssets, icon: ImageIcon, href: "/admin/media" },
-          {
-            label: "Liên hệ / Đề xuất",
-            count: counts.unreadContacts + counts.openFeatureRequests,
-            icon: Inbox,
-            href: "/admin/inbox",
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 transition hover:border-emerald-400 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900"
-            >
-              <Icon className="h-4 w-4 shrink-0 text-emerald-600/80" />
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  {item.count}
-                </p>
-                <p className="truncate text-[11px] text-slate-500">{item.label}</p>
-              </div>
+      <div className={styles.grid}>
+        <section className={styles.paper}>
+          <h2>{en ? "Needs attention" : "Việc cần xử lý"}</h2>
+          {tasks.map(({ label, value, href, icon: Icon, note }) => (
+            <Link key={href} className={styles.row} href={href}>
+              <Icon size={20} /><span>{label}{note && <small>{note}</small>}</span>
+              <strong>{typeof value === "number" ? number.format(value) : value}</strong>
+              <ChevronRight size={17} />
             </Link>
-          );
-        })}
-      </div>
+          ))}
+        </section>
+        <section className={styles.paper}>
+          <h2>{en ? "Quick actions" : "Thao tác nhanh"}</h2>
+          {actions.map(({ label, href, icon: Icon }) => (
+            <Link key={href} className={styles.row} href={href}>
+              <Icon size={20} /><span>{label}</span><ArrowUpRight size={17} />
+            </Link>
+          ))}
+        </section>
 
-      {/* Main 2-column area: Recent Audit Logs + CMS Roadmap */}
-      <div className="grid gap-6 lg:grid-cols-5">
-        {/* Recent Audit Logs (Admin only) */}
-        <Card className="p-5 lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isAdmin ? "Nhật ký hoạt động gần đây" : "Không gian biên tập nội dung"}
-            </h2>
-            {isAdmin && (
-              <Link
-                href="/admin/audit"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                Xem tất cả
-                <ArrowRight className="h-3.5 w-3.5" />
+        <section className={styles.paper}>
+          <h2>{en ? "Publishing status" : "Tình trạng xuất bản"}</h2>
+          <div className={styles.publishing}>
+            <div className={styles.columns}>
+              <span>{en ? "Content" : "Nội dung"}</span>
+              <span>{en ? "Published" : "Đã đăng"}</span>
+              <span>{en ? "Unpublished" : "Chưa đăng"}</span>
+            </div>
+            {publications.map(({ label, href, live, total, icon: Icon }) => (
+              <Link className={styles.columns} key={href} href={href}>
+                <span><Icon size={18} />{label}</span>
+                <strong>{number.format(live)}</strong><strong>{number.format(total - live)}</strong>
+                <ChevronRight size={17} />
               </Link>
+            ))}
+          </div>
+          <div className={styles.skills}>
+            {(Object.keys(skills) as (keyof typeof skills)[]).map(skill => (
+              <Link key={skill} href={`/admin/tests?skill=${skill}`} className={skills[skill].tone}>
+                <SkillDrawing skill={skill} />
+                <span>{skills[skill].label}<strong>{number.format(counts.testsBySkill[skill])} {en ? "tests" : "đề"}</strong></span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {isAdmin && (
+          <section className={styles.paper}>
+            <div className={styles.heading}>
+              <h2>{en ? "Recent activity" : "Hoạt động gần đây"}</h2>
+              <Link className={styles.more} href="/admin/audit">{en ? "View all" : "Xem tất cả"}</Link>
+            </div>
+            {summary.recentAuditLogs.length ? (
+              <ol className={styles.log}>
+                {summary.recentAuditLogs.slice(0, 4).map(log => (
+                  <li key={log.id}>
+                    <p>{log.summary}</p>
+                    <small>{log.actor_email || (en ? "System" : "Hệ thống")} · <time dateTime={log.created_at}>{dates.format(new Date(log.created_at))}</time></small>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className={styles.empty}>{summary.auditTableReady
+                ? en ? "No admin activity recorded yet." : "Chưa ghi nhận hoạt động quản trị nào."
+                : en ? "Could not load the log." : "Không tải được nhật ký."}</p>
             )}
-          </div>
+          </section>
+        )}
 
-          {!isAdmin ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-slate-800 space-y-1.5">
-              <Activity className="mx-auto h-5 w-5 opacity-40" />
-              <p className="font-semibold text-slate-700 dark:text-slate-300">
-                Quyền Biên tập viên (Editor)
-              </p>
-              <p>
-                Bạn có thể tạo &amp; cập nhật đề thi, blog, khóa học và lịch nội dung. Nhật ký quản trị hệ thống và thao tác xóa vĩnh viễn chỉ dành cho Admin.
-              </p>
+        {isAdmin && (
+          <section className={styles.paper}>
+            <h2>{en ? "Operations" : "Vận hành"}</h2>
+            <div className={styles.operations}>
+              <Link href="/admin/users">
+                <span>{en ? "Users" : "Người dùng"}</span>
+                <strong>{number.format(counts.users)}</strong>
+                <small>{counts.premiumUsers} Premium · {counts.staffCount} Admin/Editor</small>
+              </Link>
+              <Link href="/admin/users">
+                <span>{en ? "Revenue" : "Doanh thu"}</span>
+                <strong>{formatVnd(counts.totalRevenueVnd)}</strong>
+                <small>{counts.paidOrders}/{counts.totalOrders} {en ? "orders paid" : "đơn đã thanh toán"}</small>
+              </Link>
+              <Link href="/admin/legacy?tab=ai">
+                <span>{en ? "AI cost" : "Chi phí AI"}</span>
+                <strong>${counts.totalAiCostUsd.toFixed(4)}</strong>
+                <small>{number.format(counts.aiCalls)} {en ? "calls" : "lượt"}</small>
+              </Link>
             </div>
-          ) : summary.recentAuditLogs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
-              <Activity className="mx-auto mb-2 h-5 w-5 opacity-40" />
-              Chưa có hoạt động quản trị nào được ghi lại. Mọi thao tác thêm/sửa trên CMS sẽ tự động lưu tại đây.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 text-xs dark:divide-slate-800">
-              {summary.recentAuditLogs.map((log) => (
-                <div key={log.id} className="py-2.5 space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-slate-900 dark:text-white">
-                      {log.actor_email || "system"}
-                    </span>
-                    <Badge
-                      variant={log.actor_role === "admin" ? "default" : "secondary"}
-                    >
-                      {log.actor_role}
-                    </Badge>
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-300">{log.summary}</p>
-                  <p className="font-mono text-[10px] text-slate-400">
-                    {log.action} ·{" "}
-                    {new Date(log.created_at).toLocaleString("vi-VN", {
-                      timeZone: "Asia/Ho_Chi_Minh",
-                    })}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        {/* 6-Stage CMS Roadmap */}
-        <Card id="roadmap" className="p-5 lg:col-span-3 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Lộ trình 13 Module Admin CMS (6 Giai đoạn)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Triển khai từng giai đoạn độc lập, không gián đoạn trang public đang chạy.
-              </p>
-            </div>
-            <Badge variant="default">Hoàn tất 6/6 GĐ</Badge>
+          </section>
+        )}
+        <section className={styles.paper} id="roadmap">
+          <h2>{en ? "Tools" : "Danh mục tiện ích"}</h2>
+          <div className={styles.tools}>
+            {tools.map(([href, text, count]) => (
+              <Link key={href} href={href}>{text}{count !== undefined && <span>{number.format(count)}</span>}</Link>
+            ))}
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {ROADMAP_MODULES.map((mod) => {
-              const Icon = mod.icon;
-              return (
-                <Link
-                  key={mod.phase}
-                  href={mod.href}
-                  className="group rounded-xl border border-slate-200 p-3.5 transition hover:border-emerald-300 hover:bg-emerald-50/30 dark:border-slate-800 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/20 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
-                      <Icon className="h-4 w-4 text-emerald-600" />
-                      {mod.phase}: {mod.title}
-                    </span>
-                    <Badge
-                      variant={mod.status === "active" ? "default" : "secondary"}
-                    >
-                      {mod.status === "active"
-                        ? "Hoạt động"
-                        : mod.status === "next"
-                        ? "Tiếp theo"
-                        : "Kế hoạch"}
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                    {mod.desc}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-500">
-            <span className="inline-flex items-center gap-1">
-              <Video className="h-3.5 w-3.5" /> Video chép chính tả
-            </span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <FileCode2 className="h-3.5 w-3.5" /> Trang tĩnh & Pháp lý
-            </span>
-          </div>
-        </Card>
+        </section>
       </div>
     </div>
   );

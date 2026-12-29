@@ -1,21 +1,18 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
+import { EmptyList, ListPager, ListSearch } from "./management-controls";
+import styles from "./management.module.css";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft,
-  ChevronRight,
   Copy,
-  Crown,
   ExternalLink,
   FileText,
   Pencil,
-  Plus,
   RefreshCw,
-  Search,
-  Star,
   Trash2,
 } from "lucide-react";
 import type { BlogPost } from "@/lib/types";
@@ -23,7 +20,6 @@ import { BLOG_CATEGORIES, resolveBlogStatus } from "@/lib/blog-shared";
 import { evaluateSeoChecklist } from "@/lib/seo-utils";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -38,6 +34,10 @@ export function BlogListClient({
 }: BlogListClientProps) {
   const router = useRouter();
   const toast = useAdminToast();
+  const en = useLocale() === "en";
+  const currentRequest = useRef(0);
+  const [loadError, setLoadError] = useState(false);
+  const [filtered, setFiltered] = useState(false);
   const [items, setItems] = useState<BlogPost[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [q, setQ] = useState("");
@@ -62,7 +62,9 @@ export function BlogListClient({
       feat: string,
       prem: string
     ) => {
+      const request = ++currentRequest.current;
       setLoading(true);
+      setLoadError(false);
       try {
         const params = new URLSearchParams({
           page: String(nextPage),
@@ -74,14 +76,18 @@ export function BlogListClient({
         if (feat) params.set("featured", feat);
         if (prem) params.set("premium", prem);
         const res = await fetch(`/api/admin/blog?${params.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (request === currentRequest.current) {
+          setFiltered(Boolean(search.trim() || cat || st || feat || prem));
           setItems(data.items ?? []);
           setTotal(data.total ?? 0);
           setPage(data.page ?? nextPage);
         }
+      } catch {
+        if (request === currentRequest.current) setLoadError(true);
       } finally {
-        setLoading(false);
+        if (request === currentRequest.current) setLoading(false);
       }
     },
     []
@@ -99,6 +105,8 @@ export function BlogListClient({
       toast.success(`Đã nhân bản thành bản nháp "${data.post.title_vi}"`);
       await fetchPosts(1, q, category, status, featured, premium);
       router.refresh();
+    } catch {
+      toast.error("Không nhân bản được bài viết. Kiểm tra kết nối rồi thử lại.");
     } finally {
       setBusyId(null);
     }
@@ -120,6 +128,8 @@ export function BlogListClient({
       setDeleteTarget(null);
       await fetchPosts(page, q, category, status, featured, premium);
       router.refresh();
+    } catch {
+      toast.error("Chưa xác nhận được thao tác xóa. Vui lòng kiểm tra lại.");
     } finally {
       setDeleting(false);
     }
@@ -129,25 +139,14 @@ export function BlogListClient({
 
   return (
     <div className="space-y-4">
-      {/* Search & Filters */}
-      <Card className="p-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void fetchPosts(1, q, category, status, featured, premium);
           }}
-          className="flex flex-wrap items-center gap-2.5"
+          className={styles.toolbar}
         >
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Tìm theo tiêu đề, slug, tag, tác giả..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-          </div>
+          <ListSearch label={en ? "Find a post" : "Tìm bài viết hoặc tác giả"} value={q} onChange={setQ} />
           <select
             value={category}
             onChange={(e) => {
@@ -157,7 +156,7 @@ export function BlogListClient({
             aria-label="Lọc theo danh mục"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="">Mọi danh mục</option>
+            <option value="">{en ? "Category" : "Danh mục"}</option>
             {BLOG_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -174,10 +173,10 @@ export function BlogListClient({
             aria-label="Lọc theo trạng thái"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="">Mọi trạng thái</option>
-            <option value="published">Đã đăng</option>
-            <option value="draft">Nháp</option>
-            <option value="scheduled">Lên lịch đăng</option>
+            <option value="">{en ? "Status" : "Trạng thái"}</option>
+            <option value="published">{en ? "Published" : "Đã đăng"}</option>
+            <option value="draft">{en ? "Draft" : "Nháp"}</option>
+            <option value="scheduled">{en ? "Scheduled" : "Lên lịch"}</option>
           </select>
           <select
             value={featured}
@@ -189,9 +188,9 @@ export function BlogListClient({
             aria-label="Lọc bài nổi bật"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="">Nổi bật: Tất cả</option>
-            <option value="true">Chỉ bài Nổi bật</option>
-            <option value="false">Bài thường</option>
+            <option value="">{en ? "Featured" : "Nổi bật"}</option>
+            <option value="true">{en ? "Featured only" : "Bài nổi bật"}</option>
+            <option value="false">{en ? "Standard" : "Bài thường"}</option>
           </select>
           <select
             value={premium}
@@ -203,232 +202,108 @@ export function BlogListClient({
             aria-label="Lọc Free/Premium"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="">Free &amp; Premium</option>
-            <option value="false">Miễn phí (Free)</option>
+            <option value="">{en ? "Access" : "Gói đọc"}</option>
+            <option value="false">{en ? "Free" : "Miễn phí"}</option>
             <option value="true">Premium</option>
           </select>
           <Button type="submit" size="sm" variant="outline" disabled={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Lọc
+            <RefreshCw size={16} className={loading ? "motion-safe:animate-spin" : ""} />
+            {en ? "Filter" : "Lọc"}
           </Button>
-          <Link href="/admin/blog/new">
-            <Button type="button" size="sm">
-              <Plus className="h-4 w-4" /> Viết bài mới
-            </Button>
-          </Link>
         </form>
-      </Card>
 
-      {/* Table */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Bài viết</th>
-                <th className="px-4 py-3 font-semibold">Danh mục &amp; Gói</th>
-                <th className="px-4 py-3 font-semibold">Trạng thái</th>
-                <th className="px-4 py-3 font-semibold">SEO</th>
-                <th className="px-4 py-3 font-semibold text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-slate-500">
-                    <FileText className="mx-auto mb-2 h-6 w-6 opacity-40" />
-                    Không có bài viết nào khớp bộ lọc.
-                  </td>
-                </tr>
-              ) : (
-                items.map((post) => {
-                  const st = resolveBlogStatus(post);
-                  const seo = evaluateSeoChecklist({
-                    title: post.title_vi,
-                    slug: post.slug,
-                    excerpt: post.excerpt_vi,
-                    contentHtml: post.content_vi,
-                    coverImageUrl: post.cover_image_url,
-                    seoMeta: post.seo_meta ?? {},
-                  });
-                  const previewHref =
-                    st === "published"
-                      ? `/blog/${post.slug}`
-                      : `/blog/${post.slug}?preview=1`;
+        {loadError && (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {en ? "Could not update the list. Retry using Filter." : "Chưa tải được danh sách mới. Chọn Lọc để thử lại."}
+          </p>
+        )}
 
-                  return (
-                    <tr
-                      key={post.id}
-                      className="hover:bg-slate-50/70 dark:hover:bg-slate-900/50"
-                    >
-                      <td className="px-4 py-3 max-w-sm">
-                        <div className="flex items-start gap-3">
-                          {post.cover_image_url ? (
-                            <img
-                              src={post.cover_image_url}
-                              alt={post.seo_meta?.coverImageAlt || post.title_vi}
-                              className="h-12 w-16 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
-                            />
-                          ) : (
-                            <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
-                              <FileText className="h-4 w-4" />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <Link
-                              href={`/admin/blog/${post.id}`}
-                              className="line-clamp-1 font-bold text-slate-900 hover:text-emerald-700 dark:text-white dark:hover:text-emerald-400"
-                            >
-                              {post.title_vi}
-                            </Link>
-                            <p className="truncate font-mono text-[11px] text-slate-500">
-                              /blog/{post.slug}
-                            </p>
-                            <div className="mt-1 flex flex-wrap items-center gap-1">
-                              {post.is_featured && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                                  <Star className="h-2.5 w-2.5 fill-current" /> Nổi bật
-                                </span>
-                              )}
-                              {(post.tags ?? []).slice(0, 3).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                                >
-                                  #{tag}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3 whitespace-nowrap space-y-1">
-                        <div>
-                          <Badge variant="secondary">{post.category}</Badge>
-                        </div>
-                        <div className="text-[11px]">
-                          {post.is_premium ? (
-                            <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
-                              <Crown className="h-3 w-3" /> Premium
-                            </span>
-                          ) : (
-                            <span className="text-slate-500">Miễn phí (Free)</span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {st === "published" ? (
-                          <Badge variant="default">Đã đăng</Badge>
-                        ) : st === "scheduled" ? (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
-                              Lên lịch
-                            </span>
-                            {post.scheduled_at && (
-                              <p className="font-mono text-[10px] text-slate-500">
-                                {new Date(post.scheduled_at).toLocaleString("vi-VN", {
-                                  timeZone: "Asia/Ho_Chi_Minh",
-                                })}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <Badge variant="secondary">Nháp</Badge>
-                        )}
-                      </td>
-
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold ${
-                            seo.score >= 6
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                              : seo.score >= 4
-                              ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                          }`}
-                        >
-                          {seo.score}/{seo.maxScore}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <Link
-                            href={`/admin/blog/${post.id}`}
-                            title="Chỉnh sửa"
-                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 px-2.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                          >
-                            <Pencil className="h-3.5 w-3.5" /> Sửa
-                          </Link>
-                          <button
-                            type="button"
-                            disabled={busyId === post.id}
-                            onClick={() => void handleDuplicate(post)}
-                            title="Nhân bản thành bản nháp"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                          <a
-                            href={previewHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Xem trước trang public"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(post)}
-                            title="Xóa bài viết"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-red-600 hover:bg-red-50 dark:border-slate-700 dark:text-red-400 cursor-pointer"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      {items.length === 0 ? (
+        !loadError && (loading ? <p role="status">{en ? "Loading…" : "Đang tải…"}</p> : (
+          <EmptyList filtered={filtered} onReset={() => {
+            setQ("");
+            setCategory("");
+            setStatus("");
+            setFeatured("");
+            setPremium("");
+            void fetchPosts(1, "", "", "", "", "");
+          }}>
+            {en ? "No posts yet. Create your first post above." : "Chưa có bài viết. Chọn Viết bài mới để bắt đầu."}
+          </EmptyList>
+        ))
+      ) : (
+        <div className={styles.rows} aria-busy={loading}>
+          {items.map((post) => {
+            const st = resolveBlogStatus(post);
+            const seo = evaluateSeoChecklist({
+              title: post.title_vi,
+              slug: post.slug,
+              excerpt: post.excerpt_vi,
+              contentHtml: post.content_vi,
+              coverImageUrl: post.cover_image_url,
+              seoMeta: post.seo_meta ?? {},
+            });
+            const previewHref = `/blog/${post.slug}${st === "published" ? "" : "?preview=1"}`;
+            return (
+              <article key={post.id} className={styles.material}>
+                <div className={styles.subject}>
+                  <span>
+                    {post.cover_image_url ? (
+                      <img src={post.cover_image_url} alt={post.seo_meta?.coverImageAlt || ""} />
+                    ) : <FileText size={20} />}
+                  </span>
+                  <div>
+                    <h2>
+                      <Link className="inline-flex min-h-11 min-w-11 items-center hover:underline" href={`/admin/blog/${post.id}`}>
+                        {(en && post.title_en) || post.title_vi}
+                      </Link>
+                    </h2>
+                    <p>
+                      {post.category} · {post.is_premium ? "Premium" : en ? "Free" : "Miễn phí"}
+                      {post.is_featured && (en ? " · Featured" : " · Nổi bật")} · SEO {seo.score}/{seo.maxScore}
+                    </p>
+                    <details>
+                      <summary>{en ? "URL & tags" : "Đường dẫn và thẻ"}</summary>
+                      <p>/blog/{post.slug}</p>
+                      <p>{post.tags?.map((tag) => `#${tag}`).join(" ")}</p>
+                    </details>
+                  </div>
+                </div>
+                <span>
+                  <Badge variant={st === "published" ? "default" : st === "scheduled" ? "amber" : "secondary"}>
+                    {st === "published" ? en ? "Published" : "Đã đăng"
+                      : st === "scheduled" ? en ? "Scheduled" : "Lên lịch"
+                      : en ? "Draft" : "Nháp"}
+                  </Badge>
+                  {st === "scheduled" && post.scheduled_at && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {new Date(post.scheduled_at).toLocaleString(en ? "en-GB" : "vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
+                    </p>
+                  )}
+                </span>
+                <div className={styles.actions}>
+                  <Link href={`/admin/blog/${post.id}`} title={en ? "Edit" : "Chỉnh sửa"} aria-label={`${en ? "Edit" : "Sửa"} ${post.title_vi}`}>
+                    <Pencil size={17} />
+                  </Link>
+                  <Button variant="ghost" size="icon" type="button" disabled={busyId === post.id}
+                    onClick={() => void handleDuplicate(post)} title={en ? "Duplicate as draft" : "Nhân bản thành bản nháp"}>
+                    <Copy size={17} />
+                  </Button>
+                  <a href={previewHref} target="_blank" rel="noopener noreferrer" title={en ? "Preview" : "Xem trước"}>
+                    <ExternalLink size={17} />
+                  </a>
+                  <Button variant="ghost" size="icon" type="button" className="text-red-700 dark:text-red-300"
+                    onClick={() => setDeleteTarget(post)} title={en ? "Delete post" : "Xóa bài viết"}>
+                    <Trash2 size={17} />
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+          <ListPager page={page} pages={totalPages} total={total} loading={loading}
+            onChange={(next) => void fetchPosts(next, q, category, status, featured, premium)} />
         </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-slate-800">
-          <span>
-            Tổng <strong>{total}</strong> bài viết · Trang {page}/{totalPages}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1 || loading}
-              onClick={() =>
-                void fetchPosts(page - 1, q, category, status, featured, premium)
-              }
-            >
-              <ChevronLeft className="h-3.5 w-3.5" /> Trước
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages || loading}
-              onClick={() =>
-                void fetchPosts(page + 1, q, category, status, featured, premium)
-              }
-            >
-              Sau <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-      </Card>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

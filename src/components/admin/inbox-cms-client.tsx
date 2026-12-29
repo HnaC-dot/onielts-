@@ -1,441 +1,249 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import {
-  CheckCircle2,
-  Lightbulb,
-  Mail,
-  MailOpen,
-  Paperclip,
-  Search,
-  ThumbsUp,
-  Trash2,
-} from "lucide-react";
+import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useLocale } from "next-intl";
+import { ArrowLeft, ChevronRight, Mail, MailOpen, Paperclip, ThumbsUp, Trash2 } from "lucide-react";
 import type { ContactMessageItem, FeatureRequestItem } from "@/lib/types";
-import { useAdminToast } from "./toast-provider";
-import { ConfirmDialog } from "./confirm-dialog";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AdminDialog } from "./admin-dialog";
+import { AdminTitle } from "./admin-title";
+import { ConfirmDialog } from "./confirm-dialog";
+import { useAdminToast } from "./toast-provider";
+import { EmptyList, ListSearch, SectionSwitcher } from "./management-controls";
+import { filterInbox, inboxFilter, isUnread, type InboxFilter, type InboxItem } from "./inbox-view";
+import ui from "./management.module.css";
+import styles from "./inbox.module.css";
 
-export function InboxCmsClient({
-  initialContacts,
-  initialFeatureRequests,
-}: {
+export function InboxCmsClient({ initialContacts, initialFeatureRequests, canDelete }: {
   initialContacts: ContactMessageItem[];
   initialFeatureRequests: FeatureRequestItem[];
+  canDelete: boolean;
 }) {
   const toast = useAdminToast();
-  const [tab, setTab] = useState<"contacts" | "features">("contacts");
-  const [contacts, setContacts] = useState<ContactMessageItem[]>(initialContacts);
-  const [features, setFeatures] = useState<FeatureRequestItem[]>(initialFeatureRequests);
+  const en = useLocale() === "en";
+  const params = useSearchParams();
+  const filter = inboxFilter(params.get("filter"));
+  const requests = filter === "features" || filter === "open";
+  const [contacts, setContacts] = useState(initialContacts);
+  const [features, setFeatures] = useState(initialFeatureRequests);
   const [search, setSearch] = useState("");
-  const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
-  const [deleteTarget, setDeleteTarget] = useState<{
-    kind: "contact" | "feature_request";
-    id: string;
-    label: string;
-  } | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const results = useRef<HTMLDivElement>(null);
 
-  const reloadInbox = async () => {
-    const res = await fetch("/api/admin/inbox");
-    if (res.ok) {
-      const data = await res.json();
-      setContacts(data.contacts ?? []);
-      setFeatures(data.featureRequests ?? []);
-    }
+  const source = requests ? features : contacts;
+  const items = filterInbox(source, filter, search);
+  const current = source.find(item => item.id === params.get("message"));
+  const kind = requests ? "feature_request" : "contact";
+  const noteKey = kind + "-" + current?.id;
+  const note = notes[noteKey] ?? current?.admin_note ?? "";
+  const unread = contacts.filter(isUnread).length;
+  const open = features.filter(item => item.status !== "shipped").length;
+  const status = {
+    new: en ? "New" : "Mới",
+    processing: en ? "Processing" : "Đang xử lý",
+    replied: en ? "Resolved" : "Đã xử lý",
+    open: en ? "Open" : "Đang tiếp nhận",
+    planned: en ? "Planned" : "Đã lên kế hoạch",
+    shipped: en ? "Shipped" : "Đã phát hành",
   };
+  const title = (item: InboxItem) => "subject" in item ? item.subject : item.title;
+  const date = (item: InboxItem) => new Date(item.created_at).toLocaleString(en ? "en-GB" : "vi-VN", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh",
+  });
 
-  const filteredContacts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return contacts;
-    return contacts.filter((c) =>
-      `${c.name} ${c.email} ${c.subject} ${c.message}`.toLowerCase().includes(q)
-    );
-  }, [contacts, search]);
+  // Only put the filter and opaque record id in browser history. Keep searches
+  // and staff notes in this mounted component, including across Back/Forward.
+  function chooseFilter(next: InboxFilter) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("filter", next);
+    url.searchParams.delete("message");
+    window.history.replaceState(null, "", url);
+  }
+  function openMessage(id: string) {
+    setDeleteId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.set("message", id);
+    window.history.pushState({ fromInbox: true }, "", url);
+  }
+  function closeMessage() {
+    setDeleteId(null);
+    if (window.history.state?.fromInbox) window.history.back();
+    else chooseFilter(filter);
+    if (!items.some(item => item.id === current?.id)) results.current?.focus();
+  }
 
-  const filteredFeatures = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return features;
-    return features.filter((f) =>
-      `${f.title} ${f.description} ${f.status}`.toLowerCase().includes(q)
-    );
-  }, [features, search]);
-
-  const updateContact = async (
-    id: string,
-    patch: { status?: ContactMessageItem["status"]; is_read?: boolean; admin_note?: string },
-    msg: string
-  ) => {
-    const res = await fetch("/api/admin/inbox", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "contact", id, ...patch }),
-    });
-    if (!res.ok) {
-      toast.error("Cập nhật tin nhắn thất bại.");
-      return;
+  async function save(patch: { status?: InboxItem["status"]; is_read?: boolean; admin_note?: string } | null) {
+    if (!current || busy) return;
+    setBusy(true);
+    const id = current.id;
+    try {
+      const response = patch
+        ? await fetch("/api/admin/inbox", {
+            method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind, id, ...patch }),
+          })
+        : await fetch("/api/admin/inbox?" + new URLSearchParams({ kind, id }), { method: "DELETE" });
+      if (!response.ok) throw new Error();
+      const refreshed = await fetch("/api/admin/inbox", { cache: "no-store" });
+      if (!refreshed.ok) {
+        toast.error(en ? "Saved. Reload to refresh the list." : "Đã lưu. Hãy tải lại để cập nhật danh sách.");
+        return;
+      }
+      const data = await refreshed.json();
+      setContacts(data.contacts);
+      setFeatures(data.featureRequests);
+      if (!patch && new URL(window.location.href).searchParams.get("message") === id) closeMessage();
+      toast.success(patch ? en ? "Changes saved." : "Đã lưu thay đổi." : en ? "Deleted." : "Đã xóa.");
+    } catch {
+      toast.error(en ? "Could not update the inbox. Try again." : "Không cập nhật được hộp thư. Hãy thử lại.");
+    } finally {
+      setBusy(false);
     }
-    toast.success(msg);
-    await reloadInbox();
-  };
+  }
 
-  const updateFeature = async (
-    id: string,
-    patch: { status?: "open" | "planned" | "shipped"; admin_note?: string },
-    msg: string
-  ) => {
-    const res = await fetch("/api/admin/inbox", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "feature_request", id, ...patch }),
-    });
-    if (!res.ok) {
-      toast.error("Cập nhật đề xuất thất bại.");
-      return;
-    }
-    toast.success(msg);
-    await reloadInbox();
-  };
-
-  const unreadCount = contacts.filter((c) => !c.is_read && c.status === "new").length;
-  const openFrCount = features.filter((f) => f.status === "open").length;
-
+  const all = requests ? "features" : "contacts";
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Hộp thư Liên hệ &amp; Đề xuất tính năng
-        </h1>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Quản lý liên hệ, góp ý riêng từ Onie và đề xuất công khai.
-        </p>
+    <div className="space-y-4">
+      <div className={ui.heading}>
+        <AdminTitle>{en ? "Inbox" : "Hộp thư"}</AdminTitle>
+        <span className={ui.count}>
+          {en ? `${unread} unread · ${open} open requests` : `${unread} chưa đọc · ${open} đề xuất mở`}
+        </span>
       </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTab("contacts")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-              tab === "contacts"
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <Mail className="h-3.5 w-3.5" />
-            Liên hệ &amp; Onie ({contacts.length})
-            {unreadCount > 0 && (
-              <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] text-slate-950">
-                {unreadCount} mới
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("features")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-              tab === "features"
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-            }`}
-          >
-            <Lightbulb className="h-3.5 w-3.5" />
-            Đề xuất tính năng ({features.length})
-            {openFrCount > 0 && (
-              <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[10px]">
-                {openFrCount} mở
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm trong hộp thư..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs dark:border-slate-800 dark:bg-slate-950"
-          />
-        </div>
-      </div>
-
-      {tab === "contacts" ? (
-        <div className="space-y-3">
-          {filteredContacts.length === 0 ? (
-            <Card className="p-10 text-center text-xs text-slate-500">
-              Chưa có tin nhắn liên hệ nào.
-            </Card>
-          ) : (
-            filteredContacts.map((c) => {
-              const noteVal = notesDraft[c.id] ?? c.admin_note ?? "";
-              return (
-                <Card
-                  key={c.id}
-                  className={`p-5 space-y-3 ${
-                    !c.is_read && c.status === "new"
-                      ? "border-emerald-300 bg-emerald-50/20 dark:border-emerald-900"
-                      : ""
-                  }`}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                          {c.subject}
-                        </h2>
-                        {c.onie_category ? (
-                          <Badge>Onie</Badge>
-                        ) : (
-                          <Badge variant={c.status === "replied" ? "default" : "amber"}>
-                            {c.status === "replied" ? "Đã phản hồi" : "Mới"}
-                          </Badge>
-                        )}
-                        {c.is_read && <Badge variant="secondary">Đã đọc</Badge>}
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Từ <strong>{c.name}</strong>{c.email && ` (${c.email})`} ·{" "}
-                        {new Date(c.created_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {c.email && <a
-                        href={`mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(`Re: ${c.subject}`)}`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400"
-                      >
-                        <Mail className="h-3.5 w-3.5" />
-                        Trả lời Email
-                      </a>}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          updateContact(
-                            c.id,
-                            { is_read: !c.is_read },
-                            c.is_read ? "Đã đánh dấu chưa đọc." : "Đã đánh dấu đã đọc."
-                          )
-                        }
-                      >
-                        <MailOpen className="h-3.5 w-3.5" />
-                        {c.is_read ? "Chưa đọc" : "Đã đọc"}
-                      </Button>
-                      {c.onie_category ? (
-                        <select
-                          aria-label={`Trạng thái góp ý ${c.subject}`}
-                          value={c.status}
-                          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-950"
-                          onChange={(event) => updateContact(c.id, {
-                            status: event.target.value as ContactMessageItem["status"],
-                            is_read: event.target.value !== "new",
-                          }, "Đã cập nhật trạng thái góp ý.")}
-                        >
-                          <option value="new">Mới</option>
-                          <option value="processing">Đang xử lý</option>
-                          <option value="replied">Đã giải quyết</option>
-                        </select>
-                      ) : <Button
-                        type="button"
-                        size="sm"
-                        variant={c.status === "replied" ? "secondary" : "default"}
-                        onClick={() =>
-                          updateContact(
-                            c.id,
-                            {
-                              status: c.status === "replied" ? "new" : "replied",
-                              is_read: true,
-                            },
-                            "Đã cập nhật trạng thái xử lý!"
-                          )
-                        }
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        {c.status === "replied" ? "Mở lại" : "Đã xử lý"}
-                      </Button>}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="text-red-600"
-                        onClick={() =>
-                          setDeleteTarget({
-                            kind: "contact",
-                            id: c.id,
-                            label: c.subject,
-                          })
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <p className="rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 whitespace-pre-line break-words dark:bg-slate-900 dark:text-slate-300">
-                    {c.message}
-                  </p>
-                  {c.has_image && (
-                    <a href={`/api/admin/inbox/image?id=${encodeURIComponent(c.id)}`}
-                      target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                      <Paperclip className="size-4" /> Xem ảnh đính kèm
-                    </a>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={noteVal}
-                      onChange={(e) =>
-                        setNotesDraft((prev) => ({ ...prev, [c.id]: e.target.value }))
-                      }
-                      placeholder="Ghi chú nội bộ của Admin/CSKH..."
-                      className="flex-1 min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        updateContact(
-                          c.id,
-                          { admin_note: noteVal, is_read: true },
-                          "Đã lưu ghi chú nội bộ!"
-                        )
-                      }
-                    >
-                      Lưu ghi chú
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredFeatures.length === 0 ? (
-            <Card className="p-10 text-center text-xs text-slate-500">
-              Chưa có đề xuất tính năng nào.
-            </Card>
-          ) : (
-            filteredFeatures.map((fr) => {
-              const noteVal = notesDraft[`fr-${fr.id}`] ?? fr.admin_note ?? "";
-              return (
-                <Card key={fr.id} className="p-5 space-y-3">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                          <ThumbsUp className="h-3 w-3" />
-                          {fr.votes}
-                        </span>
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                          {fr.title}
-                        </h2>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
-                        {fr.description}
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        {fr.email ? `${fr.email} · ` : ""}
-                        {new Date(fr.created_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <select
-                        aria-label={`Trạng thái đề xuất ${fr.title}`}
-                        value={fr.status}
-                        onChange={(e) =>
-                          updateFeature(
-                            fr.id,
-                            {
-                              status: e.target.value as FeatureRequestItem["status"],
-                            },
-                            `Đã chuyển trạng thái → ${e.target.value}`
-                          )
-                        }
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-950"
-                      >
-                        <option value="open">Open (Đang tiếp nhận)</option>
-                        <option value="planned">Planned (Đã lên kế hoạch)</option>
-                        <option value="shipped">Shipped (Đã phát hành)</option>
-                      </select>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="text-red-600"
-                        onClick={() =>
-                          setDeleteTarget({
-                            kind: "feature_request",
-                            id: fr.id,
-                            label: fr.title,
-                          })
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={noteVal}
-                      onChange={(e) =>
-                        setNotesDraft((prev) => ({
-                          ...prev,
-                          [`fr-${fr.id}`]: e.target.value,
-                        }))
-                      }
-                      placeholder="Ghi chú nội bộ cho đề xuất này..."
-                      className="flex-1 min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        updateFeature(
-                          fr.id,
-                          { admin_note: noteVal },
-                          "Đã lưu ghi chú cho đề xuất!"
-                        )
-                      }
-                    >
-                      Lưu ghi chú
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Xác nhận xóa?"
-        description={`Mục "${deleteTarget?.label ?? ""}" sẽ bị xóa vĩnh viễn.`}
-        confirmLabel="Xóa ngay"
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={async () => {
-          if (!deleteTarget) return;
-          const res = await fetch(
-            `/api/admin/inbox?kind=${deleteTarget.kind}&id=${encodeURIComponent(deleteTarget.id)}`,
-            { method: "DELETE" }
-          );
-          if (res.ok) {
-            toast.success("Đã xóa thành công.");
-            setDeleteTarget(null);
-            await reloadInbox();
-          }
-        }}
+      <SectionSwitcher<InboxFilter>
+        label={en ? "Inbox" : "Hộp thư"}
+        value={all}
+        items={[
+          { id: "contacts", label: (en ? "Messages" : "Liên hệ & Onie") + " (" + contacts.length + ")" },
+          { id: "features", label: (en ? "Requests" : "Đề xuất") + " (" + features.length + ")" },
+        ]}
+        onChange={chooseFilter}
       />
+      <div className={ui.toolbar}>
+        <ListSearch label={en ? "Search inbox" : "Tìm trong hộp thư"} value={search} onChange={setSearch} />
+        <select aria-label={en ? "Filter status" : "Lọc trạng thái"} value={filter}
+          onChange={event => chooseFilter(inboxFilter(event.target.value))}>
+          <option value={all}>{en ? "All" : "Tất cả"}</option>
+          {requests
+            ? <option value="open">{en ? "Open or planned" : "Đề xuất mở"} ({open})</option>
+            : <option value="unread">{en ? "Unread" : "Chưa đọc"} ({unread})</option>}
+        </select>
+        <span className={ui.count} role="status">{items.length} {en ? "results" : "kết quả"}</span>
+      </div>
+
+      <div ref={results} tabIndex={-1} aria-label={en ? "Results" : "Kết quả"} role="region">
+        {!items.length ? (
+          <EmptyList filtered={Boolean(search.trim()) || filter !== all}
+            onReset={() => { setSearch(""); chooseFilter(all); }}>
+            {requests ? en ? "No requests yet." : "Chưa có đề xuất nào." : en ? "No messages yet." : "Chưa có tin nhắn nào."}
+          </EmptyList>
+        ) : (
+          <ul className={ui.rows}>
+            {items.map(item => {
+              const isNew = "subject" in item && isUnread(item);
+              return (
+                <li key={item.id}>
+                  <button type="button" className={styles.row} onClick={() => openMessage(item.id)} aria-haspopup="dialog">
+                    <span className={styles.body}>
+                      <span className={styles.info}>
+                        {"subject" in item
+                          ? <>{item.onie_category && "Onie · "}{item.name}{item.has_image && <Paperclip size={16} />}</>
+                          : <><ThumbsUp size={16} /> {item.votes}</>}
+                        <time dateTime={item.created_at}>{date(item)}</time>
+                      </span>
+                      <strong>{title(item)}</strong>
+                      <span className={styles.snippet}>{"subject" in item ? item.message : item.description}</span>
+                    </span>
+                    <Badge variant={isNew ? "default" : "secondary"}>
+                      {isNew ? en ? "Unread" : "Chưa đọc" : item.status === "new" ? en ? "Read" : "Đã đọc" : status[item.status]}
+                    </Badge>
+                    <ChevronRight size={18} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {current && (
+        <AdminDialog label={title(current)} onClose={closeMessage}>
+          <article className={styles.reader}>
+            <div className={styles.actions}>
+              <Button type="button" variant="outline" onClick={closeMessage}>
+                <ArrowLeft size={16} />{en ? "Back to list" : "Quay lại danh sách"}
+              </Button>
+              {canDelete && <Button type="button" variant="ghost" disabled={busy}
+                className="text-red-700 dark:text-red-300" onClick={() => setDeleteId(current.id)}>
+                <Trash2 size={16} />{en ? "Delete" : "Xóa"}
+              </Button>}
+            </div>
+            <div>
+              <h2>{title(current)}</h2>
+              <p className={styles.info}>
+                {"name" in current ? current.name : <><ThumbsUp size={16} /> {current.votes}</>}
+                {current.email && <span>{current.email}</span>}
+                <time dateTime={current.created_at}>{date(current)}</time>
+              </p>
+            </div>
+            <p className={styles.message}>{"subject" in current ? current.message : current.description}</p>
+            {"subject" in current && current.has_image && (
+              <a href={"/api/admin/inbox/image?id=" + encodeURIComponent(current.id)} target="_blank" rel="noopener noreferrer">
+                <Paperclip size={16} />{en ? "View attachment" : "Xem ảnh đính kèm"}
+              </a>
+            )}
+            <div className={styles.actions}>
+              {"subject" in current ? (
+                <>
+                  {current.email && <a href={`mailto:${encodeURIComponent(current.email)}?subject=${encodeURIComponent("Re: " + current.subject)}`}>
+                    <Mail size={16} />{en ? "Email reply" : "Trả lời email"}
+                  </a>}
+                  <Button type="button" variant="outline" disabled={busy}
+                    onClick={() => save({ is_read: !current.is_read })}>
+                    <MailOpen size={16} />
+                    {current.is_read ? en ? "Mark unread" : "Đánh dấu chưa đọc" : en ? "Mark read" : "Đánh dấu đã đọc"}
+                  </Button>
+                  {current.onie_category ? (
+                    <select aria-label={en ? "Feedback status" : "Trạng thái góp ý"} disabled={busy} value={current.status}
+                      onChange={event => save({ status: event.target.value as ContactMessageItem["status"], is_read: event.target.value !== "new" })}>
+                      {(["new", "processing", "replied"] as const).map(key => <option key={key} value={key}>{status[key]}</option>)}
+                    </select>
+                  ) : (
+                    <Button type="button" variant="outline" disabled={busy}
+                      onClick={() => save({ status: current.status === "replied" ? "new" : "replied", is_read: true })}>
+                      {current.status === "replied" ? en ? "Reopen" : "Mở lại" : en ? "Mark resolved" : "Đánh dấu đã xử lý"}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <select aria-label={en ? "Request status" : "Trạng thái đề xuất"} value={current.status} disabled={busy}
+                  onChange={event => save({ status: event.target.value as FeatureRequestItem["status"] })}>
+                  {(["open", "planned", "shipped"] as const).map(key => <option key={key} value={key}>{status[key]}</option>)}
+                </select>
+              )}
+            </div>
+            <label>
+              {en ? "Internal note" : "Ghi chú nội bộ"}
+              <textarea rows={3} value={note} onChange={event => setNotes({ ...notes, [noteKey]: event.target.value })} />
+            </label>
+            <Button type="button" disabled={busy}
+              onClick={() => save(requests ? { admin_note: note } : { admin_note: note, is_read: true })}>
+              {busy ? en ? "Saving…" : "Đang lưu…" : en ? "Save note" : "Lưu ghi chú"}
+            </Button>
+          </article>
+        </AdminDialog>
+      )}
+      {current && canDelete && (
+        <ConfirmDialog open={deleteId === current.id}
+          title={en ? "Delete this item?" : "Xóa mục này?"}
+          description={en ? `“${title(current)}” and its notes will be permanently deleted.` : `“${title(current)}” và ghi chú kèm theo sẽ bị xóa vĩnh viễn.`}
+          confirmLabel={en ? "Delete" : "Xóa"} cancelLabel={en ? "Cancel" : "Hủy"} loading={busy}
+          onCancel={() => setDeleteId(null)} onConfirm={() => save(null)} />
+      )}
     </div>
   );
 }

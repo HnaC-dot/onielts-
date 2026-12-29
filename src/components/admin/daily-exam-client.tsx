@@ -252,7 +252,7 @@ export function DailyExamAdminClient({
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div>
               <p className="font-bold">
-                Cảnh báo: Còn {calendar.upcomingMissingDates.length} ngày chưa gán đề trong 7 ngày tới (UTC+7)
+                {calendar.upcomingMissingDates.length} ngày chưa gán đề trong 7 ngày tới
               </p>
               <p className="mt-0.5">
                 Các ngày trống:{" "}
@@ -264,13 +264,13 @@ export function DailyExamAdminClient({
           </div>
           <Button type="button" size="sm" disabled={busy} onClick={handleAutoFill}>
             <Sparkles className="h-3.5 w-3.5" />
-            Tự động gán 7 ngày trống
+            Gán đề cho ngày trống
           </Button>
         </div>
       ) : (
         <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-semibold text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          Tuyệt vời! Toàn bộ 7 ngày sắp tới (UTC+7) đều đã được gán Đề thi mỗi ngày.
+          Đã gán đề cho cả 7 ngày tới.
         </div>
       )}
 
@@ -281,7 +281,7 @@ export function DailyExamAdminClient({
             <div className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-emerald-600" />
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Tháng {calendar.month}/{calendar.year} (Giờ Việt Nam UTC+7)
+                Tháng {calendar.month}/{calendar.year}
               </h2>
             </div>
             <div className="flex items-center gap-1.5">
@@ -320,8 +320,8 @@ export function DailyExamAdminClient({
             </div>
           </div>
 
-          <div className="overflow-x-auto overscroll-x-contain pb-1">
-            <div className="grid min-w-[33rem] grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-500">
+          <div role="region" aria-label="Lịch đề thi" tabIndex={0} className="overflow-x-auto overscroll-x-contain p-1">
+            <div className="grid min-w-[30rem] grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-500">
               {WEEKDAYS.map((w) => (
                 <div key={w} className="py-1">
                   {w}
@@ -329,7 +329,7 @@ export function DailyExamAdminClient({
               ))}
             </div>
 
-            <div className="grid min-w-[33rem] grid-cols-7 gap-1.5">
+            <div className="grid min-w-[30rem] grid-cols-7 gap-1.5">
               {Array.from({ length: firstDayOfWeek }).map((_, i) => (
                 <div key={`pad-${i}`} className="h-20 rounded-xl bg-slate-50/40 dark:bg-slate-900/20" />
               ))}
@@ -343,11 +343,13 @@ export function DailyExamAdminClient({
                 return (
                   <button
                     key={dateStr}
+                    aria-pressed={isSelected}
+                    aria-label={`${dateStr} · ${sched?.title_vi || "Chưa có đề"}`}
                     type="button"
                     onClick={() =>
                       void loadMonthAndDate(calendar.year, calendar.month, dateStr)
                     }
-                    className={`flex h-20 flex-col justify-between rounded-xl border p-2 text-left transition cursor-pointer ${
+                    className={`flex min-h-20 flex-col justify-between rounded-xl border p-2 text-left transition cursor-pointer ${
                       isSelected
                         ? "border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/30"
                         : sched
@@ -357,11 +359,11 @@ export function DailyExamAdminClient({
                         : "border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-900/40"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       <span
                         className={`text-xs font-bold ${
                           isToday
-                            ? "rounded-md bg-emerald-600 px-1.5 py-0.5 text-white"
+                            ? "rounded-md bg-primary px-1.5 py-0.5 text-white"
                             : "text-slate-900 dark:text-white"
                         }`}
                       >
@@ -373,7 +375,7 @@ export function DailyExamAdminClient({
                         <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                       ) : null}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 w-full">
                       {sched ? (
                         <>
                           <p className="truncate text-[10px] font-semibold text-slate-700 dark:text-slate-300">
@@ -389,7 +391,7 @@ export function DailyExamAdminClient({
                           </p>
                         </>
                       ) : (
-                        <p className="text-[10px] text-amber-600 dark:text-amber-400">
+                        <p className="text-[10px] text-amber-800 dark:text-amber-400">
                           {isFutureOrToday ? "Chưa có đề" : "—"}
                         </p>
                       )}
@@ -405,7 +407,7 @@ export function DailyExamAdminClient({
         <div className="lg:col-span-5 space-y-5">
           {/* Assign Test Form */}
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Cấu hình ngày <span className="font-mono text-emerald-700 dark:text-emerald-400">{selectedDate}</span>
               </h2>
@@ -416,10 +418,10 @@ export function DailyExamAdminClient({
 
             <form onSubmit={handleSaveSchedule} className="space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="daily-chosenTestId" className="font-semibold text-slate-700 dark:text-slate-300">
                   Chọn đề thi nguồn (lấy Section/Part 1 làm đề 15 phút)
                 </label>
-                <select
+                <select id="daily-chosenTestId"
                   value={chosenTestId}
                   onChange={(e) => {
                     const nextId = e.target.value;
@@ -442,10 +444,10 @@ export function DailyExamAdminClient({
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="daily-customTitleVi" className="font-semibold text-slate-700 dark:text-slate-300">
                   Tiêu đề hiển thị (tùy chọn)
                 </label>
-                <input
+                <input id="daily-customTitleVi"
                   type="text"
                   value={customTitleVi}
                   onChange={(e) => setCustomTitleVi(e.target.value)}
@@ -455,10 +457,10 @@ export function DailyExamAdminClient({
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="daily-durationMinutes" className="font-semibold text-slate-700 dark:text-slate-300">
                   Thời gian làm bài (phút)
                 </label>
-                <input
+                <input id="daily-durationMinutes"
                   type="number"
                   min={5}
                   max={60}
@@ -492,7 +494,7 @@ export function DailyExamAdminClient({
 
           {/* Leaderboard Moderation */}
           <Card className="p-5 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
                 <Trophy className="h-4 w-4 text-amber-500" />
                 Bảng xếp hạng ngày {selectedDate} ({attempts.length})

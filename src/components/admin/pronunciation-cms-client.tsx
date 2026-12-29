@@ -1,29 +1,25 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Copy,
   ExternalLink,
   Headphones,
   Image as ImageIcon,
-  Pencil,
   Plus,
   Save,
-  Search,
-  Trash2,
-  Volume2,
 } from "lucide-react";
 import type { MediaAsset, PronunciationSound, SeoMeta } from "@/lib/types";
 import { slugifyVi } from "@/lib/seo-utils";
+import { LearningList, RemoveDraftItem, useLearningList, type LearningPage } from "./learning-list";
+import styles from "./management.module.css";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { MediaPickerModal } from "./media-picker-modal";
 import { SeoPanel } from "./seo-panel";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 type PronunciationForm = {
@@ -99,14 +95,15 @@ function soundToForm(s: PronunciationSound): PronunciationForm {
 }
 
 export function PronunciationCmsClient({
-  initialItems,
+  initial,
+  canDelete,
 }: {
-  initialItems: PronunciationSound[];
+  initial: LearningPage<PronunciationSound>;
+  canDelete: boolean;
 }) {
   const toast = useAdminToast();
-  const [items, setItems] = useState<PronunciationSound[]>(initialItems);
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const list = useLearningList("pronunciation", initial);
+  const { en, reloadItems } = list;
   const [editing, setEditing] = useState<PronunciationForm | null>(null);
   const [slugLocked, setSlugLocked] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -127,26 +124,6 @@ export function PronunciationCmsClient({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty, editing]);
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((s) => {
-      if (categoryFilter && s.category !== categoryFilter) return false;
-      if (q) {
-        const hay = `${s.symbol} ${s.title_vi} ${s.title_en} ${s.slug}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [items, search, categoryFilter]);
-
-  const reloadItems = async () => {
-    const res = await fetch("/api/admin/learning/pronunciation?pageSize=100");
-    if (res.ok) {
-      const data = await res.json();
-      setItems(data.items ?? []);
-    }
-  };
 
   const updateForm = (patch: Partial<PronunciationForm>) => {
     setEditing((prev) => (prev ? { ...prev, ...patch } : prev));
@@ -199,7 +176,7 @@ export function PronunciationCmsClient({
           : "Đã thêm âm IPA mới thành công!"
       );
       setDirty(false);
-      await reloadItems();
+      reloadItems();
       setEditing(soundToForm(data.item));
       setSlugLocked(true);
     } finally {
@@ -218,7 +195,7 @@ export function PronunciationCmsClient({
       return;
     }
     toast.success("Đã nhân bản âm IPA thành bản nháp!");
-    await reloadItems();
+    reloadItems();
   };
 
   const handleDelete = async () => {
@@ -236,7 +213,7 @@ export function PronunciationCmsClient({
       }
       toast.success(`Đã xóa âm IPA ${deleteTarget.symbol}.`);
       setDeleteTarget(null);
-      await reloadItems();
+      reloadItems();
     } finally {
       setDeleting(false);
     }
@@ -245,8 +222,8 @@ export function PronunciationCmsClient({
   if (editing) {
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className={styles.editorBar}>
+          <div>
             <Button
               type="button"
               variant="outline"
@@ -286,10 +263,10 @@ export function PronunciationCmsClient({
           <Card className="p-5 lg:col-span-2 space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pronunciation-editing-symbol" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Ký hiệu IPA *
                 </label>
-                <input
+                <input id="pronunciation-editing-symbol"
                   type="text"
                   value={editing.symbol}
                   onChange={(e) => updateForm({ symbol: e.target.value })}
@@ -298,10 +275,10 @@ export function PronunciationCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pronunciation-editing-category" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Nhóm âm *
                 </label>
-                <select
+                <select id="pronunciation-editing-category"
                   value={editing.category}
                   onChange={(e) =>
                     updateForm({
@@ -316,10 +293,10 @@ export function PronunciationCmsClient({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pronunciation-editing-slug" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Slug (/pronunciation/...) *
                 </label>
-                <input
+                <input id="pronunciation-editing-slug"
                   type="text"
                   value={editing.slug}
                   onChange={(e) => {
@@ -334,10 +311,10 @@ export function PronunciationCmsClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pronunciation-editing-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Tên gọi (VI) *
                 </label>
-                <input
+                <input id="pronunciation-editing-title_vi"
                   type="text"
                   value={editing.title_vi}
                   onChange={(e) => {
@@ -352,10 +329,10 @@ export function PronunciationCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pronunciation-editing-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Tên gọi (EN)
                 </label>
-                <input
+                <input id="pronunciation-editing-title_en"
                   type="text"
                   value={editing.title_en}
                   onChange={(e) => updateForm({ title_en: e.target.value })}
@@ -366,10 +343,10 @@ export function PronunciationCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="pronunciation-editing-mouthPosition_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Hướng dẫn khẩu hình & vị trí lưỡi (VI) *
               </label>
-              <textarea
+              <textarea id="pronunciation-editing-mouthPosition_vi"
                 rows={3}
                 value={editing.mouthPosition_vi}
                 onChange={(e) => updateForm({ mouthPosition_vi: e.target.value })}
@@ -378,10 +355,10 @@ export function PronunciationCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-amber-800 dark:text-amber-300">
+              <label htmlFor="pronunciation-editing-vietnameseTip_vi" className="mb-1 block text-sm font-semibold text-amber-800 dark:text-amber-300">
                 Lỗi người Việt hay gặp & Mẹo sửa (VI) *
               </label>
-              <textarea
+              <textarea id="pronunciation-editing-vietnameseTip_vi"
                 rows={3}
                 value={editing.vietnameseTip_vi}
                 onChange={(e) => updateForm({ vietnameseTip_vi: e.target.value })}
@@ -390,10 +367,10 @@ export function PronunciationCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="pronunciation-editing-tip_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Hướng dẫn (EN)
               </label>
-              <textarea
+              <textarea id="pronunciation-editing-tip_en"
                 rows={2}
                 value={editing.tip_en}
                 onChange={(e) => updateForm({ tip_en: e.target.value })}
@@ -402,10 +379,10 @@ export function PronunciationCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="pronunciation-editing-practiceSentence" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Câu thực hành đọc mẫu (Practice Sentence) *
               </label>
-              <input
+              <input id="pronunciation-editing-practiceSentence"
                 type="text"
                 value={editing.practiceSentence}
                 onChange={(e) => updateForm({ practiceSentence: e.target.value })}
@@ -415,7 +392,7 @@ export function PronunciationCmsClient({
 
             {/* Examples */}
             <div className="space-y-2.5 pt-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Từ ví dụ tiêu biểu ({editing.examples.length})
                 </label>
@@ -471,20 +448,15 @@ export function PronunciationCmsClient({
                     placeholder="Nghĩa tiếng Việt"
                     className="sm:col-span-4 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
                   />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="sm:col-span-1 text-red-500"
+                  <RemoveDraftItem
+                    name={`từ ví dụ ${idx + 1}`}
                     disabled={editing.examples.length <= 1}
-                    onClick={() =>
+                    onRemove={() =>
                       updateForm({
                         examples: editing.examples.filter((_, i) => i !== idx),
                       })
                     }
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  />
                 </div>
               ))}
             </div>
@@ -493,8 +465,8 @@ export function PronunciationCmsClient({
           <div className="space-y-4">
             {/* Mouth Image Picker */}
             <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-foreground">
                   Ảnh minh họa khẩu hình
                 </h2>
                 <Button
@@ -533,8 +505,8 @@ export function PronunciationCmsClient({
 
             {/* Sample Audio Picker */}
             <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-foreground">
                   Audio phát âm mẫu (MP3)
                 </h2>
                 <Button
@@ -561,7 +533,7 @@ export function PronunciationCmsClient({
 
             {/* Publishing */}
             <Card className="p-5 space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <h2 className="font-semibold text-foreground">
                 Hiển thị & SEO
               </h2>
               <label className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800 cursor-pointer">
@@ -574,10 +546,10 @@ export function PronunciationCmsClient({
                 />
               </label>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pronunciation-editing-sort_order" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Thứ tự hiển thị
                 </label>
-                <input
+                <input id="pronunciation-editing-sort_order"
                   type="number"
                   min={0}
                   value={editing.sort_order}
@@ -640,134 +612,36 @@ export function PronunciationCmsClient({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý Phát âm IPA
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Quản lý từng âm IPA, từ ví dụ, sơ đồ khẩu hình, mẹo sửa lỗi cho người Việt và audio đọc mẫu.
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={() => {
-            setEditing(createEmptySound());
-            setSlugLocked(false);
-            setDirty(false);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Thêm âm IPA mới
-        </Button>
-      </div>
-
-      <Card className="p-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo ký hiệu IPA (/θ/, /æ/), tên gọi, slug..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-          />
-        </div>
-        <select
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          aria-label="Lọc nhóm âm"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950"
-        >
-          <option value="">Tất cả nhóm âm</option>
-          <option value="vowel">Nguyên âm đơn</option>
-          <option value="diphthong">Nguyên âm đôi</option>
-          <option value="consonant">Phụ âm</option>
-        </select>
-        <Badge variant="secondary">{filteredItems.length} âm IPA</Badge>
-      </Card>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filteredItems.map((sound) => (
-          <Card key={sound.id ?? sound.slug} className="flex flex-col justify-between p-5 space-y-4">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-lg font-bold text-white shadow-xs">
-                  {sound.symbol}
-                </span>
-                <div className="flex flex-wrap justify-end gap-1">
-                  <Badge variant={sound.is_published === false ? "secondary" : "default"}>
-                    {sound.is_published === false ? "Nháp" : "Đang hiện"}
-                  </Badge>
-                  {sound.audio_url && <Badge variant="amber">MP3</Badge>}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-[11px] font-semibold text-slate-400">
-                  {CATEGORY_LABELS[sound.category]}
-                </p>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {sound.title_vi}
-                </h2>
-              </div>
-
-              <p className="text-xs text-slate-500 line-clamp-2">
-                {sound.examples.map((e) => e.word).join(", ")}
-              </p>
-
-              <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                <Volume2 className="h-3.5 w-3.5" />
-                <span>{sound.examples.length} từ ví dụ</span>
-                {sound.mouth_image_url && <span>· Có ảnh khẩu hình</span>}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setEditing(soundToForm(sound));
-                    setSlugLocked(true);
-                    setDirty(false);
-                  }}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Sửa
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleDuplicate(sound)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Link
-                  href={`/pronunciation/${sound.slug}?preview=1`}
-                  target="_blank"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-red-600"
-                onClick={() => setDeleteTarget(sound)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <LearningList
+        list={list}
+        title={en ? "IPA pronunciation" : "Phát âm IPA"}
+        createLabel={en ? "New sound" : "Thêm âm IPA"}
+        searchLabel={en ? "Search IPA symbol, name or slug" : "Tìm ký hiệu IPA, tên, slug"}
+        options={{
+          label: en ? "All sounds" : "Tất cả nhóm âm",
+          values: Object.entries(CATEGORY_LABELS).map(([value, name]) => ({ value, name: en ? value : name })),
+        }}
+        onCreate={() => {
+          setEditing(createEmptySound());
+          setSlugLocked(false);
+          setDirty(false);
+        }}
+        onEdit={item => {
+          setEditing(soundToForm(item));
+          setSlugLocked(true);
+          setDirty(false);
+        }}
+        onDuplicate={handleDuplicate}
+        onDelete={canDelete ? setDeleteTarget : undefined}
+        describe={item => ({
+          published: item.is_published !== false,
+          preview: `/pronunciation/${item.slug}?preview=1`,
+          thumbnail: item.symbol,
+          summary: <>{en ? item.category : CATEGORY_LABELS[item.category]} · {item.examples.length} {en ? "examples" : "từ ví dụ"}{item.audio_url && " · MP3"}</>,
+          details: <>{item.examples.map(example => example.word).join(", ")}{item.mouth_image_url && (en ? " · Mouth diagram" : " · Có ảnh khẩu hình")}</>,
+        })}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -778,6 +652,6 @@ export function PronunciationCmsClient({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
-    </div>
+    </>
   );
 }

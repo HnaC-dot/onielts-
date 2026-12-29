@@ -11,10 +11,10 @@ export const metadata = {
 };
 
 export default async function AdminDictationPage() {
-  await requireStaffPage("editor");
-  const { items } = await listLearningItems("dictation", {
+  const staff = await requireStaffPage("editor");
+  const initial = await listLearningItems("dictation", {
     page: 1,
-    pageSize: 100,
+    pageSize: 15,
   });
-  return <DictationCmsClient initialItems={items} />;
+  return <DictationCmsClient initial={initial} canDelete={staff.role === "admin"} />;
 }

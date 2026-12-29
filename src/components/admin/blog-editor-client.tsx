@@ -2,12 +2,14 @@
 
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useLocale } from "next-intl";
+import styles from "./management.module.css";
 import { useRouter } from "next/navigation";
 import { useAuthOwnerId } from "@/components/auth-hint-context";
 import {
   AlertTriangle,
-  ArrowLeft,
+  Eye,
+  X,
   CalendarClock,
   Crown,
   ExternalLink,
@@ -35,7 +37,7 @@ import {
   auditHeadingStructure,
   type ContentTitleSizeOverride,
 } from "@/lib/heading-typography";
-import { escapeHtml } from "@/lib/sanitize";
+import { escapeHtml, renderBlogContentToSafeHtml } from "@/lib/sanitize";
 import { slugifyVi } from "@/lib/seo-utils";
 import { RichTextEditor } from "./rich-text-editor";
 import { SeoPanel } from "./seo-panel";
@@ -82,6 +84,9 @@ export function BlogEditorClient({
   canEditQualityConfig = false,
 }: BlogEditorClientProps) {
   const router = useRouter();
+  const en = useLocale() === "en";
+  const [preview, setPreview] = useState<"vi" | "en" | null>(null);
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const toast = useAdminToast();
   const ownerId = useAuthOwnerId();
   const isEdit = Boolean(initialPost);
@@ -196,13 +201,9 @@ export function BlogEditorClient({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [isDirty]);
 
-  // Debounced auto-save to localStorage whenever user edits
-  const firstRender = useRef(true);
+  // Only store edited content. Mounting or accepting a server save must not create a new local draft.
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (!isDirty) return;
     const timer = setTimeout(() => {
       try {
         const snapshot = {
@@ -241,6 +242,7 @@ export function BlogEditorClient({
     return () => clearTimeout(timer);
   }, [
     draftStorageKey,
+    isDirty,
     titleVi,
     titleEn,
     titleSize,
@@ -261,12 +263,16 @@ export function BlogEditorClient({
     seoMeta,
   ]);
 
+  const editRevision = useRef(0);
   const markDirty = () => {
+    editRevision.current += 1;
+    setAutoSavedAt(null);
     if (!isDirty) setIsDirty(true);
   };
 
   const restoreLocalDraft = () => {
     if (!restorableDraft) return;
+    setRestoreOpen(false);
     setTitleVi(String(restorableDraft.titleVi ?? ""));
     setTitleEn(String(restorableDraft.titleEn ?? ""));
     setTitleSize(
@@ -292,7 +298,7 @@ export function BlogEditorClient({
     setCoverImageUrl(String(restorableDraft.coverImageUrl ?? ""));
     setSeoMeta((restorableDraft.seoMeta as SeoMeta) ?? {});
     setRestorableDraft(null);
-    setIsDirty(true);
+    markDirty();
     toast.info("Đã khôi phục bản nháp tự lưu gần nhất.");
   };
 
@@ -324,9 +330,6 @@ export function BlogEditorClient({
     }
     setCategory(template.defaultCategory);
     markDirty();
-    toast.success(
-      `Đã chèn mẫu "${template.nameVi}" kèm khung tiêu đề, FAQ và Box Bài tập luyện thêm.`
-    );
   };
 
   const handleInsertInternalLink = (item: InternalLinkCandidate) => {
@@ -413,6 +416,7 @@ export function BlogEditorClient({
     }
 
     setPendingPublishStatus(null);
+    const revision = editRevision.current;
     setSaving(true);
     try {
       const endpoint = isEdit
@@ -432,13 +436,17 @@ export function BlogEditorClient({
         return;
       }
 
-      try {
-        window.sessionStorage.removeItem(draftStorageKey);
-      } catch {
-        // ignore
+      if (revision === editRevision.current) {
+        try {
+          window.sessionStorage.removeItem(draftStorageKey);
+        } catch {
+          // Storage may be unavailable.
+        }
+        setRestorableDraft(null);
+        setIsDirty(false);
+        setAutoSavedAt(null);
+        setStatus(effectiveStatus);
       }
-      setIsDirty(false);
-      setStatus(effectiveStatus);
 
       if (data.redirectCreated) {
         toast.success(
@@ -459,6 +467,10 @@ export function BlogEditorClient({
       } else {
         router.refresh();
       }
+    } catch {
+      const message = en ? "Save failed. Check your connection and try again." : "Chưa lưu được bài viết. Kiểm tra kết nối rồi thử lại.";
+      setValidationError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -485,6 +497,8 @@ export function BlogEditorClient({
       toast.success("Đã xóa bài viết.");
       router.push("/admin/blog");
       router.refresh();
+    } catch {
+      toast.error("Chưa xác nhận được thao tác xóa. Vui lòng kiểm tra lại.");
     } finally {
       setDeleting(false);
       setDeleteOpen(false);
@@ -495,81 +509,87 @@ export function BlogEditorClient({
 
   return (
     <div className="space-y-5">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={styles.editorBar}>
         <div>
-          <Link
-            href="/admin/blog"
-            onClick={(e) => {
-              if (
-                isDirty &&
-                !window.confirm("Bạn có thay đổi chưa lưu. Vẫn rời khỏi trang?")
-              ) {
-                e.preventDefault();
-              }
-            }}
-            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Danh sách Blog &amp; Mẹo thi
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {isEdit ? "Chỉnh sửa bài viết Blog" : "Soạn bài viết Blog mới"}
-            </h1>
-            {isDirty && <Badge variant="secondary">Chưa lưu</Badge>}
-            {autoSavedAt && (
-              <span className="text-[11px] text-slate-400">
-                Tự lưu nháp cục bộ lúc {autoSavedAt}
-              </span>
-            )}
-          </div>
+          <h1>{isEdit ? (en ? "Edit post" : "Chỉnh sửa bài viết") : (en ? "New post" : "Viết bài mới")}</h1>
+          <span role="status">
+            <Badge variant={isDirty ? "amber" : status === "published" ? "default" : "secondary"}>
+              {saving ? (en ? "Saving…" : "Đang lưu…")
+                : isDirty ? (en ? "Unsaved" : "Chưa lưu")
+                : status === "published" ? (en ? "Published" : "Đã đăng")
+                : status === "scheduled" ? (en ? "Scheduled" : "Đã lên lịch")
+                : (en ? "Draft" : "Bản nháp")}
+            </Badge>
+          </span>
+          {autoSavedAt && <small className="text-sm text-muted-foreground">
+            {en ? "Saved in this tab at" : "Tự lưu trong tab lúc"} {autoSavedAt}
+          </small>}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {isEdit && initialPost && (
-            <a
-              href={
-                status === "published"
-                  ? `/blog/${slug || initialPost.slug}`
-                  : `/blog/${slug || initialPost.slug}?preview=1`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Button type="button" size="sm" variant="outline">
-                <ExternalLink className="h-3.5 w-3.5" />
-                Xem trước
-              </Button>
-            </a>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={saving}
-            onClick={() => void handleSave("draft")}
-          >
-            Lưu Nháp
+        <div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setPreview(en ? "en" : "vi")}>
+            <Eye size={17} />{en ? "Preview" : "Xem trước"}
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={saving}
-            onClick={() => void handleSave()}
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving
-              ? "Đang lưu..."
-              : status === "published"
-              ? "Cập nhật & Đăng"
-              : status === "scheduled"
-              ? "Lưu lịch đăng"
-              : "Lưu bài viết"}
+          {status !== "draft" && (
+            <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => void handleSave("draft")}>
+              {en ? "Save draft" : "Lưu nháp"}
+            </Button>
+          )}
+          <Button type="button" size="sm" disabled={saving} onClick={() => void handleSave()}>
+            <Save size={17} />
+            {saving ? (en ? "Saving…" : "Đang lưu…")
+              : status === "published" ? (en ? "Publish changes" : "Cập nhật và đăng")
+              : status === "scheduled" ? (en ? "Schedule" : "Lưu lịch đăng")
+              : (en ? "Save draft" : "Lưu nháp")}
           </Button>
         </div>
       </div>
 
+      {preview && (
+        <AdminDialog label={en ? "Post preview" : "Xem trước bài viết"} onClose={() => setPreview(null)}>
+          <article className="max-h-full w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-surface text-foreground">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2">
+              <div className="flex gap-1">
+                {(["vi", "en"] as const).map((lang) => (
+                  <Button
+                    key={lang}
+                    type="button"
+                    variant={lang === preview ? "secondary" : "ghost"}
+                    aria-pressed={lang === preview}
+                    onClick={() => setPreview(lang)}
+                  >{lang.toUpperCase()}</Button>
+                ))}
+              </div>
+              {initialPost && (
+                <a
+                  href={`/blog/${initialPost.slug}${resolveBlogStatus(initialPost) === "published" ? "" : "?preview=1"}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1 font-semibold hover:underline"
+                >
+                  {en ? "Saved post" : "Bản đã lưu"} <ExternalLink size={15} />
+                </a>
+              )}
+              <Button type="button" variant="ghost" size="icon" aria-label={en ? "Close" : "Đóng"} onClick={() => setPreview(null)}>
+                <X size={18} />
+              </Button>
+            </div>
+            <div className="space-y-4 p-4 wrap-anywhere sm:p-8" lang={preview}>
+              <h2 className="ht-blog-h1" data-title-size={titleSize}>{(preview === "en" && titleEn) || titleVi}</h2>
+              <p className="text-base text-muted-foreground">{(preview === "en" && excerptEn) || excerptVi}</p>
+              {coverImageUrl && <img src={coverImageUrl} alt={seoMeta.coverImageAlt ?? ""} className="w-full rounded-xl" />}
+              <div className="cms-richtext text-base" data-heading-scope="blog"
+                dangerouslySetInnerHTML={{ __html: renderBlogContentToSafeHtml((preview === "en" && contentEn) || contentVi) }} />
+            </div>
+          </article>
+        </AdminDialog>
+      )}
+
+      <ConfirmDialog
+        open={restoreOpen} title="Khôi phục bản nháp đã tự lưu?"
+        description={`Dùng bản nháp “${String(restorableDraft?.titleVi || "Chưa có tiêu đề")}” trong tab này để thay thế nội dung đang nhập. Bài viết trên máy chủ vẫn giữ nguyên.`}
+        confirmLabel="Khôi phục" destructive={false}
+        onCancel={() => setRestoreOpen(false)} onConfirm={restoreLocalDraft}
+      />
       {/* Restore Auto-saved Draft Banner */}
       {restorableDraft && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
@@ -583,8 +603,8 @@ export function BlogEditorClient({
               .
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" size="sm" onClick={restoreLocalDraft}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" onClick={() => setRestoreOpen(true)}>
               Khôi phục bản nháp
             </Button>
             <Button
@@ -607,24 +627,23 @@ export function BlogEditorClient({
       )}
 
       {validationError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
           {validationError}
         </div>
       )}
 
       {/* 2-column CMS Editor Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div inert={saving && !isEdit} className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,30%)]">
         {/* Main Column */}
-        <div className="lg:col-span-8 space-y-5">
-          <BlogTemplatePicker onApplyTemplate={handleApplyTemplate} />
-
-          <Card className="p-5 space-y-4">
+        <div className="space-y-5">
+          <Card className="space-y-4 p-3 sm:p-5">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Tiêu đề bài viết (Tiếng Việt) *
+              <label htmlFor="blog-title" className="text-sm font-semibold">
+                {en ? "Title (VI) *" : "Tiêu đề bài viết (VI) *"}
               </label>
               <input
                 type="text"
+                id="blog-title"
                 value={titleVi}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -633,55 +652,17 @@ export function BlogEditorClient({
                   markDirty();
                 }}
                 placeholder="VD: 5 Chiến thuật làm dạng True/False/Not Given đạt 8.0+ IELTS Reading"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <label className="font-bold text-slate-800 dark:text-slate-200">
-                  Đường dẫn tĩnh (Slug) *
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSlug(slugifyVi(titleVi));
-                    setSlugTouched(false);
-                    markDirty();
-                  }}
-                  className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
-                >
-                  Tạo tự động từ tiêu đề
-                </button>
-              </div>
-              <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-900">
-                <span className="text-xs text-slate-400">/blog/</span>
-                <input
-                  type="text"
-                  value={slug}
-                  onChange={(e) => {
-                    setSlug(slugifyVi(e.target.value));
-                    setSlugTouched(true);
-                    markDirty();
-                  }}
-                  placeholder="chien-thuat-true-false-not-given"
-                  className="w-full bg-transparent py-2 pl-1 font-mono text-xs text-slate-900 focus:outline-none dark:text-white"
-                />
-              </div>
-              {slugChanged && (
-                <p className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  Đổi slug sẽ tự động tạo Redirect 301 từ <code>/blog/{initialPost!.slug}</code> sang <code>/blog/{slug}</code> để giữ nguyên thứ hạng SEO.
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Tóm tắt ngắn (Excerpt) *
+              <label htmlFor="blog-excerpt" className="text-sm font-semibold">
+                {en ? "Excerpt (VI) *" : "Tóm tắt (VI) *"}
               </label>
               <textarea
-                rows={3}
+                id="blog-excerpt"
+                rows={2}
                 value={excerptVi}
                 onChange={(e) => {
                   setExcerptVi(e.target.value);
@@ -693,18 +674,10 @@ export function BlogEditorClient({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Nội dung bài viết (Rich Text) *
-              </label>
-              {qualityReport.hasZeroInternalLinks && qualityReport.wordCount >= 10 && (
-                <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                  <span>
-                    Cảnh báo: Bài viết hiện chưa có link nội bộ nào! Dùng hộp{" "}
-                    <strong>Gợi ý Link nội bộ tự động</strong> ở cột phải để chèn nhanh.
-                  </span>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{en ? "Article (VI) *" : "Nội dung (VI) *"}</span>
+                <BlogTemplatePicker onApplyTemplate={handleApplyTemplate} />
+              </div>
               <RichTextEditor
                 preset="blog"
                 value={contentVi}
@@ -713,12 +686,19 @@ export function BlogEditorClient({
                   markDirty();
                 }}
               />
+              {qualityReport.hasZeroInternalLinks && qualityReport.wordCount >= 10 && (
+                <p className="flex items-center gap-2 py-2 text-sm text-amber-900 dark:text-amber-200">
+                  <AlertTriangle size={16} className="shrink-0" />
+                  {en ? "No internal links yet. See link suggestions." : "Chưa có liên kết nội bộ. Xem mục Gợi ý link nội bộ để chèn."}
+                </p>
+              )}
             </div>
 
             {/* Optional English translation toggle */}
             <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
               <button
                 type="button"
+                aria-expanded={showEnFields}
                 onClick={() => setShowEnFields((v) => !v)}
                 className="text-xs font-semibold text-slate-600 hover:text-emerald-700 dark:text-slate-400 cursor-pointer"
               >
@@ -762,6 +742,49 @@ export function BlogEditorClient({
             </div>
           </Card>
 
+          <Card className="p-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between text-sm">
+                <label htmlFor="blog-slug" className="font-bold text-slate-800 dark:text-slate-200">
+                  Đường dẫn tĩnh (Slug) *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSlug(slugifyVi(titleVi));
+                    setSlugTouched(false);
+                    markDirty();
+                  }}
+                  className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+                >
+                  Tạo tự động từ tiêu đề
+                </button>
+              </div>
+              <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-900">
+                <span className="text-xs text-slate-400">/blog/</span>
+                <input
+                  type="text"
+                  id="blog-slug"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlug(slugifyVi(e.target.value));
+                    setSlugTouched(true);
+                    markDirty();
+                  }}
+                  placeholder="chien-thuat-true-false-not-given"
+                  className="w-full bg-transparent py-2 pl-1 font-mono text-xs text-slate-900 focus:outline-none dark:text-white"
+                />
+              </div>
+              {slugChanged && (
+                <p className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  Đổi slug sẽ tự động tạo Redirect 301 từ <code>/blog/{initialPost!.slug}</code> sang <code>/blog/{slug}</code> để giữ nguyên thứ hạng SEO.
+                </p>
+              )}
+            </div>
+
+          </Card>
+
           {/* Reusable SEO Panel */}
           <SeoPanel
             seoMeta={seoMeta}
@@ -779,7 +802,7 @@ export function BlogEditorClient({
         </div>
 
         {/* Right Sidebar Column */}
-        <div className="lg:col-span-4 space-y-5">
+        <div className="space-y-5">
           {/* Publishing Settings */}
           <Card className="p-5 space-y-4">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -787,10 +810,11 @@ export function BlogEditorClient({
             </h2>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="blog-status" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Trạng thái
               </label>
               <select
+                id="blog-status"
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value as ContentPublishStatus);
@@ -807,12 +831,13 @@ export function BlogEditorClient({
 
             {status === "scheduled" && (
               <div className="space-y-1.5 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900 dark:bg-sky-950/30">
-                <label className="inline-flex items-center gap-1 text-xs font-semibold text-sky-900 dark:text-sky-200">
+                <label htmlFor="blog-scheduledLocal" className="inline-flex items-center gap-1 text-xs font-semibold text-sky-900 dark:text-sky-200">
                   <CalendarClock className="h-3.5 w-3.5" />
                   Ngày &amp; giờ đăng (UTC+7)
                 </label>
                 <input
                   type="datetime-local"
+                  id="blog-scheduledLocal"
                   value={scheduledLocal}
                   onChange={(e) => {
                     setScheduledLocal(e.target.value);
@@ -827,10 +852,11 @@ export function BlogEditorClient({
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="blog-titleSize" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Cỡ tiêu đề bài viết (tùy chọn)
               </label>
               <select
+                id="blog-titleSize"
                 value={titleSize}
                 onChange={(e) => {
                   setTitleSize(e.target.value as ContentTitleSizeOverride);
@@ -883,10 +909,11 @@ export function BlogEditorClient({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="blog-category" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Danh mục *
               </label>
               <select
+                id="blog-category"
                 value={category}
                 onChange={(e) => {
                   setCategory(e.target.value);
@@ -904,11 +931,12 @@ export function BlogEditorClient({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="blog-tagsText" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Tags (phân tách bởi dấu phẩy)
               </label>
               <input
                 type="text"
+                id="blog-tagsText"
                 value={tagsText}
                 onChange={(e) => {
                   setTagsText(e.target.value);
@@ -921,11 +949,12 @@ export function BlogEditorClient({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="blog-authorName" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Tác giả
                 </label>
                 <input
                   type="text"
+                  id="blog-authorName"
                   value={authorName}
                   onChange={(e) => {
                     setAuthorName(e.target.value);
@@ -935,13 +964,14 @@ export function BlogEditorClient({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label htmlFor="blog-readMinutes" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Phút đọc
                 </label>
                 <input
                   type="number"
                   min={1}
                   max={120}
+                  id="blog-readMinutes"
                   value={readMinutes}
                   onChange={(e) => {
                     setReadMinutes(Math.max(1, Number(e.target.value) || 1));
@@ -1002,11 +1032,12 @@ export function BlogEditorClient({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label htmlFor="blog-coverImageAlt" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Alt Text ảnh đại diện (SEO)
               </label>
               <input
                 type="text"
+                id="blog-coverImageAlt"
                 value={seoMeta.coverImageAlt ?? ""}
                 onChange={(e) => {
                   setSeoMeta((prev) => ({

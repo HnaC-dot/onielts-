@@ -120,6 +120,16 @@ export function AppearanceMenusEditor({
     updateAdminSidebar([...menus.adminSidebar, newGroup]);
   };
 
+  const confirmLinkRemoval = (label: string, remove: () => void) => {
+    setConfirmAction({
+      title: `Gỡ “${label}” khỏi menu?`,
+      description: "Liên kết sẽ được gỡ khỏi menu đang chỉnh sửa. Trang đích vẫn truy cập được qua URL.",
+      confirmLabel: "Gỡ liên kết",
+      destructive: true,
+      onConfirm: remove,
+    });
+  };
+
   const requestRemoveAdminGroup = (groupIdx: number) => {
     const grp = menus.adminSidebar[groupIdx];
     if (!grp) return;
@@ -177,7 +187,7 @@ export function AppearanceMenusEditor({
         onConfirm: doDelete,
       });
     } else {
-      doDelete();
+      confirmLinkRemoval(item.labelVi, doDelete);
     }
   };
 
@@ -317,7 +327,7 @@ export function AppearanceMenusEditor({
         onConfirm: doDelete,
       });
     } else {
-      doDelete();
+      confirmLinkRemoval(item.labelVi, doDelete);
     }
   };
 
@@ -469,17 +479,18 @@ export function AppearanceMenusEditor({
       <Card className="p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {[
-            { id: "admin" as const, label: "1. Sidebar Admin (Nhóm & Mục)" },
-            { id: "header" as const, label: "2. Header Public (Menu & Menu con)" },
-            { id: "footer" as const, label: "3. Cột Link Footer Public" },
+            { id: "admin" as const, label: "Sidebar Admin" },
+            { id: "header" as const, label: "Đầu trang" },
+            { id: "footer" as const, label: "Chân trang" },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
+              aria-pressed={subTab === t.id}
               onClick={() => setSubTab(t.id)}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
                 subTab === t.id
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
               }`}
             >
@@ -513,18 +524,18 @@ export function AppearanceMenusEditor({
         </div>
       </Card>
 
-      {/* Clear editorial & safety guide */}
-      <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-sky-950 space-y-1 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
-        <p className="flex items-start gap-2 font-semibold">
+      <details className="text-sm text-muted-foreground">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-          <span>
-            <strong>Xóa mục khỏi menu KHÔNG xóa trang hay dữ liệu</strong> — người dùng vẫn có thể vào trang trực tiếp bằng URL.
-          </span>
+          Cách sửa liên kết và khôi phục menu
+        </summary>
+        <p className="max-w-prose pl-6">
+          Bạn có thể sửa nhãn VI và EN (tối đa 40 ký tự), biểu tượng, độ hiển thị và URL bắt đầu bằng
+          {" "}<code>/</code> hoặc <code>https://</code>. Gỡ liên kết chỉ thay đổi menu.
+          Mục Giao diện &amp; Trang chủ và nhóm chứa mục này luôn được giữ lại.
+          Quyền truy cập do máy chủ kiểm tra. Bạn có thể khôi phục từng nhóm hoặc cả menu.
         </p>
-        <p className="pl-6 text-[11px] leading-relaxed opacity-90">
-          Bạn có thể tự do <strong>xóa, ẩn/hiện, sửa tên VI/EN (≤ 40 ký tự), sửa URL và đổi icon</strong> cho mọi mục (kể cả mục mặc định). URL chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng <code>/</code> hoặc <code>https://</code> hợp lệ (tự động chặn <code>javascript:</code> và <code>data:</code>). Duy nhất mục <strong>Giao diện &amp; Trang chủ</strong> (<code>adm-appearance</code>) và nhóm chứa nó được bảo vệ bắt buộc để Admin không tự khóa mình. Cờ <strong>Chỉ Admin</strong> luôn được khóa (quyền truy cập thực sự vẫn do máy chủ kiểm tra). Nếu xóa nhầm, dùng nút <strong>Khôi phục mục mặc định</strong> ở từng nhóm hoặc <strong>Khôi phục toàn bộ menu mặc định</strong>.
-        </p>
-      </div>
+      </details>
 
       {/* ===================================================================== */}
       {/* SUB-TAB 1: ADMIN SIDEBAR                                              */}
@@ -1017,7 +1028,7 @@ export function AppearanceMenusEditor({
                                     <button
                                       type="button"
                                       title="Xóa mục con"
-                                      onClick={() => {
+                                      onClick={() => confirmLinkRemoval(sub.labelVi, () => {
                                         const next = [...menus.adminSidebar];
                                         const itemsCopy = [...group.items];
                                         const subs = (item.children ?? []).filter(
@@ -1026,7 +1037,7 @@ export function AppearanceMenusEditor({
                                         itemsCopy[iIdx] = { ...item, children: subs };
                                         next[gIdx] = { ...group, items: itemsCopy };
                                         updateAdminSidebar(next);
-                                      }}
+                                      })}
                                       className="rounded-lg border border-red-200 p-1 text-red-600 hover:bg-red-50 cursor-pointer"
                                     >
                                       <Trash2 className="h-3 w-3" />
@@ -1374,7 +1385,7 @@ export function AppearanceMenusEditor({
                             <button
                               type="button"
                               title={`Xóa "${sub.labelVi}" khỏi menu con`}
-                              onClick={() => {
+                              onClick={() => confirmLinkRemoval(sub.labelVi, () => {
                                 const next = [...menus.publicHeader];
                                 next[idx] = {
                                   ...item,
@@ -1383,7 +1394,7 @@ export function AppearanceMenusEditor({
                                   ),
                                 };
                                 updatePublicHeader(next);
-                              }}
+                              })}
                               className="rounded-lg border border-red-200 p-1 text-red-600 hover:bg-red-50 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -1625,14 +1636,14 @@ export function AppearanceMenusEditor({
                           <button
                             type="button"
                             title={`Xóa "${lk.labelVi}" khỏi Footer`}
-                            onClick={() => {
+                            onClick={() => confirmLinkRemoval(lk.labelVi, () => {
                               const next = [...menus.publicFooter];
                               next[cIdx] = {
                                 ...col,
                                 links: col.links.filter((_, i) => i !== lIdx),
                               };
                               updateFooterColumns(next);
-                            }}
+                            })}
                             className="rounded-lg border border-red-200 p-1 text-red-600 hover:bg-red-50 cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" />

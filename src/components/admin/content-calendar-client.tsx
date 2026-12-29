@@ -2,23 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  BookOpen,
-  Calendar as CalendarIcon,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  FileText,
-  List,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  User,
-  Video,
-  X,
-} from "lucide-react";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, ExternalLink, FileText, Pencil, Plus, Trash2, User, Video, X } from "lucide-react";
 import {
   CONTENT_TYPE_META,
   CONTENT_WORKFLOW_STEPS,
@@ -31,8 +15,9 @@ import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Card } from "@/components/ui/card";
 import { AdminDialog } from "./admin-dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ListSearch, SectionSwitcher } from "./management-controls";
+import styles from "./management.module.css";
 
 interface ContentCalendarClientProps {
   initialItems: ContentCalendarItem[];
@@ -179,7 +164,7 @@ export function ContentCalendarClient({
     setContentType("blog");
     setWorkflowStatus("idea");
     setAssigneeName(defaultAssignee);
-    setPlannedDate(dateStr || todayDate);
+    setPlannedDate(dateStr || (todayDate.startsWith(currentMonth) ? todayDate : `${currentMonth}-01`));
     setLinkedHref("");
     setNotes("");
     setModalOpen(true);
@@ -229,11 +214,14 @@ export function ContentCalendarClient({
           : [...prev, saved];
       });
       setModalOpen(false);
+      setCurrentMonth(saved.planned_date.slice(0, 7));
       toast.success(
         editingId
           ? "Đã cập nhật kế hoạch nội dung."
           : "Đã thêm mục mới vào Lịch nội dung!"
       );
+    } catch {
+      toast.error("Không thể lưu kế hoạch. Nội dung vẫn còn trong biểu mẫu.");
     } finally {
       setSaving(false);
     }
@@ -285,10 +273,14 @@ export function ContentCalendarClient({
       toast.success(`Đã xóa "${deleteTarget.title}".`);
       setDeleteTarget(null);
       if (editingId === deleteTarget.id) setModalOpen(false);
+    } catch {
+      toast.error("Không thể xóa kế hoạch.");
     } finally {
       setDeleting(false);
     }
   };
+
+  const filtered = Boolean(search.trim() || filterStatus || filterType);
 
   return (
     <div className="space-y-4">
@@ -300,7 +292,21 @@ export function ContentCalendarClient({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+      <div className={styles.heading}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="icon" variant="outline" onClick={() => setCurrentMonth(m => shiftMonth(m, -1))} aria-label="Tháng trước">
+            <ChevronLeft size={18} />
+          </Button>
+          <h2 className="font-semibold">{formatMonthLabel(currentMonth)}</h2>
+          <Button type="button" size="icon" variant="outline" onClick={() => setCurrentMonth(m => shiftMonth(m, 1))} aria-label="Tháng sau">
+            <ChevronRight size={18} />
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setCurrentMonth(todayDate.slice(0, 7))}>Tháng này</Button>
+        </div>
+        <Button type="button" onClick={() => openCreateModal()}><Plus size={16} />Thêm kế hoạch</Button>
+      </div>
+
+      <div className={styles.workflow}>
         {CONTENT_WORKFLOW_STEPS.map((step) => {
           const active = filterStatus === step.value;
           return (
@@ -308,19 +314,15 @@ export function ContentCalendarClient({
               key={step.value}
               type="button"
               onClick={() => setFilterStatus(active ? "" : step.value)}
-              className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
-                active
-                  ? "border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500 dark:bg-emerald-950/40"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900"
-              }`}
+              aria-pressed={active}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${step.dotClass}`} />
-                <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <span className="text-sm font-medium">
                   {step.labelVi}
                 </span>
               </div>
-              <span className="ml-2 text-base font-bold text-slate-900 dark:text-white">
+              <span className="font-semibold">
                 {statusCounts[step.value]}
               </span>
             </button>
@@ -328,98 +330,26 @@ export function ContentCalendarClient({
         })}
       </div>
 
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setCurrentMonth((m) => shiftMonth(m, -1))}
-              aria-label="Tháng trước"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="min-w-[125px] text-center text-sm font-bold text-slate-900 dark:text-white">
-              {formatMonthLabel(currentMonth)}
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setCurrentMonth((m) => shiftMonth(m, 1))}
-              aria-label="Tháng sau"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setCurrentMonth(todayDate.slice(0, 7))}
-            >
-              Tháng này
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm tiêu đề, người phụ trách..."
-                className="w-48 rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950"
-              />
-            </div>
-
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value as "" | ContentItemType)}
-              aria-label="Lọc loại nội dung"
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
-            >
-              <option value="">Mọi loại nội dung</option>
-              <option value="blog">Bài Blog</option>
-              <option value="test">Đề thi IELTS</option>
-              <option value="video">Video</option>
-            </select>
-
-            <div className="inline-flex rounded-xl border border-slate-200 p-0.5 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => setViewMode("calendar")}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                  viewMode === "calendar"
-                    ? "bg-emerald-600 text-white"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                <CalendarIcon className="h-3.5 w-3.5" /> Lịch tháng
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("list")}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
-                  viewMode === "list"
-                    ? "bg-emerald-600 text-white"
-                    : "text-slate-600 dark:text-slate-300"
-                }`}
-              >
-                <List className="h-3.5 w-3.5" /> Danh sách
-              </button>
-            </div>
-
-            <Button type="button" size="sm" onClick={() => openCreateModal()}>
-              <Plus className="h-4 w-4" /> Thêm kế hoạch
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <div className={styles.toolbar}>
+        <ListSearch label="Tìm tiêu đề, người phụ trách" value={search} onChange={setSearch} />
+        <select value={filterType} onChange={event => setFilterType(event.target.value as "" | ContentItemType)}
+          aria-label="Lọc loại nội dung">
+          <option value="">Mọi loại nội dung</option>
+          <option value="blog">Bài Blog</option>
+          <option value="test">Đề thi IELTS</option>
+          <option value="video">Video</option>
+        </select>
+        <SectionSwitcher label="Hiển thị" value={viewMode} onChange={setViewMode}
+          items={[{ id: "calendar", label: "Lịch tháng" }, { id: "list", label: "Danh sách" }]} />
+      </div>
+      <div className={styles.toolbar}>
+        <span role="status" className={styles.count}>{monthItems.length} kế hoạch</span>
+        {filtered && <Button type="button" size="sm" variant="outline"
+          onClick={() => { setSearch(""); setFilterType(""); setFilterStatus(""); }}>Xóa bộ lọc</Button>}
+      </div>
 
       {viewMode === "calendar" ? (
-        <Card className="overflow-x-auto overscroll-x-contain">
+        <Card role="region" tabIndex={0} aria-label={formatMonthLabel(currentMonth)} className="overflow-x-auto overscroll-x-contain">
           <div className="grid min-w-[42rem] grid-cols-7 border-b border-slate-200 bg-slate-50 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900">
             {WEEKDAYS_VI.map((day) => (
               <div key={day} className="py-2.5">
@@ -434,7 +364,7 @@ export function ContentCalendarClient({
               return (
                 <div
                   key={cell.dateStr}
-                  className={`min-h-[124px] p-1.5 sm:p-2 transition ${
+                  className={`min-h-[96px] p-1.5 sm:p-2 transition ${
                     cell.inCurrentMonth
                       ? "bg-white dark:bg-slate-950"
                       : "bg-slate-50/70 text-slate-400 dark:bg-slate-900/40"
@@ -444,7 +374,7 @@ export function ContentCalendarClient({
                     <span
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                         isToday
-                          ? "bg-emerald-600 text-white"
+                          ? "bg-primary text-primary-foreground"
                           : cell.inCurrentMonth
                           ? "text-slate-800 dark:text-slate-200"
                           : "text-slate-400"
@@ -519,7 +449,7 @@ export function ContentCalendarClient({
                 {monthItems.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                      Chưa có kế hoạch nội dung nào trong {formatMonthLabel(currentMonth)}.
+                      {filtered ? "Không có kế hoạch phù hợp với bộ lọc." : `Chưa có kế hoạch trong ${formatMonthLabel(currentMonth)}.`}
                     </td>
                   </tr>
                 ) : (
@@ -780,10 +710,8 @@ export function ContentCalendarClient({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {editingId && linkedHref && (
-                    <Link href={linkedHref} target="_blank">
-                      <Button type="button" size="sm" variant="outline">
-                        <ExternalLink className="h-3.5 w-3.5" /> Mở link
-                      </Button>
+                    <Link href={linkedHref} target="_blank" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
+                      <ExternalLink size={16} /> Mở link
                     </Link>
                   )}
                   <Button
@@ -815,29 +743,16 @@ export function ContentCalendarClient({
         onConfirm={handleDelete}
       />
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-        <span>Lối tắt tạo nội dung thật:</span>
-        <Link href="/admin/blog/new">
-          <Badge variant="outline" className="cursor-pointer hover:border-emerald-500">
-            + Viết bài Blog mới
-          </Badge>
-        </Link>
-        <Link href="/admin/tests/new">
-          <Badge variant="outline" className="cursor-pointer hover:border-emerald-500">
-            + Tạo đề thi mới
-          </Badge>
-        </Link>
-        <Link href="/admin/tests/import">
-          <Badge variant="outline" className="cursor-pointer hover:border-emerald-500">
-            + Nhập hàng loạt đề (CSV/JSON)
-          </Badge>
-        </Link>
-        <Link href="/admin/videos">
-          <Badge variant="outline" className="cursor-pointer hover:border-emerald-500">
-            + Quản lý Video
-          </Badge>
-        </Link>
-      </div>
+      <nav aria-label="Tạo nội dung" className={styles.toolbar}>
+        {[
+          ["/admin/blog/new", "Viết bài"],
+          ["/admin/tests/new", "Tạo đề"],
+          ["/admin/tests/import", "Nhập đề CSV/JSON"],
+          ["/admin/videos", "Quản lý video"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className={buttonVariants({ variant: "outline", className: "min-h-11" })}>{label}</Link>
+        ))}
+      </nav>
     </div>
   );
 }

@@ -11,10 +11,11 @@ export const metadata = {
 };
 
 export default async function AdminInboxPage() {
-  await requireStaffPage("editor");
+  const staff = await requireStaffPage("editor");
   const bundle = await listInboxBundle();
   return (
     <InboxCmsClient
+      canDelete={staff.role === "admin"}
       initialContacts={bundle.contacts}
       initialFeatureRequests={bundle.featureRequests}
     />

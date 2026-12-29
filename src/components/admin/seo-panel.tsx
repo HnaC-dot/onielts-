@@ -54,6 +54,7 @@ export function SeoPanel({
   coverImageUrl,
   siteHost = getDefaultPreviewHost(),
 }: SeoPanelProps) {
+  const panelId = React.useId();
   const [ogPickerOpen, setOgPickerOpen] = useState(false);
   const [secondaryDraft, setSecondaryDraft] = useState(
     (seoMeta.secondaryKeywords ?? []).join(", ")
@@ -109,16 +110,16 @@ export function SeoPanel({
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <label className="font-semibold text-slate-800 dark:text-slate-200">
+            <label htmlFor={`${panelId}-metaTitle`} className="font-semibold text-slate-800 dark:text-slate-200">
               Meta Title (gợi ý ≤ 60 ký tự)
             </label>
             <span
               className={`font-mono text-[11px] font-bold ${
                 checklist.metaTitleLen > 60
-                  ? "text-red-600"
+                  ? "text-red-700 dark:text-red-300"
                   : checklist.metaTitleLen >= 30
-                  ? "text-emerald-600"
-                  : "text-amber-600"
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-amber-800 dark:text-amber-300"
               }`}
             >
               {checklist.metaTitleLen}/60
@@ -126,6 +127,7 @@ export function SeoPanel({
           </div>
           <input
             type="text"
+            id={`${panelId}-metaTitle`}
             value={seoMeta.metaTitle ?? ""}
             onChange={(e) => update({ metaTitle: e.target.value })}
             placeholder={fallbackTitle || "Để trống sẽ tự lấy tiêu đề bài viết"}
@@ -134,11 +136,12 @@ export function SeoPanel({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <label htmlFor={`${panelId}-primaryKeyword`} className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Từ khóa chính (Focus Keyword)
           </label>
           <input
             type="text"
+            id={`${panelId}-primaryKeyword`}
             value={seoMeta.primaryKeyword ?? ""}
             onChange={(e) => update({ primaryKeyword: e.target.value })}
             placeholder="VD: luyện thi ielts reading"
@@ -149,16 +152,16 @@ export function SeoPanel({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs">
-          <label className="font-semibold text-slate-800 dark:text-slate-200">
+          <label htmlFor={`${panelId}-metaDescription`} className="font-semibold text-slate-800 dark:text-slate-200">
             Meta Description (gợi ý ≤ 160 ký tự)
           </label>
           <span
             className={`font-mono text-[11px] font-bold ${
               checklist.metaDescLen > 160
-                ? "text-red-600"
+                ? "text-red-700 dark:text-red-300"
                 : checklist.metaDescLen >= 70
-                ? "text-emerald-600"
-                : "text-amber-600"
+                ? "text-emerald-700 dark:text-emerald-300"
+                : "text-amber-800 dark:text-amber-300"
             }`}
           >
             {checklist.metaDescLen}/160
@@ -166,6 +169,7 @@ export function SeoPanel({
         </div>
         <textarea
           rows={2}
+          id={`${panelId}-metaDescription`}
           value={seoMeta.metaDescription ?? ""}
           onChange={(e) => update({ metaDescription: e.target.value })}
           placeholder={fallbackDescription || "Để trống sẽ tự lấy đoạn tóm tắt bài viết"}
@@ -176,11 +180,12 @@ export function SeoPanel({
       {/* Secondary Keywords + Canonical + Robots */}
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <label htmlFor={`${panelId}-secondaryDraft`} className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Từ khóa phụ (phân tách bởi dấu phẩy)
           </label>
           <input
             type="text"
+            id={`${panelId}-secondaryDraft`}
             value={secondaryDraft}
             onChange={(e) => {
               setSecondaryDraft(e.target.value);
@@ -196,11 +201,12 @@ export function SeoPanel({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <label htmlFor={`${panelId}-canonicalUrl`} className="text-xs font-semibold text-slate-800 dark:text-slate-200">
             Canonical URL (tùy chọn)
           </label>
           <input
             type="url"
+            id={`${panelId}-canonicalUrl`}
             value={seoMeta.canonicalUrl ?? ""}
             onChange={(e) => update({ canonicalUrl: e.target.value })}
             placeholder={previewUrl}

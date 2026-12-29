@@ -11,9 +11,9 @@ export const metadata = {
 };
 
 export default async function AdminPagesPage() {
-  await requireStaffPage("editor");
+  const staff = await requireStaffPage("editor");
   const bundle = await listPagesAndFaqsBundle();
   return (
-    <PagesCmsClient initialPages={bundle.pages} initialFaqs={bundle.faqs} />
+    <PagesCmsClient isAdmin={staff.role === "admin"} initialPages={bundle.pages} initialFaqs={bundle.faqs} />
   );
 }

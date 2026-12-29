@@ -1,13 +1,13 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
+import { useLocale } from "next-intl";
+import { EmptyList, ListPager, ListSearch } from "./management-controls";
+import styles from "./management.module.css";
 import {
-  AlertTriangle,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   ExternalLink,
   FileAudio,
@@ -17,7 +17,6 @@ import {
   Link2,
   RefreshCw,
   Save,
-  Search,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -58,6 +57,10 @@ export function MediaLibraryClient({
   initialTableReady,
 }: MediaLibraryClientProps) {
   const toast = useAdminToast();
+  const en = useLocale() === "en";
+  const currentRequest = useRef(0);
+  const [loadError, setLoadError] = useState(false);
+  const [filtered, setFiltered] = useState(false);
   const [items, setItems] = useState<MediaAsset[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [tableReady, setTableReady] = useState(initialTableReady);
@@ -79,7 +82,9 @@ export function MediaLibraryClient({
 
   const fetchMedia = useCallback(
     async (nextPage: number, search: string, nextKind: string, nextFolder: string) => {
+      const request = ++currentRequest.current;
       setLoading(true);
+      setLoadError(false);
       try {
         const params = new URLSearchParams({
           page: String(nextPage),
@@ -90,15 +95,19 @@ export function MediaLibraryClient({
         if (search.trim()) params.set("q", search.trim());
         if (nextFolder) params.set("folder", nextFolder);
         const res = await fetch(`/api/admin/media?${params.toString()}`);
-        if (res.ok) {
-          const data = await res.json();
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (request === currentRequest.current) {
+          setFiltered(Boolean(search.trim() || nextKind !== "all" || nextFolder));
           setItems(data.items ?? []);
           setTotal(data.total ?? 0);
           setTableReady(Boolean(data.tableReady));
           setPage(data.page ?? nextPage);
         }
+      } catch {
+        if (request === currentRequest.current) setLoadError(true);
       } finally {
-        setLoading(false);
+        if (request === currentRequest.current) setLoading(false);
       }
     },
     []
@@ -111,8 +120,8 @@ export function MediaLibraryClient({
     let okCount = 0;
     try {
       for (const rawFile of files) {
-        const processed = await compressImageIfNeeded(rawFile);
         try {
+          const processed = await compressImageIfNeeded(rawFile);
           await uploadCmsFile(processed, uploadFolder);
           okCount += 1;
           if (processed.wasCompressed) {
@@ -151,6 +160,8 @@ export function MediaLibraryClient({
         prev.map((m) => (m.id === asset.id ? { ...m, alt_text: nextAlt } : m))
       );
       toast.success(`Đã cập nhật Alt Text cho ${asset.filename}`);
+    } catch {
+      toast.error("Không lưu được mô tả. Kiểm tra kết nối rồi thử lại.");
     } finally {
       setSavingAltId(null);
     }
@@ -171,6 +182,8 @@ export function MediaLibraryClient({
       toast.success(`Đã xóa tệp ${deleteTarget.filename}`);
       setDeleteTarget(null);
       await fetchMedia(page, q, kind, folderFilter);
+    } catch {
+      toast.error("Chưa xác nhận được thao tác xóa. Vui lòng kiểm tra lại.");
     } finally {
       setDeleting(false);
     }
@@ -188,7 +201,7 @@ export function MediaLibraryClient({
 
       {/* Upload Dropzone */}
       <Card
-        className={`p-5 border-2 border-dashed transition ${
+        className={`p-4 border-dashed transition ${
           dragOver
             ? "border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20"
             : "border-slate-200 dark:border-slate-800"
@@ -207,16 +220,16 @@ export function MediaLibraryClient({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 flex-1 basis-80 items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
               <Upload className="h-5 w-5" />
             </span>
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-white">
-                Kéo thả tệp vào đây hoặc chọn từ máy
+                {en ? "Drop files here or choose from your device" : "Kéo thả tệp hoặc chọn từ thiết bị"}
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                Hỗ trợ Ảnh (PNG/JPG/WEBP/GIF ≤ 5MB, tự động nén &amp; resize ≤ 1920px), Sơ đồ SVG (≤ 2MB, tự lọc XSS), Audio MP3/WAV/OGG (≤ 25MB), PDF (≤ 10MB).
+                {en ? "Images ≤ 5 MB · SVG ≤ 2 MB · Audio ≤ 25 MB · PDF ≤ 10 MB" : "Ảnh ≤ 5 MB (tự nén) · SVG ≤ 2 MB · Âm thanh ≤ 25 MB · PDF ≤ 10 MB"}
               </p>
             </div>
           </div>
@@ -234,14 +247,14 @@ export function MediaLibraryClient({
                 </option>
               ))}
             </select>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-within:ring-2 focus-within:ring-offset-2">
               <Upload className="h-4 w-4" />
-              {uploading ? "Đang tải lên..." : "Chọn tệp tải lên"}
+              {uploading ? (en ? "Uploading…" : "Đang tải lên…") : (en ? "Upload files" : "Chọn tệp tải lên")}
               <input
                 type="file"
                 multiple
                 disabled={uploading}
-                className="hidden"
+                className="sr-only"
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,audio/mpeg,audio/mp3,audio/wav,audio/ogg,application/pdf"
                 onChange={(e) => {
                   if (e.target.files?.length) void uploadFiles(e.target.files);
@@ -253,25 +266,14 @@ export function MediaLibraryClient({
         </div>
       </Card>
 
-      {/* Search & Filters */}
-      <Card className="p-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void fetchMedia(1, q, kind, folderFilter);
           }}
-          className="flex flex-wrap items-center gap-2.5"
+          className={styles.toolbar}
         >
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Tìm theo tên tệp hoặc Alt Text..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-          </div>
+          <ListSearch label={en ? "Find a file" : "Tìm tên hoặc mô tả tệp"} value={q} onChange={setQ} />
           <select
             value={kind}
             onChange={(e) => {
@@ -282,7 +284,7 @@ export function MediaLibraryClient({
             aria-label="Lọc định dạng"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="all">Tất cả định dạng</option>
+            <option value="all">Định dạng</option>
             <option value="image">Ảnh (PNG/JPG/WEBP/GIF)</option>
             <option value="svg">Sơ đồ SVG</option>
             <option value="audio">Âm thanh MP3/WAV/OGG</option>
@@ -297,26 +299,38 @@ export function MediaLibraryClient({
             aria-label="Lọc thư mục"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
           >
-            <option value="">Mọi thư mục</option>
+            <option value="">Thư mục</option>
             {FOLDERS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
               </option>
             ))}
           </select>
-          <Button type="submit" size="sm" disabled={loading}>
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Lọc
+          <Button type="submit" size="sm" variant="outline" disabled={loading}>
+            <RefreshCw size={16} className={loading ? "motion-safe:animate-spin" : ""} />
+            {en ? "Filter" : "Lọc"}
           </Button>
         </form>
-      </Card>
 
-      {/* Media Grid */}
+        {loadError && (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {en ? "Could not update the list. Retry using Filter." : "Chưa tải được danh sách mới. Chọn Lọc để thử lại."}
+          </p>
+        )}
+
+      {loading && <p role="status">{en ? "Loading…" : "Đang tải…"}</p>}
       {items.length === 0 ? (
-        <Card className="p-12 text-center text-xs text-slate-500">
-          <ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-40" />
-          Chưa có tệp nào trong thư viện Media. Hãy tải lên ảnh bìa, sơ đồ SVG hoặc file MP3 ở khung trên.
-        </Card>
+        !loading && !loadError && (
+          <EmptyList filtered={filtered} onReset={() => {
+            setQ("");
+            setKind("all");
+            setFolderFilter("");
+            void fetchMedia(1, "", "all", "");
+          }}>
+            <ImageIcon size={28} />
+            {en ? "Upload a file to start your library." : "Thư viện đang trống. Chọn tệp tải lên để thêm tài liệu đầu tiên."}
+          </EmptyList>
+        )
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((asset) => {
@@ -385,6 +399,7 @@ export function MediaLibraryClient({
                             [asset.id]: e.target.value,
                           }))
                         }
+                        aria-label={`Mô tả ${asset.filename}`}
                         placeholder="Nhập Alt Text (SEO)..."
                         className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-950"
                       />
@@ -457,7 +472,7 @@ export function MediaLibraryClient({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Mở trong tab mới"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                        className="inline-flex size-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -466,6 +481,7 @@ export function MediaLibraryClient({
                       type="button"
                       size="sm"
                       variant="ghost"
+                      aria-label={`Xóa ${asset.filename}`}
                       onClick={() => setDeleteTarget(asset)}
                       className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400"
                     >
@@ -479,32 +495,10 @@ export function MediaLibraryClient({
         </div>
       )}
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        <span>
-          Tổng <strong>{total}</strong> tệp · Trang {page}/{totalPages}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={page <= 1 || loading}
-            onClick={() => void fetchMedia(page - 1, q, kind, folderFilter)}
-          >
-            <ChevronLeft className="h-3.5 w-3.5" /> Trước
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={page >= totalPages || loading}
-            onClick={() => void fetchMedia(page + 1, q, kind, folderFilter)}
-          >
-            Sau <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
+      {total > 0 && (
+        <ListPager page={page} pages={totalPages} total={total} loading={loading}
+          onChange={(next) => void fetchMedia(next, q, kind, folderFilter)} />
+      )}
 
       {/* Delete Confirm Dialog with Usage Warning */}
       <ConfirmDialog
@@ -526,11 +520,6 @@ export function MediaLibraryClient({
         onConfirm={handleConfirmDelete}
       />
 
-      {/* Helper note */}
-      <div className="flex items-center gap-2 rounded-xl bg-slate-100/80 px-4 py-2.5 text-[11px] text-slate-600 dark:bg-slate-900 dark:text-slate-400">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-        Mọi tệp được lưu an toàn trên Supabase Storage bucket <code>cms-media</code> (không ghi ra ổ đĩa Vercel) và dùng lại được trong Blog, Đề thi, Khóa học, IPA và SEO.
-      </div>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export const metadata = {
 };
 
 export default async function AdminConversationsPage() {
-  await requireStaffPage("editor");
-  const { items } = await listLearningItems("conversations", { page: 1, pageSize: 100 });
-  return <ConversationsCmsClient initialItems={items} aiModel={getActiveAiModel()} />;
+  const staff = await requireStaffPage("editor");
+  const initial = await listLearningItems("conversations", { page: 1, pageSize: 15 });
+  return <ConversationsCmsClient initial={initial} canDelete={staff.role === "admin"} aiModel={getActiveAiModel()} />;
 }

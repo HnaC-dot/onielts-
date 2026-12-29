@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminCoursesPage() {
-  await requireStaffPage("editor");
-  const { items } = await listLearningItems("courses", { page: 1, pageSize: 100 });
-  return <CoursesCmsClient initialItems={items} />;
+  const staff = await requireStaffPage("editor");
+  const initial = await listLearningItems("courses", { page: 1, pageSize: 15 });
+  return <CoursesCmsClient initial={initial} canDelete={staff.role === "admin"} />;
 }

@@ -26,7 +26,7 @@ export const skills = {
 type Skill = keyof typeof skills;
 
 // The four subjects use the same pen weight, with a different study object in each.
-function SkillDrawing({ skill }: { skill: Skill }) {
+export function SkillDrawing({ skill }: { skill: Skill }) {
   return (
     <svg viewBox="0 0 72 66" fill="none" stroke="currentColor" strokeWidth="2.2"
       strokeLinejoin="round" strokeLinecap="round" aria-hidden>

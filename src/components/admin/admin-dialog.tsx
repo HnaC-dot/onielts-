@@ -42,8 +42,20 @@ export function AdminDialog({
     openDialogs.push(dialog);
     if (!dialog.open) dialog.showModal();
     document.body.style.overflow = "hidden";
+    // The on-screen keyboard can shrink visualViewport without changing dvh.
+    const viewport = window.visualViewport;
+    function fitViewport() {
+      if (!viewport || !dialog || viewport.scale !== 1) return;
+      dialog.style.height = `${viewport.height}px`;
+      dialog.style.top = `${viewport.offsetTop}px`;
+    }
+    fitViewport();
+    viewport?.addEventListener("resize", fitViewport);
+    viewport?.addEventListener("scroll", fitViewport);
     notifyDialogListeners();
     return () => {
+      viewport?.removeEventListener("resize", fitViewport);
+      viewport?.removeEventListener("scroll", fitViewport);
       if (dialog.open) dialog.close();
       const idx = openDialogs.lastIndexOf(dialog);
       if (idx >= 0) openDialogs.splice(idx, 1);

@@ -2,16 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  CreditCard,
-  ExternalLink,
-  Gift,
-  Plus,
-  Save,
-  Sparkles,
-  Tag,
-  Trash2,
-} from "lucide-react";
+import { ExternalLink, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import type {
   PricingPlan,
   PromoBanner,
@@ -24,6 +15,9 @@ import { BEST_VALUE_PLAN_SLUG } from "@/lib/pricing-plans";
 import { BestValuePlanBadge } from "@/components/best-value-plan-badge";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
+import { AdminTitle } from "./admin-title";
+import { SectionSwitcher } from "./management-controls";
+import styles from "./management.module.css";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -215,50 +209,25 @@ export function PricingCmsClient({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Gói giá Premium, Mã giảm giá &amp; Referral
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Cập nhật giá bán, tính năng từng gói, banner đếm ngược, mã khuyến mãi và chính sách tặng ngày khi mời bạn.
-          </p>
-        </div>
+      <div className={styles.heading}>
+        <AdminTitle>Gói giá &amp; Referral</AdminTitle>
         <Link
           href="/pricing"
           target="_blank"
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
         >
           <ExternalLink className="h-3.5 w-3.5" />
-          Xem trang /pricing
+          Xem bảng giá
         </Link>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-        {[
-          { id: "plans" as const, label: `1. Gói giá (${plans.length})`, icon: CreditCard },
-          { id: "promo" as const, label: `2. Banner & Mã giảm giá (${codes.length})`, icon: Tag },
-          { id: "referral" as const, label: `3. Chương trình Referral (${referrals.length})`, icon: Gift },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                tab === t.id
-                  ? "bg-emerald-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <SectionSwitcher value={tab} onChange={setTab} label="Quản lý"
+        items={[
+          { id: "plans", label: `Gói giá (${plans.length})` },
+          { id: "promo", label: `Khuyến mãi (${codes.length})` },
+          { id: "referral", label: `Giới thiệu bạn bè (${referrals.length})` },
+        ]}
+      />
 
       {/* TAB 1: PLANS */}
       {tab === "plans" && (
@@ -266,14 +235,14 @@ export function PricingCmsClient({
           {plans.map((plan, idx) => (
             <Card
               key={plan.id}
-              className={`space-y-4 p-5 ${plan.slug === BEST_VALUE_PLAN_SLUG ? "border-2 border-red-500 dark:border-red-500" : ""}`}
+              className="space-y-4 p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge>{plan.duration_months} tháng</Badge>
                   <span className="font-mono text-xs text-slate-400">{plan.slug}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {plan.slug === BEST_VALUE_PLAN_SLUG ? (
                     <BestValuePlanBadge />
                   ) : plan.is_popular && <Badge variant="amber">Phổ biến</Badge>}
@@ -285,10 +254,10 @@ export function PricingCmsClient({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <label htmlFor={`pricing-plan-name_vi-${plan.id}`} className="mb-1 block text-sm font-semibold text-slate-600 dark:text-slate-400">
                     Tên gói (VI)
                   </label>
-                  <input
+                  <input id={`pricing-plan-name_vi-${plan.id}`}
                     type="text"
                     value={plan.name_vi}
                     onChange={(e) => {
@@ -300,10 +269,10 @@ export function PricingCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <label htmlFor={`pricing-plan-name_en-${plan.id}`} className="mb-1 block text-sm font-semibold text-slate-600 dark:text-slate-400">
                     Tên gói (EN)
                   </label>
-                  <input
+                  <input id={`pricing-plan-name_en-${plan.id}`}
                     type="text"
                     value={plan.name_en}
                     onChange={(e) => {
@@ -318,10 +287,10 @@ export function PricingCmsClient({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                  <label htmlFor={`pricing-plan-price_vnd-${plan.id}`} className="mb-1 block text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                     Giá bán thực tế (VND)
                   </label>
-                  <input
+                  <input id={`pricing-plan-price_vnd-${plan.id}`}
                     type="number"
                     min={1000}
                     step={1000}
@@ -341,10 +310,10 @@ export function PricingCmsClient({
                   </p>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <label htmlFor={`pricing-plan-original_price_vnd-${plan.id}`} className="mb-1 block text-sm font-semibold text-slate-600 dark:text-slate-400">
                     Giá gốc gạch ngang (VND)
                   </label>
-                  <input
+                  <input id={`pricing-plan-original_price_vnd-${plan.id}`}
                     type="number"
                     min={0}
                     step={1000}
@@ -366,10 +335,10 @@ export function PricingCmsClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                <label htmlFor={`pricing-plan-features_vi-${plan.id}`} className="mb-1 block text-sm font-semibold text-slate-600 dark:text-slate-400">
                   Quyền lợi gói (mỗi dòng 1 ý)
                 </label>
-                <textarea
+                <textarea id={`pricing-plan-features_vi-${plan.id}`}
                   rows={3}
                   value={plan.features_vi.join("\n")}
                   onChange={(e) => {
@@ -385,7 +354,7 @@ export function PricingCmsClient({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <div className="flex items-center gap-4 text-xs">
+                <div className="flex flex-wrap items-center gap-4 text-xs">
                   {plan.slug !== BEST_VALUE_PLAN_SLUG && (
                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -439,8 +408,8 @@ export function PricingCmsClient({
       {tab === "promo" && (
         <div className="space-y-6">
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Sparkles className="h-4 w-4 text-amber-500" />
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Banner khuyến mãi đếm ngược (Trang /pricing)
@@ -459,10 +428,10 @@ export function PricingCmsClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pricing-banner-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Nội dung khuyến mãi (VI)
                 </label>
-                <input
+                <input id="pricing-banner-title_vi"
                   type="text"
                   value={banner.title_vi}
                   onChange={(e) => setBanner({ ...banner, title_vi: e.target.value })}
@@ -470,10 +439,10 @@ export function PricingCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pricing-banner-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Nội dung khuyến mãi (EN)
                 </label>
-                <input
+                <input id="pricing-banner-title_en"
                   type="text"
                   value={banner.title_en}
                   onChange={(e) => setBanner({ ...banner, title_en: e.target.value })}
@@ -484,10 +453,10 @@ export function PricingCmsClient({
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pricing-banner-badge_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Nhãn nổi bật (Badge)
                 </label>
-                <input
+                <input id="pricing-banner-badge_vi"
                   type="text"
                   value={banner.badge_vi}
                   onChange={(e) => setBanner({ ...banner, badge_vi: e.target.value })}
@@ -496,7 +465,7 @@ export function PricingCmsClient({
               </div>
               <div className="sm:col-span-2">
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="pricing-banner-end" className="block text-sm font-bold text-slate-700 dark:text-slate-300">
                     Ngày giờ kết thúc ưu đãi (Giờ Việt Nam · UTC+7)
                   </label>
                   {(() => {
@@ -515,7 +484,7 @@ export function PricingCmsClient({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
-                    type="datetime-local"
+                    type="datetime-local" id="pricing-banner-end"
                     value={(() => {
                       const ms = Date.parse(banner.ends_at);
                       if (!Number.isFinite(ms)) return "";
@@ -555,6 +524,7 @@ export function PricingCmsClient({
               <input
                 type="text"
                 required
+                aria-label="Mã khuyến mãi"
                 value={newCode}
                 onChange={(e) => setNewCode(e.target.value.toUpperCase())}
                 placeholder="VD: IELTS2026"
@@ -564,6 +534,7 @@ export function PricingCmsClient({
                 type="number"
                 min={1}
                 max={90}
+                aria-label="Phần trăm giảm"
                 value={newPercent}
                 onChange={(e) => setNewPercent(Number.parseInt(e.target.value, 10) || 10)}
                 placeholder="% giảm"
@@ -573,6 +544,7 @@ export function PricingCmsClient({
                 type="number"
                 min={0}
                 step={10000}
+                aria-label="Giảm tối đa (VND)"
                 value={newMaxDiscount}
                 onChange={(e) =>
                   setNewMaxDiscount(Number.parseInt(e.target.value, 10) || 0)
@@ -583,6 +555,7 @@ export function PricingCmsClient({
               <input
                 type="number"
                 min={1}
+                aria-label="Lượt tối đa"
                 value={newMaxUses}
                 onChange={(e) =>
                   setNewMaxUses(Number.parseInt(e.target.value, 10) || 100)
@@ -597,12 +570,13 @@ export function PricingCmsClient({
             </form>
 
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              {!codes.length && <p className="p-4 text-muted-foreground">Chưa có mã giảm giá.</p>}
               {codes.map((c) => (
                 <div
                   key={c.id}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-mono font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
                       {c.code}
                     </span>
@@ -618,11 +592,12 @@ export function PricingCmsClient({
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
                       variant={c.is_active ? "secondary" : "outline"}
+                      aria-pressed={c.is_active}
                       onClick={() => toggleCode(c)}
                     >
                       {c.is_active ? "Đang bật" : "Đang tắt"}
@@ -632,6 +607,7 @@ export function PricingCmsClient({
                       size="sm"
                       variant="ghost"
                       className="text-red-600"
+                      aria-label={`Xóa mã ${c.code}`}
                       onClick={() => setDeleteCodeTarget(c)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -648,7 +624,7 @@ export function PricingCmsClient({
       {tab === "referral" && (
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="p-5 lg:col-span-5 space-y-4 h-fit">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 Cấu hình Chương trình Giới thiệu
               </h2>
@@ -667,10 +643,10 @@ export function PricingCmsClient({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pricing-refConfig-referrerBonusDays" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Ngày thưởng người mời
                 </label>
-                <input
+                <input id="pricing-refConfig-referrerBonusDays"
                   type="number"
                   min={0}
                   max={365}
@@ -685,10 +661,10 @@ export function PricingCmsClient({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="pricing-refConfig-referredBonusDays" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Ngày thưởng bạn mới
                 </label>
-                <input
+                <input id="pricing-refConfig-referredBonusDays"
                   type="number"
                   min={0}
                   max={365}
@@ -705,10 +681,10 @@ export function PricingCmsClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="pricing-refConfig-headlineVi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Tiêu đề hiển thị (VI)
               </label>
-              <input
+              <input id="pricing-refConfig-headlineVi"
                 type="text"
                 value={refConfig.headlineVi}
                 onChange={(e) =>

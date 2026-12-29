@@ -3,7 +3,10 @@
 import { PUBLIC_FEATURES } from "@/lib/public-navigation";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
+import { AdminTitle } from "./admin-title";
+import styles from "./appearance.module.css";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -11,6 +14,7 @@ import {
   BarChart3,
   Bell,
   CheckCircle2,
+  ChevronDown,
   Eye,
   FileText,
   GripVertical,
@@ -86,18 +90,18 @@ type PickerTarget =
   | "popupImage";
 
 const SECTION_DESCRIPTIONS: Record<HomeSectionId, string> = {
-  hero: "Khối mở đầu, số liệu động, lối vào bốn kỹ năng và góc luyện tập hôm nay",
-  testimonials: "Khối 'Ví dụ minh họa lộ trình tự học' (có thể sửa hoặc tắt hoàn toàn)",
-  latestTests: "Danh sách Đề thi IELTS mới nhất",
-  dailyExam: "Khối CTA Đề thi mỗi ngày (UTC+7) & Top dẫn đầu",
-  tools: "Lưới công cụ AI & Tiện ích học tập",
-  courses: "Carousel Khóa học IELTS bài bản",
-  conversations: "Carousel Hội thoại AI theo chủ đề",
-  writingExercises: "Carousel Bài tập nâng cấp câu viết",
-  pronunciation: "Carousel Phát âm chuẩn bảng IPA",
-  dictation: "Carousel Chép chính tả & Shadowing",
-  videos: "Carousel Video học IELTS tương tác",
-  featuredBlog: "Carousel Blog & Mẹo thi IELTS nổi bật",
+  hero: "Giới thiệu, bốn kỹ năng và góc luyện tập",
+  testimonials: "Nội dung minh họa cho từng mục tiêu điểm",
+  latestTests: "Danh sách đề Reading, Listening, Writing và Speaking",
+  dailyExam: "Đề trong ngày và bảng xếp hạng",
+  tools: "Công cụ AI và tiện ích học tập",
+  courses: "Khóa học theo lộ trình",
+  conversations: "Luyện hội thoại theo chủ đề",
+  writingExercises: "Luyện viết lại câu",
+  pronunciation: "Nghe và luyện âm IPA",
+  dictation: "Nghe, điền từ và đọc theo",
+  videos: "Luyện nghe qua video",
+  featuredBlog: "Bài viết và chiến thuật làm bài",
 };
 
 function isoToVnLocalInput(iso: string): string {
@@ -129,14 +133,24 @@ export function AppearanceCmsClient({
   initialHasUnpublished,
 }: AppearanceCmsClientProps) {
   const router = useRouter();
+  const en = useLocale() === "en";
   const toast = useAdminToast();
   const [tab, setTab] = useState<MainTab>("homepage");
   const [config, setConfig] = useState<SiteAppearanceConfig>(initialDraft);
-  const [published, setPublished] = useState<SiteAppearanceConfig>(initialPublished);
+  const [saved, setSaved] = useState(initialDraft);
+  const [published, setPublished] = useState(initialPublished);
+  const [expanded, setExpanded] = useState<HomeSectionId | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  const [restore, setRestore] = useState<{ entry: AppearanceVersionEntry; publish: boolean } | null>(null);
+  const [resetText, setResetText] = useState<string | null>(null);
+  const [failure, setFailure] = useState("");
+  const [previewLink, setPreviewLink] = useState(false);
   const [history, setHistory] = useState<AppearanceVersionEntry[]>(initialHistory);
   const [hasUnpublished, setHasUnpublished] = useState(initialHasUnpublished);
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"save_draft" | "publish" | "restore_version" | "reset_defaults" | "preview" | null>(null);
+  const busy = pending !== null;
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const [dragSectionIdx, setDragSectionIdx] = useState<number | null>(null);
   const [confirmReset, setConfirmReset] = useState<
@@ -146,7 +160,7 @@ export function AppearanceCmsClient({
         | "theme"
         | "heading_typography"
         | "menus"
-  | "features"
+        | "features"
         | "homepage"
         | "ui_texts";
       label: string;
@@ -159,146 +173,129 @@ export function AppearanceCmsClient({
   const [newTextVi, setNewTextVi] = useState("");
   const [newTextEn, setNewTextEn] = useState("");
 
-  const isDirtyLocal = useMemo(
-    () => JSON.stringify(config) !== JSON.stringify(published) || hasUnpublished,
-    [config, published, hasUnpublished]
+  const dirty = useMemo(
+    () => JSON.stringify(config) !== JSON.stringify(saved),
+    [config, saved]
   );
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const themeCssPreview = useMemo(
     () => buildThemeCssVariables(config.theme, config.headingTypography),
     [config.theme, config.headingTypography]
   );
 
-  const saveDraft = async (overrideNote?: string) => {
-    setBusy(true);
+  const latest = history[0];
+  const live = history.find((entry) => entry.action === "publish");
+  const status = pending === "preview" ? (en ? "Opening preview…" : "Đang mở bản xem trước…")
+    : pending === "publish" ? (en ? "Publishing…" : "Đang xuất bản…")
+    : busy ? (en ? "Saving…" : "Đang lưu…")
+    : dirty ? (en ? "Unsaved changes" : "Chưa lưu")
+    : hasUnpublished ? (en ? "Draft saved" : "Đã lưu nháp")
+    : (en ? "Published" : "Đã xuất bản");
+
+  type Change =
+    | { action: "save_draft" | "publish"; config: SiteAppearanceConfig; note: string }
+    | { action: "restore_version"; versionId: string; publishNow: boolean }
+    | { action: "reset_defaults"; scope: string; publishNow: false };
+
+  const applyChange = async (request: Change, message: string) => {
+    setPending(request.action);
+    setFailure("");
+    setPreviewLink(false);
     try {
       const res = await fetch("/api/admin/appearance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "save_draft",
-          config,
-          note: overrideNote || note || "Lưu bản nháp Giao diện & Trang chủ",
-        }),
+        body: JSON.stringify(request),
       });
       const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Lưu nháp thất bại.");
-        return false;
+      if (!res.ok || !data.draft) {
+        throw new Error(data.error || (en ? "Could not save changes. Try again." : "Không lưu được thay đổi. Hãy thử lại."));
       }
-      if (data.draft) setConfig(data.draft);
+      const draft: SiteAppearanceConfig = data.draft;
+      setSaved(draft);
+      // Keep any edits made while a save was in flight.
+      setConfig((current) => current === config ? draft : current);
+      if (data.published) setPublished(data.published);
       if (Array.isArray(data.history)) setHistory(data.history);
-      setHasUnpublished(true);
-      setNote("");
-      toast.success("Đã lưu bản Nháp! Bạn có thể bấm 'Xem trước Nháp' trước khi xuất bản.");
+      setHasUnpublished(JSON.stringify(draft) !== JSON.stringify(data.published ?? published));
+      if ("note" in request) setNote((current) => current === note ? "" : current);
+      setConfirmPublish(false);
+      setConfirmReset(null);
+      setRestore(null);
+      toast.success(message);
+      if (request.action === "publish" || ("publishNow" in request && request.publishNow)) router.refresh();
       return true;
+    } catch (error) {
+      const reason = error instanceof Error && !(error instanceof TypeError || error instanceof SyntaxError)
+        ? error.message
+        : en ? "Could not confirm changes. Check your connection and try again." : "Chưa xác nhận được thay đổi. Hãy kiểm tra kết nối và thử lại.";
+      setFailure(reason);
+      toast.error(reason);
+      return false;
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
 
-  const handlePublish = async () => {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/admin/appearance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "publish",
-          config,
-          note: note || "Xuất bản Giao diện & Trang chủ",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Xuất bản thất bại.");
-        return;
-      }
-      if (data.published) setPublished(data.published);
-      if (data.draft) setConfig(data.draft);
-      if (Array.isArray(data.history)) setHistory(data.history);
-      setHasUnpublished(false);
-      setNote("");
-      toast.success("Đã xuất bản Giao diện & Trang chủ ra toàn bộ website!");
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const saveDraft = () => applyChange(
+    { action: "save_draft", config, note: note.trim() || "Lưu bản nháp Giao diện & Trang chủ" },
+    en ? "Draft saved. Visitors still see the published version." : "Đã lưu nháp. Khách vẫn thấy bản đã xuất bản."
+  );
 
   const handleOpenDraftPreview = async () => {
-    const saved = await saveDraft("Lưu nháp để xem trước");
-    if (!saved) return;
-    const res = await fetch("/api/admin/appearance/preview", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled: true }),
+    // Open immediately for browsers that block popups after a network request.
+    const preview = window.open("", "_blank");
+    if (preview) preview.opener = null;
+    setPreviewLink(false);
+    setFailure("");
+    try {
+      if ((dirty || !latest || note.trim()) && !(await saveDraft())) {
+        preview?.close();
+        return;
+      }
+      setPending("preview");
+      const res = await fetch("/api/admin/appearance/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: true }),
+      });
+      if (!res.ok) throw new Error();
+      if (preview && !preview.closed) preview.location.replace("/");
+      else setPreviewLink(true);
+    } catch {
+      preview?.close();
+      const message = en ? "Could not open preview. Try again." : "Không thể mở bản xem trước. Hãy thử lại.";
+      setFailure(message);
+      toast.error(message);
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const moveSection = (from: number, to: number, button?: HTMLButtonElement) => {
+    const sections = moveArr(config.homepage.sections, from, to);
+    if (sections === config.homepage.sections) return;
+    setConfig({ ...config, homepage: { sections } });
+    const title = (en && sections[to].titleEn) || sections[to].titleVi;
+    setAnnouncement(en ? `${title}, position ${to + 1} of ${sections.length}` : `${title}, vị trí ${to + 1} trên ${sections.length}`);
+    if (button) requestAnimationFrame(() => {
+      const target = button.disabled
+        ? button.parentElement?.querySelector("button:enabled") : button;
+      if (target instanceof HTMLButtonElement) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest" });
+      }
     });
-    if (res.ok) {
-      window.open("/", "_blank", "noopener,noreferrer");
-    } else {
-      toast.error("Không thể bật chế độ xem trước.");
-    }
-  };
-
-  const handleRestoreVersion = async (versionId: string, publishNow: boolean) => {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/admin/appearance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "restore_version",
-          versionId,
-          publishNow,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Khôi phục phiên bản thất bại.");
-        return;
-      }
-      if (data.draft) setConfig(data.draft);
-      if (data.published) setPublished(data.published);
-      if (Array.isArray(data.history)) setHistory(data.history);
-      setHasUnpublished(!publishNow);
-      toast.success(
-        publishNow
-          ? "Đã khôi phục và xuất bản phiên bản đã chọn!"
-          : "Đã khôi phục phiên bản vào bản Nháp."
-      );
-      if (publishNow) router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleConfirmReset = async () => {
-    if (!confirmReset) return;
-    setBusy(true);
-    try {
-      const res = await fetch("/api/admin/appearance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "reset_defaults",
-          scope: confirmReset.scope,
-          publishNow: false,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || "Khôi phục mặc định thất bại.");
-        return;
-      }
-      if (data.draft) setConfig(data.draft);
-      if (Array.isArray(data.history)) setHistory(data.history);
-      setHasUnpublished(true);
-      toast.success(`Đã khôi phục mặc định (${confirmReset.label}) vào Nháp. Bấm Xuất bản để áp dụng live.`);
-      setConfirmReset(null);
-    } finally {
-      setBusy(false);
-    }
   };
 
   const updateSection = (idx: number, patch: Partial<HomeSectionConfig>) => {
@@ -355,217 +352,191 @@ export function AppearanceCmsClient({
     GA4_ID_REGEX.test(config.analytics.googleAnalyticsId.trim());
 
   const tabs = [
-    { id: "homepage", label: "Trang chủ", icon: Layout },
-    { id: "theme", label: "Theme & Font", icon: Palette },
-    { id: "headings", label: "Kiểu chữ tiêu đề", icon: Type },
-    { id: "branding", label: "Thương hiệu", icon: Sparkles },
-    { id: "features", label: "Ẩn tính năng", icon: MenuIcon },
-    { id: "menus", label: "Menu (Admin/Header/Footer)", icon: MenuIcon },
-    { id: "footer", label: "Footer & MXH", icon: FileText },
-    { id: "widgets", label: "Banner · Popup · Chat · 404 · Bảo trì", icon: Bell },
-    { id: "analytics", label: "GA4 & Search Console", icon: BarChart3 },
-    { id: "texts", label: "Văn bản VI/EN", icon: Languages },
-    { id: "history", label: `Lịch sử (${history.length})`, icon: History },
+    { id: "homepage", label: en ? "Home" : "Trang chủ", icon: Layout },
+    { id: "theme", label: en ? "Colors & fonts" : "Màu & phông chữ", icon: Palette },
+    { id: "headings", label: en ? "Heading styles" : "Kiểu chữ tiêu đề", icon: Type },
+    { id: "branding", label: en ? "Brand" : "Thương hiệu", icon: Sparkles },
+    { id: "features", label: en ? "Feature visibility" : "Ẩn tính năng", icon: Eye },
+    { id: "menus", label: en ? "Menus" : "Menu", icon: MenuIcon },
+    { id: "footer", label: en ? "Footer & social" : "Chân trang & MXH", icon: FileText },
+    { id: "widgets", label: en ? "Widgets & alerts" : "Tiện ích & thông báo", icon: Bell },
+    { id: "analytics", label: en ? "Google tools" : "Công cụ Google", icon: BarChart3 },
+    { id: "texts", label: en ? "UI text VI/EN" : "Văn bản VI/EN", icon: Languages },
+    { id: "history", label: `${en ? "History" : "Lịch sử"} (${history.length})`, icon: History },
   ] as const;
+  const sectionLabel = en ? "Editing" : "Khu vực tùy chỉnh";
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight">Giao diện &amp; Trang chủ</h1>
-          <Badge variant={isDirtyLocal ? "secondary" : "default"}>
-            {isDirtyLocal ? "Bản nháp chưa xuất bản" : "Đã xuất bản"}
-          </Badge>
+    <div className={styles.editor}>
+      <div className={styles.heading}>
+        <AdminTitle>Giao diện &amp; Trang chủ</AdminTitle>
+        <div className={styles.status} role="status">
+          <Badge variant={dirty ? "amber" : hasUnpublished ? "secondary" : "default"}>{status}</Badge>
+          {latest && (
+            <button type="button" onClick={() => setTab("history")} className={styles.version}>
+              <History size={16} />
+              {latest.versionId}
+            </button>
+          )}
+          {(dirty || hasUnpublished) && (
+            <span>{en ? "Live site" : "Đang hiển thị"} · {live?.versionId || (en ? "Published version" : "Bản đã xuất bản")}</span>
+          )}
           {config.widgets.maintenance.enabled && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-              <ShieldAlert className="size-4" /> Đang bảo trì
-            </span>
+            <Badge variant="amber"><ShieldAlert size={16} /> {en ? "Maintenance" : "Bảo trì"}</Badge>
           )}
         </div>
+      </div>
+
+      <div className={styles.commands} aria-busy={busy}>
         <input
           type="text"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          aria-label="Ghi chú phiên bản"
-          placeholder="Ghi chú phiên bản (tùy chọn)"
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm sm:w-72 dark:border-slate-700 dark:bg-slate-900"
+          aria-label={en ? "Version note" : "Ghi chú phiên bản"}
+          placeholder={en ? "Version note (optional)" : "Ghi chú phiên bản (tùy chọn)"}
+          maxLength={140}
+          className={styles.note}
         />
+        <div className={styles.actions}>
+          <Button type="button" disabled={busy} onClick={() => void saveDraft()}>
+            <Save size={16} /> {en ? "Save draft" : "Lưu nháp"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            title={en ? "Save any changes and preview the draft" : "Tự lưu thay đổi rồi mở bản nháp"}
+            onClick={() => void handleOpenDraftPreview()}
+          >
+            <Eye size={16} /> {en ? "Preview" : "Xem trước"}
+          </Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmPublish(true)}>
+            <Rocket size={16} /> {en ? "Publish" : "Xuất bản"}
+          </Button>
+        </div>
       </div>
+      {failure && <p role="alert" className="py-2 text-sm font-semibold text-red-700 dark:text-red-300">{failure}</p>}
+      {previewLink && (
+        <a className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline" href="/" target="_blank" rel="noopener noreferrer">
+          <Eye size={16} /> {en ? "Open draft preview" : "Mở bản xem trước"}
+        </a>
+      )}
 
-      <div className="sticky top-[7.8125rem] z-20 grid grid-cols-3 gap-1 bg-background py-2 sm:flex sm:gap-2 [@media(max-height:480px)]:static">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="min-h-11 px-1 text-xs sm:px-4 sm:text-sm"
-          disabled={busy}
-          onClick={() => void saveDraft()}
-        >
-          <Save className="hidden size-4 sm:block" />
-          Lưu Nháp
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="min-h-11 px-1 text-xs sm:px-4 sm:text-sm"
-          disabled={busy}
-          aria-label="Xem trước Nháp"
-          onClick={() => void handleOpenDraftPreview()}
-        >
-          <Eye className="hidden size-4 sm:block" />
-          <span>Xem trước<span className="hidden sm:inline"> Nháp</span></span>
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          className="min-h-11 px-1 text-xs sm:ml-auto sm:px-4 sm:text-sm"
-          disabled={busy}
-          aria-label={busy ? "Đang xử lý..." : "Xuất bản ngay"}
-          onClick={() => void handlePublish()}
-        >
-          <Rocket className="hidden size-4 sm:block" />
-          {busy ? "Đang xử lý..." : <span>Xuất bản<span className="hidden sm:inline"> ngay</span></span>}
-        </Button>
-      </div>
-
-      <select
-        aria-label="Khu vực tùy chỉnh"
-        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold md:hidden dark:border-slate-700 dark:bg-slate-900"
-        value={tab}
-        onChange={(event) => setTab(event.target.value as MainTab)}
-      >
-        {tabs.map((item) => (
-          <option key={item.id} value={item.id}>{item.label}</option>
-        ))}
-      </select>
-      <div className="hidden flex-wrap gap-1.5 border-b border-slate-200 pb-3 md:flex dark:border-slate-800">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
+      <div className={styles.workspace}>
+        <label className={styles.selector}>
+          {sectionLabel}
+          <select
+            value={tab}
+            onChange={(event) => setTab(event.target.value as MainTab)}
+            aria-label={sectionLabel}
+          >
+            {tabs.map((item) => (
+              <option key={item.id} value={item.id}>{item.label}</option>
+            ))}
+          </select>
+        </label>
+        <nav aria-label={sectionLabel} className={styles.navigation}>
+          {tabs.map(({ id, icon: Icon, label }) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              aria-pressed={active}
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
-                active
-                  ? "bg-emerald-600 text-white shadow-xs"
-                  : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
+              aria-pressed={tab === id}
+              onClick={() => {
+                setTab(id);
+                window.scrollTo({ top: 0 });
+              }}
             >
-              <Icon className="h-3.5 w-3.5" />
-              {t.label}
+              <Icon size={17} /><span>{label}</span>
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </nav>
+        <div className="min-w-0">
 
-      {/* ===================================================================== */}
-      {/* TAB 1: HOMEPAGE SECTIONS (DRAG-AND-DROP + TOGGLE + LIMIT + COPY)      */}
-      {/* ===================================================================== */}
       {tab === "homepage" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">
-              Dùng mũi tên hoặc kéo thả để đổi thứ tự các khối trên trang chủ.
-            </p>
+        <div className={styles.sections}>
+          <div className={styles.instructions}>
+            <div>
+              <h2>{en ? "Home page layout" : "Bố cục trang chủ"}</h2>
+              <p>{en ? "Drag or use the arrows to reorder. Select a title to edit." : "Sắp xếp bằng cách kéo thả hoặc dùng mũi tên."}</p>
+            </div>
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              onClick={() =>
-                setConfirmReset({ scope: "homepage", label: "Bố cục Trang chủ" })
-              }
+              variant="ghost"
+              onClick={() => setConfirmReset({ scope: "homepage", label: "Bố cục Trang chủ" })}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Khôi phục mặc định Trang chủ
+              <RotateCcw size={16} /> {en ? "Reset layout" : "Khôi phục mặc định"}
             </Button>
           </div>
-
-          <div className="space-y-3">
+          <span role="status" className="sr-only">{announcement}</span>
+          <ol>
             {config.homepage.sections.map((sec, idx) => (
-              <Card
+              <li
                 key={sec.id}
-                draggable
-                onDragStart={() => setDragSectionIdx(idx)}
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (dragSectionIdx !== null && dragSectionIdx !== idx) {
-                    setConfig({
-                      ...config,
-                      homepage: {
-                        sections: moveArr(config.homepage.sections, dragSectionIdx, idx),
-                      },
-                    });
-                  }
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragSectionIdx !== null) moveSection(dragSectionIdx, idx);
                   setDragSectionIdx(null);
                 }}
-                className={`p-4 space-y-3 transition ${
-                  sec.enabled ? "" : "opacity-65 bg-slate-50/80 dark:bg-slate-900/40"
-                }`}
+                data-expanded={expanded === sec.id}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <GripVertical className="h-4 w-4 text-slate-400 cursor-grab shrink-0" />
-                    <Badge variant="secondary">#{idx + 1}</Badge>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">
-                        {sec.titleVi}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        {SECTION_DESCRIPTIONS[sec.id]}
-                      </p>
-                    </div>
+                <div className={styles.row}>
+                  <div
+                    className={styles.grip}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", sec.id);
+                      setDragSectionIdx(idx);
+                    }}
+                    onDragEnd={() => setDragSectionIdx(null)}
+                  >
+                    <GripVertical size={18} />
+                    {idx + 1}
                   </div>
-
-                  <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
-                    <label className="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                  <button
+                    className={styles.disclosure}
+                    type="button"
+                    aria-expanded={expanded === sec.id}
+                    aria-controls={`section-${sec.id}`}
+                    onClick={() => setExpanded(expanded === sec.id ? null : sec.id)}
+                  >
+                    <span>
+                      {(en && sec.titleEn) || sec.titleVi || sec.id}
+                      {!en && <small>{SECTION_DESCRIPTIONS[sec.id]}</small>}
+                    </span>
+                    <ChevronDown size={17} />
+                  </button>
+                  <div className={styles.controls}>
+                    <label>
                       <input
                         type="checkbox"
-                        aria-label={`Hiện khối ${sec.titleVi}`}
+                        aria-label={en ? `Show ${sec.titleEn || sec.titleVi}` : `Hiện khối ${sec.titleVi}`}
                         checked={sec.enabled}
                         onChange={(e) => updateSection(idx, { enabled: e.target.checked })}
-                        className="h-4 w-4 accent-emerald-600"
                       />
-                      {sec.enabled ? "Đang hiện" : "Đã ẩn"}
+                      {sec.enabled ? (en ? "Visible" : "Đang hiện") : (en ? "Hidden" : "Đã ẩn")}
                     </label>
                     <button
                       type="button"
-                      aria-label={`Di chuyển ${sec.titleVi} lên`}
+                      aria-label={en ? `Move ${sec.titleEn || sec.titleVi} up` : `Di chuyển ${sec.titleVi} lên`}
                       disabled={idx === 0}
-                      onClick={() =>
-                        setConfig({
-                          ...config,
-                          homepage: {
-                            sections: moveArr(config.homepage.sections, idx, idx - 1),
-                          },
-                        })
-                      }
-                      className="grid size-11 cursor-pointer place-items-center rounded-lg border border-slate-200 disabled:opacity-30 dark:border-slate-700"
+                      onClick={(e) => moveSection(idx, idx - 1, e.currentTarget)}
                     >
-                      <ArrowUp className="h-3.5 w-3.5" />
+                      <ArrowUp size={17} />
                     </button>
                     <button
                       type="button"
-                      aria-label={`Di chuyển ${sec.titleVi} xuống`}
+                      aria-label={en ? `Move ${sec.titleEn || sec.titleVi} down` : `Di chuyển ${sec.titleVi} xuống`}
                       disabled={idx === config.homepage.sections.length - 1}
-                      onClick={() =>
-                        setConfig({
-                          ...config,
-                          homepage: {
-                            sections: moveArr(config.homepage.sections, idx, idx + 1),
-                          },
-                        })
-                      }
-                      className="grid size-11 cursor-pointer place-items-center rounded-lg border border-slate-200 disabled:opacity-30 dark:border-slate-700"
+                      onClick={(e) => moveSection(idx, idx + 1, e.currentTarget)}
                     >
-                      <ArrowDown className="h-3.5 w-3.5" />
+                      <ArrowDown size={17} />
                     </button>
                   </div>
                 </div>
-
+                <div hidden={expanded !== sec.id} id={`section-${sec.id}`} className={styles.fields}>
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
                     <label htmlFor={`home-${sec.id}-titleVi`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
@@ -634,7 +605,7 @@ export function AppearanceCmsClient({
                 )}
 
                 {/* Section-specific controls */}
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                   <div>
                     <label htmlFor={`home-${sec.id}-titleSize`} className="mb-1 block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                       Cỡ tiêu đề khối
@@ -741,9 +712,10 @@ export function AppearanceCmsClient({
                       </label>
                     ))}
                 </div>
-              </Card>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       )}
 
@@ -1391,7 +1363,7 @@ export function AppearanceCmsClient({
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               <div>
                 <label className="mb-1 block text-[11px] font-bold">Đường dẫn khi bấm</label>
                 <input
@@ -1559,7 +1531,7 @@ export function AppearanceCmsClient({
                 className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
               <div className="flex gap-1.5">
                 <input
                   type="text"
@@ -2149,6 +2121,9 @@ export function AppearanceCmsClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {uiTextRows.length === 0 && (
+                    <tr><td className="p-4" colSpan={4}>Không tìm thấy văn bản phù hợp.</td></tr>
+                  )}
                   {uiTextRows.map((row) => (
                     <tr key={row.key}>
                       <td className="px-4 py-2.5 align-top whitespace-nowrap">
@@ -2199,11 +2174,7 @@ export function AppearanceCmsClient({
                           <button
                             type="button"
                             title="Khôi phục mặc định key này"
-                            onClick={() => {
-                              const nextTexts = { ...config.uiTexts };
-                              delete nextTexts[row.key];
-                              setConfig({ ...config, uiTexts: nextTexts });
-                            }}
+                            onClick={() => setResetText(row.key)}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px] text-slate-600 hover:bg-slate-50 dark:border-slate-700 cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" /> Mặc định
@@ -2248,7 +2219,7 @@ export function AppearanceCmsClient({
 
           {history.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 dark:border-slate-800">
-              Chưa có lịch sử phiên bản nào. Bấm <strong>Lưu Nháp</strong> hoặc <strong>Xuất bản ngay</strong> để tạo phiên bản đầu tiên.
+              Chọn <strong>Lưu nháp</strong> hoặc <strong>Xuất bản</strong> để tạo phiên bản đầu tiên.
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2257,12 +2228,14 @@ export function AppearanceCmsClient({
                   key={entry.versionId}
                   className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
                 >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant={entry.action === "publish" ? "default" : "secondary"}
                       >
-                        {entry.action === "publish"
+                        {entry.versionId === live?.versionId
+                          ? "Đang xuất bản"
+                          : entry.action === "publish"
                           ? "Đã xuất bản"
                           : entry.action === "draft"
                           ? "Bản nháp"
@@ -2272,7 +2245,7 @@ export function AppearanceCmsClient({
                         {entry.note}
                       </span>
                     </div>
-                    <p className="font-mono text-[11px] text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                       {entry.versionId} · {entry.actorEmail} ·{" "}
                       {new Date(entry.savedAt).toLocaleString("vi-VN", {
                         timeZone: "Asia/Ho_Chi_Minh",
@@ -2286,7 +2259,7 @@ export function AppearanceCmsClient({
                       size="sm"
                       variant="outline"
                       disabled={busy}
-                      onClick={() => void handleRestoreVersion(entry.versionId, false)}
+                      onClick={() => setRestore({ entry, publish: false })}
                     >
                       Nạp về Nháp
                     </Button>
@@ -2294,7 +2267,7 @@ export function AppearanceCmsClient({
                       type="button"
                       size="sm"
                       disabled={busy}
-                      onClick={() => void handleRestoreVersion(entry.versionId, true)}
+                      onClick={() => setRestore({ entry, publish: true })}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Khôi phục &amp; Xuất bản
@@ -2307,6 +2280,8 @@ export function AppearanceCmsClient({
         </Card>
       )}
 
+        </div>
+      </div>
       {/* Media Picker Modal */}
       <MediaPickerModal
         open={pickerTarget !== null}
@@ -2343,16 +2318,63 @@ export function AppearanceCmsClient({
         }}
       />
 
-      {/* Reset Confirm Dialog */}
+      <ConfirmDialog
+        open={confirmPublish}
+        title={en ? "Publish site appearance?" : "Xuất bản giao diện?"}
+        description={en
+          ? "All visitors will see the current settings, including unsaved edits. The current draft will also be replaced."
+          : "Tất cả khách truy cập sẽ thấy giao diện đang chỉnh sửa, gồm cả thay đổi chưa lưu. Bản nháp cũng sẽ được cập nhật."}
+        confirmLabel={en ? "Publish now" : "Xuất bản ngay"}
+        destructive={false}
+        loading={busy}
+        onCancel={() => setConfirmPublish(false)}
+        onConfirm={async () => {
+          await applyChange({ action: "publish", config, note: note.trim() || "Xuất bản Giao diện & Trang chủ" },
+            en ? "Appearance published." : "Đã xuất bản giao diện.");
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(restore)}
+        title={restore?.publish ? "Khôi phục và xuất bản?" : "Thay thế bản nháp?"}
+        description={`Phiên bản ${restore?.entry.versionId} sẽ thay thế bản nháp và các chỉnh sửa chưa lưu. ${restore?.publish ? "Tất cả khách truy cập sẽ thấy phiên bản này ngay." : "Giao diện đang xuất bản được giữ nguyên."}`}
+        confirmLabel={restore?.publish ? "Khôi phục và xuất bản" : "Thay thế bản nháp"}
+        destructive={false}
+        loading={busy}
+        onCancel={() => setRestore(null)}
+        onConfirm={async () => {
+          if (restore) await applyChange({
+            action: "restore_version", versionId: restore.entry.versionId, publishNow: restore.publish,
+          }, restore.publish ? "Đã khôi phục và xuất bản." : "Đã khôi phục vào bản nháp.");
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(resetText)}
+        title="Khôi phục văn bản mặc định?"
+        description={`Gỡ nội dung VI và EN tùy chỉnh của “${resetText}” trong bản đang sửa. Văn bản mặc định sẽ được dùng nếu có.`}
+        confirmLabel="Gỡ tùy chỉnh"
+        onCancel={() => setResetText(null)}
+        onConfirm={() => {
+          if (!resetText) return;
+          const uiTexts = { ...config.uiTexts };
+          delete uiTexts[resetText];
+          setConfig({ ...config, uiTexts });
+          setResetText(null);
+        }}
+      />
+
       <ConfirmDialog
         open={Boolean(confirmReset)}
         title="Khôi phục cấu hình mặc định?"
-        description={`Khôi phục "${confirmReset?.label ?? ""}" về trạng thái mặc định ban đầu trong bản Nháp (bạn vẫn có thể xem trước trước khi Xuất bản).`}
+        description={`Đặt lại “${confirmReset?.label ?? ""}” trong bản nháp đã lưu. Các thay đổi chưa lưu ở mọi mục sẽ mất. Bản đang xuất bản được giữ nguyên.`}
         confirmLabel="Khôi phục về Nháp"
         destructive={false}
         loading={busy}
         onCancel={() => setConfirmReset(null)}
-        onConfirm={handleConfirmReset}
+        onConfirm={async () => {
+          if (confirmReset) await applyChange({
+            action: "reset_defaults", scope: confirmReset.scope, publishNow: false,
+          }, `Đã khôi phục mặc định “${confirmReset.label}” vào bản nháp.`);
+        }}
       />
     </div>
   );

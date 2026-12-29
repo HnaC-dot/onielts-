@@ -99,7 +99,11 @@ export function RichTextEditor({
   // Sync external value into contentEditable when switching back to visual or loading saved draft
   const lastHtmlRef = useRef<string>("");
   useEffect(() => {
-    if (mode !== "visual" || !editorRef.current) return;
+    if (mode !== "visual" || !editorRef.current) {
+      // The visual node unmounts in HTML mode, even when the source stays unchanged.
+      lastHtmlRef.current = "";
+      return;
+    }
     const normalized = value ? renderBlogContentToSafeHtml(value) : "";
     if (editorRef.current.innerHTML !== normalized && lastHtmlRef.current !== value) {
       editorRef.current.innerHTML = normalized;
@@ -240,25 +244,25 @@ export function RichTextEditor({
   const estMinutes = Math.max(1, Math.round(plainWords / 200));
 
   const toolBtnCls =
-    "inline-flex h-8 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer";
+    "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center gap-0.5">
+        <div role="group" aria-label="Định dạng nội dung" className="flex min-w-0 flex-wrap items-center gap-0.5">
           {isReadingPassage && (
             <>
               <button
                 type="button"
                 onClick={toggleReadingPassageTitle}
                 title="Định dạng Tiêu đề bài đọc (đậm, to hơn, căn lề theo cài đặt Đề thi)"
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60 cursor-pointer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60 cursor-pointer"
               >
                 <Type className="h-3.5 w-3.5" />
                 <span>Tiêu đề bài đọc</span>
               </button>
-              <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+              <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
             </>
           )}
 
@@ -270,15 +274,6 @@ export function RichTextEditor({
             className={toolBtnCls}
           >
             <Heading2 className="h-4 w-4" />
-            <span
-              className="hidden sm:inline leading-none"
-              style={{
-                fontFamily: `var(--ht-${headingScope}-font)`,
-                fontWeight: `var(--ht-${headingScope}-weight)` as unknown as number,
-              }}
-            >
-              H2
-            </span>
           </button>
           <button
             type="button"
@@ -288,15 +283,6 @@ export function RichTextEditor({
             className={toolBtnCls}
           >
             <Heading3 className="h-4 w-4" />
-            <span
-              className="hidden sm:inline leading-none text-[11px]"
-              style={{
-                fontFamily: `var(--ht-${headingScope}-font)`,
-                fontWeight: `var(--ht-${headingScope}-weight)` as unknown as number,
-              }}
-            >
-              H3
-            </span>
           </button>
           <button
             type="button"
@@ -308,7 +294,7 @@ export function RichTextEditor({
             <Pilcrow className="h-3.5 w-3.5" />
           </button>
 
-          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+          <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
           <button
             type="button"
             disabled={mode !== "visual"}
@@ -336,7 +322,7 @@ export function RichTextEditor({
           >
             <Underline className="h-4 w-4" />
           </button>
-          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+          <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
           <button
             type="button"
             disabled={mode !== "visual"}
@@ -364,7 +350,7 @@ export function RichTextEditor({
           >
             <Quote className="h-4 w-4" />
           </button>
-          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+          <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
           <button
             type="button"
             onClick={insertTable}
@@ -372,7 +358,7 @@ export function RichTextEditor({
             className={toolBtnCls}
           >
             <TableIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Bảng</span>
+            <span className="sr-only">Bảng</span>
           </button>
           <button
             type="button"
@@ -395,7 +381,7 @@ export function RichTextEditor({
                 className={toolBtnCls}
               >
                 <Link2 className="h-4 w-4 text-sky-600" />
-                <span className="hidden sm:inline">Link</span>
+                <span className="sr-only">Link</span>
               </button>
               <button
                 type="button"
@@ -407,7 +393,7 @@ export function RichTextEditor({
                 className={toolBtnCls}
               >
                 <Video className="h-4 w-4 text-red-600" />
-                <span className="hidden sm:inline">YouTube</span>
+                <span className="sr-only">YouTube</span>
               </button>
             </>
           )}
@@ -423,13 +409,14 @@ export function RichTextEditor({
         </div>
 
         {/* Mode switch */}
-        <div className="flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-950">
+        <div className="ml-auto flex flex-wrap items-center rounded-xl border border-slate-200 bg-white p-0.5 text-xs dark:border-slate-700 dark:bg-slate-950">
           <button
             type="button"
+            aria-pressed={mode === "visual"}
             onClick={() => setMode("visual")}
             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold cursor-pointer ${
               mode === "visual"
-                ? "bg-emerald-600 text-white"
+                ? "bg-primary text-primary-foreground"
                 : "text-slate-600 dark:text-slate-400"
             }`}
           >
@@ -437,10 +424,11 @@ export function RichTextEditor({
           </button>
           <button
             type="button"
+            aria-pressed={mode === "html"}
             onClick={() => setMode("html")}
             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold cursor-pointer ${
               mode === "html"
-                ? "bg-emerald-600 text-white"
+                ? "bg-primary text-primary-foreground"
                 : "text-slate-600 dark:text-slate-400"
             }`}
           >
@@ -494,7 +482,7 @@ export function RichTextEditor({
             value={ytUrl}
             onChange={(e) => setYtUrl(e.target.value)}
             placeholder="Dán link YouTube (VD: https://www.youtube.com/watch?v=...)"
-            className="flex-1 min-w-[240px] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900"
+            className="min-w-0 flex-1 basis-48 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900"
           />
           <Button type="submit" size="sm">
             Nhúng YouTube
@@ -514,16 +502,20 @@ export function RichTextEditor({
       {mode === "visual" ? (
         <div
           ref={editorRef}
+          role="textbox"
+          aria-multiline="true"
+          aria-label={placeholder}
           contentEditable
           suppressContentEditableWarning
           onInput={emitVisualHtml}
           data-heading-scope={headingScope}
           data-placeholder={placeholder}
-          className="cms-richtext min-h-[300px] max-h-[640px] overflow-y-auto px-4 py-3 text-sm leading-7 text-slate-800 focus:outline-none dark:text-slate-200"
+          className="cms-richtext min-h-[300px] max-h-[640px] overflow-auto px-4 py-3 text-base leading-7 wrap-anywhere text-foreground focus-visible:-outline-offset-2"
         />
       ) : (
         <textarea
           rows={15}
+          aria-label="HTML"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={
@@ -570,7 +562,7 @@ export function RichTextEditor({
       )}
 
       {/* Footer status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2 text-xs text-muted-foreground dark:border-slate-800 dark:bg-slate-900/50">
         <span>
           {plainWords} từ · Ước tính {estMinutes} phút đọc
         </span>

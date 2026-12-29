@@ -1,6 +1,6 @@
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { AdminTitle } from "@/components/admin/admin-title";
+import { ShieldAlert } from "lucide-react";
 import { listAuditLogs } from "@/lib/admin-auth";
 import { getAuthState } from "@/lib/auth";
 import { AuditLogsClient } from "@/components/admin/audit-logs-client";
@@ -33,22 +33,9 @@ export default async function AdminAuditPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/admin"
-            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Quay lại Dashboard
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Nhật ký hoạt động quản trị (Audit Logs)
-          </h1>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            Theo dõi toàn bộ thao tác tạo, chỉnh sửa, khóa tài khoản và thay đổi cấu hình của Admin &amp; Editor theo giờ Việt Nam (UTC+7).
-          </p>
-        </div>
+      <div>
+        <AdminTitle>Nhật ký hoạt động</AdminTitle>
+        <p className="mt-1 text-sm text-muted-foreground">Hoạt động của Admin và Editor theo giờ Việt Nam (UTC+7).</p>
       </div>
 
       <AuditLogsClient

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useState, useSyncExternalStore } from "react";
+import { useLocale } from "next-intl";
 import { createPortal } from "react-dom";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import { getTopAdminDialog, subscribeTopAdminDialog } from "./admin-dialog";
@@ -23,6 +24,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const en = useLocale() === "en";
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   // Portal into the active top-layer <AdminDialog> when open so toasts stay visible
   // above ::backdrop and remain clickable (siblings outside showModal() are inert).
@@ -56,13 +58,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <div
       aria-live="polite"
       onClick={(e) => e.stopPropagation()}
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 pointer-events-none"
+      className={`fixed right-[max(1rem,env(safe-area-inset-right))] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col-reverse gap-2 pointer-events-none ${
+        topDialog ? "top-[max(.75rem,env(safe-area-inset-top))]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"
+      }`}
     >
-      {toasts.map((t) => (
+      {(topDialog ? toasts.slice(-1) : toasts.slice(-2)).map((t) => (
         <div
           key={t.id}
           role="status"
-          className={`pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold shadow-lg ${
+          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg ${
             t.type === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
               : t.type === "error"
@@ -77,12 +81,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           ) : (
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
           )}
-          <span className="min-w-0 flex-1 wrap-anywhere leading-relaxed">{t.message}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere leading-relaxed max-h-[20dvh] overflow-y-auto">{t.message}</span>
           <button
             type="button"
             onClick={() => dismiss(t.id)}
-            aria-label="Đóng thông báo"
-            className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded opacity-70 hover:opacity-100 cursor-pointer"
+            aria-label={en ? "Dismiss notification" : "Đóng thông báo"}
+            className="pointer-events-auto -my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded opacity-70 hover:opacity-100 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

@@ -10,6 +10,7 @@ import {
 import { getLocale } from "next-intl/server";
 import { getAuthState } from "@/lib/auth";
 import { isStaffRole } from "@/lib/admin-auth";
+import { publicHeaderNavigation } from "@/lib/appearance-shared";
 import { getEffectiveAppearance } from "@/lib/cms-appearance";
 import {
   isServiceRoleConfigured,
@@ -251,7 +252,8 @@ export default async function AdminLayout({
         user={user}
         adminMenu={appearance.menus.adminSidebar}
         locale={locale}
-        siteName={appearance.branding.siteName}
+        branding={appearance.branding}
+        publicMenu={publicHeaderNavigation(appearance.menus.publicHeader)}
       >
         {children}
       </AdminShell>

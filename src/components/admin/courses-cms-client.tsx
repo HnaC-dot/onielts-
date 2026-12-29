@@ -1,30 +1,28 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   BookOpen,
-  Copy,
   ExternalLink,
   GripVertical,
   Headphones,
   Image as ImageIcon,
-  Layers,
-  Pencil,
   Plus,
   Save,
-  Search,
   Sparkles,
-  Trash2,
   Video,
 } from "lucide-react";
 import type { CourseItem, MediaAsset, SeoMeta } from "@/lib/types";
 import { slugifyVi } from "@/lib/seo-utils";
 import { auditHeadingStructure } from "@/lib/heading-typography";
+import { LearningList, RemoveDraftItem, useLearningList, type LearningPage } from "./learning-list";
+import { SectionSwitcher } from "./management-controls";
+import styles from "./management.module.css";
 import { useAdminToast } from "./toast-provider";
 import { ConfirmDialog } from "./confirm-dialog";
 import { MediaPickerModal } from "./media-picker-modal";
@@ -152,14 +150,15 @@ function courseToForm(c: CourseItem): CourseFormState {
 }
 
 export function CoursesCmsClient({
-  initialItems,
+  initial,
+  canDelete,
 }: {
-  initialItems: CourseItem[];
+  initial: LearningPage<CourseItem>;
+  canDelete: boolean;
 }) {
   const toast = useAdminToast();
-  const [items, setItems] = useState<CourseItem[]>(initialItems);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | "true" | "false">("");
+  const list = useLearningList("courses", initial);
+  const { en, reloadItems } = list;
   const [editing, setEditing] = useState<CourseFormState | null>(null);
   const [activeLessonIdx, setActiveLessonIdx] = useState(0);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -186,27 +185,6 @@ export function CoursesCmsClient({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty, editing]);
-
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((item) => {
-      if (statusFilter === "true" && !item.is_published) return false;
-      if (statusFilter === "false" && item.is_published) return false;
-      if (q) {
-        const hay = `${item.title_vi} ${item.title_en} ${item.slug} ${item.level} ${item.target_band}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [items, search, statusFilter]);
-
-  const reloadItems = async () => {
-    const res = await fetch("/api/admin/learning/courses?pageSize=100");
-    if (res.ok) {
-      const data = await res.json();
-      setItems(data.items ?? []);
-    }
-  };
 
   const openCreate = () => {
     setEditing(createEmptyCourse());
@@ -254,7 +232,7 @@ export function CoursesCmsClient({
     }
     const nextLessons = editing.lessons.filter((_, i) => i !== idx);
     updateForm({ lessons: nextLessons });
-    setActiveLessonIdx(Math.max(0, Math.min(activeLessonIdx, nextLessons.length - 1)));
+    setActiveLessonIdx(idx < activeLessonIdx ? activeLessonIdx - 1 : Math.min(activeLessonIdx, nextLessons.length - 1));
   };
 
   const moveLesson = (fromIdx: number, toIdx: number) => {
@@ -345,7 +323,7 @@ export function CoursesCmsClient({
           : "Đã tạo khóa học mới thành công!"
       );
       setDirty(false);
-      await reloadItems();
+      reloadItems();
       setEditing(courseToForm(data.item));
       setSlugLocked(true);
     } finally {
@@ -363,7 +341,7 @@ export function CoursesCmsClient({
       return;
     }
     toast.success("Đã nhân bản khóa học thành bản nháp!");
-    await reloadItems();
+    reloadItems();
   };
 
   const handleConfirmDelete = async () => {
@@ -380,7 +358,7 @@ export function CoursesCmsClient({
       }
       toast.success(`Đã xóa khóa học "${deleteTarget.title_vi}".`);
       setDeleteTarget(null);
-      await reloadItems();
+      reloadItems();
     } finally {
       setDeleting(false);
     }
@@ -397,8 +375,8 @@ export function CoursesCmsClient({
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className={styles.editorBar}>
+          <div>
             <Button
               type="button"
               variant="outline"
@@ -443,27 +421,16 @@ export function CoursesCmsClient({
           </div>
         </div>
 
-        {/* Sub-tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          {[
-            { id: "info" as const, label: "1. Thông tin & Ảnh bìa" },
-            { id: "lessons" as const, label: `2. Danh sách bài học (${editing.lessons.length})` },
-            { id: "seo" as const, label: "3. SEO & Xem trước Google/FB" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setEditorTab(tab.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                editorTab === tab.id
-                  ? "bg-emerald-600 text-white"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        <SectionSwitcher
+          label="Nội dung"
+          value={editorTab}
+          onChange={setEditorTab}
+          items={[
+            { id: "info", label: "Thông tin và ảnh bìa" },
+            { id: "lessons", label: `Bài học (${editing.lessons.length})` },
+            { id: "seo", label: "SEO và xem trước" },
+          ]}
+        />
 
         {/* TAB 1: METADATA */}
         {editorTab === "info" && (
@@ -471,10 +438,10 @@ export function CoursesCmsClient({
             <Card className="p-5 lg:col-span-2 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-editing-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Tên khóa học (Tiếng Việt) *
                   </label>
-                  <input
+                  <input id="courses-editing-title_vi"
                     type="text"
                     value={editing.title_vi}
                     onChange={(e) => {
@@ -489,10 +456,10 @@ export function CoursesCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-editing-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Tên khóa học (Tiếng Anh)
                   </label>
-                  <input
+                  <input id="courses-editing-title_en"
                     type="text"
                     value={editing.title_en}
                     onChange={(e) => updateForm({ title_en: e.target.value })}
@@ -503,11 +470,11 @@ export function CoursesCmsClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="courses-editing-slug" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Đường dẫn Slug (/courses/...) *
                 </label>
                 <div className="flex gap-2">
-                  <input
+                  <input id="courses-editing-slug"
                     type="text"
                     value={editing.slug}
                     onChange={(e) => {
@@ -535,10 +502,10 @@ export function CoursesCmsClient({
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-editing-level" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Trình độ (Level)
                   </label>
-                  <input
+                  <input id="courses-editing-level"
                     type="text"
                     value={editing.level}
                     onChange={(e) => updateForm({ level: e.target.value })}
@@ -547,10 +514,10 @@ export function CoursesCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-editing-target_band" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Mục tiêu Band
                   </label>
-                  <input
+                  <input id="courses-editing-target_band"
                     type="text"
                     value={editing.target_band}
                     onChange={(e) => updateForm({ target_band: e.target.value })}
@@ -559,10 +526,10 @@ export function CoursesCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-editing-sort_order" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Thứ tự hiển thị
                   </label>
-                  <input
+                  <input id="courses-editing-sort_order"
                     type="number"
                     min={0}
                     value={editing.sort_order}
@@ -575,10 +542,10 @@ export function CoursesCmsClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="courses-editing-description_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Mô tả khóa học (Tiếng Việt) *
                 </label>
-                <textarea
+                <textarea id="courses-editing-description_vi"
                   rows={3}
                   value={editing.description_vi}
                   onChange={(e) => updateForm({ description_vi: e.target.value })}
@@ -587,10 +554,10 @@ export function CoursesCmsClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="courses-editing-description_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Mô tả khóa học (Tiếng Anh)
                 </label>
-                <textarea
+                <textarea id="courses-editing-description_en"
                   rows={2}
                   value={editing.description_en}
                   onChange={(e) => updateForm({ description_en: e.target.value })}
@@ -601,7 +568,7 @@ export function CoursesCmsClient({
 
             <div className="space-y-4">
               <Card className="p-5 space-y-4">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h2 className="font-semibold text-foreground">
                   Trạng thái & Quyền truy cập
                 </h2>
                 <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800 cursor-pointer">
@@ -632,8 +599,8 @@ export function CoursesCmsClient({
               </Card>
 
               <Card className="p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold text-foreground">
                     Ảnh bìa Khóa học
                   </h2>
                   <Button
@@ -678,7 +645,7 @@ export function CoursesCmsClient({
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Draggable Lesson List */}
             <Card className="p-4 lg:col-span-4 space-y-3 h-fit">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">
                     Thứ tự bài học
@@ -709,25 +676,24 @@ export function CoursesCmsClient({
                         setDragIdx(null);
                       }}
                       onDragEnd={() => setDragIdx(null)}
-                      onClick={() => setActiveLessonIdx(idx)}
-                      className={`flex items-center gap-2 rounded-xl border p-2.5 text-xs transition cursor-pointer ${
+                      className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 text-xs transition ${
                         selected
                           ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40"
                           : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950"
                       } ${dragIdx === idx ? "opacity-50" : ""}`}
                     >
                       <GripVertical className="h-4 w-4 shrink-0 text-slate-400 cursor-grab" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-bold text-slate-900 dark:text-white">
+                      <button type="button" aria-pressed={selected} onClick={() => setActiveLessonIdx(idx)} className="min-w-0 flex-1 basis-32 text-left cursor-pointer">
+                        <span className="block font-bold text-slate-900 dark:text-white">
                           {idx + 1}. {lesson.title_vi || "Bài học chưa đặt tên"}
-                        </p>
-                        <p className="text-[11px] text-slate-500">
+                        </span>
+                        <span className="text-sm text-muted-foreground">
                           {lesson.duration_min} phút
                           {lesson.hasQuiz ? " · Có Quiz" : ""}
                           {lesson.videoUrl ? " · Video" : ""}
                           {lesson.audioUrl ? " · Audio" : ""}
-                        </p>
-                      </div>
+                        </span>
+                      </button>
                       <div className="flex items-center gap-0.5">
                         <button
                           type="button"
@@ -753,17 +719,11 @@ export function CoursesCmsClient({
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
-                        <button
-                          type="button"
-                          aria-label="Xóa bài học"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeLesson(idx);
-                          }}
-                          className="rounded p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <RemoveDraftItem
+                          name={`bài học ${idx + 1} “${lesson.title_vi}”`}
+                          disabled={editing.lessons.length <= 1}
+                          onRemove={() => removeLesson(idx)}
+                        />
                       </div>
                     </div>
                   );
@@ -773,7 +733,7 @@ export function CoursesCmsClient({
 
             {/* Active Lesson Editor */}
             <Card className="p-5 lg:col-span-8 space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Đang soạn: Bài #{activeLessonIdx + 1}
                 </h2>
@@ -782,10 +742,10 @@ export function CoursesCmsClient({
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-activeLesson-title_vi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Tiêu đề bài học (VI) *
                   </label>
-                  <input
+                  <input id="courses-activeLesson-title_vi"
                     type="text"
                     value={activeLesson.title_vi}
                     onChange={(e) =>
@@ -795,10 +755,10 @@ export function CoursesCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-activeLesson-duration_min" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Thời lượng (phút)
                   </label>
-                  <input
+                  <input id="courses-activeLesson-duration_min"
                     type="number"
                     min={1}
                     max={300}
@@ -814,10 +774,10 @@ export function CoursesCmsClient({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label htmlFor="courses-activeLesson-title_en" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Tiêu đề bài học (EN)
                 </label>
-                <input
+                <input id="courses-activeLesson-title_en"
                   type="text"
                   value={activeLesson.title_en}
                   onChange={(e) =>
@@ -830,11 +790,11 @@ export function CoursesCmsClient({
               {/* Optional Lesson Video & Audio */}
               <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                 <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-activeLesson-videoUrl" className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
                     <Video className="h-3.5 w-3.5 text-emerald-600" />
                     Link Video YouTube bài giảng (tùy chọn)
                   </label>
-                  <input
+                  <input id="courses-activeLesson-videoUrl"
                     type="text"
                     value={activeLesson.videoUrl}
                     onChange={(e) =>
@@ -845,12 +805,12 @@ export function CoursesCmsClient({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <label htmlFor="courses-activeLesson-audioUrl" className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300">
                     <Headphones className="h-3.5 w-3.5 text-emerald-600" />
                     File Audio bài giảng MP3 (tùy chọn)
                   </label>
                   <div className="flex gap-2">
-                    <input
+                    <input id="courses-activeLesson-audioUrl"
                       type="text"
                       value={activeLesson.audioUrl}
                       onChange={(e) =>
@@ -889,7 +849,7 @@ export function CoursesCmsClient({
 
               {/* Key Takeaways */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Điểm ghi nhớ cốt lõi (Key Takeaways)
                   </label>
@@ -920,20 +880,16 @@ export function CoursesCmsClient({
                       placeholder={`Điểm ghi nhớ #${kIdx + 1}`}
                       className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
                     />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
+                    <RemoveDraftItem
+                      name={`điểm ghi nhớ ${kIdx + 1}`}
+                      onRemove={() =>
                         updateLesson(activeLessonIdx, {
                           keyTakeaways: activeLesson.keyTakeaways.filter(
                             (_, i) => i !== kIdx
                           ),
                         })
                       }
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                    </Button>
+                    />
                   </div>
                 ))}
               </div>
@@ -958,10 +914,10 @@ export function CoursesCmsClient({
                 {activeLesson.hasQuiz && (
                   <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <label htmlFor="courses-activeLesson-quizQuestion" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Câu hỏi
                       </label>
-                      <input
+                      <input id="courses-activeLesson-quizQuestion"
                         type="text"
                         value={activeLesson.quizQuestion}
                         onChange={(e) =>
@@ -1004,10 +960,10 @@ export function CoursesCmsClient({
                       ))}
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <label htmlFor="courses-activeLesson-quizExplanationVi" className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                         Giải thích đáp án (VI)
                       </label>
-                      <textarea
+                      <textarea id="courses-activeLesson-quizExplanationVi"
                         rows={2}
                         value={activeLesson.quizExplanationVi}
                         onChange={(e) =>
@@ -1086,126 +1042,24 @@ export function CoursesCmsClient({
   // LIST VIEW
   // =========================================================================
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Quản lý Khóa học & Bài học
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Tạo khóa học theo lộ trình, sắp xếp bài học kéo-thả, soạn thảo Rich Text, gắn Video/Audio & Quiz cuối bài.
-          </p>
-        </div>
-        <Button type="button" size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          Tạo khóa học mới
-        </Button>
-      </div>
-
-      <Card className="p-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên khóa học, slug, mục tiêu band..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-800 dark:bg-slate-950"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as "" | "true" | "false")}
-          aria-label="Lọc trạng thái"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950"
-        >
-          <option value="">Tất cả trạng thái</option>
-          <option value="true">Đã xuất bản</option>
-          <option value="false">Bản nháp</option>
-        </select>
-        <Badge variant="secondary">{filteredItems.length} khóa học</Badge>
-      </Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filteredItems.map((course) => (
-          <Card key={course.id} className="flex flex-col justify-between overflow-hidden">
-            <div>
-              {course.cover_image_url ? (
-                <img
-                  src={course.cover_image_url}
-                  alt={course.title_vi}
-                  className="h-36 w-full object-cover border-b border-slate-100 dark:border-slate-800"
-                />
-              ) : (
-                <div className="flex h-24 items-center justify-between bg-gradient-to-r from-emerald-600 to-teal-700 px-5 text-white">
-                  <Layers className="h-7 w-7 opacity-80" />
-                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold">
-                    Target {course.target_band}
-                  </span>
-                </div>
-              )}
-
-              <div className="p-5 space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant={course.is_published ? "default" : "secondary"}>
-                    {course.is_published ? "Đã đăng" : "Bản nháp"}
-                  </Badge>
-                  {course.is_premium && <Badge variant="amber">Premium</Badge>}
-                  <Badge variant="secondary">
-                    <BookOpen className="mr-1 h-3 w-3" />
-                    {course.lessons.length} bài
-                  </Badge>
-                </div>
-
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  {course.title_vi}
-                </h2>
-                <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
-                  {course.description_vi}
-                </p>
-                <p className="font-mono text-[11px] text-slate-400">
-                  /courses/{course.slug}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-              <div className="flex items-center gap-1.5">
-                <Button type="button" size="sm" onClick={() => openEdit(course)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                  Sửa
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  title="Nhân bản thành bản nháp"
-                  onClick={() => handleDuplicate(course)}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Link
-                  href={`/courses/${course.slug}?preview=1`}
-                  target="_blank"
-                  title="Xem trang công khai"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
-                onClick={() => setDeleteTarget(course)}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+    <>
+      <LearningList
+        list={list}
+        title={en ? "Courses & lessons" : "Khóa học & bài học"}
+        createLabel={en ? "New course" : "Tạo khóa học"}
+        searchLabel={en ? "Search course, slug or band" : "Tìm tên khóa học, slug, band"}
+        onCreate={openCreate}
+        onEdit={openEdit}
+        onDuplicate={handleDuplicate}
+        onDelete={canDelete ? setDeleteTarget : undefined}
+        describe={item => ({
+          published: item.is_published,
+          preview: `/courses/${item.slug}?preview=1`,
+          thumbnail: item.cover_image_url ? <img alt="" src={item.cover_image_url} /> : <BookOpen size={22} />,
+          summary: <>{item.lessons.length} {en ? "lessons" : "bài học"} · Band {item.target_band}{item.is_premium && " · Premium"}</>,
+          details: <>{en ? item.description_en : item.description_vi}<p>/courses/{item.slug}</p></>,
+        })}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -1216,6 +1070,6 @@ export function CoursesCmsClient({
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
       />
-    </div>
+    </>
   );
 }

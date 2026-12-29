@@ -2,21 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  BarChart3,
-  BookOpen,
-  CalendarDays,
-  ExternalLink,
-  PenTool,
-  RefreshCw,
-  Shield,
-  Target,
-} from "lucide-react";
+import { AlertTriangle, ExternalLink, RefreshCw, Target } from "lucide-react";
 import {
   getQuestionTypeLabel,
   type AdminAnonymousAnalyticsPayload,
 } from "@/lib/progress-shared";
+import { AdminTitle } from "./admin-title";
+import styles from "./management.module.css";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,14 +20,18 @@ export function AnalyticsCmsClient({
 }) {
   const [data, setData] = useState<AdminAnonymousAnalyticsPayload>(initialData);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    setFailed(false);
     try {
       const res = await fetch("/api/admin/analytics", { cache: "no-store" });
       if (res.ok) {
         setData((await res.json()) as AdminAnonymousAnalyticsPayload);
-      }
+      } else setFailed(true);
+    } catch {
+      setFailed(true);
     } finally {
       setRefreshing(false);
     }
@@ -43,24 +39,11 @@ export function AnalyticsCmsClient({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className={styles.heading}>
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Thống kê học tập (Tổng hợp ẩn danh)
-            </h1>
-            <Badge variant="secondary">
-              <span className="inline-flex items-center gap-1">
-                <Shield className="h-3 w-3" /> Không lộ PII học viên
-              </span>
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Theo dõi đề thi nào được làm nhiều nhất và câu hỏi nào có tỷ lệ sai bất thường để kiểm tra đáp án hoặc cải thiện lời giải.
-          </p>
+          <AdminTitle>Thống kê học tập</AdminTitle>
+          <p>Dữ liệu ẩn danh về lượt làm bài, độ chính xác và câu hỏi cần rà soát.</p>
         </div>
-
         <Button
           type="button"
           size="sm"
@@ -72,6 +55,8 @@ export function AnalyticsCmsClient({
           Làm mới số liệu
         </Button>
       </div>
+
+      {failed && <p role="alert">Chưa tải được số liệu mới. Dữ liệu bên dưới là lần tải gần nhất.</p>}
 
       {/* Migration 0006 notice if table not yet created */}
       {!data.answerTableReady && (
@@ -92,52 +77,20 @@ export function AnalyticsCmsClient({
         </div>
       )}
 
-      {/* Totals Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Tổng lượt làm Đề thi</span>
-            <BookOpen className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {data.totals.testAttempts}
-          </p>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Lượt Đề thi mỗi ngày</span>
-            <CalendarDays className="h-4 w-4 text-sky-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {data.totals.dailyExamAttempts}
-          </p>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Bài Writing & Speaking AI</span>
-            <PenTool className="h-4 w-4 text-violet-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {data.totals.writingSubmissions + data.totals.speakingSubmissions}
-          </p>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Writing: {data.totals.writingSubmissions} · Speaking: {data.totals.speakingSubmissions}
-          </p>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Lượt trả lời từng câu đã ghi</span>
-            <BarChart3 className="h-4 w-4 text-amber-600" />
-          </div>
-          <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
-            {data.totals.trackedAnswers}
-          </p>
-        </Card>
+      <div className={styles.metrics}>
+        <div><span>Lượt làm đề</span><strong>{data.totals.testAttempts}</strong></div>
+        <div><span>Đề thi mỗi ngày</span><strong>{data.totals.dailyExamAttempts}</strong></div>
+        <div>
+          <span>Writing và Speaking AI</span>
+          <strong>{data.totals.writingSubmissions + data.totals.speakingSubmissions}</strong>
+          <small>Writing {data.totals.writingSubmissions} · Speaking {data.totals.speakingSubmissions}</small>
+        </div>
+        <div><span>Câu đã trả lời</span><strong>{data.totals.trackedAnswers}</strong></div>
       </div>
 
       {/* Top Most Attempted Tests + Question Type Wrong Rate */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="p-6 lg:col-span-7 space-y-4">
+        <Card className="p-4 sm:p-5 lg:col-span-7 space-y-4">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Đề thi được làm nhiều nhất
           </h2>
@@ -193,7 +146,7 @@ export function AnalyticsCmsClient({
           )}
         </Card>
 
-        <Card className="p-6 lg:col-span-5 space-y-4">
+        <Card className="p-4 sm:p-5 lg:col-span-5 space-y-4">
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-emerald-600" />
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -240,7 +193,7 @@ export function AnalyticsCmsClient({
       </div>
 
       {/* Hardest Questions (Highest Error Rate -> inspect & fix test keys/explanations) */}
-      <Card className="p-6 space-y-4">
+      <Card className="p-4 sm:p-5 space-y-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Top câu hỏi có tỷ lệ sai cao nhất (Cần kiểm tra đề / đáp án)

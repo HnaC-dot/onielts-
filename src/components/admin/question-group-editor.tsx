@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -27,8 +28,7 @@ import type {
 import {
   convertSectionFlatToExplicitGroups,
   createQuestionGroupSkeleton,
-  formatAcceptedAnswersInput,
-  parseAcceptedAnswersInput,
+  type PublishValidationReport,
   QUESTION_TYPE_CATALOG,
   syncSectionGroupsWithQuestions,
 } from "@/lib/test-cms-shared";
@@ -42,9 +42,14 @@ import { OptionalEnglishExplanation } from "./optional-english-explanation";
 import { GroupDiagramEditor } from "./group-diagram-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AnswerField, useTestRemoval } from "./test-question-fields";
+import { questionIssues } from "./test-outline";
 
 interface QuestionGroupEditorProps {
   section: TestSection;
+  collapsedGroups: Record<string, boolean>;
+  setCollapsedGroups: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  report: PublishValidationReport;
   skill: "reading" | "listening";
   nextQuestionNumber: number;
   onUpdateSection: (patch: Partial<TestSection>) => void;
@@ -148,6 +153,9 @@ function makeDefaultSharedContent(
 
 export function QuestionGroupEditor({
   section,
+  collapsedGroups,
+  setCollapsedGroups,
+  report,
   skill,
   nextQuestionNumber,
   onUpdateSection,
@@ -156,7 +164,8 @@ export function QuestionGroupEditor({
 }: QuestionGroupEditorProps) {
   const [newGroupType, setNewGroupType] = useState<QuestionType>("summary_completion");
   const [newGroupCount, setNewGroupCount] = useState<number>(4);
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const en = useLocale() === "en";
+  const { confirmation, confirmRemoval } = useTestRemoval();
   const [expandedDetailQIds, setExpandedDetailQIds] = useState<Record<string, boolean>>({});
 
   const explicitGroups = useMemo(() => section.groups ?? [], [section.groups]);
@@ -331,6 +340,7 @@ export function QuestionGroupEditor({
 
   return (
     <div className="space-y-4">
+      {confirmation}
       {/* Add New Group Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
@@ -400,7 +410,7 @@ export function QuestionGroupEditor({
 
       {/* Empty State */}
       {!hasExplicitGroups && !isLegacyFlat && (
-        <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-xs text-slate-500 dark:border-slate-800">
+        <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-muted-foreground dark:border-slate-800">
           Chưa có nhóm câu hỏi nào trong phần này. Chọn dạng IELTS ở thanh xanh bên trên và bấm{" "}
           <strong>&quot;+ Thêm Nhóm câu hỏi&quot;</strong> để tạo Summary, Table, Flow-chart, Notes, Matching, TFNG hoặc MCQ!
         </div>
@@ -456,6 +466,8 @@ export function QuestionGroupEditor({
             return (
               <div
                 key={group.id}
+                id={`editor-group-${group.id}`}
+                tabIndex={-1}
                 className={`rounded-2xl border transition ${
                   hasIssues
                     ? "border-amber-300 bg-white dark:border-amber-800/80 dark:bg-slate-950"
@@ -475,7 +487,7 @@ export function QuestionGroupEditor({
                     aria-expanded={!isCollapsed}
                     className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2 text-left cursor-pointer"
                   >
-                    <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                    <span className="inline-flex items-center rounded-lg bg-primary px-2.5 py-1 text-xs font-bold text-white">
                       {rangeLabel}
                     </span>
                     <Badge variant="secondary">{typeMeta?.labelVi ?? group.type}</Badge>
@@ -504,7 +516,7 @@ export function QuestionGroupEditor({
                       onClick={() => moveGroup(gIdx, -1)}
                       disabled={gIdx === 0}
                       title="Đưa nhóm lên"
-                      className="rounded p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800 cursor-pointer"
+                      className="rounded p-1.5 text-muted-foreground hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -513,13 +525,16 @@ export function QuestionGroupEditor({
                       onClick={() => moveGroup(gIdx, 1)}
                       disabled={gIdx === explicitGroups.length - 1}
                       title="Đưa nhóm xuống"
-                      className="rounded p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800 cursor-pointer"
+                      className="rounded p-1.5 text-muted-foreground hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteGroup(group.id)}
+                      onClick={() => confirmRemoval(
+                        `Xóa nhóm “${group.title || typeMeta?.labelVi}” (${rangeLabel}) cùng tất cả câu hỏi và đáp án trong nhóm khỏi bản đang soạn?`,
+                        () => deleteGroup(group.id)
+                      )}
                       title="Xóa toàn bộ nhóm và các câu hỏi trong nhóm"
                       className="rounded p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                     >
@@ -534,7 +549,7 @@ export function QuestionGroupEditor({
                         }))
                       }
                       aria-label={isCollapsed ? "Mở rộng nhóm" : "Thu gọn nhóm"}
-                      className="rounded p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                      className="rounded p-1.5 text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       {isCollapsed ? (
                         <ChevronDown className="h-4 w-4" />
@@ -588,7 +603,7 @@ export function QuestionGroupEditor({
                                 }),
                               }))
                             }
-                            className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+                            className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
                           >
                             Tạo hướng dẫn chuẩn IELTS
                           </button>
@@ -773,7 +788,7 @@ export function QuestionGroupEditor({
                                 </div>
                               </div>
                             ) : (
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-xs text-muted-foreground">
                                 Đang bật chế độ chọn/kéo-thả từ trong Ngân hàng từ (A–J) bên dưới.
                               </p>
                             )}
@@ -787,7 +802,7 @@ export function QuestionGroupEditor({
                               <span className="font-bold text-slate-800 dark:text-slate-200">
                                 Phạm vi đoạn văn (Luyện theo nhóm)
                               </span>
-                              <span className="text-[10px] text-slate-500">
+                              <span className="text-[10px] text-muted-foreground">
                                 {detectedParagraphs.length > 0
                                   ? `Phát hiện ${detectedParagraphs.length} đoạn${
                                       detectedParagraphs.some((p) => p.label)
@@ -949,7 +964,7 @@ export function QuestionGroupEditor({
                         {/* Live {{n}} Placeholder Verification Bar */}
                         {group.sharedContent && (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-semibold text-slate-500">
+                            <span className="text-[11px] font-semibold text-muted-foreground">
                               Kiểm tra ô trống:
                             </span>
                             {memberQs.map((q) => {
@@ -1019,7 +1034,7 @@ export function QuestionGroupEditor({
                         {group.type === "summary_completion" && group.sharedContent && (
                           <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[11px] text-slate-500">Chèn nhanh:</span>
+                              <span className="text-xs text-muted-foreground">Chèn nhanh:</span>
                               {memberNums.map((n) => (
                                 <button
                                   key={`ins-${n}`}
@@ -1175,7 +1190,7 @@ export function QuestionGroupEditor({
                                           {group.sharedContent!.table!.headers.length > 2 && (
                                             <button
                                               type="button"
-                                              onClick={() =>
+                                              onClick={() => confirmRemoval(`Xóa cột ${cIdx + 1} và tất cả ô thuộc cột khỏi bản đang soạn?`, () =>
                                                 updateGroup(group.id, (g) => {
                                                   const tbl = g.sharedContent?.table;
                                                   if (!tbl || tbl.headers.length <= 2) return g;
@@ -1195,7 +1210,7 @@ export function QuestionGroupEditor({
                                                     },
                                                   };
                                                 })
-                                              }
+                                              )}
                                               title="Xóa cột"
                                               className="p-0.5 text-red-500 cursor-pointer"
                                             >
@@ -1245,7 +1260,7 @@ export function QuestionGroupEditor({
                                         {group.sharedContent!.table!.rows.length > 1 && (
                                           <button
                                             type="button"
-                                            onClick={() =>
+                                            onClick={() => confirmRemoval(`Xóa hàng ${rIdx + 1} và các ô thuộc hàng khỏi bản đang soạn?`, () =>
                                               updateGroup(group.id, (g) => {
                                                 const tbl = g.sharedContent?.table;
                                                 if (!tbl || tbl.rows.length <= 1) return g;
@@ -1262,7 +1277,7 @@ export function QuestionGroupEditor({
                                                   },
                                                 };
                                               })
-                                            }
+                                            )}
                                             title="Xóa hàng"
                                             className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
                                           >
@@ -1377,7 +1392,7 @@ export function QuestionGroupEditor({
                                             };
                                           })
                                         }
-                                        className="p-1 text-slate-500 disabled:opacity-30 cursor-pointer"
+                                        className="p-1 text-muted-foreground disabled:opacity-30 cursor-pointer"
                                       >
                                         <ArrowUp className="h-3.5 w-3.5" />
                                       </button>
@@ -1405,14 +1420,14 @@ export function QuestionGroupEditor({
                                             };
                                           })
                                         }
-                                        className="p-1 text-slate-500 disabled:opacity-30 cursor-pointer"
+                                        className="p-1 text-muted-foreground disabled:opacity-30 cursor-pointer"
                                       >
                                         <ArrowDown className="h-3.5 w-3.5" />
                                       </button>
                                       {group.sharedContent!.flowchart!.steps.length > 1 && (
                                         <button
-                                          type="button"
-                                          onClick={() =>
+                                          type="button" aria-label={`Xóa bước ${sIdx + 1} của lưu đồ`}
+                                          onClick={() => confirmRemoval(`Xóa bước ${sIdx + 1} của lưu đồ khỏi bản đang soạn?`, () =>
                                             updateGroup(group.id, (g) => {
                                               const fc = g.sharedContent?.flowchart;
                                               if (!fc || fc.steps.length <= 1) return g;
@@ -1429,7 +1444,7 @@ export function QuestionGroupEditor({
                                                 },
                                               };
                                             })
-                                          }
+                                          )}
                                           className="p-1 text-red-500 cursor-pointer"
                                         >
                                           <Trash2 className="h-3.5 w-3.5" />
@@ -1557,8 +1572,8 @@ export function QuestionGroupEditor({
                                     </button>
                                     {group.sharedContent!.notes!.sections.length > 1 && (
                                       <button
-                                        type="button"
-                                        onClick={() =>
+                                        type="button" aria-label={`Xóa mục ghi chú ${nsIdx + 1} cùng các dòng bên trong`}
+                                        onClick={() => confirmRemoval(`Xóa mục ghi chú ${nsIdx + 1} cùng các dòng bên trong khỏi bản đang soạn?`, () =>
                                           updateGroup(group.id, (g) => {
                                             const notes = g.sharedContent?.notes;
                                             if (!notes || notes.sections.length <= 1) return g;
@@ -1575,7 +1590,7 @@ export function QuestionGroupEditor({
                                               },
                                             };
                                           })
-                                        }
+                                        )}
                                         className="p-1 text-red-500 cursor-pointer"
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
@@ -1586,7 +1601,7 @@ export function QuestionGroupEditor({
                                   <div className="space-y-1.5 pl-3">
                                     {nSec.bullets.map((bullet, bIdx) => (
                                       <div key={bIdx} className="flex items-center gap-1.5">
-                                        <span className="text-slate-400">•</span>
+                                        <span className="text-muted-foreground">•</span>
                                         <input
                                           type="text"
                                           value={bullet}
@@ -1618,8 +1633,8 @@ export function QuestionGroupEditor({
                                         />
                                         {nSec.bullets.length > 1 && (
                                           <button
-                                            type="button"
-                                            onClick={() =>
+                                            type="button" aria-label={`Xóa dòng ${bIdx + 1} của mục ghi chú ${nsIdx + 1}`}
+                                            onClick={() => confirmRemoval(`Xóa dòng ${bIdx + 1} của mục ghi chú ${nsIdx + 1} khỏi bản đang soạn?`, () =>
                                               updateGroup(group.id, (g) => {
                                                 const notes = g.sharedContent?.notes;
                                                 if (!notes) return g;
@@ -1641,7 +1656,7 @@ export function QuestionGroupEditor({
                                                   },
                                                 };
                                               })
-                                            }
+                                            )}
                                             className="p-1 text-red-500 cursor-pointer"
                                           >
                                             <Trash2 className="h-3 w-3" />
@@ -1794,15 +1809,15 @@ export function QuestionGroupEditor({
                                 className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 dark:border-slate-700 dark:bg-slate-950"
                               />
                               <button
-                                type="button"
-                                onClick={() =>
+                                type="button" aria-label={`Xóa đáp án ${item.id || bIdx + 1} trong ngân hàng từ`}
+                                onClick={() => confirmRemoval(`Xóa đáp án ${item.id || bIdx + 1} trong ngân hàng từ khỏi bản đang soạn?`, () =>
                                   updateGroup(group.id, (g) => ({
                                     ...g,
                                     answerBank: (g.answerBank ?? []).filter(
                                       (_, i) => i !== bIdx
                                     ),
                                   }))
-                                }
+                                )}
                                 className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1831,7 +1846,7 @@ export function QuestionGroupEditor({
 
                       <div className="space-y-2">
                         {memberQs.map((q) => {
-                          const hasAns = q.correctAnswers.some((a) => a.trim().length > 0);
+                          const issues = questionIssues(section, q, report, en);
                           const isPromptOptional =
                             (hasInlineSharedEditor && blankSet.has(q.number)) ||
                             (group.type === "mcq_multi" &&
@@ -1852,15 +1867,17 @@ export function QuestionGroupEditor({
                           return (
                             <div
                               key={q.id}
+                              id={`editor-question-${q.id}`}
+                              tabIndex={-1}
                               className={`rounded-xl border p-2.5 space-y-2 ${
-                                !hasAns
+                                issues.length
                                   ? "border-amber-300 bg-amber-50/30 dark:border-amber-900/60 dark:bg-amber-950/10"
                                   : "border-slate-200 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-900/40"
                               }`}
                             >
                               <div className="grid items-center gap-2 md:grid-cols-[auto_minmax(0,5fr)_minmax(0,3fr)_minmax(0,2fr)_auto]">
                                 <div className="flex items-center gap-1">
-                                  <span className="flex h-7 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-[11px] font-bold text-white">
+                                  <span className="flex h-7 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-white">
                                     {q.number}
                                   </span>
                                 </div>
@@ -1868,6 +1885,8 @@ export function QuestionGroupEditor({
                                 <div>
                                   <input
                                     type="text"
+                                    aria-label={`Nội dung câu hỏi ${q.number}`}
+                                    data-prompt
                                     value={q.prompt}
                                     onChange={(e) =>
                                       updateMemberQuestion(q.id, {
@@ -1884,21 +1903,9 @@ export function QuestionGroupEditor({
                                 </div>
 
                                 <div>
-                                  <input
-                                    type="text"
-                                    value={formatAcceptedAnswersInput(q.correctAnswers)}
-                                    onChange={(e) =>
-                                      updateMemberQuestion(q.id, {
-                                        correctAnswers: parseAcceptedAnswersInput(
-                                          e.target.value
-                                        ),
-                                      })
-                                    }
-                                    placeholder={
-                                      typeMeta?.answerHint ?? "Đáp án (dùng /)"
-                                    }
-                                    aria-label={`Đáp án câu ${q.number}`}
-                                    className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-mono font-bold text-emerald-800 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300"
+                                  <AnswerField question={q}
+                                    onChange={correctAnswers => updateMemberQuestion(q.id, { correctAnswers })}
+                                    placeholder={typeMeta?.answerHint ?? "Đáp án (dùng /)"}
                                   />
                                 </div>
 
@@ -1926,8 +1933,9 @@ export function QuestionGroupEditor({
                                         [q.id]: !prev[q.id],
                                       }))
                                     }
+                                    aria-expanded={detailOpen}
                                     title="Mở rộng giải thích & lựa chọn"
-                                    className="rounded p-1 text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                                    className="rounded p-1 text-muted-foreground hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
                                   >
                                     {detailOpen ? (
                                       <ChevronUp className="h-3.5 w-3.5" />
@@ -1937,7 +1945,10 @@ export function QuestionGroupEditor({
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => removeQuestionFromGroup(group, q.id)}
+                                    onClick={() => confirmRemoval(
+                                      `Xóa câu ${q.number}, đáp án và giải thích khỏi bản đang soạn?${memberQs.length === 1 ? " Nhóm chỉ còn một câu nên cũng sẽ bị xóa." : ""}`,
+                                      () => removeQuestionFromGroup(group, q.id)
+                                    )}
                                     title="Xóa câu này khỏi nhóm"
                                     className="rounded p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                                   >
@@ -1945,6 +1956,10 @@ export function QuestionGroupEditor({
                                   </button>
                                 </div>
                               </div>
+
+                              {!!issues.length && (
+                                <p className="text-sm text-amber-800 dark:text-amber-300">{issues.join(" · ")}</p>
+                              )}
 
                               {/* Collapsible Options + Explanations */}
                               {detailOpen && (
@@ -1987,14 +2002,14 @@ export function QuestionGroupEditor({
                                               className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-950"
                                             />
                                             <button
-                                              type="button"
-                                              onClick={() =>
+                                              type="button" aria-label={`Xóa lựa chọn ${optIdx + 1} của câu ${q.number}`}
+                                              onClick={() => confirmRemoval(`Xóa lựa chọn ${optIdx + 1} của câu ${q.number} khỏi bản đang soạn?`, () =>
                                                 updateMemberQuestion(q.id, {
                                                   options: (q.options ?? []).filter(
                                                     (_, i) => i !== optIdx
                                                   ),
                                                 })
-                                              }
+                                              )}
                                               className="p-1 text-red-500 cursor-pointer"
                                             >
                                               <Trash2 className="h-3 w-3" />

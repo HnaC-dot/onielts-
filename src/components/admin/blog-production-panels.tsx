@@ -11,7 +11,6 @@ import {
   Plus,
   Settings2,
   ShieldCheck,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import {
@@ -22,6 +21,8 @@ import {
   type InternalLinkCandidate,
   type QualityGateReport,
 } from "@/lib/content-production-shared";
+import { useLocale } from "next-intl";
+import { AdminDialog } from "./admin-dialog";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,38 +32,41 @@ interface BlogTemplatePickerProps {
 }
 
 export function BlogTemplatePicker({ onApplyTemplate }: BlogTemplatePickerProps) {
+  const en = useLocale() === "en";
+  const [open, setOpen] = useState(false);
+  const label = en ? "Article templates" : "Mẫu bài viết";
   return (
-    <Card className="p-4 space-y-3 border-emerald-200/80 bg-emerald-50/30 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <LayoutTemplate className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <h2 className="text-xs font-bold text-slate-900 dark:text-white">
-            Mẫu bài viết IELTS chuẩn SEO (có sẵn khung H2/H3, FAQ &amp; Box Bài tập luyện thêm)
-          </h2>
-        </div>
-        <span className="text-[11px] text-slate-500">Bấm chọn để chèn nhanh khung bài</span>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {BLOG_TEMPLATES.map((tpl) => (
-          <button
-            key={tpl.id}
-            type="button"
-            onClick={() => onApplyTemplate(tpl)}
-            className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-500 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-600 cursor-pointer"
-          >
-            <div className="flex w-full items-center justify-between gap-1">
-              <span className="text-xs font-bold text-slate-900 dark:text-white">
-                {tpl.nameVi}
-              </span>
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+        <LayoutTemplate size={16} /> {label}
+      </Button>
+      {open && (
+        <AdminDialog label={label} onClose={() => setOpen(false)}>
+          <div className="max-h-full w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl bg-surface p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">{label}</h2>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>{en ? "Cancel" : "Hủy"}</Button>
             </div>
-            <p className="line-clamp-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-              {tpl.shortDescVi}
-            </p>
-          </button>
-        ))}
-      </div>
-    </Card>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {BLOG_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => {
+                    onApplyTemplate(tpl);
+                    setOpen(false);
+                  }}
+                  className="flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-border p-3 text-left hover:border-primary"
+                >
+                  <strong>{tpl.nameVi}</strong>
+                  <span className="text-sm text-muted-foreground">{tpl.shortDescVi}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </AdminDialog>
+      )}
+    </>
   );
 }
 
@@ -100,7 +104,7 @@ export function BlogQualityGatePanel({
 
   return (
     <Card className="p-5 space-y-3.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck
             className={`h-4 w-4 ${
@@ -286,11 +290,11 @@ export function InternalLinkSuggestionsPanel({
 
   return (
     <Card className="p-5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Link2 className="h-4 w-4 text-emerald-600" />
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-            Gợi ý Link nội bộ tự động
+            Gợi ý liên kết nội bộ
           </h2>
         </div>
       </div>
@@ -316,10 +320,11 @@ export function InternalLinkSuggestionsPanel({
           <button
             key={tab.id}
             type="button"
+            aria-pressed={kindFilter === tab.id}
             onClick={() => setKindFilter(tab.id)}
             className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
               kindFilter === tab.id
-                ? "bg-emerald-600 text-white"
+                ? "bg-primary text-primary-foreground"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
             }`}
           >
@@ -328,7 +333,7 @@ export function InternalLinkSuggestionsPanel({
         ))}
       </div>
 
-      <div className="space-y-2 max-h-[320px] overflow-y-auto pr-0.5">
+      <div className="space-y-2">
         {visible.length === 0 ? (
           <p className="py-4 text-center text-xs text-slate-500">
             Chưa có gợi ý phù hợp trong nhóm này.
@@ -363,7 +368,7 @@ export function InternalLinkSuggestionsPanel({
                     size="sm"
                     variant="outline"
                     onClick={() => onInsertLink(item)}
-                    className="h-7 shrink-0 px-2 text-[11px]"
+                    className="min-h-11 shrink-0 px-2 text-sm"
                   >
                     <Plus className="h-3 w-3" /> Chèn
                   </Button>
