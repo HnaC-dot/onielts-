@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   AlertTriangle,
   ArrowDown,
@@ -73,6 +74,14 @@ export interface QuestionGroupRendererProps {
   activeQuestionId?: string | null;
   activeEvidenceQuestion?: number | null;
   matchedEvidenceQuestionIds?: ReadonlySet<string>;
+  /** When true (Reading/Listening Pen Mode), gap-fill text inputs render as Scribble-immune display pills until tapped by finger/mouse */
+  penMode?: boolean;
+  /** Controlled active gap-fill slot key currently mounted as a live <input> in Pen Mode */
+  penEditingSlotKey?: string | null;
+  /** Synchronously open a gap-fill blank for typing (must run inside a finger/mouse click gesture for iPadOS keyboard) */
+  onOpenPenGapEdit?: (slotKey: string, questionId: string) => void;
+  /** Close/dismiss the currently open gap-fill <input> in Pen Mode */
+  onClosePenGapEdit?: (slotKey?: string, options?: { clearActiveQuestion?: boolean }) => void;
 }
 
 function renderFormattedText(text: string): React.ReactNode {
@@ -181,11 +190,16 @@ export function QuestionGroupRenderer({
   activeEvidenceQuestion = null,
   matchedEvidenceQuestionIds,
   fontSize = "base",
+  penMode = false,
+  penEditingSlotKey,
+  onOpenPenGapEdit,
+  onClosePenGapEdit,
 }: QuestionGroupRendererProps) {
   const [activeDiagramQuestion, setActiveDiagramQuestion] = useState<string | null>(null);
   const [armedOptionId, setArmedOptionId] = useState<string | null>(null);
   const [dragOverQuestionId, setDragOverQuestionId] = useState<string | null>(null);
   const [explainLangOverride, setExplainLangOverride] = useState<"vi" | "en" | null>(null);
+  const [localPenEditingSlotKey, setLocalPenEditingSlotKey] = useState<string | null>(null);
 
   // Responsive typography scale bound to A- / A / A+ toolbar control (#05)
   const bodySizeCls =
@@ -234,6 +248,59 @@ export function QuestionGroupRenderer({
 
   const isGraded = Boolean(graded);
   const isLocked = isGraded || disabled;
+  const isPenGapPillMode = Boolean(penMode && !isLocked);
+  const resolvedPenEditingSlotKey =
+    penEditingSlotKey !== undefined ? penEditingSlotKey : localPenEditingSlotKey;
+
+  const handlePenPillPointerDown = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.dataset.lastPointerType = e.pointerType;
+  }, []);
+
+  const openPenGapSlot = useCallback(
+    (slotKey: string, questionId: string, triggerEl?: HTMLButtonElement | null) => {
+      if (isLocked) return;
+      if (triggerEl?.dataset.lastPointerType === "pen") {
+        delete triggerEl.dataset.lastPointerType;
+        return;
+      }
+      if (triggerEl) {
+        delete triggerEl.dataset.lastPointerType;
+      }
+      if (onOpenPenGapEdit) {
+        onOpenPenGapEdit(slotKey, questionId);
+        return;
+      }
+      flushSync(() => {
+        setLocalPenEditingSlotKey(slotKey);
+      });
+      const escaped =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(slotKey)
+          : slotKey;
+      const input = document.querySelector<HTMLInputElement>(`[data-pen-gap-input="${escaped}"]`);
+      if (input && !input.disabled) {
+        input.focus();
+        const len = input.value.length;
+        try {
+          input.setSelectionRange(len, len);
+        } catch {
+          // Ignore on unsupported input types
+        }
+      }
+    },
+    [isLocked, onOpenPenGapEdit],
+  );
+
+  const closePenGapSlot = useCallback(
+    (slotKey?: string, options?: { clearActiveQuestion?: boolean }) => {
+      if (onClosePenGapEdit) {
+        onClosePenGapEdit(slotKey, options);
+        return;
+      }
+      setLocalPenEditingSlotKey((prev) => (!slotKey || prev === slotKey ? null : prev));
+    },
+    [onClosePenGapEdit],
+  );
   const rangeLabel =
     group.questionRange.start === group.questionRange.end
       ? isEn
@@ -670,6 +737,11 @@ export function QuestionGroupRenderer({
       : "border-slate-300 bg-white text-slate-900 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
 
     const isActive = activeQuestionId === q.id;
+    const slotKey = q.id;
+    const isPenEditingThis = isPenGapPillMode && resolvedPenEditingSlotKey === slotKey;
+    const ariaLabel = isEn ? `Answer for question ${q.number}` : `Đáp án câu ${q.number}`;
+    const placeholderText = isLocked ? "" : isEn ? "Type answer" : "Nhập đáp án";
+
     return (
       <span
         id={`question-card-${q.id}`}
@@ -696,16 +768,85 @@ export function QuestionGroupRenderer({
               />
             )
           )}
-          <input
-            type="text"
-            disabled={isLocked}
-            value={val}
-            onChange={(e) => onAnswerChange(q.id, e.target.value)}
-            aria-label={isEn ? `Answer for question ${q.number}` : `Đáp án câu ${q.number}`}
-            aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
-            placeholder={isLocked ? "" : isEn ? "Type answer" : "Nhập đáp án"}
-            className={`w-36 sm:w-40 max-w-full rounded-lg border px-2.5 font-semibold transition focus:outline-none ${inlineInputSizeCls} ${borderCls}`}
-          />
+          {isPenGapPillMode && !isPenEditingThis ? (
+            <button
+              type="button"
+              data-pen-gap-trigger="true"
+              data-pen-gap-slot={slotKey}
+              aria-label={ariaLabel}
+              onPointerDown={handlePenPillPointerDown}
+              onClick={(e) => openPenGapSlot(slotKey, q.id, e.currentTarget)}
+              className={`inline-flex w-36 sm:w-40 max-w-full items-center rounded-lg border px-2.5 text-left font-semibold transition focus:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-500/20 cursor-pointer ${inlineInputSizeCls} ${borderCls}`}
+            >
+              <span
+                className={`block w-full truncate ${
+                  val ? "" : "font-normal text-slate-400 dark:text-slate-500"
+                }`}
+              >
+                {val || placeholderText}
+              </span>
+            </button>
+          ) : isPenEditingThis ? (
+            <span
+              data-pen-gap-editor="true"
+              className="relative inline-flex w-36 sm:w-40 max-w-full items-center"
+            >
+              <input
+                type="text"
+                data-pen-gap-input={slotKey}
+                disabled={isLocked}
+                value={val}
+                enterKeyHint="done"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                onChange={(e) => onAnswerChange(q.id, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === "Escape") {
+                    e.preventDefault();
+                    closePenGapSlot(slotKey, { clearActiveQuestion: true });
+                  }
+                }}
+                onBlur={(e) => {
+                  const nextTarget = e.relatedTarget;
+                  if (
+                    nextTarget instanceof Element &&
+                    nextTarget.closest('[data-pen-gap-editor="true"]')
+                  ) {
+                    return;
+                  }
+                  closePenGapSlot(slotKey);
+                }}
+                aria-label={ariaLabel}
+                aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
+                placeholder={placeholderText}
+                className={`w-full rounded-lg border pl-2.5 pr-8 font-semibold transition focus:outline-none ${inlineInputSizeCls} ${borderCls}`}
+              />
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={isEn ? "Done typing" : "Xong"}
+                title={isEn ? "Done typing" : "Xong"}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => closePenGapSlot(slotKey, { clearActiveQuestion: true })}
+                className="absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md bg-emerald-600 text-white transition hover:bg-emerald-700 cursor-pointer"
+              >
+                <Check className="h-3.5 w-3.5 stroke-[2.75]" />
+              </button>
+            </span>
+          ) : (
+            <input
+              type="text"
+              disabled={isLocked}
+              value={val}
+              onChange={(e) => onAnswerChange(q.id, e.target.value)}
+              aria-label={ariaLabel}
+              aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
+              placeholder={placeholderText}
+              className={`w-36 sm:w-40 max-w-full rounded-lg border px-2.5 font-semibold transition focus:outline-none ${inlineInputSizeCls} ${borderCls}`}
+            />
+          )}
         </span>
         {!isLocked && warning.wordCount > 0 && effectiveLimit?.maxWords ? (
           <span
@@ -2316,6 +2457,37 @@ export function QuestionGroupRenderer({
           const warning = checkWordLimitSoftWarning(val, effectiveLimit, isEn);
 
           const isActive = activeQuestionId === q.id;
+          const slotKey = q.id;
+          const isPenEditingThis = isPenGapPillMode && resolvedPenEditingSlotKey === slotKey;
+          const shortAriaLabel = isEn
+            ? `Answer for question ${q.number}`
+            : `Đáp án câu ${q.number}`;
+          const shortPlaceholder = isLocked
+            ? ""
+            : isEn
+            ? "Type your answer..."
+            : "Nhập câu trả lời...";
+          const shortSizeCls =
+            fontSize === "sm"
+              ? "text-base lg:text-xs"
+              : fontSize === "lg"
+              ? "text-base"
+              : "text-base lg:text-sm";
+          const shortStateCls = detail
+            ? detail.isCorrect
+              ? "border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-100"
+              : "border-red-400 bg-red-50/70 text-red-950 dark:border-red-700 dark:bg-red-950/40 dark:text-red-100"
+            : warning.exceeded
+            ? "border-amber-500 bg-amber-50/50 text-slate-900 ring-2 ring-amber-400/30 dark:bg-amber-950/30 dark:text-white"
+            : "border-slate-200 bg-white text-slate-900 focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white";
+          const shortPromptContent = renderFormattedText(
+            cleanShortAnswerPrompt(
+              stripLegacyPromptPrefix(q.prompt),
+              q.number,
+              isEn
+            )
+          );
+
           return (
             <div
               key={q.id}
@@ -2339,49 +2511,99 @@ export function QuestionGroupRenderer({
                   <span className="mt-0.5 inline-flex shrink-0">
                     {renderQuestionNumberBadge(q)}
                   </span>
-                  <label htmlFor={`input-${q.id}`} data-annotatable>
-                    {renderFormattedText(
-                      cleanShortAnswerPrompt(
-                        stripLegacyPromptPrefix(q.prompt),
-                        q.number,
-                        isEn
-                      )
-                    )}
-                  </label>
+                  {isPenGapPillMode ? (
+                    <span data-annotatable>{shortPromptContent}</span>
+                  ) : (
+                    <label htmlFor={`input-${q.id}`} data-annotatable>
+                      {shortPromptContent}
+                    </label>
+                  )}
                 </div>
                 {renderFlagButton(q)}
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 sm:pl-8">
-                <input
-                  id={`input-${q.id}`}
-                  type="text"
-                  disabled={isLocked}
-                  value={val}
-                  onChange={(e) => onAnswerChange(q.id, e.target.value)}
-                  aria-label={
-                    isEn
-                      ? `Answer for question ${q.number}`
-                      : `Đáp án câu ${q.number}`
-                  }
-                  aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
-                  placeholder={isLocked ? "" : isEn ? "Type your answer..." : "Nhập câu trả lời..."}
-                  className={`min-h-[44px] w-full max-w-md rounded-xl border px-3.5 py-2 font-medium transition focus:outline-none ${
-                    fontSize === "sm"
-                      ? "text-base lg:text-xs"
-                      : fontSize === "lg"
-                      ? "text-base"
-                      : "text-base lg:text-sm"
-                  } ${
-                    detail
-                      ? detail.isCorrect
-                        ? "border-emerald-500 bg-emerald-50/70 text-emerald-950 dark:border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-100"
-                        : "border-red-400 bg-red-50/70 text-red-950 dark:border-red-700 dark:bg-red-950/40 dark:text-red-100"
-                      : warning.exceeded
-                      ? "border-amber-500 bg-amber-50/50 text-slate-900 ring-2 ring-amber-400/30 dark:bg-amber-950/30 dark:text-white"
-                      : "border-slate-200 bg-white text-slate-900 focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  }`}
-                />
+              <div className="mt-3 flex flex-wrap items-center gap-2 sm:pl-8" data-pen-ignore-text="true">
+                {isPenGapPillMode && !isPenEditingThis ? (
+                  <button
+                    type="button"
+                    data-pen-gap-trigger="true"
+                    data-pen-gap-slot={slotKey}
+                    aria-label={shortAriaLabel}
+                    onPointerDown={handlePenPillPointerDown}
+                    onClick={(e) => openPenGapSlot(slotKey, q.id, e.currentTarget)}
+                    className={`inline-flex min-h-[44px] w-full max-w-md items-center rounded-xl border px-3.5 py-2 text-left font-medium transition focus:outline-none focus-visible:border-emerald-600 cursor-pointer ${shortSizeCls} ${shortStateCls}`}
+                  >
+                    <span
+                      className={`block w-full truncate ${
+                        val ? "" : "font-normal text-slate-400 dark:text-slate-500"
+                      }`}
+                    >
+                      {val || shortPlaceholder}
+                    </span>
+                  </button>
+                ) : isPenEditingThis ? (
+                  <div
+                    data-pen-gap-editor="true"
+                    className="relative flex w-full max-w-md items-center"
+                  >
+                    <input
+                      id={`input-${q.id}`}
+                      data-pen-gap-input={slotKey}
+                      type="text"
+                      disabled={isLocked}
+                      value={val}
+                      enterKeyHint="done"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      onChange={(e) => onAnswerChange(q.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === "Escape") {
+                          e.preventDefault();
+                          closePenGapSlot(slotKey, { clearActiveQuestion: true });
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const nextTarget = e.relatedTarget;
+                        if (
+                          nextTarget instanceof Element &&
+                          nextTarget.closest('[data-pen-gap-editor="true"]')
+                        ) {
+                          return;
+                        }
+                        closePenGapSlot(slotKey);
+                      }}
+                      aria-label={shortAriaLabel}
+                      aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
+                      placeholder={shortPlaceholder}
+                      className={`min-h-[44px] w-full rounded-xl border pl-3.5 pr-11 py-2 font-medium transition focus:outline-none ${shortSizeCls} ${shortStateCls}`}
+                    />
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-label={isEn ? "Done typing" : "Xong"}
+                      title={isEn ? "Done typing" : "Xong"}
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => closePenGapSlot(slotKey, { clearActiveQuestion: true })}
+                      className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-700 cursor-pointer"
+                    >
+                      <Check className="h-4 w-4 stroke-[2.75]" />
+                    </button>
+                  </div>
+                ) : (
+                  <input
+                    id={`input-${q.id}`}
+                    type="text"
+                    disabled={isLocked}
+                    value={val}
+                    onChange={(e) => onAnswerChange(q.id, e.target.value)}
+                    aria-label={shortAriaLabel}
+                    aria-invalid={warning.exceeded || (detail ? !detail.isCorrect : undefined)}
+                    placeholder={shortPlaceholder}
+                    className={`min-h-[44px] w-full max-w-md rounded-xl border px-3.5 py-2 font-medium transition focus:outline-none ${shortSizeCls} ${shortStateCls}`}
+                  />
+                )}
                 {!isLocked && warning.wordCount > 0 && effectiveLimit?.maxWords ? (
                   <span
                     role="status"
@@ -2462,10 +2684,13 @@ export function QuestionGroupRenderer({
     }`;
     const isHotspotActive =
       activeDiagramQuestion === question.id || activeQuestionId === question.id;
+    const hotspotSlotKey = `hotspot:${question.id}`;
+    const isHotspotPenEditing = isPenGapPillMode && resolvedPenEditingSlotKey === hotspotSlotKey;
     return (
       <div
         data-hotspot-question={question.id}
         data-active-hotspot={isHotspotActive ? "true" : undefined}
+        data-pen-ignore-text="true"
         onFocus={() => setActiveDiagramQuestion(question.id)}
         className={`flex items-center gap-1 rounded bg-white p-1 text-xs text-slate-950 shadow ${
           detail
@@ -2484,6 +2709,66 @@ export function QuestionGroupRenderer({
             {value && !options.some((option) => option.value === value) && <option value={value}>{value}</option>}
             {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
+        ) : isPenGapPillMode && !isHotspotPenEditing ? (
+          <button
+            type="button"
+            data-pen-gap-trigger="true"
+            data-pen-gap-slot={hotspotSlotKey}
+            aria-label={label}
+            onPointerDown={handlePenPillPointerDown}
+            onClick={(e) => {
+              setActiveDiagramQuestion(question.id);
+              openPenGapSlot(hotspotSlotKey, question.id, e.currentTarget);
+            }}
+            className={`${controlClass} inline-flex min-h-[26px] items-center truncate text-left cursor-pointer`}
+          >
+            <span className={`block w-full truncate ${value ? "" : "text-slate-400"}`}>
+              {value || "—"}
+            </span>
+          </button>
+        ) : isHotspotPenEditing ? (
+          <span data-pen-gap-editor="true" className="inline-flex items-center gap-0.5">
+            <input
+              data-pen-gap-input={hotspotSlotKey}
+              aria-label={label}
+              className={controlClass}
+              disabled={isLocked}
+              value={value}
+              enterKeyHint="done"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === "Escape") {
+                  e.preventDefault();
+                  closePenGapSlot(hotspotSlotKey, { clearActiveQuestion: true });
+                }
+              }}
+              onBlur={(e) => {
+                const nextTarget = e.relatedTarget;
+                if (
+                  nextTarget instanceof Element &&
+                  nextTarget.closest('[data-pen-gap-editor="true"]')
+                ) {
+                  return;
+                }
+                closePenGapSlot(hotspotSlotKey);
+              }}
+            />
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={isEn ? "Done typing" : "Xong"}
+              title={isEn ? "Done typing" : "Xong"}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => closePenGapSlot(hotspotSlotKey, { clearActiveQuestion: true })}
+              className="inline-flex h-5 w-5 items-center justify-center rounded bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+            >
+              <Check className="h-3 w-3 stroke-[2.75]" />
+            </button>
+          </span>
         ) : (
           <input aria-label={label} className={controlClass} disabled={isLocked} value={value}
             onChange={(e) => setValue(e.target.value)} />

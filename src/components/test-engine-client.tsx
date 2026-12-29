@@ -21,6 +21,7 @@ import { ExamLeaveDialog, useExamLeaveGuard } from "./exam/exam-leave-guard";
 import { invalidateCompletedTestsCache } from "./exam/completed-test-badge";
 import type { ListeningEvidence } from "@/lib/types";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import {
@@ -379,6 +380,8 @@ function ExamSession({
   const [isFocusLocked, setIsFocusLocked] = useState(false);
   const [lockHintSignal, setLockHintSignal] = useState(0);
   const [penMode, setPenMode] = useState(false);
+  const [penEditingSlotKey, setPenEditingSlotKey] = useState<string | null>(null);
+  const penEditingSlotKeyRef = useRef<string | null>(null);
 
   // Auto-save & submission state
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "local" | "synced" | "conflict">("idle");
@@ -460,10 +463,115 @@ function ExamSession({
       : activeSectionIdx;
 
   const currentSection = test.sections[effectiveSectionIdx] ?? test.sections[0];
+  const penSectionKey = `${currentSection?.id ?? effectiveSectionIdx}:${practiceMode}:${activeGroupEntry?.group.id ?? "all"}`;
   const penController = usePenModeController({
     enabled: penMode,
-    sectionKey: `${currentSection?.id ?? effectiveSectionIdx}:${practiceMode}:${activeGroupEntry?.group.id ?? "all"}`,
+    sectionKey: penSectionKey,
   });
+
+  const handleOpenPenGapEdit = useCallback((slotKey: string, targetQuestionId: string) => {
+    penEditingSlotKeyRef.current = slotKey;
+    flushSync(() => {
+      setPenEditingSlotKey(slotKey);
+      setQuestionId(targetQuestionId);
+    });
+    const escaped =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(slotKey)
+        : slotKey;
+    const input = document.querySelector<HTMLInputElement>(
+      `[data-pen-gap-input="${escaped}"]`,
+    );
+    if (input && !input.disabled) {
+      input.focus();
+      const len = input.value.length;
+      try {
+        input.setSelectionRange(len, len);
+      } catch {
+        // Ignore if input type does not support setSelectionRange
+      }
+    }
+  }, []);
+
+  const handleClosePenGapEdit = useCallback(
+    (slotKey?: string, options?: { clearActiveQuestion?: boolean }) => {
+      setPenEditingSlotKey((prev) => {
+        if (slotKey && prev !== slotKey) return prev;
+        penEditingSlotKeyRef.current = null;
+        return null;
+      });
+      if (options?.clearActiveQuestion) {
+        setQuestionId("");
+      }
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable)
+      ) {
+        active.blur();
+      }
+    },
+    [],
+  );
+
+  const dismissPenGapEditSync = useCallback(() => {
+    if (penEditingSlotKeyRef.current !== null) {
+      penEditingSlotKeyRef.current = null;
+      flushSync(() => {
+        setPenEditingSlotKey(null);
+        setQuestionId("");
+      });
+    }
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      (active.tagName === "INPUT" ||
+        active.tagName === "TEXTAREA" ||
+        active.tagName === "SELECT" ||
+        active.isContentEditable)
+    ) {
+      active.blur();
+    }
+  }, []);
+
+  // Reset active Pen Mode gap-fill editor when toggling Pen Mode, grading, or switching section/group
+  useEffect(() => {
+    if (penEditingSlotKeyRef.current !== null) {
+      penEditingSlotKeyRef.current = null;
+      const frameId = window.requestAnimationFrame(() => {
+        setPenEditingSlotKey(null);
+      });
+      return () => window.cancelAnimationFrame(frameId);
+    }
+  }, [penMode, graded, penSectionKey]);
+
+  // While a gap-fill input is open in Pen Mode, tapping outside (even static user-select:none text on iPadOS)
+  // or touching Apple Pencil anywhere immediately dismisses the input and closes the keyboard.
+  useEffect(() => {
+    if (!penMode || !penEditingSlotKey) return;
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (event.pointerType === "pen") {
+        dismissPenGapEditSync();
+        return;
+      }
+      if (
+        target?.closest(
+          '[data-pen-gap-editor="true"], [data-pen-gap-trigger="true"], input, textarea, select',
+        )
+      ) {
+        return;
+      }
+      dismissPenGapEditSync();
+    };
+    document.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+    };
+  }, [penMode, penEditingSlotKey, dismissPenGapEditSync]);
 
   const currentSectionGroups = useMemo(() => {
     const found = sectionGroupsList[effectiveSectionIdx];
@@ -2503,8 +2611,8 @@ function ExamSession({
               isEn={isEn}
               compactHint={
                 isEn
-                  ? "Draw on passage & questions · Tap answers normally"
-                  : "Vẽ được cả bài đọc & câu hỏi · Vẫn bấm chọn/gõ đáp án bình thường"
+                  ? "Pen to draw · Tap blanks with finger to type"
+                  : "Bút để vẽ/khoanh · Dùng tay chạm ô trống để bật bàn phím"
               }
             />
           </div>
@@ -3084,6 +3192,7 @@ function ExamSession({
                 onEnableChange={setPenMode}
                 controller={penController}
                 surfaceId="passage"
+                onDismissActiveInput={dismissPenGapEditSync}
                 testId={test.id || test.slug}
                 passageIndex={effectiveSectionIdx}
                 isEn={isEn}
@@ -3210,6 +3319,7 @@ function ExamSession({
               controller={penController}
               surfaceId="questions"
               allowInteractiveControls
+              onDismissActiveInput={dismissPenGapEditSync}
               testId={test.id || test.slug}
               passageIndex={
                 practiceMode === "group" && activeGroupEntry
@@ -3263,6 +3373,10 @@ function ExamSession({
                 activeQuestionId={questionId || null}
                 activeEvidenceQuestion={activeEvidenceQuestion}
                 matchedEvidenceQuestionIds={matchedEvidenceQuestionIds}
+                penMode={penMode}
+                penEditingSlotKey={penEditingSlotKey}
+                onOpenPenGapEdit={handleOpenPenGapEdit}
+                onClosePenGapEdit={handleClosePenGapEdit}
               />
               </AnnotationSurface>
             ))}

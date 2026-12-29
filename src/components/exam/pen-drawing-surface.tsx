@@ -39,12 +39,28 @@ import {
 
 const FORM_CONTROL_SELECTOR =
   'input, textarea, select, option, [contenteditable="true"]';
+const GAP_TRIGGER_SELECTOR = '[data-pen-gap-trigger="true"]';
+const GAP_EDITOR_SELECTOR = '[data-pen-gap-editor="true"]';
 const INTERACTIVE_CLICK_SELECTOR =
   'button, a, label, summary, [role="radio"], [role="checkbox"], [role="option"], [data-pen-ignore="true"]';
 const IGNORED_TEXT_SELECTOR =
   '[data-annotation-ui="true"], [data-pen-ignore-text="true"], [data-pen-layer="true"], input, textarea, select, option, details';
 const DRAG_THRESHOLD_PX = 5;
 const MAX_CHAR_ANCHOR_DIST_PX = 44;
+
+function blurActiveFormControl(): void {
+  if (typeof document === "undefined") return;
+  const active = document.activeElement;
+  if (
+    active instanceof HTMLElement &&
+    (active.tagName === "INPUT" ||
+      active.tagName === "TEXTAREA" ||
+      active.tagName === "SELECT" ||
+      active.isContentEditable)
+  ) {
+    active.blur();
+  }
+}
 
 export interface PenSurfaceHandle {
   undo: () => boolean;
@@ -91,6 +107,8 @@ export interface PenDrawingSurfaceProps {
   controller?: PenModeController;
   /** Unique ID within a shared controller (e.g. "passage" | "questions") */
   surfaceId?: string;
+  /** Optional callback to synchronously dismiss an open gap-fill text input before drawing */
+  onDismissActiveInput?: () => void;
   children: React.ReactNode;
 }
 
@@ -836,6 +854,7 @@ export function PenDrawingSurface({
   allowInteractiveControls = false,
   controller,
   surfaceId,
+  onDismissActiveInput,
   children,
 }: PenDrawingSurfaceProps) {
   const ownerId = useAuthOwnerId();
@@ -898,6 +917,16 @@ export function PenDrawingSurface({
   const eraserPreSnapshotRef = useRef<PenStroke[] | null>(null);
   const pendingInteractiveRef = useRef<PendingInteractiveGesture | null>(null);
   const suppressNextClickRef = useRef(false);
+  const onDismissActiveInputRef = useRef(onDismissActiveInput);
+
+  useEffect(() => {
+    onDismissActiveInputRef.current = onDismissActiveInput;
+  }, [onDismissActiveInput]);
+
+  const dismissActiveTextInput = useCallback(() => {
+    onDismissActiveInputRef.current?.();
+    blurActiveFormControl();
+  }, []);
 
   useEffect(() => {
     anchorBoxesRef.current = anchorBoxes;
@@ -923,12 +952,13 @@ export function PenDrawingSurface({
     sharedPenPrefs.palmRejection = localPalmRejection;
   }, [hasController, localTool, localPenColor, localHighlighterColor, localPalmRejection]);
 
-  // Clear any lingering browser text selection & dismiss stylus toast when Pen Mode turns ON
+  // Clear any lingering browser text selection, active text focus & dismiss stylus toast when Pen Mode turns ON
   useEffect(() => {
     if (!enabled) return;
     if (typeof window !== "undefined") {
       window.getSelection()?.removeAllRanges();
     }
+    blurActiveFormControl();
     dismissedStylusPromptSessions.add(testId);
     const frameId = window.requestAnimationFrame(() => {
       setShowStylusToast(false);
@@ -1074,15 +1104,35 @@ export function PenDrawingSurface({
       const singleFingerDraw = !palmRejection && event.touches.length === 1;
       if (!stylus && !singleFingerDraw) return;
 
+      const target = event.target instanceof Element ? event.target : null;
+
+      if (stylus) {
+        // Apple Pencil is strictly for drawing/highlighting/erasing around & across gap-fill blanks:
+        // synchronously dismiss/blur any active text input first so iPadOS Scribble never captures strokes.
+        dismissActiveTextInput();
+        if (allowInteractiveControls) {
+          const isGapControl =
+            Boolean(target?.closest(FORM_CONTROL_SELECTOR)) ||
+            Boolean(target?.closest(GAP_TRIGGER_SELECTOR)) ||
+            Boolean(target?.closest(GAP_EDITOR_SELECTOR));
+          if (!isGapControl && target?.closest(INTERACTIVE_CLICK_SELECTOR)) {
+            return;
+          }
+        }
+        event.preventDefault();
+        return;
+      }
+
       if (allowInteractiveControls) {
-        const target = event.target instanceof Element ? event.target : null;
         if (
           target?.closest(FORM_CONTROL_SELECTOR) ||
+          target?.closest(GAP_EDITOR_SELECTOR) ||
           target?.closest(INTERACTIVE_CLICK_SELECTOR)
         ) {
           return;
         }
       }
+      dismissActiveTextInput();
       event.preventDefault();
     };
 
@@ -1092,9 +1142,12 @@ export function PenDrawingSurface({
       const singleFingerDraw = !palmRejection && event.touches.length === 1;
       if (!stylus && !singleFingerDraw) return;
 
-      if (allowInteractiveControls) {
+      if (!stylus && allowInteractiveControls) {
         const target = event.target instanceof Element ? event.target : null;
-        if (target?.closest(FORM_CONTROL_SELECTOR)) {
+        if (
+          target?.closest(FORM_CONTROL_SELECTOR) ||
+          target?.closest(GAP_EDITOR_SELECTOR)
+        ) {
           return;
         }
       }
@@ -1107,7 +1160,7 @@ export function PenDrawingSurface({
       targetEl.removeEventListener("touchstart", handleTouchStart);
       targetEl.removeEventListener("touchmove", handleTouchMove);
     };
-  }, [enabled, palmRejection, hasMeasuredSize, allowInteractiveControls]);
+  }, [enabled, palmRejection, hasMeasuredSize, allowInteractiveControls, dismissActiveTextInput]);
 
   const handleUndo = useCallback((): boolean => {
     const stack = undoStackRef.current;
@@ -1279,24 +1332,60 @@ export function PenDrawingSurface({
       if (!enabled || !isPointerAllowed(e)) return;
       if (activePointerIdRef.current !== null || pendingInteractiveRef.current !== null) return;
 
+      const isPen = e.pointerType === "pen";
+      const target = e.target instanceof Element ? e.target : null;
+
+      if (isPen) {
+        dismissActiveTextInput();
+      }
+
       if (allowInteractiveControls) {
-        const target = e.target instanceof Element ? e.target : null;
-        // Never intercept text inputs, textareas, selects, or contenteditable fields
-        if (target?.closest(FORM_CONTROL_SELECTOR)) {
-          return;
+        const isGapControl =
+          Boolean(target?.closest(FORM_CONTROL_SELECTOR)) ||
+          Boolean(target?.closest(GAP_TRIGGER_SELECTOR)) ||
+          Boolean(target?.closest(GAP_EDITOR_SELECTOR));
+
+        if (isPen) {
+          // Apple Pencil draws directly on/around gap-fill controls without focusing or opening them.
+          // Non-gap buttons (TFNG, MCQ, Flag, Bank) keep the 5px drag threshold.
+          if (!isGapControl && target?.closest(INTERACTIVE_CLICK_SELECTOR)) {
+            pendingInteractiveRef.current = {
+              pointerId: e.pointerId,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              pressure: e.pressure,
+              isPen: true,
+            };
+            return;
+          }
+          if (isGapControl) {
+            suppressNextClickRef.current = true;
+          }
+        } else {
+          // Finger / Mouse: never intercept active text inputs or gap-editor controls
+          if (
+            target?.closest(FORM_CONTROL_SELECTOR) ||
+            target?.closest(GAP_EDITOR_SELECTOR)
+          ) {
+            return;
+          }
+          // For answer buttons & gap-fill display pills, wait for a 5px drag before taking over
+          // so normal finger/mouse clicks cleanly open the keyboard or select answers.
+          if (target?.closest(INTERACTIVE_CLICK_SELECTOR)) {
+            pendingInteractiveRef.current = {
+              pointerId: e.pointerId,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              pressure: undefined,
+              isPen: false,
+            };
+            return;
+          }
         }
-        // For answer buttons (TFNG, MCQ, Flag, Bank, etc.), wait for a 5px drag before taking over
-        // so normal clicks/taps always select answers cleanly!
-        if (target?.closest(INTERACTIVE_CLICK_SELECTOR)) {
-          pendingInteractiveRef.current = {
-            pointerId: e.pointerId,
-            startClientX: e.clientX,
-            startClientY: e.clientY,
-            pressure: e.pointerType === "pen" ? e.pressure : undefined,
-            isPen: e.pointerType === "pen",
-          };
-          return;
-        }
+      }
+
+      if (!isPen) {
+        dismissActiveTextInput();
       }
 
       e.preventDefault();
@@ -1308,10 +1397,10 @@ export function PenDrawingSurface({
         e.pointerId,
         e.clientX,
         e.clientY,
-        e.pointerType === "pen" ? e.pressure : undefined
+        isPen ? e.pressure : undefined
       );
     },
-    [enabled, isPointerAllowed, allowInteractiveControls, beginStrokeAt]
+    [enabled, isPointerAllowed, allowInteractiveControls, beginStrokeAt, dismissActiveTextInput]
   );
 
   const handleDrawPointerMove = useCallback(

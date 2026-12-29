@@ -136,6 +136,12 @@ export function findFocusableQuestionControl(
     );
     if (textInput) return textInput;
 
+    // 1b. Pen Mode Scribble-immune gap-fill display pill trigger
+    const penGapTrigger = container.querySelector<HTMLButtonElement>(
+      'button[data-pen-gap-trigger="true"]:not([disabled])',
+    );
+    if (penGapTrigger) return penGapTrigger;
+
     // 2. Select dropdown (matching headings or hotspot select)
     const select = container.querySelector<HTMLSelectElement>("select:not([disabled])");
     if (select) return select;
@@ -170,8 +176,12 @@ export function findFocusableQuestionControl(
     }
 
     // 6. Diagram hotspot fallback (when a map/diagram hotspot owns the input)
+    const hotspotEscaped =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(questionId)
+        : questionId;
     const hotspotCtrl = document.querySelector<HTMLElement>(
-      `[data-hotspot-question="${typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(questionId) : questionId}"] input:not([disabled]), [data-hotspot-question="${typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(questionId) : questionId}"] select:not([disabled])`,
+      `[data-hotspot-question="${hotspotEscaped}"] input:not([disabled]), [data-hotspot-question="${hotspotEscaped}"] select:not([disabled]), [data-hotspot-question="${hotspotEscaped}"] button[data-pen-gap-trigger="true"]:not([disabled])`,
     );
     if (hotspotCtrl) return hotspotCtrl;
   }

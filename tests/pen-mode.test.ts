@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { QuestionGroupRenderer } from "@/components/exam/question-group-renderer";
+import type { QuestionGroup, TestQuestion } from "@/lib/types";
 import {
   buildCharAnchorKey,
   buildHighlighterPath,
@@ -383,6 +387,234 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
       expect(engineSrc).toContain("allowInteractiveControls");
       expect(engineSrc).toContain("Chế độ bút");
       expect(engineSrc).toContain("const [penMode, setPenMode] = useState(false)");
+    });
+  });
+
+  describe("5. iPadOS Scribble-immune gap-filling pills, stylus/finger separation & reliable dismiss", () => {
+    const noop = () => {};
+    const summaryGroup: QuestionGroup = {
+      id: "grp-summary",
+      type: "summary_completion",
+      questionRange: { start: 1, end: 2 },
+      questionIds: ["q1", "q2"],
+      instruction: "Complete the summary below.",
+      sharedContent: {
+        kind: "summary",
+        text: "The temple was built in {{1}} using local {{2}}.",
+      },
+    };
+    const summaryQuestions: TestQuestion[] = [
+      {
+        id: "q1",
+        number: 1,
+        type: "summary_completion",
+        prompt: "Built in {{1}}",
+        correctAnswers: ["1890"],
+        explanation_vi: "",
+        explanation_en: "",
+      },
+      {
+        id: "q2",
+        number: 2,
+        type: "summary_completion",
+        prompt: "Using local {{2}}",
+        correctAnswers: ["stone"],
+        explanation_vi: "",
+        explanation_en: "",
+      },
+    ];
+
+    const shortAnswerGroup: QuestionGroup = {
+      id: "grp-short",
+      type: "short_answer",
+      questionRange: { start: 3, end: 3 },
+      questionIds: ["q3"],
+      instruction: "Answer the question below.",
+    };
+    const shortAnswerQuestions: TestQuestion[] = [
+      {
+        id: "q3",
+        number: 3,
+        type: "short_answer",
+        prompt: "What material was used?",
+        correctAnswers: ["limestone"],
+        explanation_vi: "",
+        explanation_en: "",
+      },
+    ];
+
+    const diagramGroup: QuestionGroup = {
+      id: "grp-diagram",
+      type: "map_labelling",
+      questionRange: { start: 4, end: 4 },
+      questionIds: ["q4"],
+      instruction: "Label the diagram below.",
+      diagram: {
+        imageUrl: "/diagrams/sample.png",
+        alt: "Sample diagram",
+        hotspots: [{ questionId: "q4", questionNumber: 4, xPercent: 40, yPercent: 50 }],
+      },
+    };
+    const diagramQuestions: TestQuestion[] = [
+      {
+        id: "q4",
+        number: 4,
+        type: "map_labelling",
+        prompt: "Top chamber",
+        correctAnswers: ["valve"],
+        explanation_vi: "",
+        explanation_en: "",
+      },
+    ];
+
+    it("keeps normal <input> controls when Pen Mode is OFF", () => {
+      const html = renderToStaticMarkup(
+        createElement(QuestionGroupRenderer, {
+          group: summaryGroup,
+          questions: summaryQuestions,
+          answers: { q1: "1890", q2: "" },
+          flagged: {},
+          graded: null,
+          isEn: false,
+          penMode: false,
+          onAnswerChange: noop,
+          onAnswersPatch: noop,
+          onToggleFlag: noop,
+        })
+      );
+      expect(html).toContain("<input");
+      expect(html).not.toContain('data-pen-gap-trigger="true"');
+    });
+
+    it("renders ZERO live <input> elements across inline gap-fill, short answer & diagram hotspots while Pen Mode is ON and idle", () => {
+      const summaryHtml = renderToStaticMarkup(
+        createElement(QuestionGroupRenderer, {
+          group: summaryGroup,
+          questions: summaryQuestions,
+          answers: { q1: "1890", q2: "" },
+          flagged: {},
+          graded: null,
+          isEn: false,
+          penMode: true,
+          penEditingSlotKey: null,
+          onAnswerChange: noop,
+          onAnswersPatch: noop,
+          onToggleFlag: noop,
+        })
+      );
+      expect(summaryHtml).not.toContain("<input");
+      expect(summaryHtml).toContain('data-pen-gap-trigger="true"');
+      expect(summaryHtml).toContain('data-pen-gap-slot="q1"');
+      expect(summaryHtml).toContain('data-pen-gap-slot="q2"');
+      expect(summaryHtml).toContain("1890");
+      expect(summaryHtml).toContain("Nhập đáp án");
+
+      const shortHtml = renderToStaticMarkup(
+        createElement(QuestionGroupRenderer, {
+          group: shortAnswerGroup,
+          questions: shortAnswerQuestions,
+          answers: { q3: "limestone" },
+          flagged: {},
+          graded: null,
+          isEn: true,
+          penMode: true,
+          penEditingSlotKey: null,
+          onAnswerChange: noop,
+          onAnswersPatch: noop,
+          onToggleFlag: noop,
+        })
+      );
+      expect(shortHtml).not.toContain("<input");
+      expect(shortHtml).toContain('data-pen-gap-trigger="true"');
+      expect(shortHtml).toContain("limestone");
+      // Short answer prompt must not use <label htmlFor> in Pen Mode so stylus taps never trigger a synthetic click
+      expect(shortHtml).not.toContain('for="input-q3"');
+
+      const diagramHtml = renderToStaticMarkup(
+        createElement(QuestionGroupRenderer, {
+          group: diagramGroup,
+          questions: diagramQuestions,
+          answers: { q4: "valve" },
+          flagged: {},
+          graded: null,
+          isEn: true,
+          penMode: true,
+          penEditingSlotKey: null,
+          onAnswerChange: noop,
+          onAnswersPatch: noop,
+          onToggleFlag: noop,
+        })
+      );
+      expect(diagramHtml).not.toContain("<input");
+      expect(diagramHtml).toContain('data-pen-gap-slot="hotspot:q4"');
+      expect(diagramHtml).toContain('data-pen-gap-slot="q4"');
+    });
+
+    it("mounts ONLY the single active <input> with enterKeyHint=done & Done button while keeping sibling blanks as Scribble-immune pills", () => {
+      const html = renderToStaticMarkup(
+        createElement(QuestionGroupRenderer, {
+          group: summaryGroup,
+          questions: summaryQuestions,
+          answers: { q1: "1890", q2: "" },
+          flagged: {},
+          graded: null,
+          isEn: false,
+          penMode: true,
+          penEditingSlotKey: "q1",
+          onAnswerChange: noop,
+          onAnswersPatch: noop,
+          onToggleFlag: noop,
+        })
+      );
+      // q1 is mounted as a live <input> inside data-pen-gap-editor with Done button
+      expect(html).toContain('data-pen-gap-editor="true"');
+      expect(html).toContain('data-pen-gap-input="q1"');
+      expect(html.toLowerCase()).toContain('enterkeyhint="done"');
+      expect(html).toContain('aria-label="Xong"');
+      // Only 1 <input> exists in the whole group; q2 remains a Scribble-immune display pill
+      expect(html.match(/<input\b/g)?.length).toBe(1);
+      expect(html).toContain('data-pen-gap-slot="q2"');
+      expect(html).not.toContain('data-pen-gap-slot="q1"');
+    });
+
+    it("enforces synchronous flushSync focus, stylus-only blocking on gap controls, and outside-tap blur/dismiss contracts", () => {
+      const surfaceSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/pen-drawing-surface.tsx"),
+        "utf8"
+      );
+      const engineSrc = fs.readFileSync(
+        path.join(root, "src/components/test-engine-client.tsx"),
+        "utf8"
+      );
+      const rendererSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/question-group-renderer.tsx"),
+        "utf8"
+      );
+      const navSrc = fs.readFileSync(
+        path.join(root, "src/lib/exam-navigation.ts"),
+        "utf8"
+      );
+
+      // PenDrawingSurface blurs active form controls & intercepts stylus on gap triggers/editors before drawing
+      expect(surfaceSrc).toContain("function blurActiveFormControl");
+      expect(surfaceSrc).toContain('GAP_TRIGGER_SELECTOR = \'[data-pen-gap-trigger="true"]\'');
+      expect(surfaceSrc).toContain('GAP_EDITOR_SELECTOR = \'[data-pen-gap-editor="true"]\'');
+      expect(surfaceSrc).toContain("onDismissActiveInput?: () => void");
+      expect(surfaceSrc).toContain("dismissActiveTextInput()");
+
+      // QuestionGroupRenderer ignores pen pointerType clicks on display pills
+      expect(rendererSrc).toContain('triggerEl?.dataset.lastPointerType === "pen"');
+
+      // TestEngineClient uses flushSync for synchronous iPadOS keyboard focus & auto-dismisses on stylus/outside tap
+      expect(engineSrc).toContain('import { flushSync } from "react-dom"');
+      expect(engineSrc).toContain("handleOpenPenGapEdit");
+      expect(engineSrc).toContain("dismissPenGapEditSync");
+      expect(engineSrc).toContain("onDismissActiveInput={dismissPenGapEditSync}");
+      expect(engineSrc).toContain('document.addEventListener("pointerdown", handleOutsidePointerDown, true)');
+      expect(engineSrc).toContain("penEditingSlotKey={penEditingSlotKey}");
+
+      // Question navigator jump supports Pen Mode gap-fill display pills
+      expect(navSrc).toContain('button[data-pen-gap-trigger="true"]:not([disabled])');
     });
   });
 });
