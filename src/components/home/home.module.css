@@ -389,33 +389,7 @@
 .timer button > span:last-child { font: inherit; font-variant-numeric: tabular-nums; }
 .timer button > span:nth-child(2) { order: -1; }
 .timer [role="tooltip"], .timer :global(.animate-ping) { display: none; }
-.mascot {
-  --size: clamp(5rem, 11vw, 9.5rem);
-  width: var(--size);
-  height: var(--size);
-  float: right;
-  margin: 0 calc(var(--size) * -.48) 0 .75rem;
-}
-.mascot button[aria-haspopup] { width: var(--size); height: var(--size); }
-.mascot button[title]:last-of-type {
-  height: 2.75rem;
-  width: 2.75rem;
-  box-shadow: none;
-  background: none;
-  backdrop-filter: none;
-}
-.mascot button[title]:last-of-type svg {
-  padding: .25rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-}
-.benefits .mascot { margin-right: 0; }
-@media (max-width: 64rem) {
-  .mascot { margin-right: calc(var(--size) * -.4); }
-}
+.mascot:not(:empty) { float: right; margin-left: .75rem; }
 @media (max-width: 47.999rem) {
   .timer { margin-top: .5rem; }
 }
@@ -429,9 +403,6 @@ main:has(.home) ~ :global([data-home-timer]) {
 main:has(.home) ~ :global([data-home-timer]) button { min-width: 44px; min-height: 44px; }
 main:has(.home) ~ :global([data-home-timer]) input[type="number"] { font-size: 1rem; }
 main:has(.home) ~ :global([data-home-timer]) div:has(> button[aria-expanded]) { flex-wrap: wrap; }
-.mascot dialog { text-align: left; line-height: 1.5; }
-.mascot dialog :where(button, input) { min-height: 44px; }
-.mascot dialog :where(input, textarea) { font-size: 1rem; }
 @media (min-width: 48rem) and (max-width: 68rem) {
   .intro .actions > a { flex: 1 0 100%; }
   .intro .facts { column-gap: .75rem; font-size: .8125rem; }

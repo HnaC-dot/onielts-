@@ -1,6 +1,7 @@
 "use client";
 
 import type { UsageCheckResult } from "@/lib/usage-limits";
+import { reportMascotActivity } from "@/lib/mascot-activity";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -45,6 +46,7 @@ export default function WritingGeneratorPage() {
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
+    reportMascotActivity("working");
     setLoading(true);
     setError("");
     setLoginRequired(false);
@@ -70,6 +72,7 @@ export default function WritingGeneratorPage() {
         }
         setSample(null);
         setTask2Guide(data.guide);
+        if (data.guide) reportMascotActivity("complete");
         setTask2Cached(Boolean(data.cached));
         setTask2CacheSlug(typeof data.cacheSlug === "string" ? data.cacheSlug : undefined);
         return;
@@ -95,6 +98,7 @@ export default function WritingGeneratorPage() {
       }
       setTask2Guide(null);
       setSample(data.sample);
+      if (data.sample) reportMascotActivity("complete");
     } catch {
       setError("Lỗi kết nối máy chủ.");
     } finally {

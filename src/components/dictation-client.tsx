@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { DictationLesson } from "@/lib/types";
 import { diffDictationSentence, type DictationDiffResult } from "@/lib/srs";
+import { createMascotCheckReporter } from "@/lib/mascot-activity";
 import { pickSupportedAudioMimeType, speakEnglish } from "@/lib/audio-recorder";
 import { Card } from "./ui/card";
 import { Button, buttonVariants } from "./ui/button";
@@ -43,6 +44,7 @@ export function DictationClient({
   const [speed, setSpeed] = useState(0.95);
   const [typed, setTyped] = useState("");
   const [diff, setDiff] = useState<DictationDiffResult | null>(null);
+  const [reportCheck] = useState(createMascotCheckReporter);
   const [showAnswer, setShowAnswer] = useState(false);
 
   // Shadowing self-recording
@@ -182,7 +184,9 @@ export function DictationClient({
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
     if (!typed.trim()) return;
-    setDiff(diffDictationSentence(sentence.text, typed));
+    const result = diffDictationSentence(sentence.text, typed);
+    setDiff(result);
+    reportCheck(sentence, result.tokens.every((word) => word.status === "correct"));
   };
 
   const toggleShadowRecord = async () => {

@@ -52,6 +52,7 @@ import {
 import type { FlashcardItem, FlashcardSet, UserVocabStats } from "@/lib/types";
 import { buildAnkiCsv } from "@/lib/flashcard-csv";
 import { buildClozeQuestion, checkFlashcardClozeAnswer } from "@/lib/flashcard-quiz";
+import { reportMascotAnswer } from "@/lib/mascot-activity";
 import {
   buildMcqChoices,
   classifyCardEnergy,
@@ -794,6 +795,7 @@ export function FlashcardsClient({
       );
 
       // Update combo & audio cues immediately for snappy feel
+      reportMascotAnswer(params.isCorrect);
       const nextCombo = params.isCorrect ? combo + 1 : 0;
       setCombo(nextCombo);
       setMaxCombo((prev) => Math.max(prev, nextCombo));

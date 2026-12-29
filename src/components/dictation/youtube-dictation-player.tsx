@@ -39,6 +39,7 @@ import {
   type DictationProgressData,
 } from "@/lib/youtube-dictation";
 import type { YouTubeVideoMeta } from "@/lib/youtube-dictation-server";
+import { createMascotCheckReporter } from "@/lib/mascot-activity";
 import { Card } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -146,6 +147,7 @@ export function YouTubeDictationPlayer({
   // Dictation input & evaluation state
   const [typed, setTyped] = useState("");
   const [evaluation, setEvaluation] = useState<DictationEvalResult | null>(null);
+  const [reportCheck] = useState(createMascotCheckReporter);
   const [showFullSentence, setShowFullSentence] = useState(false);
 
   // Player controls
@@ -784,13 +786,14 @@ export function YouTubeDictationPlayer({
     if (!currentCue) return;
     const res = evaluateDictationInput(currentCue.text, typed);
     setEvaluation(res);
+    if (typed.trim()) reportCheck(currentCue, res.isExactMatch);
     if (res.isExactMatch) {
       setCompletedIndices((prev) =>
         prev.includes(safeIndex) ? prev : [...prev, safeIndex].sort((a, b) => a - b)
       );
       setShowPronunciationWords(true);
     }
-  }, [currentCue, typed, safeIndex]);
+  }, [currentCue, typed, safeIndex, reportCheck]);
 
   const handleHint = useCallback(() => {
     if (!currentCue) return;
@@ -1560,7 +1563,10 @@ export function YouTubeDictationPlayer({
                       setTyped(nextVal);
                       // Live-clear green exact match if user edits after matching
                       if (evaluation) {
-                        setEvaluation(evaluateDictationInput(currentCue.text, nextVal));
+                        const next = evaluateDictationInput(currentCue.text, nextVal);
+                        setEvaluation(next);
+                        // A live correction skips the Check button and enables Next immediately.
+                        if (next.isExactMatch && !evaluation.isExactMatch) reportCheck(currentCue, true);
                       }
                     }}
                     onKeyDown={(e) => {

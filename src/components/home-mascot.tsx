@@ -1,60 +1,31 @@
 "use client";
 
-import Image from "next/image";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft, Bug, ChevronRight, Dices, FileQuestion, Heart, Lightbulb, MessageCircle, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { feedbackTopics, type FeedbackTopic } from "@/lib/onie-feedback";
+import { BapSprite } from "./bap-sprite";
+import { useBapMotion } from "./use-bap-motion";
 import { OnieFeedbackForm } from "./onie-feedback-form";
 import { Button } from "./ui/button";
 
 const HIDDEN_KEY = "onielts_mascot_hidden";
 const INVITED_KEY = "onielts_mascot_invited";
-const IDLE_MS = 60 * 1000;
 const actions = [
-  { id: "reading", vi: "Đọc sách", en: "Reading" },
-  { id: "football", vi: "Tâng bóng", en: "Playing football" },
-  { id: "milk-tea", vi: "Uống trà sữa", en: "Drinking milk tea" },
-  { id: "blush", vi: "Đánh má hồng", en: "Putting on blush" },
-  { id: "celebrate", vi: "Ăn mừng", en: "Celebrating" },
-  { id: "sleep", vi: "Ngủ gật", en: "Sleeping" },
+  { id: "wave", vi: "Vẫy tay", en: "Waving" },
+  { id: "jump", vi: "Nhảy ăn mừng", en: "Celebrating" },
+  { id: "tilt", vi: "Nghiêng đầu", en: "Curious head tilt" },
+  { id: "right", vi: "Chạy sang phải", en: "Running right" },
+  { id: "left", vi: "Chạy sang trái", en: "Running left" },
+  { id: "oops", vi: "Ối, nhầm rồi!", en: "Oops!" },
+  { id: "review", vi: "Tập trung xem bài", en: "Checking your work" },
+  { id: "sleep", vi: "Ngủ gật", en: "Nodding off" },
 ] as const;
-type Action = (typeof actions)[number]["id"];
-const ambientSequence: ReadonlyArray<{ action: Action; ms: number }> = [
-  { action: "reading", ms: 8000 },
-  { action: "milk-tea", ms: 5000 },
-  { action: "reading", ms: 8000 },
-  { action: "football", ms: 5000 },
-  { action: "reading", ms: 8000 },
-  { action: "blush", ms: 5000 },
-  { action: "reading", ms: 8000 },
-  { action: "celebrate", ms: 5000 },
-];
 type Screen = "menu" | "play" | "sent" | FeedbackTopic;
 
 const icons = { bug: Bug, idea: Lightbulb, test: FileQuestion, experience: MessageCircle, praise: Heart };
-
-function OniePicture({ action }: { action: Action }) {
-  const still = useRef<HTMLCanvasElement>(null);
-  return (
-    <>
-      <Image
-        src={`/images/mascot/${action}.webp?v=3`}
-        width={384} height={384} loading="eager" unoptimized alt="" draggable={false}
-        className="size-full object-contain motion-reduce:hidden"
-        onLoad={({ currentTarget }) => {
-          const ctx = still.current?.getContext("2d");
-          if (!ctx) return;
-          ctx.clearRect(0, 0, 192, 192);
-          ctx.drawImage(currentTarget, 0, 0, 192, 192);
-        }}
-      />
-      <canvas ref={still} width={192} height={192} aria-hidden className="hidden size-full motion-reduce:block" />
-    </>
-  );
-}
 
 function remember(key: string) {
   try { sessionStorage.setItem(key, "1"); } catch { /* Storage is optional. */ }
@@ -67,50 +38,17 @@ function remembered(key: string) {
 export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLElement | null }) {
   const [hidden, setHidden] = useState(() => remembered(HIDDEN_KEY));
   const [invite, setInvite] = useState(false);
-  const [idle, setIdle] = useState(false);
-  const [tea, setTea] = useState(false);
   const [open, setOpen] = useState(false);
   const [screen, setScreen] = useState<Screen>("menu");
   const [index, setIndex] = useState(0);
-  const [ambientStep, setAmbientStep] = useState(0);
   const [sending, setSending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    if (hidden || open) return;
-    let timer: number | undefined;
-    let lastActivityAt = 0;
-    function scheduleIdle() {
-      if (timer !== undefined) window.clearTimeout(timer);
-      else {
-        setIdle(false);
-        setAmbientStep(0);
-      }
-      timer = window.setTimeout(() => {
-        timer = undefined;
-        setIdle(true);
-      }, IDLE_MS);
-    }
-    function onActivity(event?: Event) {
-      if (event?.type === "pointermove") {
-        const now = Date.now();
-        if (now - lastActivityAt < 500) return;
-        lastActivityAt = now;
-      }
-      scheduleIdle();
-    }
-    const events = ["pointermove", "pointerdown", "keydown", "scroll", "click"];
-    scheduleIdle();
-    for (const event of events) window.addEventListener(event, onActivity, { passive: true });
-    return () => {
-      window.clearTimeout(timer);
-      for (const event of events) window.removeEventListener(event, onActivity);
-    };
-  }, [hidden, open]);
+  const { stage, actor, button, pose, isPinned, reduced, release } = useBapMotion(!hidden && !open);
 
   useEffect(() => {
-    if (slot || hidden || open || remembered(INVITED_KEY)) return;
+    if (slot || hidden || open || isPinned || remembered(INVITED_KEY)) return;
     const show = window.setTimeout(() => {
       remember(INVITED_KEY);
       setInvite(true);
@@ -120,7 +58,7 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
       window.clearTimeout(show);
       window.clearTimeout(dismiss);
     };
-  }, [hidden, open, slot]);
+  }, [hidden, open, slot, isPinned]);
 
   useEffect(() => {
     if (!invite) return;
@@ -128,21 +66,6 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
     window.addEventListener("scroll", dismissOnScroll, { passive: true, once: true });
     return () => window.removeEventListener("scroll", dismissOnScroll);
   }, [invite]);
-
-  useEffect(() => {
-    if (!tea) return;
-    const timer = window.setTimeout(() => setTea(false), 3000);
-    return () => window.clearTimeout(timer);
-  }, [tea]);
-
-  useEffect(() => {
-    if (hidden || open || idle || tea || slot) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setTimeout(() => {
-      setAmbientStep((step) => (step + 1) % ambientSequence.length);
-    }, ambientSequence[ambientStep].ms);
-    return () => window.clearTimeout(timer);
-  }, [hidden, open, idle, tea, ambientStep, slot]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,8 +78,6 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
   function launch() {
     remember(INVITED_KEY);
     setInvite(false);
-    setTea(false);
-    setIdle(false);
     setOpen(true);
   }
 
@@ -164,10 +85,19 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
     setOpen(false);
     setScreen("menu");
     setIndex(0);
-    setTea(true);
   }
 
-  if (hidden) return null;
+  if (hidden) {
+    return slot && createPortal(
+      <Button variant="secondary" size="sm" onClick={() => {
+        try { sessionStorage.removeItem(HIDDEN_KEY); } catch { /* Storage is optional. */ }
+        setHidden(false);
+      }}>
+        {en ? "Show Onie" : "Gọi Onie"}
+      </Button>,
+      slot,
+    );
+  }
   const lang = en ? "en" : "vi";
   const label = en ? "Message Onie" : "Nhắn Onie";
   const hideLabel = en ? "Hide Onie for this tab" : "Ẩn Onie trong thẻ này";
@@ -175,46 +105,55 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
     : screen === "play" ? (en ? "Play with Onie" : "Chơi cùng Onie")
     : screen === "sent" ? (en ? "Thank you!" : "Cảm ơn bạn nhé!")
     : feedbackTopics[screen][lang];
-  const action = idle ? "sleep" : tea ? "milk-tea" : sending ? "football"
-    : screen === "play" ? actions[index].id : screen === "sent" ? "celebrate"
-    : screen === "praise" ? "blush" : open ? "reading" : ambientSequence[ambientStep].action;
+  const action = sending ? "review" : screen === "play" ? actions[index].id
+    : screen === "sent" || screen === "praise" ? "jump" : screen === "menu" ? "wave" : "tilt";
 
-  const mascot = (
-    <div className={slot ? "group relative" : "group fixed right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 sm:right-4 sm:bottom-3"}>
-      {invite && (
-        <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
-          <button
-            type="button"
-            onClick={launch}
-            className="block w-full cursor-pointer p-3 pr-8 text-left text-sm font-semibold leading-relaxed text-emerald-900 dark:text-emerald-200"
-          >
-            {en ? "How’s Ôn IELTS? Share your thoughts with me!" : "Ôn IELTS có thể làm gì tốt hơn? Góp ý cho mình nhé!"}
+  return (
+    <>
+      <div ref={stage} data-pinned={isPinned} data-open={open}
+        className="pointer-events-none fixed right-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-2 top-[max(0.5rem,env(safe-area-inset-top))] z-30 data-[pinned=true]:z-[46] has-[:active]:z-[46] data-[open=true]:opacity-0 print:hidden sm:right-4 sm:bottom-3 sm:left-4">
+        <div ref={actor} onKeyDown={(event) => event.stopPropagation()}
+          className="group pointer-events-auto absolute top-0 left-0">
+          {invite && !isPinned && !slot && (
+            <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={launch}
+                className="block w-full cursor-pointer p-3 pr-8 text-left text-sm font-semibold leading-relaxed text-emerald-900 dark:text-emerald-200"
+              >
+                {en ? "How’s Ôn IELTS? Share your thoughts with me!" : "Ôn IELTS có thể làm gì tốt hơn? Góp ý cho mình nhé!"}
+              </button>
+              <button
+                type="button"
+                aria-label={en ? "Dismiss tip" : "Đóng gợi ý"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setInvite(false);
+                }}
+                className="absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </div>
+          )}
+          <button ref={button} type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open}
+            title={label} onClick={launch} onPointerDown={() => setInvite(false)}
+            className="relative block aspect-[8/13] w-12 cursor-grab touch-none bg-transparent p-0 select-none drop-shadow-[0_4px_5px_rgba(15,23,42,0.15)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 active:cursor-grabbing sm:w-[72px]">
+            {/* Keep transparent sprite padding outside the hit area so nearby answers stay tappable. */}
+            <span className="pointer-events-none absolute inset-y-0 -inset-x-1/4">
+              <BapSprite pose={pose} still={reduced || open} />
+            </span>
           </button>
-          <button
-            type="button"
-            aria-label={en ? "Dismiss tip" : "Đóng gợi ý"}
-            onClick={(e) => {
-              e.stopPropagation();
-              setInvite(false);
-            }}
-            className="absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-          >
+          <button type="button" aria-label={hideLabel} title={hideLabel}
+            onClick={() => { remember(HIDDEN_KEY); setInvite(false); setHidden(true); }}
+            className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs transition-opacity duration-150 hover:bg-white hover:text-emerald-700 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:bg-slate-900/90 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800 dark:hover:text-emerald-400 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
             <X aria-hidden className="size-3.5" />
           </button>
         </div>
-      )}
-      <button type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open}
-        title={label} onClick={launch}
-        className="block size-[66px] cursor-pointer bg-transparent p-0 drop-shadow-[0_6px_14px_rgba(15,23,42,0.18)] transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 sm:size-[92px]">
-        <OniePicture action={action} />
-      </button>
-      <button type="button" aria-label={hideLabel} title={hideLabel}
-        onClick={() => { remember(HIDDEN_KEY); setHidden(true); }}
-        className="absolute -top-1 -right-1 grid size-6 cursor-pointer place-items-center rounded-full bg-white/90 text-slate-500 shadow-sm ring-1 ring-slate-200/80 backdrop-blur-xs transition-opacity duration-150 hover:bg-white hover:text-emerald-700 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-emerald-600 dark:bg-slate-900/90 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800 dark:hover:text-emerald-400 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
-        <X aria-hidden className="size-3.5" />
-      </button>
+      </div>
       {open && (
         <dialog ref={dialog} aria-labelledby="onie-heading"
+          onKeyDown={(event) => event.stopPropagation()}
           onClose={close}
           onCancel={(event) => { if (sending) event.preventDefault(); }}
           onClick={(event) => {
@@ -229,9 +168,11 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
                   <ArrowLeft className="size-5" />
                 </Button>
               )}
-              <div className="size-11 shrink-0">
-                <OniePicture action={action} />
-              </div>
+              {screen !== "play" && screen !== "sent" && (
+                <div className="aspect-[12/13] w-11 shrink-0">
+                  <BapSprite pose={action} still={reduced} />
+                </div>
+              )}
               <h2 id="onie-heading" ref={heading} tabIndex={-1} className="flex-1 text-base font-bold outline-none">{title}</h2>
               <Button type="button" variant="ghost" size="icon" disabled={sending}
                 aria-label={en ? "Close" : "Đóng"} onClick={() => dialog.current?.close()}>
@@ -257,10 +198,22 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
                 <Button variant="secondary" className="mt-3 w-full" onClick={() => setScreen("play")}>
                   <Dices className="size-4" />{en ? "Play with Onie" : "Chơi cùng Onie"}
                 </Button>
+                {isPinned ? (
+                  <Button variant="ghost" className="mt-1 w-full" onClick={() => {
+                    release();
+                    dialog.current?.close();
+                  }}>
+                    {en ? "Let Onie roam" : "Cho Onie chạy lại"}
+                  </Button>
+                ) : (
+                  <p className="mt-3 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {en ? "Drag Onie or use the arrow keys to move." : "Kéo Onie hoặc dùng phím mũi tên để di chuyển bé."}
+                  </p>
+                )}
               </div>
             ) : screen === "play" || screen === "sent" ? (
               <div className="space-y-4 p-5 text-center">
-                <div className="mx-auto size-36 drop-shadow-[0_6px_12px_rgba(15,23,42,0.12)]"><OniePicture action={action} /></div>
+                <div className="mx-auto aspect-[12/13] w-36 drop-shadow-[0_6px_12px_rgba(15,23,42,0.12)]"><BapSprite pose={action} still={reduced} /></div>
                 {screen === "play" ? (
                   <>
                     <p aria-live="polite" className="text-sm font-semibold">{actions[index][lang]} · {index + 1}/{actions.length}</p>
@@ -283,7 +236,6 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
           </div>
         </dialog>
       )}
-    </div>
+    </>
   );
-  return slot ? createPortal(mascot, slot) : mascot;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import { CheckCircle2, Eye, Lightbulb, Loader2, Sparkles } from "lucide-react";
 import type { WritingExercise } from "@/lib/types";
+import { reportMascotActivity } from "@/lib/mascot-activity";
 import { Card } from "./ui/card";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -96,6 +97,7 @@ export function WritingExercisesClient({
   const handleCheck = async (sentenceId: string, weakSentence: string, band8Model: string) => {
     const userRewrite = (answers[sentenceId] ?? "").trim();
     if (!userRewrite) return;
+    reportMascotActivity("working");
     setLoadingId(sentenceId);
     setErrors((prev) => ({ ...prev, [sentenceId]: "" }));
     setLoginRequiredIds((prev) => ({ ...prev, [sentenceId]: false }));
@@ -119,6 +121,7 @@ export function WritingExercisesClient({
         return;
       }
       setFeedbacks((prev) => ({ ...prev, [sentenceId]: data.result }));
+      if (data.result) reportMascotActivity("complete");
       setModelsShown((prev) => ({ ...prev, [sentenceId]: true }));
     } catch {
       setErrors((prev) => ({

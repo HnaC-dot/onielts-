@@ -54,15 +54,6 @@ function isExternalHref(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
 }
 
-function isVocabularyRoute(pathname: string) {
-  return (
-    pathname === "/vocabulary" ||
-    pathname.startsWith("/vocabulary/") ||
-    pathname === "/flashcards" ||
-    pathname.startsWith("/flashcards/")
-  );
-}
-
 export function SiteWidgets({
   widgets,
   authenticated = true,
@@ -97,6 +88,8 @@ export function SiteWidgets({
     (pathname.startsWith("/speaking/") && pathname !== "/speaking/generator");
 
   const suppressOverlays = isAdminOrAuthRoute || isExamRoomRoute;
+  const mascotOnly = pathname === "/flashcards" || pathname === "/dictation" ||
+    /^\/(?:videos|dictation)\/[^/]+$/.test(pathname);
 
   const [mascotSlot, setMascotSlot] = useState<HTMLDivElement | null>(null);
   const [timerSlot, setTimerSlot] = useState<HTMLDivElement | null>(null);
@@ -420,14 +413,16 @@ export function SiteWidgets({
         <TimerSlot value={setTimerSlot}>{children}</TimerSlot>
       </MascotSlot>
 
-      {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && !isVocabularyRoute(pathname) && shouldShowStudyWithMeWidget(pathname) && (
+      {!suppressOverlays && !effectivePopupOpen && !effectiveCookieOpen && (mascotOnly || shouldShowStudyWithMeWidget(pathname)) && (
         <>
-          <HomeMascot en={isEn} slot={mascotSlot} />
-          <StudyWithMeWidget
-            slot={timerSlot}
-            en={isEn}
-            liftBottom={showFloatingChat}
-          />
+          <HomeMascot key={pathname} en={isEn} slot={mascotSlot} />
+          {!mascotOnly && (
+            <StudyWithMeWidget
+              slot={timerSlot}
+              en={isEn}
+              liftBottom={showFloatingChat}
+            />
+          )}
         </>
       )}
 

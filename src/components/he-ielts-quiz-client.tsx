@@ -20,8 +20,10 @@ import {
   isValidPersonaId,
   PERSONA_QUESTIONS,
   type PersonaId,
+  type PersonaOption,
 } from "@/lib/ielts-persona";
 import { renderPersonaCardPng, shareOrDownloadPngBlob } from "@/lib/share-card";
+import { reportMascotActivity, reportMascotAnswer } from "@/lib/mascot-activity";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -56,8 +58,10 @@ export function HeIeltsQuizClient({ invitedByPersona }: HeIeltsQuizClientProps) 
     [finished, answers]
   );
 
-  const handleSelectOption = (questionId: string, optionId: string) => {
-    setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
+  const handleSelectOption = (option: PersonaOption) => {
+    // Each choice reveals feedback immediately. Revisiting it isn't a new attempt.
+    if (!selectedForCurrent) reportMascotAnswer(option.isTrapCorrect);
+    setAnswers((prev) => ({ ...prev, [currentQuestion.id]: option.id }));
   };
 
   const handleNext = () => {
@@ -66,6 +70,7 @@ export function HeIeltsQuizClient({ invitedByPersona }: HeIeltsQuizClientProps) 
       setStep((s) => s + 1);
     } else {
       setFinished(true);
+      reportMascotActivity("complete");
     }
   };
 
@@ -192,7 +197,7 @@ export function HeIeltsQuizClient({ invitedByPersona }: HeIeltsQuizClientProps) 
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => handleSelectOption(currentQuestion.id, opt.id)}
+                  onClick={() => handleSelectOption(opt)}
                   className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left text-xs sm:text-sm font-semibold transition cursor-pointer ${
                     isSelected
                       ? "border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500/30 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-100"

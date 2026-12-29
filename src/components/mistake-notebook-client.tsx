@@ -22,6 +22,7 @@ import {
   type MistakeNotebookPayload,
 } from "@/lib/mistake-notebook";
 import { getQuestionTypeLabel } from "@/lib/progress-shared";
+import { reportMascotAnswer } from "@/lib/mascot-activity";
 import { ExplanationMarkdown } from "./exam/explanation-markdown";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -162,6 +163,7 @@ export function MistakeNotebookClient({
         isMastered: Boolean(payload.isMastered),
       };
       setFeedback(nextFeedback);
+      reportMascotAnswer(payload.isCorrect);
 
       setItems((prev) =>
         prev.map((item) =>

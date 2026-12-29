@@ -18,6 +18,7 @@ import type {
   DailyWarmupQuestion,
 } from "@/lib/daily-warmup";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { reportMascotActivity, reportMascotAnswer } from "@/lib/mascot-activity";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ export function DailyWarmupCard({
 
   const handleSubmit = async () => {
     if (!allAnswered || submitting) return;
+    reportMascotActivity("working");
     setSubmitting(true);
     setError("");
     try {
@@ -129,6 +131,7 @@ export function DailyWarmupCard({
         streakCount: typeof data.streakCount === "number" ? data.streakCount : null,
       };
       setSaved(snapshot);
+      for (const item of snapshot.result.items) reportMascotAnswer(item.isCorrect);
 
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(snapshot));

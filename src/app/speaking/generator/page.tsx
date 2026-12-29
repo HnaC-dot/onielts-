@@ -1,6 +1,7 @@
 "use client";
 
 import type { UsageCheckResult } from "@/lib/usage-limits";
+import { reportMascotActivity } from "@/lib/mascot-activity";
 import { AnnotationSurface } from "@/components/exam/annotation-surface";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -43,6 +44,7 @@ export default function SpeakingGeneratorPage() {
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
+    reportMascotActivity("working");
     setLoading(true);
     setError("");
     setLoginRequired(false);
@@ -69,6 +71,7 @@ export default function SpeakingGeneratorPage() {
         return;
       }
       setResult(data.result);
+      if (data.result) reportMascotActivity("complete");
     } catch {
       setError(isEn ? "Network connection error." : "Lỗi kết nối máy chủ.");
     } finally {
