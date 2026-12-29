@@ -807,7 +807,7 @@ export function AnnotatablePassage({
                           });
                         }
                       }}
-                      className={`cursor-pointer rounded-xs px-0.5 transition ${colorCls} ${
+                      className={`cursor-pointer rounded-xs py-0.5 box-decoration-clone transition ${colorCls} ${
                         hasNote
                           ? "underline decoration-dotted decoration-amber-700/90 decoration-2 underline-offset-3 dark:decoration-amber-300"
                           : ""
