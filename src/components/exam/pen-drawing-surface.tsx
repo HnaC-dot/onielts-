@@ -21,6 +21,7 @@ import {
   DEFAULT_HIGHLIGHTER_SIZE,
   DEFAULT_PEN_SIZE,
   HIGHLIGHTER_COLORS,
+  isHorizontalUnderlineStroke,
   loadPenStrokes,
   MAX_PEN_UNDO_HISTORY,
   normalizePoint,
@@ -358,8 +359,6 @@ function findCharacterAnchorForStroke(
     if (pt.y > maxY) maxY = pt.y;
   }
 
-  const spanX = maxX - minX;
-  const spanY = maxY - minY;
   const midIdx = Math.floor(rawPxPoints.length / 2);
   const first = rawPxPoints[0];
   const mid = rawPxPoints[midIdx];
@@ -392,17 +391,23 @@ function findCharacterAnchorForStroke(
         let segments: PenStrokeSegment[] | undefined;
         let extraCharAnchors: Record<string, CharAnchorPoint> | undefined;
 
-        // For predominantly horizontal multi-word strokes (underlines / highlights), partition points
-        // into per-word segments so changing A-/A/A+ or resizing smoothly follows line wraps.
-        const isMultiWordHorizontal =
-          spanX > 36 && spanX >= spanY * 1.8 && rawPxPoints.length >= 4;
+        // Only partition TRUE open, flat, monotonic horizontal underlines/highlights into per-word
+        // segments (never circles, ovals, loops, or arrows), locked strictly to primaryWord's visual line.
+        const isMultiWordHorizontal = isHorizontalUnderlineStroke(
+          rawPxPoints,
+          anchorFontSize ?? 16
+        );
         if (isMultiWordHorizontal) {
+          const lineBand = Math.max(10, (anchorFontSize ?? 16) * 0.75);
+          const sameLineWords = words.filter(
+            (w) => Math.abs(w.center.y - primaryWord.center.y) < lineBand
+          );
           const builtSegments: PenStrokeSegment[] = [];
           const wordCenters: Record<string, CharAnchorPoint> = {};
           let lastWord: IndexedWord = primaryWord;
 
           for (const pt of rawPxPoints) {
-            const matched = findNearestWordForPoint(words, pt.x, pt.y) ?? lastWord;
+            const matched = findNearestWordForPoint(sameLineWords, pt.x, pt.y) ?? lastWord;
             lastWord = matched;
             wordCenters[buildCharAnchorKey(hitAnchor.id, matched.midCharOffset)] = matched.center;
             const localPt = {

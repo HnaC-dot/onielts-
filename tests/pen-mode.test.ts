@@ -14,6 +14,7 @@ import {
   DEFAULT_HIGHLIGHTER_SIZE,
   DEFAULT_PEN_SIZE,
   HIGHLIGHTER_COLORS,
+  isHorizontalUnderlineStroke,
   loadPenStrokes,
   normalizePoint,
   PEN_COLORS,
@@ -780,6 +781,75 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
       expect(surfaceSrc).toContain("buildStrokeRenderRuns");
       expect(surfaceSrc).toContain('root.classList.remove("pen-mode-surface")');
       expect(surfaceSrc).toContain("data-exam-font-size");
+      expect(surfaceSrc).toContain("isHorizontalUnderlineStroke");
+    });
+
+    it("never classifies circles, wide ovals, or loops as multi-word underlines and keeps fast same-line underlines unbroken", () => {
+      // Wide oval circling "Thomas Moore" (spanX=130, spanY=30 -> ratio 4.3, yet closed loop)
+      const wideOval = [
+        { x: 100, y: 100 },
+        { x: 165, y: 86 },
+        { x: 230, y: 100 },
+        { x: 165, y: 116 },
+        { x: 104, y: 102 },
+      ];
+      expect(isHorizontalUnderlineStroke(wideOval, 17.5)).toBe(false);
+
+      // Small circle around "1550"
+      const smallCircle = [
+        { x: 100, y: 100 },
+        { x: 124, y: 88 },
+        { x: 148, y: 100 },
+        { x: 124, y: 114 },
+        { x: 102, y: 101 },
+      ];
+      expect(isHorizontalUnderlineStroke(smallCircle, 17.5)).toBe(false);
+
+      // True horizontal underline across "first introduced by Thomas Moore"
+      const longUnderline = [
+        { x: 40, y: 120 },
+        { x: 160, y: 122 },
+        { x: 290, y: 121 },
+        { x: 420, y: 123 },
+      ];
+      expect(isHorizontalUnderlineStroke(longUnderline, 17.5)).toBe(true);
+
+      // Short 2-word underline under "In 1550"
+      const shortUnderline = [
+        { x: 100, y: 120 },
+        { x: 118, y: 121 },
+        { x: 136, y: 120 },
+        { x: 154, y: 121 },
+      ];
+      expect(isHorizontalUnderlineStroke(shortUnderline, 17.5)).toBe(true);
+
+      // Fast same-line underline with a 90px gap between consecutive sampled points must NOT split on the same line
+      const fastStroke: PenStroke = {
+        id: "fast-underline",
+        tool: "pen",
+        color: "red",
+        size: DEFAULT_PEN_SIZE,
+        anchorId: "para:0",
+        anchorCharOffset: 5,
+        anchorFontSize: 14,
+        points: [{ x: 0, y: 8 }],
+        segments: [
+          { charOffset: 5, points: [{ x: -10, y: 8 }, { x: 10, y: 8 }] },
+          { charOffset: 25, points: [{ x: -10, y: 8 }, { x: 10, y: 8 }] },
+        ],
+      };
+      const runs = buildStrokeRenderRuns(
+        fastStroke,
+        { width: 600, height: 1000 },
+        {},
+        {
+          [buildCharAnchorKey("para:0", 5)]: { x: 50, y: 150 },
+          [buildCharAnchorKey("para:0", 25)]: { x: 160, y: 150 },
+        },
+        { "para:0": 14 }
+      );
+      expect(runs).toHaveLength(1);
+      expect(runs[0].points).toHaveLength(4);
     });
   });
 });

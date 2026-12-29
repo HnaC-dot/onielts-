@@ -371,6 +371,44 @@ export function resolveStrokeBox(
   return { left: 0, top: 0, width: surfaceSize.width, height: surfaceSize.height };
 }
 
+export function isHorizontalUnderlineStroke(
+  rawPxPoints: ReadonlyArray<{ x: number; y: number }>,
+  fontSize = 16
+): boolean {
+  if (rawPxPoints.length < 4) return false;
+  let minX = rawPxPoints[0].x;
+  let maxX = rawPxPoints[0].x;
+  let minY = rawPxPoints[0].y;
+  let maxY = rawPxPoints[0].y;
+  let pathLength = 0;
+
+  for (let i = 0; i < rawPxPoints.length; i++) {
+    const pt = rawPxPoints[i];
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.y > maxY) maxY = pt.y;
+    if (i > 0) {
+      const prev = rawPxPoints[i - 1];
+      pathLength += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+    }
+  }
+
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  if (spanX <= 36) return false;
+  if (spanY > Math.max(18, fontSize)) return false;
+  if (spanX < spanY * 2.5) return false;
+
+  const first = rawPxPoints[0];
+  const last = rawPxPoints[rawPxPoints.length - 1];
+  const endToEndDist = Math.hypot(last.x - first.x, last.y - first.y);
+  if (endToEndDist < spanX * 0.65) return false;
+  if (pathLength > spanX * 1.35) return false;
+
+  return true;
+}
+
 /**
  * Resolves a stroke into one or more pixel-space render runs.
  * - Multi-word underlines/highlights with `segments` reproject each word segment against its current
@@ -397,13 +435,11 @@ export function buildStrokeRenderRuns(
     const curFontSize =
       anchorFontSizes?.[stroke.anchorId] ?? stroke.anchorFontSize ?? 16;
     const lineThreshold = Math.max(12, curFontSize * 0.75);
-    const maxHorizontalGap = Math.max(52, curFontSize * 4);
     const unitBox: AnchorBox = { left: 0, top: 0, width: 1, height: 1 };
 
     const runs: StrokeRenderRun[] = [];
     let currentPoints: NormalizedPenPoint[] = [];
     let prevAnchor: CharAnchorPoint | null = null;
-    let prevLastPt: NormalizedPenPoint | null = null;
 
     for (const seg of stroke.segments) {
       const anchor = charAnchors[buildCharAnchorKey(stroke.anchorId, seg.charOffset)];
@@ -416,12 +452,9 @@ export function buildStrokeRenderRuns(
       }));
       if (projected.length === 0) continue;
 
-      const firstPt = projected[0];
       const sameLine =
         prevAnchor !== null &&
-        prevLastPt !== null &&
-        Math.abs(anchor.y - prevAnchor.y) < lineThreshold &&
-        Math.abs(firstPt.x - prevLastPt.x) < maxHorizontalGap;
+        Math.abs(anchor.y - prevAnchor.y) < lineThreshold;
 
       if (sameLine) {
         currentPoints.push(...projected);
@@ -433,7 +466,6 @@ export function buildStrokeRenderRuns(
       }
 
       prevAnchor = anchor;
-      prevLastPt = projected[projected.length - 1];
     }
 
     if (currentPoints.length > 0) {
