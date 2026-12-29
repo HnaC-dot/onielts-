@@ -7,6 +7,7 @@ import {
   createSupabaseAdminClient,
   isSupabaseConfigured,
 } from "./supabase/server";
+import { isActivePaidPremiumLearner, isProfilePremium } from "./premium-status";
 import { recordAuditLog } from "./admin-auth";
 import {
   adminUpdateUser,
@@ -140,9 +141,7 @@ export async function listAdminUsers(options?: {
   }
 
   const enriched: AdminUserSummary[] = profiles.map((p) => {
-    const isPremiumActive =
-      p.role === "admin" ||
-      Boolean(p.premium_expires_at && new Date(p.premium_expires_at).getTime() > now);
+    const isPremiumActive = isProfilePremium(p, now);
     const oStat = orderStatsByUser.get(p.id);
     return {
       ...p,
@@ -154,7 +153,7 @@ export async function listAdminUsers(options?: {
 
   const stats = totals ?? {
     totalUsers: enriched.length,
-    premiumUsers: enriched.filter((u) => u.isPremiumActive).length,
+    premiumUsers: enriched.filter((u) => isActivePaidPremiumLearner(u, now)).length,
     staffUsers: enriched.filter((u) => u.role === "admin" || u.role === "editor").length,
     lockedUsers: enriched.filter((u) => Boolean(u.is_locked)).length,
     paidOrders,

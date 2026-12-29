@@ -438,6 +438,11 @@ export async function getBandConversionTables(options?: { skipSeed: boolean; str
           .select("id, skill, min_raw, max_raw, band_score")
           .order("skill")
           .order("band_score", { ascending: false });
+        if (error) {
+          logError("db.band_conversion_tables_read_failed", error, {
+            code: error.code ?? null,
+          });
+        }
         if (error || !data || data.length === 0) return DEFAULT_BAND_CONVERSIONS;
         return data.map((r) => ({
           id: String(r.id),
@@ -595,7 +600,8 @@ async function readPricingPlans(includeInactive: boolean, fallback: PricingPlan[
         },
         CATALOG_MEMORY_TTL_MS
       );
-    } catch {
+    } catch (err) {
+      logError("db.pricing_plans_active_fallback", err);
       return fallback;
     }
   }
@@ -607,6 +613,9 @@ async function readPricingPlans(includeInactive: boolean, fallback: PricingPlan[
     .from("pricing_plans")
     .select("*")
     .order("sort_order", { ascending: true });
+  if (error) {
+    logError("db.pricing_plans_read_failed", error, { code: error.code ?? null });
+  }
   if (error || !data || data.length === 0) return fallback;
 
   return data.map((p) => mapPricingPlanRow(p as Record<string, unknown>));
@@ -1569,8 +1578,17 @@ export async function getPublicLeaderboard(
     profiles = (streakIsDemo ? active : real)
       .sort((a, b) => b.streak_count - a.streak_count || (b.current_band ?? 0) - (a.current_band ?? 0))
       .slice(0, 50);
+    const hiddenOrLockedUserIds = new Set(
+      store.profiles
+        .filter((p) => Boolean(p.hide_from_leaderboard) || Boolean(p.is_locked))
+        .map((p) => p.id)
+    );
     const finished = store.daily_exam_attempts.filter(
-      (a) => a.exam_date === vnDate && a.is_completed && a.duration_seconds >= 45
+      (a) =>
+        a.exam_date === vnDate &&
+        a.is_completed &&
+        a.duration_seconds >= 45 &&
+        !hiddenOrLockedUserIds.has(a.user_id)
     );
     const learners = finished.filter((a) => !a.user_id.startsWith("demo-"));
     dailyIsDemo = !learners.length && finished.length > 0;
@@ -1599,15 +1617,21 @@ export async function getPublicLeaderboard(
             .limit(50),
           db
             .from("daily_exam_attempts")
-            .select("user_id, display_name, raw_score, max_score, duration_seconds, daily_exams!inner(exam_date)")
+            .select(
+              "user_id, display_name, raw_score, max_score, duration_seconds, daily_exams!inner(exam_date), profiles!inner(hide_from_leaderboard, is_locked)"
+            )
             .eq("daily_exams.exam_date", vnDate)
             .eq("is_completed", true)
+            .eq("profiles.hide_from_leaderboard", false)
+            .eq("profiles.is_locked", false)
             .gte("duration_seconds", 45)
             .order("raw_score", { ascending: false })
             .order("duration_seconds")
             .limit(50),
         ]);
         let streak = streakPrimary;
+        let dailyRowsRaw: unknown[] | null = daily.data;
+        let dailyError = daily.error;
         // Graceful fallback if migration 0036 (hide_from_leaderboard) is not yet applied
         if (streak.error && (streak.error.code === "42703" || streak.error.code === "PGRST204")) {
           streak = await db
@@ -1621,10 +1645,24 @@ export async function getPublicLeaderboard(
             .order("id")
             .limit(50);
         }
-        if (streak.error || daily.error) throw new Error("Leaderboard unavailable");
+        if (dailyError && (dailyError.code === "42703" || dailyError.code === "PGRST204")) {
+          const fallbackDaily = await db
+            .from("daily_exam_attempts")
+            .select("user_id, display_name, raw_score, max_score, duration_seconds, daily_exams!inner(exam_date), profiles!inner(is_locked)")
+            .eq("daily_exams.exam_date", vnDate)
+            .eq("is_completed", true)
+            .eq("profiles.is_locked", false)
+            .gte("duration_seconds", 45)
+            .order("raw_score", { ascending: false })
+            .order("duration_seconds")
+            .limit(50);
+          dailyRowsRaw = fallbackDaily.data;
+          dailyError = fallbackDaily.error;
+        }
+        if (streak.error || dailyError) throw new Error("Leaderboard unavailable");
         return {
           profiles: ((streak.data ?? []) as Streak[]).filter((p) => !p.hide_from_leaderboard),
-          scores: ((daily.data ?? []) as Score[]).filter((s) => Number(s.duration_seconds) >= 45),
+          scores: ((dailyRowsRaw ?? []) as Score[]).filter((s) => Number(s.duration_seconds) >= 45),
         };
       },
       120_000
@@ -1682,16 +1720,36 @@ async function loadDailyLeaderboardCrossInstance(
 
   if (scheduleError || !scheduledRow?.id) return [];
 
-  const { data: lbRows } = await admin
+  const lbPrimary = await admin
     .from("daily_exam_attempts")
     .select(
-      "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed"
+      "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed, profiles!inner(hide_from_leaderboard, is_locked)"
     )
     .eq("daily_exam_id", String(scheduledRow.id))
     .eq("is_completed", true)
+    .eq("profiles.hide_from_leaderboard", false)
+    .eq("profiles.is_locked", false)
+    .gte("duration_seconds", 45)
     .order("raw_score", { ascending: false })
     .order("duration_seconds", { ascending: true })
     .limit(50);
+
+  let lbRows: Array<Record<string, unknown>> | null = lbPrimary.data as Array<Record<string, unknown>> | null;
+  if (lbPrimary.error && (lbPrimary.error.code === "42703" || lbPrimary.error.code === "PGRST204")) {
+    const lbFallback = await admin
+      .from("daily_exam_attempts")
+      .select(
+        "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed, profiles!inner(is_locked)"
+      )
+      .eq("daily_exam_id", String(scheduledRow.id))
+      .eq("is_completed", true)
+      .eq("profiles.is_locked", false)
+      .gte("duration_seconds", 45)
+      .order("raw_score", { ascending: false })
+      .order("duration_seconds", { ascending: true })
+      .limit(50);
+    lbRows = lbFallback.data as Array<Record<string, unknown>> | null;
+  }
 
   return (lbRows ?? []).map((r, index) => ({
     id: "daily-" + (index + 1),
@@ -1717,8 +1775,20 @@ async function loadDailyLeaderboardCrossInstance(
 export const getDailyLeaderboardForDate = cache(
   async (vnDate: string): Promise<DailyExamAttempt[]> => {
     if (!isSupabaseConfigured()) {
-      return readStore()
-        .daily_exam_attempts.filter((a) => a.exam_date === vnDate && a.is_completed)
+      const store = readStore();
+      const hiddenOrLocked = new Set(
+        store.profiles
+          .filter((p) => Boolean(p.hide_from_leaderboard) || Boolean(p.is_locked))
+          .map((p) => p.id)
+      );
+      return store.daily_exam_attempts
+        .filter(
+          (a) =>
+            a.exam_date === vnDate &&
+            a.is_completed &&
+            Number(a.duration_seconds) >= 45 &&
+            !hiddenOrLocked.has(a.user_id)
+        )
         .sort(
           (a, b) => b.raw_score - a.raw_score || a.duration_seconds - b.duration_seconds
         )
@@ -1772,8 +1842,19 @@ export async function getDailyExamState(
           (a) => a.exam_date === vnDate && a.user_id === userId
         ) ?? null
       : null;
+    const hiddenOrLocked = new Set(
+      store.profiles
+        .filter((p) => Boolean(p.hide_from_leaderboard) || Boolean(p.is_locked))
+        .map((p) => p.id)
+    );
     const leaderboard = store.daily_exam_attempts
-      .filter((a) => a.exam_date === vnDate && a.is_completed)
+      .filter(
+        (a) =>
+          a.exam_date === vnDate &&
+          a.is_completed &&
+          Number(a.duration_seconds) >= 45 &&
+          !hiddenOrLocked.has(a.user_id)
+      )
       .sort((a, b) => b.raw_score - a.raw_score || a.duration_seconds - b.duration_seconds)
       .map((a) => ({
         ...a,
@@ -1887,16 +1968,36 @@ export async function getDailyExamState(
     };
   }
 
-  const { data: lbRows } = await sb
+  const dailyLbPrimary = await sb
     .from("daily_exam_attempts")
     .select(
-      "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed"
+      "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed, profiles!inner(hide_from_leaderboard, is_locked)"
     )
     .eq("daily_exam_id", dailyExamId)
     .eq("is_completed", true)
+    .eq("profiles.hide_from_leaderboard", false)
+    .eq("profiles.is_locked", false)
+    .gte("duration_seconds", 45)
     .order("raw_score", { ascending: false })
     .order("duration_seconds", { ascending: true })
     .limit(50);
+
+  let lbRows: Array<Record<string, unknown>> | null = dailyLbPrimary.data as Array<Record<string, unknown>> | null;
+  if (dailyLbPrimary.error && (dailyLbPrimary.error.code === "42703" || dailyLbPrimary.error.code === "PGRST204")) {
+    const dailyLbFallback = await sb
+      .from("daily_exam_attempts")
+      .select(
+        "id, display_name, started_at, submitted_at, raw_score, max_score, band_score, duration_seconds, is_completed, profiles!inner(is_locked)"
+      )
+      .eq("daily_exam_id", dailyExamId)
+      .eq("is_completed", true)
+      .eq("profiles.is_locked", false)
+      .gte("duration_seconds", 45)
+      .order("raw_score", { ascending: false })
+      .order("duration_seconds", { ascending: true })
+      .limit(50);
+    lbRows = dailyLbFallback.data as Array<Record<string, unknown>> | null;
+  }
 
   const mapLeaderboardRow = (r: Record<string, unknown>): DailyExamAttempt => ({
     id: String(r.id),
@@ -2055,6 +2156,41 @@ export async function startDailyExamAttempt(params: {
     })
     .select("*")
     .single();
+
+  // POST-042: Recover cleanly if a concurrent double-click won the UNIQUE(daily_exam_id, user_id) insert
+  if (error?.code === "23505") {
+    const { data: raced, error: raceReadErr } = await admin
+      .from("daily_exam_attempts")
+      .select("*")
+      .eq("daily_exam_id", dailyExamId)
+      .eq("user_id", params.userId)
+      .maybeSingle();
+    if (!raceReadErr && raced) {
+      if (raced.is_completed) return { conflict: true };
+      const elapsed = Math.floor(
+        (Date.now() - new Date(String(raced.started_at)).getTime()) / 1000
+      );
+      return {
+        conflict: false,
+        attempt: {
+          id: String(raced.id),
+          exam_date: params.vnDate,
+          test_slug: params.dailyTest.slug,
+          user_id: String(raced.user_id),
+          display_name: String(raced.display_name),
+          started_at: String(raced.started_at),
+          submitted_at: null,
+          answers: (raced.answers as Record<string, string>) ?? {},
+          raw_score: Number(raced.raw_score ?? 0),
+          max_score: maxScore,
+          band_score: Number(raced.band_score ?? 0),
+          duration_seconds: Number(raced.duration_seconds ?? 0),
+          is_completed: false,
+        },
+        remainingSeconds: Math.max(0, params.durationSeconds - elapsed),
+      };
+    }
+  }
 
   if (error || !inserted) throw new Error(error?.message || "Cannot start daily exam");
 
@@ -2336,6 +2472,12 @@ export async function bumpUserStreak(userId: string, vnToday: string): Promise<v
   if (!isValidUuid(userId)) return;
   const admin = createSupabaseAdminClient();
   if (!admin) return;
+  // POST-042: Prefer atomic FOR UPDATE streak RPC (migration 0043); fall back if not yet migrated.
+  const rpcRes = await admin.rpc("bump_user_streak_atomic", {
+    p_user_id: userId,
+    p_vn_today: vnToday,
+  });
+  if (!rpcRes.error) return;
   const { data: profile } = await admin
     .from("profiles")
     .select("streak_count, last_active_date")
@@ -2448,9 +2590,15 @@ export async function getAdminProfilePage(filters: {
   );
   if (filters.role) query = query.eq("role", filters.role);
   if (filters.locked) query = query.eq("is_locked", filters.locked === "true");
-  if (filters.premium === "active") query = query.or("role.eq.admin,premium_expires_at.gt." + now);
-  if (filters.premium === "free") query = query.neq("role", "admin")
-    .or("premium_expires_at.is.null,premium_expires_at.lte." + now);
+  if (filters.premium === "active") {
+    if (filters.locked !== "true") query = query.eq("is_locked", false);
+    query = query.or("role.eq.admin,premium_expires_at.gt." + now);
+  }
+  if (filters.premium === "free") {
+    query = query
+      .neq("role", "admin")
+      .or("is_locked.eq.true,premium_expires_at.is.null,premium_expires_at.lte." + now);
+  }
   if (filters.q) {
     // Only interpolate quoted literal text into PostgREST's OR expression.
     const text = filters.q.slice(0, 128).replace(/[\\%_*]/g, c => "\\" + c)
@@ -2509,6 +2657,8 @@ export async function updateOwnProfile(
       if (patch.hide_from_leaderboard !== undefined) {
         profile.hide_from_leaderboard = patch.hide_from_leaderboard;
       }
+      invalidateServerCache("leaderboard:public:");
+      invalidateServerCache("daily_leaderboard:");
       return profile;
     });
   }
@@ -2541,15 +2691,32 @@ export async function updateOwnProfile(
     .eq("id", userId)
     .select("*")
     .single();
-  if (!error && data) return data as UserProfile;
-  // Graceful fallback if migration 0028 columns are not yet applied in an environment
-  if (error?.code === "42703" || error?.code === "PGRST204") {
+  if (!error && data) {
+    invalidateServerCache("leaderboard:public:");
+    invalidateServerCache("daily_leaderboard:");
+    try {
+      if (typeof revalidateTag === "function") revalidateTag("daily-leaderboard", { expire: 0 });
+    } catch {
+      // ignore outside Next request context
+    }
+    return data as UserProfile;
+  }
+  // Graceful fallback if migration 0028 columns are not yet applied in an environment,
+  // EXCEPT never pretend hide_from_leaderboard saved if it was explicitly requested (POST-005).
+  if (
+    patch.hide_from_leaderboard === undefined &&
+    (error?.code === "42703" || error?.code === "PGRST204")
+  ) {
     const fallback = await sb
       .from("profiles")
       .update(basePayload)
       .eq("id", userId)
       .select("*")
       .single();
+    if (fallback.data) {
+      invalidateServerCache("leaderboard:public:");
+      invalidateServerCache("daily_leaderboard:");
+    }
     return fallback.data ? (fallback.data as UserProfile) : null;
   }
   return null;
@@ -2919,6 +3086,25 @@ export async function findOrderByCodeForUser(
   return mapRawOrderRow(data as Record<string, unknown>);
 }
 
+export async function saveOrderAnalyticsConsent(
+  orderCode: number,
+  granted: boolean
+): Promise<void> {
+  if (!isSupabaseConfigured() || !Number.isFinite(orderCode) || orderCode <= 0) return;
+  const admin = createSupabaseAdminClient();
+  if (!admin) return;
+  const { error } = await admin
+    .from("orders")
+    .update({ analytics_consent_granted: Boolean(granted) })
+    .eq("order_code", orderCode);
+  if (error && error.code !== "42703" && error.code !== "PGRST204") {
+    logError("payments.save_analytics_consent_failed", new Error(error.message), {
+      orderCode,
+      code: error.code ?? null,
+    });
+  }
+}
+
 export async function fulfillPaidOrderIdempotent(params: {
   orderCode: number;
   amountVnd: number;
@@ -2927,6 +3113,7 @@ export async function fulfillPaidOrderIdempotent(params: {
 }): Promise<{
   ok: boolean;
   status: number;
+  code?: string;
   idempotent?: boolean;
   premiumExpiresAt?: string;
   message: string;
@@ -2953,6 +3140,7 @@ export async function fulfillPaidOrderIdempotent(params: {
           return {
             ok: false,
             status: 409,
+            code: "WEBHOOK_EVENT_ORDER_MISMATCH",
             message: "Mã sự kiện webhook đã gắn cho đơn hàng khác, cần đối soát thủ công.",
           };
         }
@@ -3123,6 +3311,7 @@ export async function fulfillPaidOrderIdempotent(params: {
   return {
     ok: Boolean(payload.ok),
     status: Number(payload.status ?? (payload.ok ? 200 : 500)),
+    ...(payload.code ? { code: String(payload.code) } : {}),
     idempotent: Boolean(payload.idempotent),
     premiumExpiresAt:
       payload.ok && payload.premium_expires_at

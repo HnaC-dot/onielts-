@@ -73,8 +73,11 @@ export async function processVerifiedPayosWebhook(
   });
 
   if (result.status === 409) {
-    // Never reconcile cross-order webhook_event_id collision (MASTER-005).
-    const isCrossOrderCollision = result.message.includes("đã được xử lý cho đơn hàng khác");
+    // Never reconcile cross-order webhook_event_id collision (MASTER-005 / POST-013).
+    const isCrossOrderCollision =
+      result.code === "WEBHOOK_EVENT_ORDER_MISMATCH" ||
+      result.message.includes("đã gắn cho đơn hàng khác") ||
+      result.message.includes("đã được xử lý cho đơn hàng khác");
     if (!isCrossOrderCollision) {
       const lookup = await getPayosPaymentStateDetailed(verified.orderCode);
       if (!lookup.ok && lookup.kind === "network_error") {
@@ -105,13 +108,31 @@ export async function processVerifiedPayosWebhook(
     try {
       const admin = createSupabaseAdminClient();
       if (admin) {
-        const { data: orderRow } = await admin
+        const orderPrimary = await admin
           .from("orders")
-          .select("id, user_id, buyer_email, duration_months")
+          .select("id, user_id, buyer_email, duration_months, analytics_consent_granted")
           .eq("order_code", verified.orderCode)
           .maybeSingle();
+        let orderRow = orderPrimary.data as {
+          id?: string;
+          user_id?: string | null;
+          buyer_email?: string | null;
+          duration_months?: number | null;
+          analytics_consent_granted?: boolean | null;
+        } | null;
+        if (orderPrimary.error && (orderPrimary.error.code === "42703" || orderPrimary.error.code === "PGRST204")) {
+          const fallbackOrder = await admin
+            .from("orders")
+            .select("id, user_id, buyer_email, duration_months")
+            .eq("order_code", verified.orderCode)
+            .maybeSingle();
+          orderRow = fallbackOrder.data;
+        }
 
-        const analyticsConsented = getCheckoutAnalyticsConsent(verified.orderCode);
+        // POST-014: Prefer durable DB flag over RAM cache so GA4 server purchase works across Lambdas
+        const analyticsConsented =
+          Boolean(orderRow?.analytics_consent_granted) ||
+          getCheckoutAnalyticsConsent(verified.orderCode);
         if (orderRow?.id && analyticsConsented) {
           const dispatchGa4 = async () => {
             await sendServerSideGa4Purchase({

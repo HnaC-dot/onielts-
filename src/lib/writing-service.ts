@@ -84,9 +84,30 @@ export async function submitWritingTest(
   return { grading: data.grading, usage: data.usage, mocked: data.mocked, ...readSubmissionReceipt(data) };
 }
 
-export function clearConfirmedWritingDraft(receipt: SubmissionReceipt, key: string) {
+export function clearConfirmedWritingDraft(
+  receipt: SubmissionReceipt,
+  key: string,
+  submittedPart?: 1 | 2 | null
+) {
   if (!receipt.persisted || !receipt.submissionId) return;
   try {
+    if (submittedPart === 1 || submittedPart === 2) {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        answers?: Record<string, string>;
+        [k: string]: unknown;
+      };
+      if (parsed && typeof parsed === 'object' && parsed.answers && typeof parsed.answers === 'object') {
+        const otherPart = submittedPart === 1 ? '2' : '1';
+        const otherText = typeof parsed.answers[otherPart] === 'string' ? parsed.answers[otherPart] : '';
+        if (otherText.trim().length > 0) {
+          parsed.answers[String(submittedPart)] = '';
+          window.localStorage.setItem(key, JSON.stringify(parsed));
+          return;
+        }
+      }
+    }
     window.localStorage.removeItem(key);
   } catch {
     // Storage may be disabled. Keep the confirmed grade visible.

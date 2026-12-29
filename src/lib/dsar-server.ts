@@ -25,6 +25,12 @@ export interface PersonalDataExport {
   courseProgress: unknown[];
   orders: unknown[];
   referrals: unknown[];
+  vocabularyProgress?: unknown | null;
+  aiUsageLogs?: unknown[];
+  speakingTtsUsage?: unknown[];
+  featureRequests?: unknown[];
+  contactMessages?: unknown[];
+  newsletterSubscriptions?: unknown[];
 }
 
 export async function exportPersonalDataForUser(
@@ -69,7 +75,7 @@ export async function exportPersonalDataForUser(
       flashcardReviewLogs: (store.flashcard_review_logs ?? []).filter((l) => l.user_id === userId),
       vocabStats: (store.user_vocab_stats ?? []).find((s) => s.user_id === userId) ?? null,
       mistakeMastery: filterOwn(ext.user_mistake_mastery),
-      sessionDrafts: filterOwn(ext.test_session_drafts),
+      sessionDrafts: (store.test_session_drafts ?? []).filter((d) => d.userId === userId),
       youtubeDictationProgress: filterOwn(ext.youtube_dictation_progress),
       aiConversations: filterOwn(ext.ai_conversations),
       courseProgress: filterOwn(ext.course_progress),
@@ -101,16 +107,25 @@ export async function exportPersonalDataForUser(
     throw new Error("DSAR export storage unavailable");
   }
 
-  const safeTable = async (table: string, cols = "*", ownerCol = "user_id") => {
+  const safeTable = async (table: string, cols = "*", ownerCol = "user_id", matchVal = userId) => {
     try {
       const { data, error } = await admin
         .from(table)
         .select(cols)
-        .eq(ownerCol, userId)
+        .eq(ownerCol, matchVal)
         .limit(2000);
-      if (error) return [];
+      if (error) {
+        if (error.code !== "42P01" && error.code !== "PGRST205") {
+          logError("dsar.export_table_failed", new Error(error.message), {
+            table,
+            code: error.code ?? null,
+          });
+        }
+        return [];
+      }
       return (data ?? []) as unknown[];
-    } catch {
+    } catch (err) {
+      logError("dsar.export_table_exception", err, { table });
       return [];
     }
   };
@@ -126,6 +141,7 @@ export async function exportPersonalDataForUser(
     flashcards,
     flashcardReviewLogs,
     vocabStatsList,
+    vocabularyProgress,
     mistakeMastery,
     sessionDrafts,
     youtubeDictationProgress,
@@ -133,11 +149,13 @@ export async function exportPersonalDataForUser(
     courseProgress,
     orders,
     referrals,
+    aiUsageLogs,
+    speakingTtsUsage,
   ] = await Promise.all([
     admin
       .from("profiles")
       .select(
-        "id, email, full_name, role, target_band, current_band, streak_count, last_active_date, premium_expires_at, referral_code, created_at"
+        "id, email, full_name, role, target_band, current_band, streak_count, last_active_date, premium_expires_at, referral_code, hide_from_leaderboard, created_at"
       )
       .eq("id", userId)
       .maybeSingle(),
@@ -150,16 +168,28 @@ export async function exportPersonalDataForUser(
     safeTable("flashcards"),
     safeTable("flashcard_review_logs"),
     safeTable("user_vocab_stats"),
+    safeTable("vocabulary_progress"),
     safeTable("user_mistake_mastery"),
     safeTable("test_session_drafts"),
     safeTable("youtube_dictation_progress"),
     safeTable("ai_conversations"),
     safeTable("course_progress"),
-    safeTable("orders", "order_code, plan_slug, amount_vnd, discount_vnd, status, created_at, paid_at"),
-    safeTable("referrals", "id, status, reward_days, created_at", "referrer_id"),
+    safeTable("orders", "order_code, duration_months, amount_vnd, discount_vnd, status, created_at, paid_at"),
+    safeTable("referrals", "id, status, created_at, converted_at", "referrer_id"),
+    safeTable("ai_usage_logs", "id, feature, skill, status, created_at"),
+    safeTable("speaking_tts_usage"),
   ]);
 
   if (!profileRes.data) return null;
+
+  const profileEmail = String((profileRes.data as { email?: string }).email ?? "").trim().toLowerCase();
+  const [featureRequests, contactMessages, newsletterSubscriptions] = profileEmail
+    ? await Promise.all([
+        safeTable("feature_requests", "id, title, category, status, created_at", "email", profileEmail),
+        safeTable("contact_messages", "id, subject, created_at", "email", profileEmail),
+        safeTable("newsletter_subscribers", "id, email, status, created_at", "email", profileEmail),
+      ])
+    : [[], [], []];
 
   return {
     exportedAt,
@@ -175,6 +205,7 @@ export async function exportPersonalDataForUser(
     flashcards,
     flashcardReviewLogs,
     vocabStats: vocabStatsList[0] ?? null,
+    vocabularyProgress: vocabularyProgress[0] ?? null,
     mistakeMastery,
     sessionDrafts,
     youtubeDictationProgress,
@@ -182,6 +213,11 @@ export async function exportPersonalDataForUser(
     courseProgress,
     orders,
     referrals,
+    aiUsageLogs,
+    speakingTtsUsage,
+    featureRequests,
+    contactMessages,
+    newsletterSubscriptions,
   };
 }
 
@@ -325,41 +361,65 @@ export async function deleteOrAnonymizeUserAccount(params: {
     }
   }
 
-  // 2. Delete learner-owned rows explicitly (defense-in-depth before auth.users cascade)
-  const ownedTables = [
-    "user_mistake_mastery",
-    "test_session_drafts",
-    "youtube_dictation_progress",
-    "ai_conversations",
-    "course_progress",
-    "flashcard_review_logs",
-    "user_vocab_stats",
-    "flashcards",
-    "flashcard_sets",
-    "test_attempt_answers",
-    "test_attempts",
-    "writing_submissions",
-    "speaking_submissions",
-    "daily_exam_attempts",
-  ];
-  for (const table of ownedTables) {
-    await admin.from(table).delete().eq("user_id", userId);
-  }
+  // 2. Delete learner-owned rows & scrub PII atomically via RPC (POST-010)
+  const { error: rpcErr } = await admin.rpc("delete_user_account_data", {
+    p_user_id: userId,
+    p_normalized_email: normalizedEmail || null,
+  });
+  if (rpcErr) {
+    const missingRpc = rpcErr.code === "42883" || rpcErr.code === "PGRST202";
+    if (!missingRpc) {
+      logError("dsar.delete_rpc_failed", new Error(rpcErr.message), { code: rpcErr.code ?? null });
+      return {
+        ok: false,
+        status: 500,
+        error: "Không thể hoàn tất xóa dữ liệu tài khoản lúc này. Vui lòng thử lại sau.",
+      };
+    }
 
-  // 3. Anonymize financial/accounting orders & AI usage logs (never break tax audit trails)
-  await admin
-    .from("orders")
-    .update({ buyer_email: null })
-    .eq("user_id", userId);
-  await admin
-    .from("ai_usage_logs")
-    .update({ user_id: null, actor_key: "deleted" })
-    .eq("user_id", userId);
+    // Fallback when migration 0041 is not yet applied
+    const ownedTables = [
+      "ai_submit_locks",
+      "vocabulary_progress",
+      "user_mistake_mastery",
+      "test_session_drafts",
+      "youtube_dictation_progress",
+      "ai_conversations",
+      "course_progress",
+      "flashcard_review_logs",
+      "user_vocab_stats",
+      "flashcards",
+      "flashcard_sets",
+      "test_attempt_answers",
+      "test_attempts",
+      "writing_submissions",
+      "speaking_submissions",
+      "daily_exam_attempts",
+      "speaking_tts_usage",
+    ];
+    for (const table of ownedTables) {
+      const { error: delErr } = await admin.from(table).delete().eq("user_id", userId);
+      if (delErr && delErr.code !== "42P01" && delErr.code !== "PGRST205") {
+        logError("dsar.delete_table_failed", new Error(delErr.message), { table, code: delErr.code ?? null });
+        return {
+          ok: false,
+          status: 500,
+          error: "Không thể hoàn tất xóa dữ liệu tài khoản lúc này.",
+        };
+      }
+    }
 
-  // 4. Delete email-linked contact messages & newsletter subscriptions
-  if (normalizedEmail) {
-    await admin.from("newsletter_subscribers").delete().ilike("email", normalizedEmail);
-    await admin.from("contact_messages").delete().ilike("email", normalizedEmail);
+    await admin.from("orders").update({ buyer_email: null }).eq("user_id", userId);
+    await admin.from("ai_usage_logs").update({ user_id: null, actor_key: "deleted" }).eq("user_id", userId);
+
+    if (normalizedEmail) {
+      await admin.from("newsletter_subscribers").delete().ilike("email", normalizedEmail);
+      await admin.from("contact_messages").delete().ilike("email", normalizedEmail);
+      await admin
+        .from("feature_requests")
+        .update({ email: null, author_name: "Người dùng đã xóa" })
+        .ilike("email", normalizedEmail);
+    }
   }
 
   // 5. Delete profile & auth.users entry

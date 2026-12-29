@@ -119,7 +119,8 @@ describe("Authentication after an account lock", () => {
 });
 
 describe("Phase 1 — Next.js 16 Proxy Matcher", () => {
-  const pattern = proxyConfig.matcher[0];
+  const firstMatcher = proxyConfig.matcher[0];
+  const pattern = typeof firstMatcher === "string" ? firstMatcher : firstMatcher.source;
   const regex = new RegExp(`^${pattern}$`);
 
   it("excludes static assets, images, favicon, and /api/webhooks/*", () => {

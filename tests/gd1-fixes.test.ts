@@ -49,7 +49,7 @@ describe("GĐ1 Bug Fixes Verification", () => {
     expect(report.errors.some((e) => e.includes("40 câu"))).toBe(true);
 
     const legacyApi = read("src/app/api/admin/route.ts");
-    expect(legacyApi).toContain("actualQ < 40");
+    expect(legacyApi).toContain("validateTestForPublish(target)");
     const testsListUi = read("src/components/admin/tests-list-client.tsx");
     expect(testsListUi).toContain("under40Warning");
   });

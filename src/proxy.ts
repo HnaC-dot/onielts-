@@ -259,7 +259,15 @@ export const config = {
      * - favicon.ico (favicon file)
      * - /api/webhooks/* (external webhook endpoints, e.g. PayOS)
      * - static image/audio/font/script/style assets
+     * - Next.js router prefetches (POST-015: skip auth/DB round-trips on hover prefetch)
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|api/webhooks(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|mp3|m4a|ogg|aac|wav|webm|mp4|woff2?|webmanifest|xml|txt|pdf|css|js|map)$).*)",
+    {
+      source:
+        "/((?!_next/static|_next/image|favicon\\.ico|api/webhooks(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|avif|mp3|m4a|ogg|aac|wav|webm|mp4|woff2?|webmanifest|xml|txt|pdf|css|js|map)$).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
   ],
 };

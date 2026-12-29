@@ -4,10 +4,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request-json";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
-import { vocabularyProgressSchema } from "@/lib/vocabulary-progress";
 import {
   getVocabularyProgressForUser,
   saveVocabularyProgressForUser,
+  vocabularyProgressSchema,
 } from "@/lib/vocabulary-progress-server";
 
 export const dynamic = "force-dynamic";
@@ -75,6 +75,15 @@ export async function PUT(req: Request) {
     }
 
     const uid = user?.id ?? (isSupabaseConfigured() ? null : "demo-free-001");
+    // POST-003: Prevent a stale browser tab belonging to Account A from overwriting
+    // Account B's cloud vocabulary progress after a session switch.
+    const expectedOwnerId = req.headers.get("x-expected-owner-id")?.trim();
+    if (expectedOwnerId && uid && expectedOwnerId !== uid) {
+      return NextResponse.json(
+        { error: "Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang trước khi đồng bộ." },
+        { status: 409, headers: NO_STORE_HEADERS }
+      );
+    }
     const result = await saveVocabularyProgressForUser(uid, parsed.data);
 
     return NextResponse.json(

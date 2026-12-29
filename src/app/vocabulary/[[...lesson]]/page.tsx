@@ -173,8 +173,9 @@ export default async function VocabularyPage(props: Props) {
         />
       ))}
       <Vocabulary
-        key={view.notebook ? "notebook" : view.passage}
+        key={`${user?.id ?? "guest"}:${view.notebook ? "notebook" : view.passage}`}
         {...view}
+        ownerId={user?.id ?? "guest"}
         authenticated={Boolean(user)}
         initialProgress={initialProgress}
       />

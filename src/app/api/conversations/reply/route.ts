@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     return buildAuthRequiredResponse("Vui lòng đăng nhập để luyện hội thoại cùng Onie.");
   }
   const clientKey = getRequestClientKey(req, user.id);
-  const rate = await checkRateLimit(clientKey, 25, 60_000);
+  const rate = await checkRateLimit(`conv-reply:${clientKey}`, 25, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Bạn nhắn quá nhanh, chờ vài giây nhé." }, { status: 429 });
   }

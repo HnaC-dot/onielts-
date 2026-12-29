@@ -586,7 +586,7 @@ export function WritingTestWorkspace({
         mode: isSinglePart ? (practicePart === 1 ? 'part_1' : 'part_2') : 'full',
         bandScore: result.overallBand,
       });
-      clearConfirmedWritingDraft(receipt, storageKey);
+      clearConfirmedWritingDraft(receipt, storageKey, isSinglePart ? practicePart : null);
       if (!receipt.persisted) setSubmitError(receipt.warning ?? null);
     } catch (err) {
       if (err instanceof WritingAiServiceError && err.limitReached) {

@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     return buildAuthRequiredResponse("Vui lòng đăng nhập để tạo bài mẫu Writing Band 9.");
   }
   const clientKey = getRequestClientKey(req, user.id);
-  const rate = await checkRateLimit(clientKey, 15, 60_000);
+  const rate = await checkRateLimit(`writing-gen:${clientKey}`, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Vui lòng chờ một lát rồi thử lại." }, { status: 429 });
   }

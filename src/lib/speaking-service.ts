@@ -30,7 +30,8 @@ export function saveSpeakingDraft(key: string, draft: Omit<PersistedSpeakingStat
   }
 }
 
-const MAX_SPEAKING_UPLOAD_BYTES = 3_500_000;
+// Fits full 120s 16 kHz mono PCM WAV (3,840,044 bytes) while staying under 4 MB multipart limit (POST-030)
+const MAX_SPEAKING_UPLOAD_BYTES = 3_930_000;
 const MAX_TTS_CACHE_ITEMS = 40;
 
 const ttsAudioCache = new Map<string, string>();

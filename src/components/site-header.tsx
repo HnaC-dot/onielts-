@@ -60,7 +60,16 @@ function isExternalUrl(href: string): boolean {
   return /^https?:\/\//i.test(href.trim());
 }
 
-export function SiteHeader({
+export function SiteHeader(props: SiteHeaderProps) {
+  const variant = siteHeaderVariant(usePathname());
+  // The staff layout owns the toolbar and keyboard shortcut. Do not mount a second listener.
+  if (variant === "admin" && (props.user?.role === "admin" || props.user?.role === "editor") && !props.user.is_locked) {
+    return null;
+  }
+  return <WebsiteHeader {...props} />;
+}
+
+function WebsiteHeader({
   user,
   authStatus,
   branding = DEFAULT_BRANDING_CONFIG,
@@ -425,30 +434,6 @@ export function SiteHeader({
     window.location.reload();
   };
 
-  const handleLogout = async () => {
-    invalidateCompletedTestsCache();
-    try {
-      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
-      await createSupabaseBrowserClient()?.auth.signOut();
-    } catch {
-      // Still clear the server session if the client SDK cannot load or sign out.
-    }
-    try {
-      await fetch("/api/auth/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "logout" }),
-      });
-    } catch {
-      // session cookie clear is best-effort if network drops
-    }
-    setAvatarOpen(false);
-    // Full document navigation guarantees Next.js Client Router Cache (staleTimes.dynamic)
-    // and in-memory SPA caches are completely cleared on account switch (MASTER-020 / MASTER-129).
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/");
-  };
-
   const getNavLinkCls = (active: boolean) =>
     `inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg px-2 2xl:px-2.5 py-1.5 text-sm font-medium transition whitespace-nowrap ${
       active
@@ -767,100 +752,7 @@ export function SiteHeader({
                         : roleLabels.free}
                     </span>
                   </div>
-                  <div className="mt-1 space-y-0.5 text-sm">
-                    <Link
-                      href="/profile"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <User className="h-4 w-4" />
-                      {t("profile")}
-                    </Link>
-                    <Link
-                      href="/progress"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <LayoutDashboard className="h-4 w-4" />
-                      {t("progress")}
-                    </Link>
-                    <Link
-                      href="/mistakes"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Target className="h-4 w-4 text-amber-500" />
-                      {isEn ? "Mistake Notebook" : "Sổ tay lỗi sai"}
-                    </Link>
-                    <Link
-                      href="/flashcards"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Layers className="h-4 w-4 text-emerald-600" />
-                      {isEn ? "VocabLoop (FSRS)" : "VocabLoop (Ôn từ)"}
-                    </Link>
-                    <Link
-                      href="/mock-test"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Crown className="h-4 w-4 text-emerald-600" />
-                      {isEn ? "4-Skill Mock & TRF" : "Thi thử 4 Kỹ năng & TRF"}
-                    </Link>
-                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                    <Link
-                      href="/leaderboard"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Trophy className="h-4 w-4 text-amber-500" />
-                      {isEn ? "Leaderboard" : "Bảng xếp hạng"}
-                    </Link>
-                    <Link
-                      href="/wrapped"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Sparkles className="h-4 w-4 text-amber-500" />
-                      IELTS Wrapped
-                    </Link>
-                    <Link
-                      href="/he-ielts"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Sparkles className="h-4 w-4 text-emerald-600" />
-                      {isEn ? "90s IELTS Archetype" : "Test hệ IELTS 90s"}
-                    </Link>
-                    <Link
-                      href="/referral"
-                      onClick={() => setAvatarOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                      <Gift className="h-4 w-4" />
-                      {t("referral")}
-                    </Link>
-                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                    {(user.role === "admin" || user.role === "editor") && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setAvatarOpen(false)}
-                        className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
-                      >
-                        <Shield className="h-4 w-4" />
-                        {t("admin")}
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30 cursor-pointer"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      {t("logout")}
-                    </button>
-                  </div>
+                  <AccountLinks user={user} setAvatarOpen={setAvatarOpen} />
                 </div>
               )}
             </div>
@@ -1306,5 +1198,142 @@ export function SiteHeader({
         </div>
       )}
     </>
+  );
+}
+
+/** Shared account destinations and sign-out flow for the website and staff toolbar. */
+export function AccountLinks({
+  user, setAvatarOpen,
+}: {
+  user: SessionUser;
+  setAvatarOpen: (open: boolean) => void;
+}) {
+  const t = useTranslations("nav");
+  const isEn = useLocale() === "en";
+  const handleLogout = async () => {
+    invalidateCompletedTestsCache();
+    try {
+      // POST-003: Purge legacy unscoped vocabulary key so a subsequent sign-in never inherits it.
+      window.localStorage.removeItem("onielts:vocabulary:cam21-t1:v1");
+    } catch {
+      // ignore storage failures
+    }
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/client");
+      await createSupabaseBrowserClient()?.auth.signOut();
+    } catch {
+      // Still clear the server session if the client SDK cannot load or sign out.
+    }
+    try {
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+    } catch {
+      // session cookie clear is best-effort if network drops
+    }
+    setAvatarOpen(false);
+    // Full document navigation guarantees Next.js Client Router Cache (staleTimes.dynamic)
+    // and in-memory SPA caches are completely cleared on account switch (MASTER-020 / MASTER-129).
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
+  };
+
+  return (
+    <div className="mt-1 space-y-0.5 text-sm">
+      <Link
+        href="/profile"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <User className="h-4 w-4" />
+        {t("profile")}
+      </Link>
+      <Link
+        href="/progress"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <LayoutDashboard className="h-4 w-4" />
+        {t("progress")}
+      </Link>
+      <Link
+        href="/mistakes"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Target className="h-4 w-4 text-amber-500" />
+        {isEn ? "Mistake Notebook" : "Sổ tay lỗi sai"}
+      </Link>
+      <Link
+        href="/flashcards"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Layers className="h-4 w-4 text-emerald-600" />
+        {isEn ? "VocabLoop (FSRS)" : "VocabLoop (Ôn từ)"}
+      </Link>
+      <Link
+        href="/mock-test"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Crown className="h-4 w-4 text-emerald-600" />
+        {isEn ? "4-Skill Mock & TRF" : "Thi thử 4 Kỹ năng & TRF"}
+      </Link>
+      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+      <Link
+        href="/leaderboard"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Trophy className="h-4 w-4 text-amber-500" />
+        {isEn ? "Leaderboard" : "Bảng xếp hạng"}
+      </Link>
+      <Link
+        href="/wrapped"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Sparkles className="h-4 w-4 text-amber-500" />
+        IELTS Wrapped
+      </Link>
+      <Link
+        href="/he-ielts"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Sparkles className="h-4 w-4 text-emerald-600" />
+        {isEn ? "90s IELTS Archetype" : "Test hệ IELTS 90s"}
+      </Link>
+      <Link
+        href="/referral"
+        onClick={() => setAvatarOpen(false)}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <Gift className="h-4 w-4" />
+        {t("referral")}
+      </Link>
+      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+      {(user.role === "admin" || user.role === "editor") && (
+        <Link
+          href="/admin"
+          onClick={() => setAvatarOpen(false)}
+          className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+        >
+          <Shield className="h-4 w-4" />
+          {t("admin")}
+        </Link>
+      )}
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30 cursor-pointer"
+      >
+        <LogOut className="h-4 w-4" />
+        {t("logout")}
+      </button>
+    </div>
   );
 }

@@ -53,7 +53,7 @@ export async function POST(
     return buildAuthRequiredResponse("Vui lòng đăng nhập để sử dụng công cụ Onie này.");
   }
   const clientKey = getRequestClientKey(req, user.id);
-  const rate = await checkRateLimit(clientKey, 20, 60_000);
+  const rate = await checkRateLimit(`tool-ai:${clientKey}`, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       {

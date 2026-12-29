@@ -3,6 +3,7 @@ import { z } from "zod";
 import { verifySameOrigin } from "@/lib/admin-auth";
 import { readJsonBody } from "@/lib/request-json";
 import { getCurrentUser, DEMO_USER_COOKIE } from "@/lib/auth";
+import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { updateOwnProfile } from "@/lib/db";
 import { deleteOrAnonymizeUserAccount } from "@/lib/dsar-server";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
@@ -118,6 +119,16 @@ export async function DELETE(req: Request) {
     });
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+
+    // POST-010: Clear Supabase SSR auth session cookies immediately on self-deletion
+    if (isSupabaseConfigured()) {
+      try {
+        const sb = await createSupabaseServerClient();
+        await sb?.auth.signOut();
+      } catch {
+        // Best-effort cookie cleanup; auth user is already deleted.
+      }
     }
 
     const res = NextResponse.json(

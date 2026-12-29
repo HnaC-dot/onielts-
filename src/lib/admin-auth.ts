@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { getAuthState, LOCKED_ACCOUNT_CODE } from "./auth";
+import { isActivePaidPremiumLearner } from "./premium-status";
 import {
   createSupabaseAdminClient,
   isServiceRoleConfigured,
@@ -433,10 +434,8 @@ export async function getAdminDashboardSummary(options?: {
   const paidOrders = orders.filter((o) => o.status === "paid");
   const totalRevenueVnd = paidOrders.reduce((sum, o) => sum + o.amount_vnd, 0);
   const now = Date.now();
-  const premiumUsers = profiles.filter(
-    (p) =>
-      p.role === "admin" ||
-      (p.premium_expires_at && new Date(p.premium_expires_at).getTime() > now)
+  const premiumUsers = profiles.filter((p) =>
+    isActivePaidPremiumLearner(p, now)
   ).length;
   const staffCount = profiles.filter((p) => isStaffRole(p.role)).length;
   const totalAiCostUsd = aiLogs.reduce((sum, l) => sum + l.estimated_cost_usd, 0);

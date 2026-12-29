@@ -212,7 +212,7 @@ export async function POST(req: Request) {
     return buildAuthRequiredResponse("Vui lòng đăng nhập để tạo câu trả lời mẫu Speaking với Onie.");
   }
   const clientKey = getRequestClientKey(req, user.id);
-  const rate = await checkRateLimit(clientKey, 20, 60_000);
+  const rate = await checkRateLimit(`speaking-gen:${clientKey}`, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Thao tác quá nhanh, vui lòng chờ vài giây." }, { status: 429 });
   }

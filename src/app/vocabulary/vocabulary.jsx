@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect, useContext, createContext } from "react";
+import { useState, useRef, useEffect, useContext, useMemo, createContext } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
@@ -81,12 +81,13 @@ const posLabel = (pos, isEn = false) =>
   (isEn ? labelsEn[pos] : labels[pos]) ?? pos;
 const deckTitle = (d, isEn = false) =>
   isEn ? d.titleEn || d.label || d.title : d.title;
-const storeKey = "onielts:vocabulary:cam21-t1:v1";
+const storeKeyForOwner = (ownerId) =>
+  `onielts:vocabulary:cam21-t1:v2:${(ownerId && String(ownerId).trim()) || "guest"}`;
 const init = EMPTY_VOCABULARY_PROGRESS;
-const load = () => {
+const load = (ownerId) => {
   try {
     return sanitizeVocabularyProgress(
-      JSON.parse(localStorage.getItem(storeKey) || "{}"),
+      JSON.parse(localStorage.getItem(storeKeyForOwner(ownerId)) || "{}"),
     );
   } catch {
     return init;
@@ -117,6 +118,7 @@ const join = (list, id) =>
  * @param {{
  *   passage: number;
  *   notebook: boolean;
+ *   ownerId?: string;
  *   authenticated?: boolean;
  *   initialProgress?: import("@/lib/vocabulary-progress").VocabularyProgressSnapshot | null;
  * }} props
@@ -124,9 +126,12 @@ const join = (list, id) =>
 export default function Vocabulary({
   passage: p,
   notebook: vault,
+  ownerId: rawOwnerId = "guest",
   authenticated = false,
   initialProgress = null,
 }) {
+  const ownerId = authenticated && rawOwnerId ? String(rawOwnerId) : "guest";
+  const storeKey = storeKeyForOwner(ownerId);
   const router = useRouter();
   const locale = useLocale();
   const isEn = locale === "en";
@@ -160,7 +165,7 @@ export default function Vocabulary({
   }
   function set(change, touch = false) {
     setProfile((state) => {
-      const old = state ?? load();
+      const old = state ?? load(ownerId);
       return {
         ...old,
         ...(typeof change === "function" ? change(old) : change),
@@ -173,7 +178,9 @@ export default function Vocabulary({
 
   useEffect(() => {
     const sync = () => {
-      const localSaved = load();
+      // POST-003: Strictly isolate local progress by ownerId. Never auto-absorb legacy
+      // unscoped v1 keys or another account's progress into an authenticated user.
+      const localSaved = load(ownerId);
       const cloudSaved =
         authenticated && initialProgress
           ? sanitizeVocabularyProgress(initialProgress)
@@ -194,7 +201,7 @@ export default function Vocabulary({
     };
     const frame = requestAnimationFrame(sync);
     const onStorage = (e) => {
-      if (e.key === storeKey) setProfile(load());
+      if (e.key === storeKey) setProfile(load(ownerId));
     };
     const unsubscribeAudio = subscribeVocabAudioSettings(setAudioSettings);
     window.addEventListener("storage", onStorage);
@@ -204,7 +211,7 @@ export default function Vocabulary({
       unsubscribeAudio();
       window.removeEventListener("storage", onStorage);
     };
-  }, [p, authenticated, initialProgress]);
+  }, [p, ownerId, storeKey, authenticated, initialProgress]);
   function updateAudioSettings(patch) {
     setAudioSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -231,15 +238,18 @@ export default function Vocabulary({
       );
       return () => clearTimeout(timer);
     }
-  }, [snapshot, isEn]);
+  }, [snapshot, storeKey, isEn]);
   useEffect(() => {
-    if (!authenticated || !snapshot) return;
+    if (!authenticated || !snapshot || ownerId === "guest") return;
     const serialized = JSON.stringify(snapshot);
     if (serialized === lastSyncedJsonRef.current) return;
     const timer = setTimeout(() => {
       void fetch("/api/vocabulary/progress", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Expected-Owner-Id": ownerId,
+        },
         body: serialized,
       })
         .then((res) => {
@@ -250,9 +260,9 @@ export default function Vocabulary({
         });
     }, 2500);
     return () => clearTimeout(timer);
-  }, [authenticated, snapshot]);
+  }, [authenticated, ownerId, snapshot]);
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated || ownerId === "guest") return;
     const flushOnLeave = () => {
       const current = latestSnapshotRef.current;
       if (!current) return;
@@ -261,14 +271,17 @@ export default function Vocabulary({
       lastSyncedJsonRef.current = serialized;
       void fetch("/api/vocabulary/progress", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Expected-Owner-Id": ownerId,
+        },
         body: serialized,
         keepalive: true,
       }).catch(() => {});
     };
     window.addEventListener("pagehide", flushOnLeave);
     return () => window.removeEventListener("pagehide", flushOnLeave);
-  }, [authenticated]);
+  }, [authenticated, ownerId]);
   const go = (to, library = false, opts = {}) => {
     stopVocabAudio();
     setModal(null);
@@ -495,34 +508,38 @@ export default function Vocabulary({
       ? go(d.ordinal)
       : present("set", d.items, deckTitle(d, isEn), { deck: d });
   const active = lessons[(p || profile.recent || 1) - 1] ?? lessons[0];
-  const value = {
-    isEn,
-    profile,
-    toast,
-    set,
-    toggle,
-    go,
-    speak,
-    alert,
-    present,
-    openDeck,
-    p,
-    vault,
-    active,
-    close: () => {
-      stopVocabAudio();
-      setModal(null);
-    },
-    authenticated,
-    syncingLoop,
-    syncToVocabLoop,
-    audioSettings,
-    updateAudioSettings,
-    tab,
-    setTab,
-    query,
-    setQuery,
-  };
+  const value = useMemo(
+    () => ({
+      isEn,
+      profile,
+      toast,
+      set,
+      toggle,
+      go,
+      speak,
+      alert,
+      present,
+      openDeck,
+      p,
+      vault,
+      active,
+      close: () => {
+        stopVocabAudio();
+        setModal(null);
+      },
+      authenticated,
+      syncingLoop,
+      syncToVocabLoop,
+      audioSettings,
+      updateAudioSettings,
+      tab,
+      setTab,
+      query,
+      setQuery,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isEn, profile, toast, p, vault, active, authenticated, syncingLoop, audioSettings, tab, query],
+  );
   return (
     <Workspace.Provider value={value}>
       <div id="vocabulary-app" lang={isEn ? "en" : "vi"}>

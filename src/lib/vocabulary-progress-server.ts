@@ -1,5 +1,8 @@
 import "server-only";
+import { z } from "zod";
+import { catalog } from "@/app/vocabulary/catalog";
 import { isValidUuid } from "./db";
+import { logError } from "./logger";
 import { readStore, updateStore } from "./store";
 import {
   createSupabaseServerClient,
@@ -9,6 +12,27 @@ import {
   sanitizeVocabularyProgress,
   type VocabularyProgressSnapshot,
 } from "./vocabulary-progress";
+
+export const vocabularyProgressSchema = z.object({
+  saved: z.array(z.number().int().positive()).max(1000).default([]),
+  sets: z.array(z.string().trim().min(1).max(40)).max(100).default([]),
+  known: z.array(z.number().int().positive()).max(1000).default([]),
+  quiz: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(160),
+        score: z.number().int().min(0).max(100),
+        n: z.number().int().min(1).max(100),
+      })
+    )
+    .max(20)
+    .default([]),
+  days: z
+    .array(z.string().regex(/^\d{4}-\d{1,2}-\d{1,2}$/))
+    .max(400)
+    .default([]),
+  recent: z.number().int().min(0).max(catalog.length).default(0),
+});
 
 interface StoredVocabProgressRow {
   user_id: string;
@@ -65,6 +89,10 @@ export async function getVocabularyProgressForUser(
 
   if (error) {
     if (isMissingVocabProgressTableError(error)) return null;
+    logError("vocabulary.progress_read_failed", error, {
+      userId,
+      code: error.code ?? null,
+    });
     return null;
   }
   if (!data?.progress) return null;
@@ -128,6 +156,10 @@ export async function saveVocabularyProgressForUser(
     if (isMissingVocabProgressTableError(error)) {
       return { progress, synced: false, tableMissing: true };
     }
+    logError("vocabulary.progress_save_failed", error, {
+      userId,
+      code: error.code ?? null,
+    });
     return { progress, synced: false };
   }
 

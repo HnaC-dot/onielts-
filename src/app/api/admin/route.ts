@@ -16,6 +16,7 @@ import {
   adminUpdatePricingPlan,
   adminUpdatePromoBanner,
   adminUpdateUser,
+  getAdminProfilePage,
   getBandConversionTables,
   getBlogPosts,
   getIeltsTestSummaries,
@@ -27,6 +28,9 @@ import {
   listAllProfiles,
   listOrders,
 } from "@/lib/db";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { getAdminTestById } from "@/lib/cms-tests";
+import { validateTestForPublish } from "@/lib/test-cms-shared";
 import type { IeltsTest } from "@/lib/types";
 
 const adminActionSchema = z.discriminatedUnion("action", [
@@ -116,12 +120,16 @@ export async function GET() {
     blog_posts,
     testimonials,
   ] = await Promise.all([
-    isAdmin ? listAllProfiles() : Promise.resolve([]),
+    isAdmin
+      ? isSupabaseConfigured()
+        ? getAdminProfilePage({ q: "", role: "", premium: "", locked: "", start: 0, pageSize: 100 }).then((r) => r.profiles)
+        : listAllProfiles()
+      : Promise.resolve([]),
     getBandConversionTables(),
     isAdmin ? getPricingPlans(true) : Promise.resolve([]),
     isAdmin ? getPromoBanner() : Promise.resolve(null),
     isAdmin ? getPromoCodes() : Promise.resolve([]),
-    isAdmin ? listOrders() : Promise.resolve([]),
+    isAdmin ? listOrders(100) : Promise.resolve([]),
     isAdmin ? listAiUsageLogs(100) : Promise.resolve([]),
     getIeltsTestSummaries(true),
     getBlogPosts(true),
@@ -283,24 +291,24 @@ export async function POST(req: Request) {
 
     if (d.action === "toggle_test_publish") {
       if (d.is_published) {
-        const allTests = await getIeltsTestSummaries(true);
-        const target = allTests.find((t) => t.id === d.id);
-        if (
-          target &&
-          (target.skill === "reading" || target.skill === "listening")
-        ) {
-          const actualQ =
-            target.sections.length > 0
-              ? target.sections.reduce((sum, s) => sum + s.questions.length, 0)
-              : target.questionCount;
-          if (actualQ < 40) {
-            return NextResponse.json(
-              {
-                error: `Cảnh báo: Đề ${target.skill === "reading" ? "Reading" : "Listening"} "${target.title_vi}" mới có ${actualQ}/40 câu. Vui lòng bổ sung đủ 40 câu trong Trình tạo đề (/admin/tests/${target.id}) trước khi xuất bản.`,
-              },
-              { status: 400 }
-            );
-          }
+        const target = await getAdminTestById(d.id);
+        if (!target) {
+          return NextResponse.json(
+            { error: "Không tìm thấy đề thi để xuất bản." },
+            { status: 404 }
+          );
+        }
+        const report = validateTestForPublish(target);
+        if (!report.canPublish) {
+          return NextResponse.json(
+            {
+              error:
+                report.errors[0] ||
+                `Đề "${target.title_vi}" chưa đủ điều kiện xuất bản. Vui lòng kiểm tra trong /admin/tests/${target.id}.`,
+              errors: report.errors,
+            },
+            { status: 400 }
+          );
         }
       }
       await adminToggleTestPublish(d.id, d.is_published);
@@ -324,23 +332,49 @@ export async function POST(req: Request) {
     }
 
     if (d.action === "create_test_json") {
-      const parsedTest = JSON.parse(d.testJson) as Partial<IeltsTest>;
-      if (!parsedTest.slug || !parsedTest.skill || !parsedTest.title_vi) {
+      // POST-046: Validate legacy create_test_json payload with Zod instead of unsafe cast
+      const legacyCreateTestSchema = z
+        .object({
+          slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120),
+          skill: z.enum(["reading", "listening", "writing", "speaking"]),
+          title_vi: z.string().trim().min(3).max(200),
+          title_en: z.string().trim().max(200).optional(),
+          module: z.enum(["academic", "general"]).optional(),
+          duration_minutes: z.number().int().min(1).max(180).optional(),
+          is_published: z.boolean().optional(),
+        })
+        .passthrough();
+      let rawJson: unknown;
+      try {
+        rawJson = JSON.parse(d.testJson);
+      } catch {
         return NextResponse.json(
-          { error: "JSON đề thi cần tối thiểu: slug, skill, title_vi." },
+          { error: "JSON đề thi không đúng cú pháp." },
           { status: 400 }
         );
       }
+      const validated = legacyCreateTestSchema.safeParse(rawJson);
+      if (!validated.success) {
+        return NextResponse.json(
+          {
+            error:
+              validated.error.issues[0]?.message ||
+              "JSON đề thi cần tối thiểu: slug hợp lệ, skill, title_vi.",
+          },
+          { status: 400 }
+        );
+      }
+      const parsedTest = validated.data as Partial<IeltsTest>;
       const created = await adminCreateTest(parsedTest, actor.id);
       const isIncompleteObjective =
-        (parsedTest.skill === "reading" || parsedTest.skill === "listening") &&
+        (validated.data.skill === "reading" || validated.data.skill === "listening") &&
         created.questionCount < 40;
       await recordAuditLog({
         actor,
         action: "create_test_json",
         entityType: "ielts_test",
-        entityLabel: parsedTest.title_vi,
-        summary: `Tạo đề thi mới (${parsedTest.skill}, ${created.questionCount} câu, ${created.is_published ? "đã đăng" : "nháp"}) /tests/${parsedTest.slug}`,
+        entityLabel: validated.data.title_vi,
+        summary: `Tạo đề thi mới (${validated.data.skill}, ${created.questionCount} câu, ${created.is_published ? "đã đăng" : "nháp"}) /tests/${validated.data.slug}`,
       });
       try {
         revalidateTag("catalog-tests", { expire: 0 });

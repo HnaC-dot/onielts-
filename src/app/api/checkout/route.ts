@@ -8,6 +8,7 @@ import {
   cancelPendingOrder,
   createCheckoutOrderAtomic,
   getPricingPlans,
+  saveOrderAnalyticsConsent,
 } from "@/lib/db";
 import { getPaymentProvider } from "@/lib/payments";
 import { applyReconciledPayment, getPayosPaymentState } from "@/lib/payments/reconcile";
@@ -122,6 +123,7 @@ export async function POST(req: Request) {
     if (order.status !== "pending") return terminal(order, order.status === "paid");
     if (parsed.data.analyticsConsent !== undefined) {
       recordCheckoutAnalyticsConsent(order.order_code, parsed.data.analyticsConsent);
+      await saveOrderAnalyticsConsent(order.order_code, parsed.data.analyticsConsent);
     }
 
     if (created.status !== 201) {
@@ -166,6 +168,10 @@ export async function POST(req: Request) {
           created = fresh;
           order = fresh.order;
           recreatedOrder = true;
+          if (parsed.data.analyticsConsent !== undefined) {
+            recordCheckoutAnalyticsConsent(order.order_code, parsed.data.analyticsConsent);
+            await saveOrderAnalyticsConsent(order.order_code, parsed.data.analyticsConsent);
+          }
         } else if (state.status !== "PENDING" || state.amountPaidVnd !== 0) {
           return pending(order);
         } else {

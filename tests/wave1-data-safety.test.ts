@@ -43,7 +43,16 @@ let failTable = "";
 let omitId = false;
 const dailyFilters = vi.fn();
 const db = {
-  rpc: vi.fn(async (_name: string, params: Row) => {
+  rpc: vi.fn(async (name: string, params: Row) => {
+    if (name === "bump_user_streak_atomic") {
+      return { data: [{ streak_count: 1, last_active_date: params.p_vn_today, changed: true }], error: null };
+    }
+    if (name === "claim_ai_submit_lock") {
+      return { data: [{ state: "acquired" }], error: null };
+    }
+    if (name === "complete_ai_submit_lock" || name === "release_ai_submit_lock") {
+      return { data: null, error: null };
+    }
     const id = crypto.randomUUID();
     logs.push({ id, status: "reserved", quota_bucket: params.p_quota_bucket,
       feature: params.p_feature, created_at: new Date().toISOString() });
@@ -196,7 +205,7 @@ describe("Saving grades and charging once", () => {
     expect(data.submissionIds).toHaveLength(count);
     expect(inserts).toHaveLength(1);
     expect(inserts[0]).toHaveLength(count);
-    expect(db.rpc).toHaveBeenCalledTimes(1);
+    expect(db.rpc.mock.calls.filter(([fn]) => fn === "reserve_ai_quota_atomic")).toHaveLength(1);
     expect(logs.filter(row => row.quota_bucket === "writing_eval")).toHaveLength(1);
     expect(logs.filter(row => row.total_tokens === 150 && Number(row.estimated_cost_usd) > 0)).toHaveLength(count);
     await releaseAiQuotaRecord(String(logs[0].id));

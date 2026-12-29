@@ -3,12 +3,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Crown, Loader2, Mail, Shield, User } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
+import { invalidateCompletedTestsCache } from "@/components/exam/completed-test-badge";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import {
   createSupabaseBrowserClient,
@@ -123,7 +123,6 @@ export default function AuthPage() {
   const t = useTranslations("auth");
   const locale = useLocale();
   const isEn = locale === "en";
-  const router = useRouter();
   const supabaseReady = isSupabaseClientConfigured();
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const useGoogleIdToken = supabaseReady && Boolean(googleClientId);
@@ -165,8 +164,8 @@ export default function AuthPage() {
         if (!active) return;
         if (d?.user && !authError) {
           setRedirecting(true);
-          router.replace(resolveSignedInAuthRedirect(params.get("next")));
-          router.refresh();
+          invalidateCompletedTestsCache();
+          window.location.assign(resolveSignedInAuthRedirect(params.get("next")));
           return;
         }
         setFromExamRoom(examRedirect);
@@ -192,7 +191,7 @@ export default function AuthPage() {
     return () => {
       active = false;
     };
-  }, [isEn, router]);
+  }, [isEn]);
 
   const buildCallbackUrl = () => {
     const nextPath = getNextPath();
@@ -247,15 +246,15 @@ export default function AuthPage() {
         }).catch(() => null);
         drainVerifiedAuthAnalytics();
 
-        router.push(getNextPath());
-        router.refresh();
+        invalidateCompletedTestsCache();
+        window.location.assign(getNextPath());
       } catch {
         setErrorMsg(isEn ? "Server connection error." : "Lỗi kết nối máy chủ.");
       } finally {
         setLoading(false);
       }
     },
-    [isEn, router]
+    [isEn]
   );
 
   const initGoogleButton = useCallback(() => {
@@ -417,8 +416,8 @@ export default function AuthPage() {
         return;
       }
       drainVerifiedAuthAnalytics();
-      router.push(getNextPath());
-      router.refresh();
+      invalidateCompletedTestsCache();
+      window.location.assign(getNextPath());
     } catch {
       setErrorMsg(isEn ? "Server connection error." : "Lỗi kết nối máy chủ.");
     } finally {
@@ -441,8 +440,8 @@ export default function AuthPage() {
         setErrorMsg(data.error || (isEn ? "Demo mode is unavailable." : "Chế độ dùng thử không khả dụng."));
         return;
       }
-      router.push(getNextPath());
-      router.refresh();
+      invalidateCompletedTestsCache();
+      window.location.assign(getNextPath());
     } finally {
       setLoading(false);
     }

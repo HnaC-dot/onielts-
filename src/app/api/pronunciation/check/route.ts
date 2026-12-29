@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     return buildAuthRequiredResponse("Vui lòng đăng nhập để chấm phát âm với Onie.");
   }
   const clientKey = getRequestClientKey(req, user.id);
-  const rate = await checkRateLimit(clientKey, 20, 60_000);
+  const rate = await checkRateLimit(`pron-check:${clientKey}`, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Quá nhiều lượt thử, đợi vài giây nhé." }, { status: 429 });
   }

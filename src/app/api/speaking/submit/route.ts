@@ -38,8 +38,8 @@ import type { SpeakingSubmission } from "@/lib/types";
 
 export const maxDuration = 60;
 
-// Keep raw multipart payload well within Vercel Serverless 4.5MB limit
-const MAX_SPEAKING_AUDIO_BYTES = 3_500_000;
+// Fits full 120s 16 kHz mono PCM WAV (3,840,044 bytes) while keeping MAX + 64 KB = 4,000,000 bytes (POST-030)
+const MAX_SPEAKING_AUDIO_BYTES = 3_936_000;
 
 const MIME_TO_AUDIO: Record<string, string> = {
   "audio/webm": "audio/webm",

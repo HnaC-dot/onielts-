@@ -187,7 +187,8 @@ export async function readPendingSpeakingAudio(
 export async function deletePendingSpeakingAudio(
   ownerId: string,
   slug: string,
-  questionNumber: number
+  questionNumber: number,
+  expectedSavedAt?: number
 ): Promise<void> {
   const db = await openAudioDb();
   if (!db) return;
@@ -195,7 +196,18 @@ export async function deletePendingSpeakingAudio(
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).delete(key);
+      const store = tx.objectStore(STORE_NAME);
+      if (typeof expectedSavedAt === "number") {
+        const getReq = store.get(key);
+        getReq.onsuccess = () => {
+          const existing = getReq.result as PendingGuestSpeakingAudio | undefined;
+          if (!existing || existing.savedAt === expectedSavedAt) {
+            store.delete(key);
+          }
+        };
+      } else {
+        store.delete(key);
+      }
       tx.oncomplete = () => {
         db.close();
         resolve();
@@ -207,6 +219,56 @@ export async function deletePendingSpeakingAudio(
     } catch {
       db.close();
       resolve();
+    }
+  });
+}
+
+/**
+ * Lists all question numbers that currently have a non-expired pending Speaking
+ * recording in IndexedDB for `(ownerId, slug)` so F5 reloads preserve pending badges
+ * and leave guards across all parts/questions (POST-037).
+ */
+export async function listPendingSpeakingQuestionsForTest(
+  ownerId: string,
+  slug: string,
+  nowMs = Date.now()
+): Promise<number[]> {
+  const db = await openAudioDb();
+  if (!db) return [];
+  const normalizedOwner = ownerId.trim() || "guest";
+  const prefix = `${normalizedOwner}::${slug}::q`;
+  const found = new Set<number>();
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      const cursorReq = store.openCursor();
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (!cursor) return;
+        const key = typeof cursor.key === "string" ? cursor.key : "";
+        if (key.startsWith(prefix)) {
+          const val = cursor.value as PendingGuestSpeakingAudio | undefined;
+          if (!val || typeof val.savedAt !== "number" || nowMs - val.savedAt > MAX_AGE_MS) {
+            cursor.delete();
+          } else {
+            const qNum = Number.parseInt(key.slice(prefix.length), 10);
+            if (Number.isInteger(qNum) && qNum > 0) found.add(qNum);
+          }
+        }
+        cursor.continue();
+      };
+      tx.oncomplete = () => {
+        db.close();
+        resolve([...found].sort((a, b) => a - b));
+      };
+      tx.onerror = () => {
+        db.close();
+        resolve([]);
+      };
+    } catch {
+      db.close();
+      resolve([]);
     }
   });
 }

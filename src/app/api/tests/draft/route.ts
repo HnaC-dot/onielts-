@@ -148,6 +148,8 @@ export async function GET(req: Request) {
         );
       }
 
+const ATTEMPT_SUFFIX_RE = /:[0-9a-f]{32}$/i;
+
       let { data, error } = await supabase
         .from("test_session_drafts")
         .select(
@@ -158,9 +160,9 @@ export async function GET(req: Request) {
         .eq("mode_key", params.modeKey)
         .maybeSingle();
 
-      // Cross-device fallback (MASTER-013): when a fresh device has no local attemptId
-      // and queries the base scope (e.g. "full"), recover the latest attempt draft under "<scope>:%".
-      if (!error && !data && !params.modeKey.includes(":")) {
+      // Cross-device fallback (MASTER-013 / POST-008): when a fresh device has no local attemptId
+      // and queries a base scope ("full", "part:0", "group:g1"), recover the latest attempt draft under "<scope>:%".
+      if (!error && !data && !ATTEMPT_SUFFIX_RE.test(params.modeKey)) {
         const escapedPrefix = params.modeKey.replace(/[%_\\]/g, "\\$&");
         const fallbackRes = await supabase
           .from("test_session_drafts")
@@ -207,7 +209,7 @@ export async function GET(req: Request) {
       (d) => d.userId === user.id && d.testSlug === params.testSlug
     );
     let found = userTestDrafts.find((d) => d.modeKey === params.modeKey);
-    if (!found && !params.modeKey.includes(":")) {
+    if (!found && !/:[0-9a-f]{32}$/i.test(params.modeKey)) {
       const prefix = `${params.modeKey}:`;
       found = userTestDrafts
         .filter((d) => d.modeKey.startsWith(prefix))

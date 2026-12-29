@@ -383,6 +383,7 @@ export async function PUT(req: Request) {
   let merged = mergeDictationProgress(null, payload, dedupCompleted);
   let writeError: { code?: string; message?: string } | null = null;
   let hasRevisionColumn = true;
+  let saved = false;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const existingRes = await sb
@@ -460,6 +461,7 @@ export async function PUT(req: Request) {
       }
       if (Array.isArray(updatedRows) && updatedRows.length > 0) {
         writeError = null;
+        saved = true;
         break;
       }
       // Another tab updated concurrently — retry loop to merge with latest row
@@ -482,10 +484,22 @@ export async function PUT(req: Request) {
       .from("youtube_dictation_progress")
       .upsert(upsertRow, { onConflict: "user_id,video_id" });
     writeError = error;
+    if (!error) saved = true;
     break;
   }
 
   const error = writeError;
+
+  if (!error && !saved) {
+    return NextResponse.json(
+      {
+        ok: false,
+        conflict: true,
+        error: "Tiến độ nghe chép vừa được cập nhật ở một tab khác. Vui lòng thử lưu lại.",
+      },
+      { status: 409, headers: NO_STORE_HEADERS }
+    );
+  }
 
   if (error) {
     if (isMissingProgressTableError(error)) {

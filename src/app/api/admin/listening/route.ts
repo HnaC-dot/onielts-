@@ -4,7 +4,8 @@ import { z } from "zod";
 import { requireStaff, verifySameOrigin } from "@/lib/admin-auth";
 import { listListeningImports, publishListeningImport, readListeningSource, saveListeningImport } from "@/lib/listening/admin";
 import { MAX_LISTENING_UPLOAD, readListeningFiles, validateListeningFiles } from "@/lib/listening/import-files";
-import { listeningSchema } from "@/lib/listening/schema";
+import { listeningSchema, toListeningTest } from "@/lib/listening/schema";
+import { validateTestForPublish } from "@/lib/test-cms-shared";
 
 export const maxDuration = 60;
 
@@ -27,6 +28,15 @@ export async function PATCH(req: Request) {
   const { id, published } = payload.data;
   const source = listeningSchema.safeParse(await readListeningSource(id));
   if (!source.success) return NextResponse.json({ error: "Invalid source or test not found" }, { status: 400 });
+  if (published) {
+    const check = validateTestForPublish(toListeningTest(source.data));
+    if (!check.canPublish) {
+      return NextResponse.json(
+        { error: check.errors[0] || "Listening test failed publish validation.", errors: check.errors },
+        { status: 400 }
+      );
+    }
+  }
   const saved = await publishListeningImport(id, published, source.data, guard.user);
   return NextResponse.json(saved ? { ok: true } : { error: "Test changed, reload and try again" }, { status: saved ? 200 : 409 });
 }

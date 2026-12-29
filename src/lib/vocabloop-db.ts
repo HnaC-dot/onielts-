@@ -222,10 +222,21 @@ export async function submitVocabLoopReview(
         store.user_vocab_stats.push(nextStats);
       }
 
-      // MASTER-040: Sync global local profile streak accurately (reset expired streak instead of Math.max)
+      // POST-001: Preserve valid global streak without keeping expired streaks
       const profile = store.profiles.find((p) => p.id === uid);
       if (profile) {
-        profile.streak_count = nextStats.current_streak;
+        const yesterdayVn = new Date(Date.parse(`${vnToday}T00:00:00Z`) - 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        const prevActive = profile.last_active_date?.slice(0, 10) ?? null;
+        const prevStreak = Number(profile.streak_count ?? 0);
+        if (prevActive === vnToday) {
+          profile.streak_count = Math.max(prevStreak, nextStats.current_streak, 1);
+        } else if (prevActive === yesterdayVn) {
+          profile.streak_count = Math.max(prevStreak + 1, nextStats.current_streak);
+        } else {
+          profile.streak_count = Math.max(nextStats.current_streak, 1);
+        }
         profile.last_active_date = vnToday;
       }
 

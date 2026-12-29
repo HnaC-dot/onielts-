@@ -9,6 +9,7 @@ import { readOrMigrateGuestStorageItem, scopeExamStorageKey } from "@/lib/exam-s
 import {
   clearPendingSpeakingAudioForTest,
   deletePendingSpeakingAudio,
+  listPendingSpeakingQuestionsForTest,
   purgeExpiredSpeakingAudio,
   readPendingSpeakingAudio,
   saveGuestSpeakingAudio,
@@ -35,6 +36,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { exportSpeakingResultDocx } from '@/lib/speaking-export';
 import { trackStartTest, trackSubmitTest, trackViewResult } from '@/lib/analytics';
+import { convertAudioBlobToWav } from '@/lib/audio-wav';
 import { getSpeakingPilotAudioUrl, SPEAKING_PILOT_SLUG, speakingPilotFeedbackSchema, type SpeakingPilotFeedback } from '@/lib/speaking-pilot';
 import {
   formatSpeakingPromptForTts,
@@ -441,10 +443,20 @@ export function SpeakingTestWorkspace({
     return () => window.cancelAnimationFrame(rafId);
   }, [storageKey, draftOwnerId, isAuthenticated, test.slug, test.parts, initialPracticePart, allQuestions]);
 
-  // Purge expired (>24h) pending Speaking recordings on mount (MASTER-099)
+  // Purge expired (>24h) pending Speaking recordings and index all remaining pending questions on mount (MASTER-099 / POST-037)
+  const [indexedPendingQuestions, setIndexedPendingQuestions] = useState<number[]>([]);
   useEffect(() => {
-    void purgeExpiredSpeakingAudio();
-  }, []);
+    let active = true;
+    const owner = isAuthenticated ? draftOwnerId : "guest";
+    void purgeExpiredSpeakingAudio()
+      .then(() => listPendingSpeakingQuestionsForTest(owner, test.slug))
+      .then((qNums) => {
+        if (active) setIndexedPendingQuestions(qNums);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, draftOwnerId, test.slug]);
 
   // Restore pending Speaking audio for current owner & question from IndexedDB WITHOUT deleting it
   // (survives page reloads for both authenticated and guest learners — MASTER-014 & MASTER-021)
@@ -487,6 +499,14 @@ export function SpeakingTestWorkspace({
     elapsedSecondsRef.current = elapsedSeconds;
   }, [elapsedSeconds]);
 
+  const pendingQuestionNumbers = useMemo(() => {
+    const nums = new Set<number>(Object.keys(pendingAudioByQ).map(Number));
+    for (const q of indexedPendingQuestions) nums.add(q);
+    return nums;
+  }, [pendingAudioByQ, indexedPendingQuestions]);
+
+  const hasAnyPendingAudio = pendingQuestionNumbers.size > 0;
+
   // MASTER-044: Read elapsedSeconds via ref so idle timer ticks cause 0 localStorage.setItem writes
   // while actual note edits, grades, question switches, and pagehide flush exact elapsed time.
   const saveProgress = useCallback(() => {
@@ -501,10 +521,13 @@ export function SpeakingTestWorkspace({
       gradedByQuestion,
       completed: isCompleted,
     });
-    if (isCompleted) {
+    // POST-002: Never wipe other parts' unsubmitted IndexedDB audio when completing a single Part
+    // or when re-recorded pending audio still exists. Individual submitted recordings are deleted
+    // directly after their grade succeeds.
+    if (allTestGraded && !hasAnyPendingAudio) {
       clearRememberedStudy(draftOwnerId, test.slug);
       void clearPendingSpeakingAudioForTest(isAuthenticated ? draftOwnerId : "guest", test.slug);
-    } else if (saved && (part2Notes.trim() || Object.keys(gradedByQuestion).length)) {
+    } else if (saved && (part2Notes.trim() || Object.keys(gradedByQuestion).length || hasAnyPendingAudio)) {
       rememberStudy(draftOwnerId, { skill: "speaking", title: test.title, slug: test.slug });
     }
   }, [
@@ -518,6 +541,7 @@ export function SpeakingTestWorkspace({
     test.slug,
     allQuestions,
     allVisibleGraded,
+    hasAnyPendingAudio,
   ]);
 
   const persistSpeakingDraftNow = useCallback(() => {
@@ -672,13 +696,6 @@ export function SpeakingTestWorkspace({
   const currentResult = usePilotGroq ? null : gradedByQuestion[currentQuestion.questionNumber] ?? null;
   const currentPilotFeedback = pilotFeedback[currentQuestion.questionNumber];
 
-  const pendingQuestionNumbers = useMemo(
-    () => new Set<number>(Object.keys(pendingAudioByQ).map(Number)),
-    [pendingAudioByQ]
-  );
-
-  const hasAnyPendingAudio = pendingQuestionNumbers.size > 0;
-
   useDialogA11y({
     open: restoreDialogOpen,
     containerRef: restoreDialogRef,
@@ -712,6 +729,7 @@ export function SpeakingTestWorkspace({
     setPilotFeedback({});
     setSessionAudioByQ({});
     setPendingAudioByQ({});
+    setIndexedPendingQuestions([]);
     submissionIdByQRef.current = {};
     setRestoredAudioByQ({});
     setActiveRevisionByQ({});
@@ -1017,12 +1035,20 @@ export function SpeakingTestWorkspace({
 
     try {
       if (usePilotGroq) {
-        if (audioBlob.size > 3_500_000) {
-          setSubmitError("Bản ghi tối đa 3,5 MB. Bạn có thể tải một bản MP3 hoặc M4A nhỏ hơn.");
+        // POST-035: Convert WebM/MP4 browser recordings to PCM WAV so /api/speaking/pilot-feedback never rejects with HTTP 415
+        const wavBlob = await convertAudioBlobToWav(audioBlob, 3_500_000 - 64_000);
+        const isRawWav = (audioBlob.type || '').toLowerCase().includes('wav');
+        const uploadBlob = wavBlob ?? (isRawWav ? audioBlob : null);
+        if (!uploadBlob) {
+          setSubmitError("Không thể chuyển bản ghi âm sang chuẩn WAV. Vui lòng thử thu lại ngắn hơn.");
+          return;
+        }
+        if (uploadBlob.size > 3_500_000) {
+          setSubmitError("Bản ghi tối đa 3,5 MB. Bạn có thể thu âm ngắn hơn rồi thử lại.");
           return;
         }
         const form = new FormData();
-        form.set("audio", audioBlob);
+        form.set("audio", uploadBlob, "recording.wav");
         form.set("questionNumber", String(currentQuestion.questionNumber));
         const response = await fetch("/api/speaking/pilot-feedback", { method: "POST", body: form });
         const data = await response.json();
@@ -1059,6 +1085,9 @@ export function SpeakingTestWorkspace({
           delete next[currentQuestion.questionNumber];
           return next;
         });
+        setIndexedPendingQuestions((prev) =>
+          prev.filter((q) => q !== currentQuestion.questionNumber)
+        );
         void deletePendingSpeakingAudio(
           draftOwnerId,
           test.slug,
@@ -1107,6 +1136,7 @@ export function SpeakingTestWorkspace({
         delete next[qNum];
         return next;
       });
+      setIndexedPendingQuestions((prev) => prev.filter((q) => q !== qNum));
       void deletePendingSpeakingAudio(draftOwnerId, test.slug, qNum);
       // Purge stale revision diffs from previous attempt on this question
       setRevisionsCache((prev) => {

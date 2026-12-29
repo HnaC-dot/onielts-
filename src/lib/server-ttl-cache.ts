@@ -12,6 +12,10 @@ interface CacheEntry<T> {
 }
 
 const DEFAULT_TTL_MS = 300_000;
+// POST-024: Keep per-instance RAM caching brief (<= 5s) so cross-Lambda
+// revalidateTag() updates propagate rapidly instead of lingering up to 5 minutes
+// behind unstable_cache, while still absorbing same-instance bursts via inflightMap.
+const MAX_PROCESS_RAM_TTL_MS = 5_000;
 const MAX_ENTRIES = 500;
 
 const valueCache = new Map<string, CacheEntry<unknown>>();
@@ -30,6 +34,8 @@ export async function withServerTtlCache<T>(
     return loader();
   }
 
+  const effectiveTtlMs = Math.min(Math.max(0, ttlMs), MAX_PROCESS_RAM_TTL_MS);
+
   const now = Date.now();
   const cached = valueCache.get(key) as CacheEntry<T> | undefined;
   if (cached && cached.expiresAt > now) {
@@ -47,13 +53,15 @@ export async function withServerTtlCache<T>(
   const promise = (async () => {
     try {
       const value = await loader();
-      if (valueCache.size >= MAX_ENTRIES) {
-        const oldest = valueCache.keys().next().value;
-        if (oldest !== undefined) {
-          valueCache.delete(oldest);
+      if (effectiveTtlMs > 0) {
+        if (valueCache.size >= MAX_ENTRIES) {
+          const oldest = valueCache.keys().next().value;
+          if (oldest !== undefined) {
+            valueCache.delete(oldest);
+          }
         }
+        valueCache.set(key, { value, expiresAt: Date.now() + effectiveTtlMs });
       }
-      valueCache.set(key, { value, expiresAt: Date.now() + ttlMs });
       return value;
     } finally {
       inflightMap.delete(key);

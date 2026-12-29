@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { LogOut, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { invalidateCompletedTestsCache } from "@/components/exam/completed-test-badge";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface AuthErrorActionsProps {
@@ -17,7 +17,6 @@ export function AuthErrorActions({
   showLogout = false,
   retryLabel,
 }: AuthErrorActionsProps) {
-  const router = useRouter();
   const [retrying, setRetrying] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -39,8 +38,10 @@ export function AuthErrorActions({
         body: JSON.stringify({ action: "logout" }),
       });
     } finally {
-      router.push("/auth");
-      router.refresh();
+      invalidateCompletedTestsCache();
+      // POST-016: Full document navigation clears Next.js Router Cache (staleTimes.dynamic=30) on account sign-out.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/auth");
     }
   };
 

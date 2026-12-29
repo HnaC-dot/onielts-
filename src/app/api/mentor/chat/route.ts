@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     return buildAuthRequiredResponse("Vui lòng đăng nhập để trò chuyện với Onie.");
   }
   const clientKey = getRequestClientKey(req, user.id);
-  const rate = await checkRateLimit(clientKey, 20, 60_000);
+  const rate = await checkRateLimit(`mentor-chat:${clientKey}`, 20, 60_000);
   if (!rate.allowed) {
     return NextResponse.json({ error: "Vui lòng đợi vài giây trước khi nhắn tiếp." }, { status: 429 });
   }

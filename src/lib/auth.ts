@@ -10,7 +10,10 @@ import {
 import { readStore, updateStore } from "./store";
 import { getVietnamDateString } from "./utils";
 import { logError, logWarn } from "./logger";
+import { isActivePaidPremiumLearner, isProfilePremium } from "./premium-status";
 import type { AuthResolutionStatus, SessionUser, UserProfile } from "./types";
+
+export { isActivePaidPremiumLearner, isProfilePremium };
 
 export const DEMO_USER_COOKIE = "onielts_demo_user";
 export const REFERRAL_COOKIE = "onielts_ref";
@@ -38,14 +41,6 @@ export function isDemoAuthEnabled(): boolean {
   if (process.env.NODE_ENV === "production") return false;
   if (isSupabaseConfigured()) return false;
   return true;
-}
-
-export function isProfilePremium(
-  profile: Pick<UserProfile, "premium_expires_at" | "role">
-): boolean {
-  if (profile.role === "admin") return true;
-  if (!profile.premium_expires_at) return false;
-  return new Date(profile.premium_expires_at).getTime() > Date.now();
 }
 
 export function toSessionUser(

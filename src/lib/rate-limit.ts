@@ -70,7 +70,7 @@ function getUpstashLimiter(maxRequests: number, windowMs: number): Ratelimit | n
   const limiter = new Ratelimit({
     redis: cachedRedis,
     limiter: Ratelimit.slidingWindow(maxRequests, `${windowSec} s`),
-    prefix: "onielts:rl",
+    prefix: `onielts:rl:${limiterKey}`,
     analytics: false,
   });
   upstashLimiters.set(limiterKey, limiter);

@@ -32,10 +32,12 @@ const REDACTED_KEYS = new Set([
   "answers",
 ]);
 
-function scrubSensitiveString(raw: string): string {
+export function scrubSensitiveString(raw: string): string {
   const scrubbed = raw
     .replace(/\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
     .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED_JWT]")
+    .replace(/\bpostgres(?:ql)?:\/\/[^\s@]+@/gi, "postgresql://[REDACTED]@")
+    .replace(/\b(?:sk_live|sk_test|sbp|re|sb_secret)_[A-Za-z0-9_-]{8,}\b/g, "[REDACTED_KEY]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]");
   return scrubbed.length > 500 ? `${scrubbed.slice(0, 500)}…` : scrubbed;
 }
@@ -59,6 +61,9 @@ function truncateStack(stack?: string, maxLines = 6, maxChars = 1200): string | 
   const trimmed = stack.split("\n").slice(0, maxLines).join("\n");
   const scrubbed = trimmed
     .replace(/\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED_JWT]")
+    .replace(/\bpostgres(?:ql)?:\/\/[^\s@]+@/gi, "postgresql://[REDACTED]@")
+    .replace(/\b(?:sk_live|sk_test|sbp|re|sb_secret)_[A-Za-z0-9_-]{8,}\b/g, "[REDACTED_KEY]")
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED_EMAIL]");
   return scrubbed.length > maxChars ? `${scrubbed.slice(0, maxChars)}…` : scrubbed;
 }
@@ -220,7 +225,7 @@ export async function captureSentryException(
         values: [
           {
             type: err.name || "Error",
-            value: err.message || "Unhandled error",
+            value: scrubSensitiveString(err.message || "Unhandled error"),
           },
         ],
       },
