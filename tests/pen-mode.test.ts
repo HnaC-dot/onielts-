@@ -10,6 +10,7 @@ import {
   buildHighlighterPath,
   buildPenRibbonPath,
   buildPenStorageKey,
+  buildStrokeRenderRuns,
   DEFAULT_HIGHLIGHTER_SIZE,
   DEFAULT_PEN_SIZE,
   HIGHLIGHTER_COLORS,
@@ -17,6 +18,7 @@ import {
   normalizePoint,
   PEN_COLORS,
   resolveStrokeBox,
+  resolveStrokeFontScale,
   savePenStrokes,
   shouldAppendPoint,
   strokeIntersectsEraser,
@@ -615,6 +617,169 @@ describe("Pen / Apple Pencil Mode — Geometry, Eraser, Persistence & Exam UI Co
 
       // Question navigator jump supports Pen Mode gap-fill display pills
       expect(navSrc).toContain('button[data-pen-gap-trigger="true"]:not([disabled])');
+    });
+  });
+
+  describe("6. Font-size scaling (A- / A / A+) & multi-word line-wrap reflow on iPadOS Safari", () => {
+    it("scales single-word circles proportionally when switching A+ (17.5px) to A- (14px)", () => {
+      const circleStroke: PenStroke = {
+        id: "circle-1550",
+        tool: "pen",
+        color: "red",
+        size: DEFAULT_PEN_SIZE,
+        anchorId: "para:1",
+        anchorCharOffset: 220,
+        anchorFontSize: 17.5,
+        points: [
+          { x: -20, y: 0 },
+          { x: 0, y: -15 },
+          { x: 20, y: 0 },
+          { x: 0, y: 15 },
+        ],
+      };
+
+      const key = buildCharAnchorKey("para:1", 220);
+      const scaleAtSmall = resolveStrokeFontScale(circleStroke, { "para:1": 14 });
+      expect(scaleAtSmall).toBe(0.8);
+
+      const boxAtSmall = resolveStrokeBox(
+        circleStroke,
+        { width: 600, height: 1000 },
+        {},
+        { [key]: { x: 180, y: 260 } },
+        { "para:1": 14 }
+      );
+      expect(boxAtSmall).toEqual({ left: 180, top: 260, width: 0.8, height: 0.8 });
+
+      const runs = buildStrokeRenderRuns(
+        circleStroke,
+        { width: 600, height: 1000 },
+        {},
+        { [key]: { x: 180, y: 260 } },
+        { "para:1": 14 }
+      );
+      expect(runs).toHaveLength(1);
+      expect(runs[0].box).toEqual({ left: 180, top: 260, width: 0.8, height: 0.8 });
+      expect(runs[0].size).toBe(2.1); // 2.6 * 0.8 = 2.08 -> 2.1
+    });
+
+    it("splits multi-word underlines across line breaks when switching A+ -> A- and stitches them back at A+", () => {
+      const underlineStroke: PenStroke = {
+        id: "underline-moore",
+        tool: "pen",
+        color: "red",
+        size: DEFAULT_PEN_SIZE,
+        anchorId: "para:0",
+        anchorCharOffset: 10,
+        anchorFontSize: 17.5,
+        points: [
+          { x: -10, y: 10 },
+          { x: 10, y: 10 },
+        ],
+        segments: [
+          {
+            charOffset: 10, // "first"
+            points: [
+              { x: -15, y: 10 },
+              { x: 15, y: 10 },
+            ],
+          },
+          {
+            charOffset: 20, // "introduced"
+            points: [
+              { x: -30, y: 10 },
+              { x: 30, y: 10 },
+            ],
+          },
+          {
+            charOffset: 35, // "Maryland"
+            points: [
+              { x: -25, y: 10 },
+              { x: 25, y: 10 },
+            ],
+          },
+        ],
+      };
+
+      // At A+ (17.5px): all 3 words sit on the same line (y = 200) -> 1 seamless stitched run
+      const sameLineAnchors: Record<string, CharAnchorPoint> = {
+        [buildCharAnchorKey("para:0", 10)]: { x: 60, y: 200 },
+        [buildCharAnchorKey("para:0", 20)]: { x: 120, y: 200 },
+        [buildCharAnchorKey("para:0", 35)]: { x: 190, y: 200 },
+      };
+      const runsAtLg = buildStrokeRenderRuns(
+        underlineStroke,
+        { width: 600, height: 1000 },
+        {},
+        sameLineAnchors,
+        { "para:0": 17.5 }
+      );
+      expect(runsAtLg).toHaveLength(1);
+      expect(runsAtLg[0].points).toHaveLength(6);
+
+      // At A- (14px): "first" wraps to end of Line 4 (x=510, y=140), while "introduced" & "Maryland" sit on Line 5 (y=164)
+      const wrappedAnchors: Record<string, CharAnchorPoint> = {
+        [buildCharAnchorKey("para:0", 10)]: { x: 510, y: 140 },
+        [buildCharAnchorKey("para:0", 20)]: { x: 55, y: 164 },
+        [buildCharAnchorKey("para:0", 35)]: { x: 112, y: 164 },
+      };
+      const runsAtSm = buildStrokeRenderRuns(
+        underlineStroke,
+        { width: 600, height: 1000 },
+        {},
+        wrappedAnchors,
+        { "para:0": 14 }
+      );
+      expect(runsAtSm).toHaveLength(2);
+      // Run 1 ("first" on Line 4): y = 140 + 10*0.8 = 148, x = [498, 522]
+      expect(runsAtSm[0].points).toEqual([
+        { x: 498, y: 148 },
+        { x: 522, y: 148 },
+      ]);
+      // Run 2 ("introduced" + "Maryland" stitched on Line 5): y = 164 + 10*0.8 = 172
+      expect(runsAtSm[1].points).toHaveLength(4);
+      expect(runsAtSm[1].points[0]).toEqual({ x: 31, y: 172 });
+      expect(runsAtSm[1].points[3]).toEqual({ x: 132, y: 172 });
+    });
+
+    it("persists anchorFontSize & segments safely and uses Range word indexing immune to WebKit user-select:none", () => {
+      const backing = new Map<string, string>();
+      const memoryStorage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = {
+        getItem: (k) => backing.get(k) ?? null,
+        setItem: (k, v) => {
+          backing.set(k, v);
+        },
+        removeItem: (k) => {
+          backing.delete(k);
+        },
+      };
+      const key = buildPenStorageKey("vol10-t10", 0);
+      const saved: PenStroke[] = [
+        {
+          id: "seg-1",
+          tool: "pen",
+          color: "red",
+          size: DEFAULT_PEN_SIZE,
+          anchorId: "para:0",
+          anchorCharOffset: 10,
+          anchorFontSize: 17.5,
+          points: [{ x: 0, y: 8 }],
+          segments: [{ charOffset: 10, points: [{ x: -5, y: 8 }, { x: 5, y: 8 }] }],
+        },
+      ];
+      expect(savePenStrokes(key, saved, memoryStorage)).toBe(true);
+      expect(loadPenStrokes(key, memoryStorage)).toEqual(saved);
+
+      const surfaceSrc = fs.readFileSync(
+        path.join(root, "src/components/exam/pen-drawing-surface.tsx"),
+        "utf8"
+      );
+      expect(surfaceSrc).toContain("function indexWordsInAnchor");
+      expect(surfaceSrc).toContain("function findNearestWordForPoint");
+      expect(surfaceSrc).toContain("function readAnchorFontSize");
+      expect(surfaceSrc).toContain("buildStrokeRenderRuns");
+      expect(surfaceSrc).toContain('root.classList.remove("pen-mode-surface")');
+      expect(surfaceSrc).toContain("data-exam-font-size");
     });
   });
 });

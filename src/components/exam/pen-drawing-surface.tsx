@@ -16,6 +16,7 @@ import {
   buildHighlighterPath,
   buildPenRibbonPath,
   buildPenStorageKey,
+  buildStrokeRenderRuns,
   createPenStrokeId,
   DEFAULT_HIGHLIGHTER_SIZE,
   DEFAULT_PEN_SIZE,
@@ -24,7 +25,6 @@ import {
   MAX_PEN_UNDO_HISTORY,
   normalizePoint,
   PEN_COLORS,
-  resolveStrokeBox,
   resolveStrokeColorClass,
   savePenStrokes,
   shouldAppendPoint,
@@ -34,6 +34,7 @@ import {
   type HighlighterColorId,
   type PenColorId,
   type PenStroke,
+  type PenStrokeSegment,
   type PenTool as PenToolType,
 } from "@/lib/pen-strokes";
 
@@ -218,16 +219,131 @@ function getCaretTextPoint(clientX: number, clientY: number): { node: Text; offs
   return null;
 }
 
+interface IndexedWord {
+  midCharOffset: number;
+  center: CharAnchorPoint;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+function readAnchorFontSize(anchorEl: HTMLElement): number | undefined {
+  if (typeof window === "undefined") return undefined;
+  const sampleEl = anchorEl.querySelector<HTMLElement>("[data-annotatable]") ?? anchorEl;
+  const parsed = parseFloat(window.getComputedStyle(sampleEl).fontSize);
+  return Number.isFinite(parsed) && parsed > 0 ? round1(parsed) : undefined;
+}
+
+function indexWordsInAnchor(
+  anchorEl: HTMLElement,
+  rootRect: DOMRect,
+  bandMinY: number,
+  bandMaxY: number
+): IndexedWord[] {
+  const nodes = walkAnchorTextNodes(anchorEl);
+  const words: IndexedWord[] = [];
+  const range = document.createRange();
+  let baseOffset = 0;
+
+  for (const node of nodes) {
+    const text = node.data;
+    const len = text.length;
+    if (len === 0) continue;
+
+    // Quick vertical reject for whole text node when far outside the stroke's vertical band
+    range.setStart(node, 0);
+    range.setEnd(node, len);
+    const nodeRect = range.getBoundingClientRect();
+    if (
+      (nodeRect.width === 0 && nodeRect.height === 0) ||
+      nodeRect.bottom - rootRect.top < bandMinY ||
+      nodeRect.top - rootRect.top > bandMaxY
+    ) {
+      baseOffset += len;
+      continue;
+    }
+
+    const wordRegex = /\S+/g;
+    let match: RegExpExecArray | null;
+    while ((match = wordRegex.exec(text)) !== null) {
+      const start = match.index;
+      const end = start + match[0].length;
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const wordRect = range.getBoundingClientRect();
+      if (wordRect.width <= 0 && wordRect.height <= 0) continue;
+
+      const top = wordRect.top - rootRect.top;
+      const bottom = wordRect.bottom - rootRect.top;
+      if (bottom < bandMinY || top > bandMaxY) continue;
+
+      const midLocal = start + Math.floor((end - start) / 2);
+      range.setStart(node, midLocal);
+      range.setEnd(node, Math.min(len, midLocal + 1));
+      const charRect = range.getBoundingClientRect();
+      const targetRect = charRect.width > 0 || charRect.height > 0 ? charRect : wordRect;
+
+      words.push({
+        midCharOffset: baseOffset + midLocal,
+        center: {
+          x: round1(targetRect.left + targetRect.width / 2 - rootRect.left),
+          y: round1(targetRect.top + targetRect.height / 2 - rootRect.top),
+        },
+        left: wordRect.left - rootRect.left,
+        right: wordRect.right - rootRect.left,
+        top,
+        bottom,
+      });
+    }
+
+    baseOffset += len;
+  }
+
+  return words;
+}
+
+function findNearestWordForPoint(
+  words: IndexedWord[],
+  px: number,
+  py: number
+): IndexedWord | null {
+  let best: IndexedWord | null = null;
+  let bestScore = Infinity;
+
+  for (const w of words) {
+    const dx = px < w.left ? w.left - px : px > w.right ? px - w.right : 0;
+    let dy = 0;
+    if (py < w.top) {
+      // Penalize words below the stroke slightly vs words above it so underlines drawn
+      // in the leading gap cleanly lock to the line above them.
+      dy = (w.top - py) * 1.45;
+    } else if (py > w.bottom) {
+      dy = py - w.bottom;
+    }
+    const score = Math.hypot(dx, dy);
+    if (score < bestScore) {
+      bestScore = score;
+      best = w;
+    }
+  }
+
+  return best && bestScore <= MAX_CHAR_ANCHOR_DIST_PX ? best : null;
+}
+
 function findCharacterAnchorForStroke(
   root: HTMLElement,
   overlayEl: SVGSVGElement | null,
-  rawPxPoints: Array<{ x: number; y: number }>,
+  rawPxPoints: Array<{ x: number; y: number; p?: number }>,
   rootRect: DOMRect
 ): {
   anchorId: string;
   charOffset: number;
   center: CharAnchorPoint;
   anchorRect: DOMRect;
+  anchorFontSize?: number;
+  segments?: PenStrokeSegment[];
+  extraCharAnchors?: Record<string, CharAnchorPoint>;
 } | null {
   if (rawPxPoints.length === 0) return null;
 
@@ -242,15 +358,95 @@ function findCharacterAnchorForStroke(
     if (pt.y > maxY) maxY = pt.y;
   }
 
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
   const midIdx = Math.floor(rawPxPoints.length / 2);
   const first = rawPxPoints[0];
   const mid = rawPxPoints[midIdx];
   const last = rawPxPoints[rawPxPoints.length - 1];
   const boxCenter = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
 
+  // Primary path: Range-based word indexing (100% immune to iPadOS Safari caretRangeFromPoint
+  // returning null on -webkit-user-select: none, plus underline-aware upward bias & word segmentation)
+  const hitAnchor = findAnchorAtPoint(
+    root,
+    rootRect.left + boxCenter.x,
+    rootRect.top + boxCenter.y
+  );
+  if (hitAnchor) {
+    const words = indexWordsInAnchor(
+      hitAnchor.el,
+      rootRect,
+      minY - MAX_CHAR_ANCHOR_DIST_PX,
+      maxY + MAX_CHAR_ANCHOR_DIST_PX
+    );
+    if (words.length > 0) {
+      const primaryWord =
+        findNearestWordForPoint(words, boxCenter.x, boxCenter.y) ??
+        findNearestWordForPoint(words, mid.x, mid.y) ??
+        findNearestWordForPoint(words, first.x, first.y) ??
+        findNearestWordForPoint(words, last.x, last.y);
+
+      if (primaryWord) {
+        const anchorFontSize = readAnchorFontSize(hitAnchor.el);
+        let segments: PenStrokeSegment[] | undefined;
+        let extraCharAnchors: Record<string, CharAnchorPoint> | undefined;
+
+        // For predominantly horizontal multi-word strokes (underlines / highlights), partition points
+        // into per-word segments so changing A-/A/A+ or resizing smoothly follows line wraps.
+        const isMultiWordHorizontal =
+          spanX > 36 && spanX >= spanY * 1.8 && rawPxPoints.length >= 4;
+        if (isMultiWordHorizontal) {
+          const builtSegments: PenStrokeSegment[] = [];
+          const wordCenters: Record<string, CharAnchorPoint> = {};
+          let lastWord: IndexedWord = primaryWord;
+
+          for (const pt of rawPxPoints) {
+            const matched = findNearestWordForPoint(words, pt.x, pt.y) ?? lastWord;
+            lastWord = matched;
+            wordCenters[buildCharAnchorKey(hitAnchor.id, matched.midCharOffset)] = matched.center;
+            const localPt = {
+              x: round1(pt.x - matched.center.x),
+              y: round1(pt.y - matched.center.y),
+              ...(pt.p !== undefined ? { p: pt.p } : {}),
+            };
+            const prevSeg = builtSegments[builtSegments.length - 1];
+            if (prevSeg && prevSeg.charOffset === matched.midCharOffset) {
+              prevSeg.points.push(localPt);
+            } else {
+              builtSegments.push({
+                charOffset: matched.midCharOffset,
+                points: [localPt],
+              });
+            }
+          }
+
+          if (builtSegments.length >= 2) {
+            segments = builtSegments;
+            extraCharAnchors = wordCenters;
+          }
+        }
+
+        return {
+          anchorId: hitAnchor.id,
+          charOffset: primaryWord.midCharOffset,
+          center: primaryWord.center,
+          anchorRect: hitAnchor.rect,
+          anchorFontSize,
+          segments,
+          extraCharAnchors,
+        };
+      }
+    }
+  }
+
+  // Secondary fallback: caretRangeFromPoint / caretPositionFromPoint (temporarily removing
+  // pen-mode-surface so WebKit's -webkit-user-select: none does not block caret lookup)
   const probes = [boxCenter, mid, first, last];
   const prevPointerEvents = overlayEl ? overlayEl.style.pointerEvents : "";
+  const hadPenSurfaceClass = root.classList.contains("pen-mode-surface");
   if (overlayEl) overlayEl.style.pointerEvents = "none";
+  if (hadPenSurfaceClass) root.classList.remove("pen-mode-surface");
 
   try {
     for (const probe of probes) {
@@ -302,10 +498,12 @@ function findCharacterAnchorForStroke(
         charOffset,
         center,
         anchorRect: anchorEl.getBoundingClientRect(),
+        anchorFontSize: readAnchorFontSize(anchorEl),
       };
     }
     return null;
   } finally {
+    if (hadPenSurfaceClass) root.classList.add("pen-mode-surface");
     if (overlayEl) overlayEl.style.pointerEvents = prevPointerEvents;
   }
 }
@@ -318,9 +516,11 @@ function measureSurfaceLayout(
   height: number;
   anchors: Record<string, AnchorBox>;
   charAnchors: Record<string, CharAnchorPoint>;
+  anchorFontSizes: Record<string, number>;
 } {
   const rootRect = root.getBoundingClientRect();
   const anchors: Record<string, AnchorBox> = {};
+  const anchorFontSizes: Record<string, number> = {};
   const anchorElById = new Map<string, HTMLElement>();
   const nodes = root.querySelectorAll<HTMLElement>("[data-pen-anchor]");
   for (let i = 0; i < nodes.length; i++) {
@@ -336,18 +536,33 @@ function measureSurfaceLayout(
       width: round1(rect.width),
       height: round1(rect.height),
     };
+    const fs = readAnchorFontSize(el);
+    if (fs !== undefined) {
+      anchorFontSizes[id] = fs;
+    }
   }
 
   const charAnchors: Record<string, CharAnchorPoint> = {};
-  for (const stroke of strokes) {
-    if (!stroke.anchorId || typeof stroke.anchorCharOffset !== "number") continue;
-    const key = buildCharAnchorKey(stroke.anchorId, stroke.anchorCharOffset);
-    if (charAnchors[key]) continue;
-    const anchorEl = anchorElById.get(stroke.anchorId);
-    if (!anchorEl) continue;
-    const pt = getCharPositionInAnchor(anchorEl, stroke.anchorCharOffset, rootRect);
+  const recordChar = (anchorId: string, charOffset: number) => {
+    const key = buildCharAnchorKey(anchorId, charOffset);
+    if (charAnchors[key]) return;
+    const anchorEl = anchorElById.get(anchorId);
+    if (!anchorEl) return;
+    const pt = getCharPositionInAnchor(anchorEl, charOffset, rootRect);
     if (pt) {
       charAnchors[key] = pt;
+    }
+  };
+
+  for (const stroke of strokes) {
+    if (!stroke.anchorId) continue;
+    if (typeof stroke.anchorCharOffset === "number") {
+      recordChar(stroke.anchorId, stroke.anchorCharOffset);
+    }
+    if (stroke.segments) {
+      for (const seg of stroke.segments) {
+        recordChar(stroke.anchorId, seg.charOffset);
+      }
     }
   }
 
@@ -356,7 +571,23 @@ function measureSurfaceLayout(
     height: Math.round(rootRect.height),
     anchors,
     charAnchors,
+    anchorFontSizes,
   };
+}
+
+function sameAnchorFontSizes(
+  a: Record<string, number>,
+  b: Record<string, number>
+): boolean {
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (const key of aKeys) {
+    const fa = a[key];
+    const fb = b[key];
+    if (fb === undefined || Math.abs(fa - fb) >= 0.1) return false;
+  }
+  return true;
 }
 
 function sameCharAnchors(
@@ -404,10 +635,10 @@ function findAnchorAtPoint(
   root: HTMLElement,
   clientX: number,
   clientY: number
-): { id: string; rect: DOMRect } | null {
+): { id: string; el: HTMLElement; rect: DOMRect } | null {
   const nodes = root.querySelectorAll<HTMLElement>("[data-pen-anchor]");
-  let bestHit: { id: string; rect: DOMRect; area: number } | null = null;
-  let nearest: { id: string; rect: DOMRect; distSq: number } | null = null;
+  let bestHit: { id: string; el: HTMLElement; rect: DOMRect; area: number } | null = null;
+  let nearest: { id: string; el: HTMLElement; rect: DOMRect; distSq: number } | null = null;
 
   for (let i = 0; i < nodes.length; i++) {
     const el = nodes[i];
@@ -425,7 +656,7 @@ function findAnchorAtPoint(
       const area = rect.width * rect.height;
       // Prefer the smallest (most specific) anchor containing the pointer
       if (!bestHit || area < bestHit.area) {
-        bestHit = { id, rect, area };
+        bestHit = { id, el, rect, area };
       }
       continue;
     }
@@ -436,12 +667,12 @@ function findAnchorAtPoint(
     const dy = clientY - clampedY;
     const distSq = dx * dx + dy * dy;
     if (!nearest || distSq < nearest.distSq) {
-      nearest = { id, rect, distSq };
+      nearest = { id, el, rect, distSq };
     }
   }
 
-  if (bestHit) return { id: bestHit.id, rect: bestHit.rect };
-  return nearest ? { id: nearest.id, rect: nearest.rect } : null;
+  if (bestHit) return { id: bestHit.id, el: bestHit.el, rect: bestHit.rect };
+  return nearest ? { id: nearest.id, el: nearest.el, rect: nearest.rect } : null;
 }
 
 /**
@@ -869,15 +1100,18 @@ export function PenDrawingSurface({
     height: number;
     anchors: Record<string, AnchorBox>;
     charAnchors: Record<string, CharAnchorPoint>;
+    anchorFontSizes: Record<string, number>;
   }>({
     width: 0,
     height: 0,
     anchors: {},
     charAnchors: {},
+    anchorFontSizes: {},
   });
   const size = { width: layout.width, height: layout.height };
   const anchorBoxes = layout.anchors;
   const charAnchors = layout.charAnchors;
+  const anchorFontSizes = layout.anchorFontSizes;
 
   const [strokes, setStrokes] = useState<PenStroke[]>([]);
   const [undoStack, setUndoStack] = useState<PenStroke[][]>([]);
@@ -910,6 +1144,7 @@ export function PenDrawingSurface({
   const activeDraftPxRef = useRef<Array<{ x: number; y: number; p?: number }>>([]);
   const anchorBoxesRef = useRef<Record<string, AnchorBox>>(anchorBoxes);
   const charAnchorsRef = useRef<Record<string, CharAnchorPoint>>(charAnchors);
+  const anchorFontSizesRef = useRef<Record<string, number>>(anchorFontSizes);
   const strokesRef = useRef<PenStroke[]>(strokes);
   const undoStackRef = useRef<PenStroke[][]>(undoStack);
   const eraserLastPxRef = useRef<{ x: number; y: number } | null>(null);
@@ -935,6 +1170,10 @@ export function PenDrawingSurface({
   useEffect(() => {
     charAnchorsRef.current = charAnchors;
   }, [charAnchors]);
+
+  useEffect(() => {
+    anchorFontSizesRef.current = anchorFontSizes;
+  }, [anchorFontSizes]);
 
   useEffect(() => {
     strokesRef.current = strokes;
@@ -984,6 +1223,7 @@ export function PenDrawingSurface({
         const measured = measureSurfaceLayout(el, loaded);
         anchorBoxesRef.current = measured.anchors;
         charAnchorsRef.current = measured.charAnchors;
+        anchorFontSizesRef.current = measured.anchorFontSizes;
         setLayout(measured);
       }
       notifySurfaceMutation?.(resolvedSurfaceId, false);
@@ -1012,11 +1252,13 @@ export function PenDrawingSurface({
       const measured = measureSurfaceLayout(el, strokesRef.current);
       anchorBoxesRef.current = measured.anchors;
       charAnchorsRef.current = measured.charAnchors;
+      anchorFontSizesRef.current = measured.anchorFontSizes;
       setLayout((prev) =>
         prev.width === measured.width &&
         prev.height === measured.height &&
         sameAnchorBoxes(prev.anchors, measured.anchors) &&
-        sameCharAnchors(prev.charAnchors, measured.charAnchors)
+        sameCharAnchors(prev.charAnchors, measured.charAnchors) &&
+        sameAnchorFontSizes(prev.anchorFontSizes, measured.anchorFontSizes)
           ? prev
           : measured
       );
@@ -1063,7 +1305,7 @@ export function PenDrawingSurface({
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["class", "style", "open"],
+        attributeFilter: ["class", "style", "open", "data-exam-font-size"],
       });
     }
 
@@ -1170,10 +1412,11 @@ export function PenDrawingSurface({
     undoStackRef.current = nextStack;
     strokesRef.current = previous;
     const el = contentRef.current;
-    if (el && previous.some((s) => typeof s.anchorCharOffset === "number")) {
+    if (el && previous.some((s) => typeof s.anchorCharOffset === "number" || Boolean(s.segments?.length))) {
       const measured = measureSurfaceLayout(el, previous);
       anchorBoxesRef.current = measured.anchors;
       charAnchorsRef.current = measured.charAnchors;
+      anchorFontSizesRef.current = measured.anchorFontSizes;
       setLayout(measured);
     }
     setUndoStack(nextStack);
@@ -1247,17 +1490,20 @@ export function PenDrawingSurface({
       const surfaceSize = { width, height };
       const boxes = anchorBoxesRef.current;
       const chars = charAnchorsRef.current;
+      const fontSizes = anchorFontSizesRef.current;
       const remaining = current.filter((stroke) => {
-        const box = resolveStrokeBox(stroke, surfaceSize, boxes, chars);
-        return !strokeIntersectsEraser(
-          stroke,
-          startPx,
-          endPx,
-          box.width,
-          box.height,
-          12,
-          box.left,
-          box.top
+        const runs = buildStrokeRenderRuns(stroke, surfaceSize, boxes, chars, fontSizes);
+        return !runs.some((run) =>
+          strokeIntersectsEraser(
+            { ...stroke, points: run.points, size: run.size },
+            startPx,
+            endPx,
+            run.box.width,
+            run.box.height,
+            12,
+            run.box.left,
+            run.box.top
+          )
         );
       });
       if (remaining.length !== current.length) {
@@ -1552,18 +1798,32 @@ export function PenDrawingSurface({
             const key = buildCharAnchorKey(charAnchor.anchorId, charAnchor.charOffset);
             const nextCharAnchors = {
               ...charAnchorsRef.current,
+              ...(charAnchor.extraCharAnchors ?? {}),
               [key]: charAnchor.center,
             };
+            const nextFontSizes =
+              charAnchor.anchorFontSize !== undefined
+                ? {
+                    ...anchorFontSizesRef.current,
+                    [charAnchor.anchorId]: charAnchor.anchorFontSize,
+                  }
+                : anchorFontSizesRef.current;
             charAnchorsRef.current = nextCharAnchors;
+            anchorFontSizesRef.current = nextFontSizes;
             setLayout((prev) => ({
               ...prev,
               charAnchors: nextCharAnchors,
+              anchorFontSizes: nextFontSizes,
             }));
 
             committed = {
               ...finished,
               anchorId: charAnchor.anchorId,
               anchorCharOffset: charAnchor.charOffset,
+              ...(charAnchor.anchorFontSize !== undefined
+                ? { anchorFontSize: charAnchor.anchorFontSize }
+                : {}),
+              ...(charAnchor.segments ? { segments: charAnchor.segments } : {}),
               anchorW: round1(charAnchor.anchorRect.width),
               anchorH: round1(charAnchor.anchorRect.height),
               points: draftPx.map((pt) => ({
@@ -1593,15 +1853,18 @@ export function PenDrawingSurface({
                 .filter((pt): pt is NonNullable<typeof pt> => pt !== null);
 
               if (blockPoints.length > 0) {
+                const blockFontSize = readAnchorFontSize(blockAnchor.el);
                 if (!anchorBoxesRef.current[blockAnchor.id]) {
                   const measured = measureSurfaceLayout(contentEl, strokesRef.current);
                   anchorBoxesRef.current = measured.anchors;
                   charAnchorsRef.current = measured.charAnchors;
+                  anchorFontSizesRef.current = measured.anchorFontSizes;
                   setLayout(measured);
                 }
                 committed = {
                   ...finished,
                   anchorId: blockAnchor.id,
+                  ...(blockFontSize !== undefined ? { anchorFontSize: blockFontSize } : {}),
                   anchorW: round1(blockAnchor.rect.width),
                   anchorH: round1(blockAnchor.rect.height),
                   points: blockPoints,
@@ -1670,15 +1933,33 @@ export function PenDrawingSurface({
     return list
       .filter((s) => s.tool === "highlighter")
       .map((s) => {
-        const box = resolveStrokeBox(s, surfaceSize, anchorBoxes, charAnchors);
+        const runs = buildStrokeRenderRuns(
+          s,
+          surfaceSize,
+          anchorBoxes,
+          charAnchors,
+          anchorFontSizes
+        );
+        const d = runs
+          .map((run) =>
+            buildHighlighterPath(
+              run.points,
+              run.box.width,
+              run.box.height,
+              run.box.left,
+              run.box.top
+            )
+          )
+          .filter(Boolean)
+          .join(" ");
         return {
           id: s.id,
-          d: buildHighlighterPath(s.points, box.width, box.height, box.left, box.top),
-          size: s.size,
+          d,
+          size: runs[0]?.size ?? s.size,
           colorClass: resolveStrokeColorClass("highlighter", s.color),
         };
       });
-  }, [strokes, activeStroke, size.width, size.height, anchorBoxes, charAnchors]);
+  }, [strokes, activeStroke, size.width, size.height, anchorBoxes, charAnchors, anchorFontSizes]);
 
   const penPaths = useMemo(() => {
     if (size.width <= 0 || size.height <= 0) return [];
@@ -1690,14 +1971,33 @@ export function PenDrawingSurface({
     return list
       .filter((s) => s.tool === "pen")
       .map((s) => {
-        const box = resolveStrokeBox(s, surfaceSize, anchorBoxes, charAnchors);
+        const runs = buildStrokeRenderRuns(
+          s,
+          surfaceSize,
+          anchorBoxes,
+          charAnchors,
+          anchorFontSizes
+        );
+        const d = runs
+          .map((run) =>
+            buildPenRibbonPath(
+              run.points,
+              run.box.width,
+              run.box.height,
+              run.size,
+              run.box.left,
+              run.box.top
+            )
+          )
+          .filter(Boolean)
+          .join(" ");
         return {
           id: s.id,
-          d: buildPenRibbonPath(s.points, box.width, box.height, s.size, box.left, box.top),
+          d,
           colorClass: resolveStrokeColorClass("pen", s.color),
         };
       });
-  }, [strokes, activeStroke, size.width, size.height, anchorBoxes, charAnchors]);
+  }, [strokes, activeStroke, size.width, size.height, anchorBoxes, charAnchors, anchorFontSizes]);
 
   const hasAnyStrokes = strokes.length > 0 || activeStroke !== null;
   const cursorClass =

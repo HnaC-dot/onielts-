@@ -25,6 +25,19 @@ export interface CharAnchorPoint {
   y: number;
 }
 
+export interface PenStrokeSegment {
+  /** Plain-text character offset inside `stroke.anchorId` */
+  charOffset: number;
+  /** CSS pixel offsets `(dx, dy)` relative to that character's center at draw time */
+  points: NormalizedPenPoint[];
+}
+
+export interface StrokeRenderRun {
+  points: NormalizedPenPoint[];
+  box: AnchorBox;
+  size: number;
+}
+
 export interface PenStroke {
   id: string;
   tool: "pen" | "highlighter";
@@ -41,6 +54,10 @@ export interface PenStroke {
   anchorId?: string;
   /** Optional plain-text character offset inside `anchorId` (tracks exact word even through inline reflow) */
   anchorCharOffset?: number;
+  /** Computed CSS font-size (px) of `anchorId` at draw time so strokes scale cleanly across A- / A / A+ */
+  anchorFontSize?: number;
+  /** Optional per-word character segments so multi-word underlines/highlights follow line wraps on reflow */
+  segments?: PenStrokeSegment[];
   /** Anchor width in CSS pixels at draw time */
   anchorW?: number;
   /** Anchor height in CSS pixels at draw time */
@@ -158,6 +175,18 @@ export function buildPenStorageKey(
   return `onielts_pen_strokes_v2:${safeOwner}:${testId}:p${passageIndex}`;
 }
 
+function isValidPoint(pt: unknown): pt is NormalizedPenPoint {
+  if (!pt || typeof pt !== "object") return false;
+  const p = pt as Partial<NormalizedPenPoint>;
+  return (
+    typeof p.x === "number" &&
+    Number.isFinite(p.x) &&
+    typeof p.y === "number" &&
+    Number.isFinite(p.y) &&
+    (p.p === undefined || (typeof p.p === "number" && Number.isFinite(p.p)))
+  );
+}
+
 function isValidStroke(raw: unknown): raw is PenStroke {
   if (!raw || typeof raw !== "object") return false;
   const s = raw as Partial<PenStroke>;
@@ -177,22 +206,39 @@ function isValidStroke(raw: unknown): raw is PenStroke {
   ) {
     return false;
   }
+  if (
+    s.anchorFontSize !== undefined &&
+    (typeof s.anchorFontSize !== "number" ||
+      !Number.isFinite(s.anchorFontSize) ||
+      s.anchorFontSize <= 0)
+  ) {
+    return false;
+  }
+  if (s.segments !== undefined) {
+    if (
+      !Array.isArray(s.segments) ||
+      !s.segments.every(
+        (seg) =>
+          seg &&
+          typeof seg === "object" &&
+          typeof seg.charOffset === "number" &&
+          Number.isInteger(seg.charOffset) &&
+          seg.charOffset >= 0 &&
+          Array.isArray(seg.points) &&
+          seg.points.length > 0 &&
+          seg.points.every(isValidPoint)
+      )
+    ) {
+      return false;
+    }
+  }
   if (s.anchorW !== undefined && (typeof s.anchorW !== "number" || !Number.isFinite(s.anchorW) || s.anchorW <= 0)) {
     return false;
   }
   if (s.anchorH !== undefined && (typeof s.anchorH !== "number" || !Number.isFinite(s.anchorH) || s.anchorH <= 0)) {
     return false;
   }
-  return s.points.every(
-    (pt) =>
-      pt &&
-      typeof pt === "object" &&
-      typeof pt.x === "number" &&
-      Number.isFinite(pt.x) &&
-      typeof pt.y === "number" &&
-      Number.isFinite(pt.y) &&
-      (pt.p === undefined || (typeof pt.p === "number" && Number.isFinite(pt.p)))
-  );
+  return s.points.every(isValidPoint);
 }
 
 export function loadPenStrokes(
@@ -266,30 +312,50 @@ export function buildCharAnchorKey(anchorId: string, charOffset: number): string
   return `${anchorId}#${charOffset}`;
 }
 
+export function resolveStrokeFontScale(
+  stroke: Pick<PenStroke, "anchorId" | "anchorFontSize">,
+  anchorFontSizes?: Record<string, number>
+): number {
+  if (!stroke.anchorId || typeof stroke.anchorFontSize !== "number" || stroke.anchorFontSize <= 0) {
+    return 1;
+  }
+  const current = anchorFontSizes?.[stroke.anchorId];
+  if (typeof current !== "number" || !Number.isFinite(current) || current <= 0) {
+    return 1;
+  }
+  const ratio = current / stroke.anchorFontSize;
+  if (Math.abs(ratio - 1) < 0.005) return 1;
+  return Math.min(2.5, Math.max(0.5, Math.round(ratio * 1000) / 1000));
+}
+
 /**
  * Resolves the pixel-space projection box for a stroke:
  * 1. If the stroke is anchored to an exact text character (`anchorId` + `anchorCharOffset`) and that
- *    character's current position is known, returns `{ left: x, top: y, width: 1, height: 1 }` so
- *    `(dx, dy)` pixel offsets stay 100% locked to that exact word even through inline reflow!
+ *    character's current position is known, returns `{ left: x, top: y, width: scale, height: scale }`
+ *    so `(dx, dy)` pixel offsets stay 100% locked to that exact word AND scale proportionally across A- / A / A+!
  * 2. Otherwise, if anchored to a `[data-pen-anchor]` block, projects relative to that block.
  * 3. Falls back to the full surface box for legacy unanchored strokes.
  */
 export function resolveStrokeBox(
-  stroke: Pick<PenStroke, "anchorId" | "anchorCharOffset" | "anchorW" | "anchorH">,
+  stroke: Pick<PenStroke, "anchorId" | "anchorCharOffset" | "anchorFontSize" | "anchorW" | "anchorH">,
   surfaceSize: { width: number; height: number },
   anchorBoxes: Record<string, AnchorBox>,
-  charAnchors?: Record<string, CharAnchorPoint>
+  charAnchors?: Record<string, CharAnchorPoint>,
+  anchorFontSizes?: Record<string, number>
 ): AnchorBox {
+  const scale = resolveStrokeFontScale(stroke, anchorFontSizes);
   if (stroke.anchorId && typeof stroke.anchorCharOffset === "number") {
     const pt = charAnchors?.[buildCharAnchorKey(stroke.anchorId, stroke.anchorCharOffset)];
     if (pt) {
-      return { left: pt.x, top: pt.y, width: 1, height: 1 };
+      return { left: pt.x, top: pt.y, width: scale, height: scale };
     }
   }
   if (stroke.anchorId) {
     const box = anchorBoxes[stroke.anchorId];
     if (box && box.width > 0 && box.height > 0) {
+      const sameFontSize = Math.abs(scale - 1) < 0.005;
       const sameWidth =
+        sameFontSize &&
         typeof stroke.anchorW === "number" &&
         typeof stroke.anchorH === "number" &&
         stroke.anchorH > 0 &&
@@ -303,6 +369,89 @@ export function resolveStrokeBox(
     }
   }
   return { left: 0, top: 0, width: surfaceSize.width, height: surfaceSize.height };
+}
+
+/**
+ * Resolves a stroke into one or more pixel-space render runs.
+ * - Multi-word underlines/highlights with `segments` reproject each word segment against its current
+ *   character anchor + font scale, stitching adjacent same-line segments into one seamless path and
+ *   cleanly splitting across line breaks when A- / A / A+ or pane resize reflows text.
+ * - Single-anchor / legacy strokes return a single run using `resolveStrokeBox`.
+ */
+export function buildStrokeRenderRuns(
+  stroke: PenStroke,
+  surfaceSize: { width: number; height: number },
+  anchorBoxes: Record<string, AnchorBox>,
+  charAnchors?: Record<string, CharAnchorPoint>,
+  anchorFontSizes?: Record<string, number>
+): StrokeRenderRun[] {
+  const scale = resolveStrokeFontScale(stroke, anchorFontSizes);
+  const scaledSize =
+    scale === 1
+      ? stroke.size
+      : stroke.tool === "highlighter"
+      ? Math.round(stroke.size * scale * 10) / 10
+      : Math.max(1.5, Math.round(stroke.size * scale * 10) / 10);
+
+  if (stroke.anchorId && stroke.segments && stroke.segments.length > 0 && charAnchors) {
+    const curFontSize =
+      anchorFontSizes?.[stroke.anchorId] ?? stroke.anchorFontSize ?? 16;
+    const lineThreshold = Math.max(12, curFontSize * 0.75);
+    const maxHorizontalGap = Math.max(52, curFontSize * 4);
+    const unitBox: AnchorBox = { left: 0, top: 0, width: 1, height: 1 };
+
+    const runs: StrokeRenderRun[] = [];
+    let currentPoints: NormalizedPenPoint[] = [];
+    let prevAnchor: CharAnchorPoint | null = null;
+    let prevLastPt: NormalizedPenPoint | null = null;
+
+    for (const seg of stroke.segments) {
+      const anchor = charAnchors[buildCharAnchorKey(stroke.anchorId, seg.charOffset)];
+      if (!anchor) continue;
+
+      const projected: NormalizedPenPoint[] = seg.points.map((pt) => ({
+        x: Math.round((anchor.x + pt.x * scale) * 10) / 10,
+        y: Math.round((anchor.y + pt.y * scale) * 10) / 10,
+        ...(pt.p !== undefined ? { p: pt.p } : {}),
+      }));
+      if (projected.length === 0) continue;
+
+      const firstPt = projected[0];
+      const sameLine =
+        prevAnchor !== null &&
+        prevLastPt !== null &&
+        Math.abs(anchor.y - prevAnchor.y) < lineThreshold &&
+        Math.abs(firstPt.x - prevLastPt.x) < maxHorizontalGap;
+
+      if (sameLine) {
+        currentPoints.push(...projected);
+      } else {
+        if (currentPoints.length > 0) {
+          runs.push({ points: currentPoints, box: unitBox, size: scaledSize });
+        }
+        currentPoints = [...projected];
+      }
+
+      prevAnchor = anchor;
+      prevLastPt = projected[projected.length - 1];
+    }
+
+    if (currentPoints.length > 0) {
+      runs.push({ points: currentPoints, box: unitBox, size: scaledSize });
+    }
+    if (runs.length > 0) {
+      return runs;
+    }
+  }
+
+  const box = resolveStrokeBox(
+    stroke,
+    surfaceSize,
+    anchorBoxes,
+    charAnchors,
+    anchorFontSizes
+  );
+  return [{ points: stroke.points, box, size: scaledSize }];
 }
 
 export function shouldAppendPoint(
