@@ -169,11 +169,11 @@ export function ListeningReviewTranscript({
     }`;
     const markClass = isCueHighlightedActive
       ? hasWrongQuestion
-        ? "rounded-xs bg-red-200/85 px-0.5 text-slate-950 dark:bg-red-800/70 dark:text-white"
-        : "rounded-xs bg-emerald-200/95 px-0.5 text-slate-950 dark:bg-emerald-800/75 dark:text-white"
+        ? "rounded-xs bg-red-200/85 py-0.5 text-slate-950 dark:bg-red-800/70 dark:text-white"
+        : "rounded-xs bg-emerald-200/95 py-0.5 text-slate-950 dark:bg-emerald-800/75 dark:text-white"
       : hasWrongQuestion
-      ? "rounded-xs bg-red-100/70 px-0.5 text-slate-950 dark:bg-red-950/50 dark:text-red-50"
-      : "rounded-xs bg-emerald-100/75 px-0.5 text-slate-950 dark:bg-emerald-900/50 dark:text-emerald-50";
+      ? "rounded-xs bg-red-100/70 py-0.5 text-slate-950 dark:bg-red-950/50 dark:text-red-50"
+      : "rounded-xs bg-emerald-100/75 py-0.5 text-slate-950 dark:bg-emerald-900/50 dark:text-emerald-50";
 
     const content = hasEvidence ? (
       <mark className={`box-decoration-clone ${markClass}`}>{item.text}</mark>
