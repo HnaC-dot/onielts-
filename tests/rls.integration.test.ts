@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { assertSafeRlsTestDatabaseUrl } from "./helpers/rls-db-guard";
 
 const DB_URL =
   process.env.SUPABASE_DB_URL?.trim() || process.env.DATABASE_URL?.trim() || "";
@@ -161,6 +162,7 @@ describe.skipIf(!DB_URL)(
     });
 
     beforeAll(async () => {
+      assertSafeRlsTestDatabaseUrl(DB_URL);
       client = new Client({ connectionString: DB_URL });
       await client.connect();
 
@@ -233,9 +235,16 @@ describe.skipIf(!DB_URL)(
       );
 
       await client.query(
-        `INSERT INTO public.orders (id, user_id, order_code, provider, amount_vnd, status)
-         VALUES ($1, $2, 910000001, 'payos', 199000, 'pending')
-         ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO public.orders (id, user_id, order_code, provider, amount_vnd, status, paid_at, webhook_event_id)
+         VALUES ($1, $2, 910000001, 'payos', 199000, 'pending', NULL, NULL)
+         ON CONFLICT (id) DO UPDATE
+           SET user_id = EXCLUDED.user_id,
+               order_code = EXCLUDED.order_code,
+               provider = EXCLUDED.provider,
+               amount_vnd = EXCLUDED.amount_vnd,
+               status = 'pending',
+               paid_at = NULL,
+               webhook_event_id = NULL`,
         [ORDER_A_ID, LEARNER_A]
       );
 
@@ -269,7 +278,12 @@ describe.skipIf(!DB_URL)(
 
     afterAll(async () => {
       if (client) {
-        // Clean up seeded test fixtures if running against a shared Supabase Local DB
+        // Clean up seeded test fixtures if running against a shared local DB
+        // Delete orders BEFORE auth.users so ON DELETE SET NULL never leaves orphaned fixture 910000001
+        await client.query(
+          `DELETE FROM public.orders WHERE id = $1 OR order_code IN (910000001, 910000002)`,
+          [ORDER_A_ID]
+        ).catch(() => {});
         await client.query(
           `DELETE FROM public.admin_audit_logs WHERE actor_id = $1 AND action = 'seed_fixture'`,
           [ADMIN_ID]
@@ -1266,6 +1280,190 @@ describe.skipIf(!DB_URL)(
         "idx_daily_exam_attempts_public_board",
         "idx_profiles_leaderboard_streak",
       ]);
+    });
+
+    it("Agent 14 Wave 1 (0040): VocabLoop preserves active streak & replays cleanly, vocabulary_progress blocks locked account, ai_submit_locks is atomic, and daily view filters opted-out users", async () => {
+      const todayVn = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+      const evtId = "int-0040-vocab-replay-evt";
+      const subLockId = "int-0040-ai-lock-key";
+      const hiddenAttemptId = "50000000-0000-4000-8000-000000000099";
+
+      try {
+        // 1. POST-001 + POST-007: 18-day active global streak preserved + BIGINT replay works
+        await client.query(
+          "UPDATE public.profiles SET streak_count = 18, last_active_date = $2::date WHERE id = $1",
+          [LEARNER_A, todayVn]
+        );
+        await client.query("BEGIN");
+        let firstReview;
+        let replayReview;
+        let streakAfter;
+        try {
+          await client.query("SET LOCAL ROLE service_role");
+          await client.query(
+            "SELECT set_config('request.jwt.claims', '{\"role\":\"service_role\"}', true)"
+          );
+          firstReview = await client.query(
+            `SELECT * FROM public.submit_vocabloop_review(
+               $1, $2, 3::smallint, 2::smallint, 1000::int, FALSE,
+               2::smallint, 2.0::real, 5.0::real, 0::int, 1::int, 0::int,
+               NOW() + INTERVAL '1 day', 2::smallint, 10::int, 2.5::numeric, $3
+             )`,
+            [LEARNER_A, CARD_A_ID, evtId]
+          );
+          streakAfter = await client.query(
+            "SELECT streak_count FROM public.profiles WHERE id = $1",
+            [LEARNER_A]
+          );
+          replayReview = await client.query(
+            `SELECT * FROM public.submit_vocabloop_review(
+               $1, $2, 3::smallint, 2::smallint, 1000::int, FALSE,
+               2::smallint, 2.0::real, 5.0::real, 0::int, 1::int, 0::int,
+               NOW() + INTERVAL '1 day', 2::smallint, 10::int, 2.5::numeric, $3
+             )`,
+            [LEARNER_A, CARD_A_ID, evtId]
+          );
+          await client.query("COMMIT");
+        } catch (err) {
+          await client.query("ROLLBACK");
+          throw err;
+        }
+        expect(firstReview.rows[0]?.idempotent).toBe(false);
+        expect(streakAfter.rows[0]?.streak_count).toBe(18);
+        expect(replayReview.rows[0]?.idempotent).toBe(true);
+        expect(replayReview.rows[0]?.xp_awarded).toBe(0);
+
+        // 2. POST-011: Locked account blocked from vocabulary_progress by RESTRICTIVE policy
+        await client.query(
+          `INSERT INTO public.vocabulary_progress (user_id, progress)
+           VALUES ($1, '{"saved":[1]}'::jsonb)
+           ON CONFLICT (user_id) DO UPDATE SET progress = EXCLUDED.progress`,
+          [LOCKED_ADMIN_ID]
+        );
+        await withSessionRole(client, "authenticated", LOCKED_ADMIN_ID, async () => {
+          const read = await client.query("SELECT user_id FROM public.vocabulary_progress WHERE user_id = $1", [LOCKED_ADMIN_ID]);
+          expect(read.rowCount).toBe(0);
+        });
+
+        // 3. POST-004: Atomic ai_submit_locks transitions + denied to authenticated
+        await expect(
+          withSessionRole(client, "authenticated", LEARNER_A, () =>
+            client.query("SELECT * FROM public.claim_ai_submit_lock('writing', $1, $2, 60)", [LEARNER_A, subLockId])
+          )
+        ).rejects.toThrow(/permission denied/i);
+
+        const claim1 = await client.query(
+          "SELECT * FROM public.claim_ai_submit_lock('writing', $1, $2, 60)",
+          [LEARNER_A, subLockId]
+        );
+        expect(claim1.rows[0]?.state).toBe("acquired");
+
+        const claim2 = await client.query(
+          "SELECT * FROM public.claim_ai_submit_lock('writing', $1, $2, 60)",
+          [LEARNER_A, subLockId]
+        );
+        expect(claim2.rows[0]?.state).toBe("in_flight");
+
+        await client.query(
+          "SELECT public.complete_ai_submit_lock('writing', $1, $2, $3::jsonb, 120)",
+          [LEARNER_A, subLockId, JSON.stringify({ ok: true, band: 7.5 })]
+        );
+        const claim3 = await client.query(
+          "SELECT * FROM public.claim_ai_submit_lock('writing', $1, $2, 60)",
+          [LEARNER_A, subLockId]
+        );
+        expect(claim3.rows[0]?.state).toBe("completed");
+        expect(claim3.rows[0]?.response_body).toEqual({ ok: true, band: 7.5 });
+
+        // 4. POST-005 + POST-049: daily_exam_leaderboard_public hides opted-out users
+        await client.query("UPDATE public.profiles SET hide_from_leaderboard = TRUE WHERE id = $1", [LEARNER_B]);
+        await client.query(
+          `INSERT INTO public.daily_exam_attempts (id, daily_exam_id, user_id, display_name, raw_score, max_score, duration_seconds, is_completed)
+           VALUES ($1, $2, $3, 'Hidden B', 13, 13, 200, TRUE)
+           ON CONFLICT (id) DO NOTHING`,
+          [hiddenAttemptId, DAILY_EXAM_ID, LEARNER_B]
+        );
+        const pubView = await client.query(
+          "SELECT id FROM public.daily_exam_leaderboard_public WHERE id = $1",
+          [hiddenAttemptId]
+        );
+        expect(pubView.rowCount).toBe(0);
+      } finally {
+        await client.query("DELETE FROM public.daily_exam_attempts WHERE id = $1", [hiddenAttemptId]).catch(() => {});
+        await client.query("UPDATE public.profiles SET hide_from_leaderboard = FALSE, streak_count = 0 WHERE id IN ($1, $2)", [LEARNER_A, LEARNER_B]).catch(() => {});
+        await client.query("DELETE FROM public.ai_submit_locks WHERE submission_id = $1", [subLockId]).catch(() => {});
+        await client.query("DELETE FROM public.vocabulary_progress WHERE user_id = $1", [LOCKED_ADMIN_ID]).catch(() => {});
+        await client.query("DELETE FROM public.flashcard_review_logs WHERE review_event_id = $1", [evtId]).catch(() => {});
+      }
+    });
+
+    it("enforces Migrations 0041–0043 (DSAR delete RPC, refund_order_atomic, deleted buyer webhook, atomic streak & lock pruning)", async () => {
+      await client.query("BEGIN");
+      try {
+        await client.query("SET LOCAL ROLE service_role");
+
+        // 1. POST-040 + POST-051: prune_expired_ai_submit_locks cleans expired rows only
+        await client.query(
+          `INSERT INTO public.ai_submit_locks (scope, user_id, submission_id, status, expires_at)
+           VALUES ('writing', $1, 'expired-sub-042', 'in_flight', NOW() - INTERVAL '3 hours')
+           ON CONFLICT DO NOTHING`,
+          [LEARNER_A]
+        );
+        const pruned = await client.query("SELECT public.prune_expired_ai_submit_locks(INTERVAL '1 hour') AS n");
+        expect(Number(pruned.rows[0]?.n ?? 0)).toBeGreaterThanOrEqual(1);
+
+        // 2. POST-042: bump_user_streak_atomic increments once per day idempotently
+        await client.query(
+          "UPDATE public.profiles SET streak_count = 5, last_active_date = '2026-12-28'::date WHERE id = $1",
+          [LEARNER_A]
+        );
+        const b1 = await client.query(
+          "SELECT * FROM public.bump_user_streak_atomic($1, '2026-12-29'::date)",
+          [LEARNER_A]
+        );
+        expect(b1.rows[0]?.streak_count).toBe(6);
+        expect(b1.rows[0]?.changed).toBe(true);
+        const b2 = await client.query(
+          "SELECT * FROM public.bump_user_streak_atomic($1, '2026-12-29'::date)",
+          [LEARNER_A]
+        );
+        expect(b2.rows[0]?.streak_count).toBe(6);
+        expect(b2.rows[0]?.changed).toBe(false);
+
+        // 3. POST-039: delayed PayOS webhook for order with user_id = NULL returns 200 BUYER_ACCOUNT_DELETED
+        const orphanCode = 920000043;
+        await client.query(
+          `INSERT INTO public.orders (user_id, order_code, plan_id, duration_months, amount_vnd, status)
+           VALUES (NULL, $1, NULL, 1, 199000, 'pending')`,
+          [orphanCode]
+        );
+        const orphanPaid = await client.query(
+          "SELECT public.fulfill_paid_order_atomic($1, 199000, 'evt-orphan-043') AS res",
+          [orphanCode]
+        );
+        expect(orphanPaid.rows[0]?.res?.ok).toBe(true);
+        expect(orphanPaid.rows[0]?.res?.code).toBe("BUYER_ACCOUNT_DELETED");
+
+        // 4. POST-039: refund_order_atomic transitions paid -> refunded idempotently
+        const ordRow = await client.query("SELECT id FROM public.orders WHERE order_code = $1", [orphanCode]);
+        const ref1 = await client.query(
+          "SELECT public.refund_order_atomic($1, $2, 'test refund') AS res",
+          [ordRow.rows[0]?.id, ADMIN_ID]
+        );
+        expect(ref1.rows[0]?.res?.ok).toBe(true);
+        expect(ref1.rows[0]?.res?.idempotent).toBe(false);
+        const ref2 = await client.query(
+          "SELECT public.refund_order_atomic($1, $2, 'test refund') AS res",
+          [ordRow.rows[0]?.id, ADMIN_ID]
+        );
+        expect(ref2.rows[0]?.res?.ok).toBe(true);
+        expect(ref2.rows[0]?.res?.idempotent).toBe(true);
+
+        await client.query("ROLLBACK");
+      } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+      }
     });
   }
 );

@@ -11,14 +11,14 @@ trap cleanup EXIT
 
 cleanup
 
-echo "[test:rls:docker] Starting ephemeral postgres:16-alpine on 127.0.0.1:${PG_PORT}..."
+echo "[test:rls:docker] Starting ephemeral postgres:17-alpine on 127.0.0.1:${PG_PORT}..."
 docker run -d \
   --name "$CONTAINER_NAME" \
   -e POSTGRES_USER=postgres \
   -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=postgres \
   -p "127.0.0.1:${PG_PORT}:5432" \
-  postgres:16-alpine >/dev/null
+  postgres:17-alpine >/dev/null
 
 for i in $(seq 1 30); do
   if docker exec "$CONTAINER_NAME" pg_isready -U postgres >/dev/null 2>&1; then
