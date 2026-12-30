@@ -92,8 +92,8 @@ export function WrappedClient({
         : undefined,
       mascotSrc:
         activeData.peakBucket === "night_owl"
-          ? "/images/mascot/sleep.webp?v=3"
-          : "/images/mascot/reading.webp?v=3",
+          ? "/images/mascot/sleep.webp?v=4"
+          : "/images/mascot/reading.webp?v=4",
     },
     {
       id: "strongest-skill",
@@ -115,7 +115,7 @@ export function WrappedClient({
           : isEn
           ? `You focused ${activeData.strongestSkillCount} times on ${strongestLabel} — complete a timed test to unlock your monthly Band average!`
           : `Bạn đã cày ${activeData.strongestSkillCount} lượt ${strongestLabel} — làm thêm 1 đề chấm điểm để mở khóa Band trung bình tháng!`,
-      mascotSrc: "/images/mascot/football.webp?v=3",
+      mascotSrc: "/images/mascot/football.webp?v=4",
     },
     {
       id: "vocab-stubborn",
@@ -139,7 +139,7 @@ export function WrappedClient({
         : isEn
         ? `Current vocab streak: ${activeData.vocabStreak} days · ${activeData.vocabXp} XP earned.`
         : `Chuỗi sạc từ: ${activeData.vocabStreak} ngày · Tổng ${activeData.vocabXp} XP.`,
-      mascotSrc: "/images/mascot/milk-tea.webp?v=3",
+      mascotSrc: "/images/mascot/milk-tea.webp?v=4",
     },
     {
       id: "recap-card",
@@ -156,7 +156,7 @@ export function WrappedClient({
       subtext: isEn
         ? `${activeData.totalTestsAndSkills} IELTS tasks · ${activeData.totalVocabReviewed} VocabLoop charges · ${activeData.vocabStreak}-day streak on onielts.vn.`
         : `${activeData.totalTestsAndSkills} bài luyện IELTS · ${activeData.totalVocabReviewed} lượt sạc từ · Chuỗi ${activeData.vocabStreak} ngày trên onielts.vn.`,
-      mascotSrc: "/images/mascot/celebrate.webp?v=3",
+      mascotSrc: "/images/mascot/celebrate.webp?v=4",
     },
   ];
 
@@ -213,7 +213,7 @@ export function WrappedClient({
         <div className="mx-auto h-24 w-24 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50/70 p-2 dark:border-emerald-800 dark:bg-emerald-950/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/mascot/reading.webp?v=3"
+            src="/images/mascot/reading.webp?v=4"
             alt="Onie"
             className="h-full w-full object-contain"
           />

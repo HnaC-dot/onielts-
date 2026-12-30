@@ -30,7 +30,7 @@
   --line: #e1e8eb;
   --white: #fff;
   --shadow: 0 3px 10px #163e4110;
-  --avatar: url(/images/vocabulary/celebrate.webp);
+  --avatar: url(/images/vocabulary/celebrate.webp?v=4);
 }
 #vocabulary-app {
   font:
@@ -418,7 +418,7 @@
 }
 #vocabulary-app .onie,
 #vocabulary-app .mini-onie {
-  background: url(/images/vocabulary/onie.webp) no-repeat center/contain;
+  background: url(/images/vocabulary/onie.webp?v=4) no-repeat center/contain;
 }
 #vocabulary-app .onie {
   position: absolute;
@@ -2944,7 +2944,7 @@
     width: 43%;
   }
   #vocabulary-app .hero-art .onie {
-    inset: -5% -1%;
+    inset: -5% 5% -5% -1%;
   }
   #vocabulary-app .banner p {
     width: 56.5%;

@@ -84,7 +84,7 @@ export const IELTS_PERSONAS: Record<PersonaId, IeltsPersonaProfile> = {
     ctaHref: "/tests/reading",
     ctaLabelVi: "Gỡ bẫy Reading ngay trên Ôn IELTS",
     ctaLabelEn: "Tame Reading Traps Now",
-    mascotSrc: "/images/mascot/football.webp?v=3",
+    mascotSrc: "/images/mascot/football.webp?v=4",
     baseStats: [
       { labelVi: "Tốc độ quét đề", labelEn: "Skimming Speed", value: 94 },
       { labelVi: "Kháng bẫy NOT GIVEN", labelEn: "NOT GIVEN Radar", value: 52 },
@@ -108,7 +108,7 @@ export const IELTS_PERSONAS: Record<PersonaId, IeltsPersonaProfile> = {
     ctaHref: "/flashcards",
     ctaLabelVi: "Vào Trạm Sạc Từ VocabLoop 3 phút",
     ctaLabelEn: "Open 3-Min VocabLoop Station",
-    mascotSrc: "/images/mascot/sleep.webp?v=3",
+    mascotSrc: "/images/mascot/sleep.webp?v=4",
     baseStats: [
       { labelVi: "Sức bền sau 23h", labelEn: "Post-11PM Stamina", value: 96 },
       { labelVi: "Độ tươi trí nhớ sáng hôm sau", labelEn: "Next-Day Recall", value: 58 },
@@ -132,7 +132,7 @@ export const IELTS_PERSONAS: Record<PersonaId, IeltsPersonaProfile> = {
     ctaHref: "/writing",
     ctaLabelVi: "Luyện Writing & nhận nâng cấp từ Onie",
     ctaLabelEn: "Upgrade Essays with Onie",
-    mascotSrc: "/images/mascot/milk-tea.webp?v=3",
+    mascotSrc: "/images/mascot/milk-tea.webp?v=4",
     baseStats: [
       { labelVi: "Độ phong phú ý tưởng", labelEn: "Idea Depth", value: 89 },
       { labelVi: "Độ tự nhiên Collocation", labelEn: "Natural Collocations", value: 56 },
@@ -156,7 +156,7 @@ export const IELTS_PERSONAS: Record<PersonaId, IeltsPersonaProfile> = {
     ctaHref: "/speaking",
     ctaLabelVi: "Thử sức Phòng thi Speaking cùng Onie",
     ctaLabelEn: "Challenge Speaking Room",
-    mascotSrc: "/images/mascot/celebrate.webp?v=3",
+    mascotSrc: "/images/mascot/celebrate.webp?v=4",
     baseStats: [
       { labelVi: "Radar né bẫy IELTS", labelEn: "Trap Immunity", value: 95 },
       { labelVi: "Công lực Paraphrase", labelEn: "Paraphrase Mastery", value: 93 },
@@ -180,7 +180,7 @@ export const IELTS_PERSONAS: Record<PersonaId, IeltsPersonaProfile> = {
     ctaHref: "/daily-exam",
     ctaLabelVi: "Chốt ngay Đề thi IELTS Mỗi Ngày",
     ctaLabelEn: "Take Today's Daily Exam",
-    mascotSrc: "/images/mascot/blush.webp?v=3",
+    mascotSrc: "/images/mascot/blush.webp?v=4",
     baseStats: [
       { labelVi: "Sức bật dưới áp lực", labelEn: "Clutch Energy", value: 97 },
       { labelVi: "Kỷ luật học đều mỗi ngày", labelEn: "Daily Consistency", value: 49 },

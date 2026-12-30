@@ -6,7 +6,12 @@ import { clampToStage, lookDirection, restPose, studyReaction, type BapPose, typ
 
 const PIN_KEY = "onielts_bap_position";
 const motionQuery = "(prefers-reduced-motion: reduce)";
-const tricks = ["run", "wave", "run", "jump"] as const;
+const firstTrickDelay = 6500;
+// Make space for a full crossing before a stationary gesture.
+const tricks = [
+  ["run", 8000], ["wave", 6500], ["run", 8000], ["jump", 7000],
+  ["tilt", 6000], ["run", 8500], ["jump", 6500], ["run", 8000], ["wave", 7000],
+] as const;
 
 function watchMotion(notify: () => void) {
   const query = window.matchMedia(motionQuery);
@@ -61,7 +66,8 @@ export function useBapMotion(active: boolean) {
     let drag: { id: number; start: Point; origin: Point } | null = null;
     let dragged = false;
     let lastInput = Date.now();
-    let nextTrick = lastInput + 12000;
+    let nextTrick = lastInput + firstTrickDelay;
+    let nextPeek = lastInput + 2750;
     let trickIndex = 0;
     let reactionUntil = 0;
     let gazeUntil = 0;
@@ -99,7 +105,7 @@ export function useBapMotion(active: boolean) {
     function run(end: number) {
       destination = end;
       const start = point.x;
-      const duration = Math.max(150, Math.abs(end - start) * 6);
+      const duration = Math.min(4600, Math.max(150, Math.abs(end - start) * 4.5));
       const began = performance.now();
       show(end > start ? "right" : "left");
       function advance(time: number) {
@@ -126,26 +132,35 @@ export function useBapMotion(active: boolean) {
       const now = Date.now();
       if (drag || reactionUntil > now || gazeUntil > now) return;
       const rest = restPose(now - lastInput, new Date().getHours());
-      if (rest === "tilt") pauseRun();
+      if (reduced) return show("idle");
+      if (rest === "tilt") {
+        pauseRun();
+        nextTrick = Math.max(nextTrick, now + 2000);
+        nextPeek = Infinity;
+        return show("tilt");
+      }
       if (runFrame) return;
-      if (!reduced && rest !== "tilt" && (destination !== null || now >= nextTrick) &&
-        !pet!.matches(":hover") && !pet!.querySelector(":focus-visible")) {
-        if (destination !== null) {
-          run(destination);
-          return;
-        }
-        const trick = tricks[trickIndex++ % tricks.length];
-        nextTrick = now + 14000;
-        if (trick === "run" && !pin.current && max.x > 120) {
-          const left = Math.min(112, max.x * 0.45);
-          run(point.x > (max.x + left) / 2 ? left : max.x);
-          return;
-        }
-        show(trick === "jump" ? "jump" : "wave");
-        reactionUntil = now + (trick === "jump" ? 1680 : 1400);
+      if (destination === null && now < nextTrick && now < nextPeek) return show(rest);
+      // Keep the invitation and keyboard focus stationary, even on a small screen.
+      if (pet!.matches(":hover") || pet!.querySelector(":focus-visible, [data-onie-tip]")) return show(rest);
+      if (destination !== null) return run(destination);
+      if (now < nextTrick) {
+        nextPeek = Infinity;
+        if (rest === "sleep" || nextTrick - now < 1000) return show(rest);
+        // A glance is interruptible. A real pointer always wins.
+        gazeUntil = now + 1000;
+        return show(point.x > max.x / 2 ? "peekLeft" : "peekRight");
+      }
+      const [trick, delay] = tricks[trickIndex++ % tricks.length];
+      nextTrick = now + delay;
+      nextPeek = nextTrick - 2250;
+      if (trick === "run" && !pin.current && max.x > 120) {
+        const left = Math.min(112, max.x * 0.45);
+        run(point.x > (max.x + left) / 2 ? left : max.x);
         return;
       }
-      show(reduced ? "idle" : rest);
+      show(trick === "run" ? "wave" : trick);
+      reactionUntil = now + (trick === "jump" ? 1680 : trick === "tilt" ? 1490 : 1400);
     }
 
     function activeAgain() {
@@ -159,7 +174,7 @@ export function useBapMotion(active: boolean) {
       const dy = event.clientY - (bounds.top + point.y + (bounds.height - max.y) / 2);
       pauseRun();
       show(lookDirection(dx, dy) ?? "idle");
-      gazeUntil = lastInput + 1400;
+      gazeUntil = lastInput + 650;
     }
 
     function pinHere() {
@@ -231,7 +246,8 @@ export function useBapMotion(active: boolean) {
       pauseRun();
       show(result.pose);
       reactionUntil = lastInput + (result.pose === "jump" ? 1680 : result.pose === "oops" ? 1220 : 1400);
-      nextTrick = lastInput + 12000;
+      nextTrick = lastInput + firstTrickDelay;
+      nextPeek = lastInput + 3500;
     });
     window.addEventListener("pointermove", track, passive);
     window.addEventListener("pointerdown", track, passive);
@@ -241,7 +257,8 @@ export function useBapMotion(active: boolean) {
       pauseRun();
       clearTimeout(timer);
       activeAgain();
-      nextTrick = lastInput + 12000;
+      nextTrick = lastInput + firstTrickDelay;
+      nextPeek = lastInput + 2750;
       tick();
     }, { signal });
     const observer = new ResizeObserver(resize);

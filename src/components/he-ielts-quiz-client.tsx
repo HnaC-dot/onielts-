@@ -230,8 +230,8 @@ export function HeIeltsQuizClient({ invitedByPersona }: HeIeltsQuizClientProps) 
                   <img
                     src={
                       selectedOptionObj.isTrapCorrect === false
-                        ? "/images/mascot/milk-tea.webp?v=3"
-                        : "/images/mascot/blush.webp?v=3"
+                        ? "/images/mascot/milk-tea.webp?v=4"
+                        : "/images/mascot/blush.webp?v=4"
                     }
                     alt="Onie"
                     className="h-full w-full object-contain"

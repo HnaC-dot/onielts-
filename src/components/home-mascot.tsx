@@ -22,6 +22,7 @@ const actions = [
   { id: "oops", vi: "Ối, nhầm rồi!", en: "Oops!" },
   { id: "review", vi: "Tập trung xem bài", en: "Checking your work" },
   { id: "sleep", vi: "Ngủ gật", en: "Nodding off" },
+  { id: "peekLeft", vi: "Liếc mắt tinh nghịch", en: "Sneaking a peek" },
 ] as const;
 type Screen = "menu" | "play" | "sent" | FeedbackTopic;
 
@@ -115,7 +116,7 @@ export default function HomeMascot({ en, slot }: { en: boolean; slot?: HTMLEleme
         <div ref={actor} onKeyDown={(event) => event.stopPropagation()}
           className="group pointer-events-auto absolute top-0 left-0">
           {invite && !isPinned && !slot && (
-            <div className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
+            <div data-onie-tip className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl rounded-br-sm border border-emerald-200 bg-white shadow-lg dark:border-emerald-800 dark:bg-slate-900">
               <button
                 type="button"
                 onClick={launch}

@@ -1,7 +1,7 @@
 import type { MascotActivity } from "./mascot-activity";
 
 export type Point = { x: number; y: number };
-export type BapAction = "idle" | "right" | "left" | "wave" | "jump" | "oops" | "tilt" | "sleep" | "review";
+export type BapAction = "idle" | "right" | "left" | "wave" | "jump" | "oops" | "tilt" | "sleep" | "review" | "peekLeft" | "peekRight";
 export type BapPose = BapAction | number;
 
 // The two gaze rows start at 12 o'clock and proceed clockwise in 22.5° steps.

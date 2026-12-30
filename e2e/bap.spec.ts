@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("dragging pins Bắp, every gaze tracks the new center and clicking still opens the menu", async ({ page }) => {
+test("dragging pins Onie, every gaze tracks the new center and clicking still opens the menu", async ({ page }) => {
   await page.goto(base + "/");
   const pet = duck(page);
   await expect(pet).toBeVisible();
@@ -80,13 +80,13 @@ test("real quiz answers trigger distinct feedback and a streak jump", async ({ p
 test.describe("mobile touch", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("Bắp returns to the corner instead of lingering over mobile answer buttons", async ({ page }) => {
+  test("Onie returns to the corner instead of lingering over mobile answer buttons", async ({ page }) => {
     await page.clock.install();
     await page.goto(base + "/he-ielts");
     const pet = duck(page);
     await expect(pet).toBeVisible();
     const start = (await pet.boundingBox())!;
-    await page.clock.fastForward(12500);
+    await page.clock.fastForward(7000);
     await expect(pet.locator("[data-pose]")).toHaveAttribute("data-pose", "left");
     await page.clock.fastForward(1800);
     expect((await pet.boundingBox())!.x).toBeLessThan(start.x);
@@ -96,7 +96,7 @@ test.describe("mobile touch", () => {
     expect(await pet.boundingBox()).toEqual(start);
   });
 
-  test("a swipe moves Bắp without scrolling or opening the menu, taps look or open it", async ({
+  test("a swipe moves Onie without scrolling or opening the menu, taps look or open it", async ({
     page,
     browserName,
   }) => {
@@ -130,7 +130,7 @@ test.describe("mobile touch", () => {
   });
 });
 
-test("reduced motion keeps Bắp still and keyboard pinning survives reload until released", async ({ page }) => {
+test("reduced motion keeps Onie still and keyboard pinning survives reload until released", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto(base + "/");
@@ -158,7 +158,7 @@ test("reduced motion keeps Bắp still and keyboard pinning survives reload unti
   await expect.poll(() => pet.boundingBox()).toEqual(start);
 });
 
-test.describe("Bắp's daily routine", () => {
+test.describe("Onie's daily routine", () => {
   test.use({ timezoneId: "Asia/Ho_Chi_Minh" });
 
   test("blinks, crosses the bottom in both directions, waves, jumps and checks in", async ({ page }) => {
@@ -177,24 +177,29 @@ test.describe("Bắp's daily routine", () => {
       )
       .toBe(6);
 
-    await page.clock.fastForward(12_500);
+    expect(await sprite.evaluate((el) => el.getAnimations()[0].effect?.getTiming().duration)).toBe(1100);
+    await page.clock.fastForward(3100);
+    await expect(sprite).toHaveAttribute("data-pose", "peekLeft", { timeout: 1000 });
+    await page.clock.fastForward(3900);
     await expect(sprite).toHaveAttribute("data-pose", "left");
     await page.clock.fastForward(550);
     const moving = (await pet.boundingBox())!;
     expect(moving.x).toBeLessThan(start.x);
     expect(moving.y).toBe(start.y);
-    await page.clock.fastForward(8000);
+    await page.clock.fastForward(4600);
     const left = (await pet.boundingBox())!;
     expect(left.x).toBeLessThan(moving.x);
-    await page.clock.fastForward(6000);
+    await page.clock.fastForward(900);
+    await expect(sprite).toHaveAttribute("data-pose", "peekRight");
+    await page.clock.fastForward(2400);
     await expect(sprite).toHaveAttribute("data-pose", "wave");
-    await page.clock.fastForward(14_500);
+    await page.clock.fastForward(7100);
     await expect(sprite).toHaveAttribute("data-pose", "right");
-    await page.clock.fastForward(8000);
+    await page.clock.fastForward(5000);
     expect(await pet.boundingBox()).toEqual(start);
-    await page.clock.fastForward(6500);
+    await page.clock.fastForward(3300);
     await expect(sprite).toHaveAttribute("data-pose", "jump");
-    await page.clock.fastForward(4700);
+    await page.clock.fastForward(31500);
     await expect(sprite).toHaveAttribute("data-pose", "tilt");
     await page.keyboard.press("Shift");
     await page.clock.fastForward(500);
@@ -225,7 +230,7 @@ test("play through every animation, hide Onie, then call Onie back from the home
   await expect(menu.getByRole("button", { name: /Gửi cho Onie|Send to Onie/ })).toBeVisible();
   await menu.getByRole("button", { name: /Quay lại|Back/ }).click();
   await menu.getByRole("button", { name: /Chơi cùng Onie|Play with Onie/ }).click();
-  for (const pose of ["wave", "jump", "tilt", "right", "left", "oops", "review", "sleep"]) {
+  for (const pose of ["wave", "jump", "tilt", "right", "left", "oops", "review", "sleep", "peekLeft"]) {
     await expect(menu.locator("[data-pose]").last()).toHaveAttribute("data-pose", pose);
     await menu.getByRole("button", { name: /Đổi động tác|Next action/ }).click();
   }
@@ -238,7 +243,7 @@ test("play through every animation, hide Onie, then call Onie back from the home
   await expect(pet).toBeVisible();
 });
 
-test("keyboard actions on Bắp never trigger the study page's keyboard shortcuts", async ({ page }) => {
+test("keyboard actions on Onie never trigger the study page's keyboard shortcuts", async ({ page }) => {
   await page.goto(base + "/");
   const pet = duck(page);
   await expect(pet).toBeVisible();
@@ -254,20 +259,34 @@ test("keyboard actions on Bắp never trigger the study page's keyboard shortcut
   expect(await page.locator("body").getAttribute("data-shortcut")).toBeNull();
 });
 
-test("Bắp resumes an interrupted run when the pointer stops moving", async ({ page }) => {
+test("Onie resumes an interrupted run when the pointer stops moving", async ({ page }) => {
   await page.clock.install();
   await page.goto(base + "/");
   const pet = duck(page);
   const sprite = pet.locator("[data-pose]");
   await expect(pet).toBeVisible();
-  await page.clock.fastForward(12_500);
+  await page.clock.fastForward(7000);
   await expect(sprite).toHaveAttribute("data-pose", "left");
   await page.clock.fastForward(2200);
   await page.mouse.move(180, 180);
   await expect(sprite).toHaveAttribute("data-pose", /^look-/);
   const paused = (await pet.boundingBox())!;
-  await page.clock.fastForward(1900);
+  await page.clock.fastForward(850);
   await expect(sprite).toHaveAttribute("data-pose", "left", { timeout: 1000 });
   await page.clock.fastForward(650);
   expect((await pet.boundingBox())!.x).toBeLessThan(paused.x);
+});
+
+test("the updated Onie illustrations load in the warm-up, quiz and vocabulary page", async ({ page }) => {
+  await page.goto(base + "/");
+  const companion = page.locator('img[alt^="Onie —"]').first();
+  await expect(companion).toHaveAttribute("src", /mascot\/.*\.webp\?v=4/);
+  await companion.evaluate((el: HTMLImageElement) => el.decode());
+  await page.goto(base + "/he-ielts");
+  await page.locator("main button").filter({ has: page.getByText("B", { exact: true }) }).first().click();
+  await expect(page.locator('main img[alt="Onie"]').first()).toHaveAttribute("src", /blush\.webp\?v=4/);
+  await page.goto(base + "/vocabulary");
+  const hero = page.locator("#vocabulary-app .hero-art .onie");
+  await expect(hero).toHaveCSS("background-image", /onie\.webp\?v=4/);
+  await expect(duck(page)).toHaveCount(0);
 });

@@ -177,50 +177,21 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-function drawOnieCloudBadge(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  scale = 1
-) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-
-  // Soft white cloud body
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(-18, 6, 16, 0, Math.PI * 2);
-  ctx.arc(0, -2, 21, 0, Math.PI * 2);
-  ctx.arc(19, 6, 15, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Emerald cap on Onie
-  ctx.fillStyle = BRAND_EMERALD;
-  drawRoundedRect(ctx, -18, -28, 36, 14, 7);
-  ctx.fill();
-  drawRoundedRect(ctx, -24, -18, 48, 6, 3);
-  ctx.fill();
-
-  // Friendly eyes
-  ctx.fillStyle = "#0f172a";
-  ctx.beginPath();
-  ctx.arc(-7, 4, 2.8, 0, Math.PI * 2);
-  ctx.arc(7, 4, 2.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Smile
-  ctx.strokeStyle = "#0f172a";
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.arc(0, 7, 5, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.stroke();
-
-  ctx.restore();
+function loadOnieBadge(): Promise<HTMLImageElement | null> {
+  // Keep PNG export usable offline or when the optional badge loads slowly.
+  return new Promise((resolve) => {
+    const image = new Image();
+    const timer = window.setTimeout(() => resolve(null), 1000);
+    image.onload = image.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(image.naturalWidth ? image : null);
+    };
+    image.crossOrigin = "anonymous";
+    image.src = "/images/mascot/celebrate.webp?v=4";
+  });
 }
 
-function drawWatermarkFooter(
+async function drawWatermarkFooter(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
@@ -235,16 +206,23 @@ function drawWatermarkFooter(
   ctx.lineTo(width - 72, footerY - 26);
   ctx.stroke();
 
-  drawOnieCloudBadge(ctx, 108, footerY + 20, 1.05);
+  const onie = await loadOnieBadge();
+  if (onie) {
+    const scale = 76 / Math.max(onie.naturalWidth, onie.naturalHeight);
+    const w = onie.naturalWidth * scale;
+    const h = onie.naturalHeight * scale;
+    ctx.drawImage(onie, 108 - w / 2, footerY + 20 - h / 2, w, h);
+  }
+  const textX = onie ? 156 : 72;
 
   ctx.fillStyle = "#ffffff";
   ctx.font = `800 32px ${FONT_STACK}`;
   ctx.textAlign = "left";
-  ctx.fillText("onielts.vn", 156, footerY + 18);
+  ctx.fillText("onielts.vn", textX, footerY + 18);
 
   ctx.fillStyle = "rgba(236,253,245,0.82)";
   ctx.font = `500 22px ${FONT_STACK}`;
-  ctx.fillText(cleanShareText(tagline), 156, footerY + 48);
+  ctx.fillText(cleanShareText(tagline), textX, footerY + 48);
 
   // Pill CTA on right
   const pillW = 248;
@@ -380,7 +358,7 @@ export async function renderRoastCardPng(payload: RoastCardPayload): Promise<Blo
     ty += 44;
   }
 
-  drawWatermarkFooter(ctx, W, H, "Chấm IELTS & Roast duyên dáng tại onielts.vn");
+  await drawWatermarkFooter(ctx, W, H, "Chấm IELTS & Roast duyên dáng tại onielts.vn");
   return canvasToPngBlob(canvas);
 }
 
@@ -497,7 +475,7 @@ export async function renderPersonaCardPng(payload: PersonaCardPayload): Promise
     by += 48;
   }
 
-  drawWatermarkFooter(ctx, W, H, "Test miễn phí 90s tại onielts.vn/he-ielts");
+  await drawWatermarkFooter(ctx, W, H, "Test miễn phí 90s tại onielts.vn/he-ielts");
   return canvasToPngBlob(canvas);
 }
 
@@ -586,7 +564,7 @@ export async function renderWrappedSlidePng(payload: WrappedSlidePayload): Promi
   }
 
   ctx.textAlign = "left";
-  drawWatermarkFooter(ctx, W, H, "Xem tổng kết hành trình tại onielts.vn/wrapped");
+  await drawWatermarkFooter(ctx, W, H, "Xem tổng kết hành trình tại onielts.vn/wrapped");
   return canvasToPngBlob(canvas);
 }
 

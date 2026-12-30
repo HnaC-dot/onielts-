@@ -80,7 +80,7 @@ export function OnieCompanionCard({
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-emerald-200/80 bg-emerald-50/40 shadow-xs dark:border-emerald-800 dark:bg-slate-950">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={mood.imageSrc}
+              src={`${mood.imageSrc}?v=4`}
               alt={`Onie — ${mood.pose}`}
               className="h-full w-full object-contain p-1"
             />

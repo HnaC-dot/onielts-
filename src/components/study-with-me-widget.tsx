@@ -647,8 +647,8 @@ export default function StudyWithMeWidget({
             <img
               src={
                 pomodoro.phase === "break"
-                  ? "/images/mascot/milk-tea.webp?v=3"
-                  : "/images/mascot/reading.webp?v=3"
+                  ? "/images/mascot/milk-tea.webp?v=4"
+                  : "/images/mascot/reading.webp?v=4"
               }
               alt="Onie studying"
               className="h-full w-full object-contain"

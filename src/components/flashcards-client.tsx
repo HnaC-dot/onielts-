@@ -204,7 +204,7 @@ function resolveOnieReaction(params: {
   const { sessionDone, feedback, combo, isEn } = params;
   if (sessionDone) {
     return {
-      img: "/images/mascot/celebrate.webp?v=3",
+      img: "/images/mascot/celebrate.webp?v=4",
       caption: isEn
         ? "Battery 100% charged! Onie is super proud of you."
         : "Trạm sạc đầy pin 100%! Onie tự hào về bạn lắm luôn.",
@@ -212,7 +212,7 @@ function resolveOnieReaction(params: {
   }
   if (feedback && !feedback.isCorrect) {
     return {
-      img: "/images/mascot/milk-tea.webp?v=3",
+      img: "/images/mascot/milk-tea.webp?v=4",
       caption: isEn
         ? "No worries! Peek at the Keyword cue — we'll rescue this word at the end."
         : "Không sao đâu! Xem mẹo Keyword rồi lát cuối phiên mình giải cứu lại từ này nhé.",
@@ -220,7 +220,7 @@ function resolveOnieReaction(params: {
   }
   if (combo >= 5) {
     return {
-      img: "/images/mascot/celebrate.webp?v=3",
+      img: "/images/mascot/celebrate.webp?v=4",
       caption: isEn
         ? `Unstoppable x${combo} combo! Your IELTS vocab is glowing.`
         : `Combo x${combo} cháy quá! Từ vựng đang vào não siêu mượt luôn.`,
@@ -228,7 +228,7 @@ function resolveOnieReaction(params: {
   }
   if (combo >= 3) {
     return {
-      img: "/images/mascot/football.webp?v=3",
+      img: "/images/mascot/football.webp?v=4",
       caption: isEn
         ? `x${combo} combo streak! Keep the momentum going.`
         : `Đang vào chuỗi Combo x${combo}! Giữ nhịp này cực đỉnh nhé.`,
@@ -236,7 +236,7 @@ function resolveOnieReaction(params: {
   }
   if (feedback?.isCorrect) {
     return {
-      img: "/images/mascot/blush.webp?v=3",
+      img: "/images/mascot/blush.webp?v=4",
       caption: feedback.speedBonus
         ? isEn
           ? "Lightning recall! +10 bonus XP unlocked."
@@ -247,7 +247,7 @@ function resolveOnieReaction(params: {
     };
   }
   return {
-    img: "/images/mascot/reading.webp?v=3",
+    img: "/images/mascot/reading.webp?v=4",
     caption: isEn
       ? "Ready for a 3-minute VocabLoop charge?"
       : "Cùng Onie sạc nhanh 10–15 từ trong 3 phút nhé!",
@@ -1980,7 +1980,7 @@ export function FlashcardsClient({
               <div className="mx-auto h-24 w-24 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50/60 p-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/mascot/celebrate.webp?v=3"
+                  src="/images/mascot/celebrate.webp?v=4"
                   alt="Onie celebrating"
                   className="h-full w-full object-contain"
                 />
@@ -2885,7 +2885,7 @@ export function FlashcardsClient({
               <div className="mx-auto h-20 w-20 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50/60 p-1.5 dark:border-emerald-800 dark:bg-emerald-950/40">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/mascot/celebrate.webp?v=3"
+                  src="/images/mascot/celebrate.webp?v=4"
                   alt="Onie celebrating"
                   className="h-full w-full object-contain"
                 />
