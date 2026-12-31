@@ -1,11 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, BookOpen, Headphones, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { getDictationLessons, getLearnVideos } from "@/lib/db";
+import { filterAndSortCambridgeDictationTests } from "@/lib/cambridge-dictation";
+import {
+  getDictationLessons,
+  getIeltsTestSummaries,
+  getLearnVideos,
+} from "@/lib/db";
 import { buildListeningCatalog, filterListeningCatalog } from "@/lib/listening-catalog";
 import {
+  cambridgeDictationHref,
   LISTENING_HUB,
   LISTENING_TABS,
   listeningHubHref,
@@ -22,10 +28,10 @@ import {
 
 function pageText(isEn: boolean) {
   return {
-    name: isEn ? "Video Dictation" : "Video chép chính tả",
+    name: isEn ? "Listening Dictation" : "Nghe chép chính tả IELTS",
     description: isEn
-      ? "Practice IELTS listening with YouTube videos and synced sentence-by-sentence auto-pause dictation."
-      : "Luyện nghe IELTS qua video YouTube có phụ đề đồng bộ — tự dừng cuối mỗi câu để nghe và chép chính tả.",
+      ? "Practice sentence-by-sentence IELTS Listening dictation across Cambridge 10–21 (100% free) and synced YouTube videos."
+      : "Luyện nghe chép chính tả từng câu miễn phí trọn bộ Cambridge IELTS 10–21 (48 đề · 192 Part) và kho video YouTube có phụ đề đồng bộ.",
   };
 }
 
@@ -35,7 +41,12 @@ export async function generateMetadata() {
     title: text.name,
     description: text.description,
     pathname: LISTENING_HUB,
-    keywords: ["video chép chính tả", "luyện nghe IELTS", "IELTS listening dictation"],
+    keywords: [
+      "nghe chép chính tả Cambridge IELTS",
+      "video chép chính tả",
+      "luyện nghe IELTS",
+      "IELTS listening dictation",
+    ],
   });
 }
 
@@ -61,39 +72,30 @@ async function ListeningCatalogSection({
   searchParams: Promise<Query>;
   isEn: boolean;
 }) {
-  const [query, videos, lessons] = await Promise.all([
+  const [query, videos, lessons, testSummaries] = await Promise.all([
     searchParams,
     getLearnVideos(),
     getDictationLessons(),
+    getIeltsTestSummaries(false),
   ]);
+  const cambridgeTests = filterAndSortCambridgeDictationTests(testSummaries);
   const activeTab = resolveTab(query);
-  const catalog = buildListeningCatalog(activeTab, lessons, videos, isEn);
-  const filters = Object.fromEntries(
-    ["q", "topic", "level", "access"].map((key) => [key, scalar(query, key)])
-  );
-  const items = filterListeningCatalog(catalog, filters);
-  const choices = [
-    {
-      name: isEn ? "Topic" : "Chủ đề",
-      key: "topic",
-      values: [...new Set(catalog.map((item) => item.topic).filter(Boolean))].sort(),
-    },
-    {
-      name: isEn ? "Level" : "Mức độ",
-      key: "level",
-      values: [...new Set(catalog.map((item) => item.level).filter(Boolean))].sort(),
-    },
-  ];
+
   const inputClass =
     "min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
 
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
   const tabDefinitions: Array<{
     id: ListeningTab;
     labelVi: string;
     labelEn: string;
     count: number;
   }> = [
+    {
+      id: "cambridge",
+      labelVi: "Cambridge 10–21",
+      labelEn: "Cambridge 10–21",
+      count: cambridgeTests.length,
+    },
     {
       id: "video",
       labelVi: "Video chép chính tả",
@@ -113,6 +115,235 @@ async function ListeningCatalogSection({
       count: lessons.length,
     },
   ];
+
+  if (activeTab === "cambridge") {
+    const q = scalar(query, "q");
+    const bookParam = scalar(query, "book");
+    const selectedBook = bookParam ? Number(bookParam) : null;
+    const availableBooks = Array.from(
+      new Set(cambridgeTests.map((entry) => entry.meta.book))
+    ).sort((a, b) => b - a);
+
+    const normalizedSearch = q
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .replace(/đ/g, "d");
+
+    const filteredCambridge = cambridgeTests.filter(({ test, meta }) => {
+      if (selectedBook && meta.book !== selectedBook) return false;
+      if (!normalizedSearch) return true;
+      const haystack = `${meta.bookLabel} ${meta.testLabel} ${test.title_vi} ${test.title_en} ${test.slug}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replace(/đ/g, "d");
+      return haystack.includes(normalizedSearch);
+    });
+
+    const camFilterCount = (q ? 1 : 0) + (selectedBook ? 1 : 0);
+
+    return (
+      <div className="space-y-5">
+        <nav
+          aria-label={isEn ? "Listening practice modes" : "Chế độ luyện nghe"}
+          className={ps.filterRail}
+        >
+          {tabDefinitions.map((tab) => (
+            <PublicFilterPill
+              key={tab.id}
+              href={listeningHubHref(tab.id === "video" ? undefined : tab.id)}
+              label={isEn ? tab.labelEn : tab.labelVi}
+              count={tab.count}
+              active={tab.id === activeTab}
+            />
+          ))}
+        </nav>
+
+        {/* Quick Book Filter Pills (Cam 21 -> Cam 10) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={listeningHubHref("cambridge")}
+            className={`${ps.pill} ${!selectedBook ? ps.pillActive : ""}`}
+          >
+            {isEn
+              ? `All Books (${cambridgeTests.length})`
+              : `Tất cả Cam 10–21 (${cambridgeTests.length})`}
+          </Link>
+          {availableBooks.map((book) => (
+            <Link
+              key={book}
+              href={`${LISTENING_HUB}?tab=cambridge&book=${book}`}
+              className={`${ps.pill} tabular-nums ${
+                selectedBook === book ? ps.pillActive : ""
+              }`}
+            >
+              Cam {book}
+            </Link>
+          ))}
+        </div>
+
+        <form
+          method="get"
+          action={LISTENING_HUB}
+          role="search"
+          aria-label={
+            isEn ? "Filter Cambridge dictation tests" : "Tìm đề chép chính tả Cambridge"
+          }
+          className="grid items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-[2fr_1fr_auto]"
+        >
+          <input type="hidden" name="tab" value="cambridge" />
+          <label className="space-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span>{isEn ? "Find a Cambridge test" : "Tìm đề Cambridge"}</span>
+            <input
+              name="q"
+              type="search"
+              maxLength={140}
+              defaultValue={q}
+              placeholder={
+                isEn
+                  ? "e.g. Cambridge 20 Test 2..."
+                  : "VD: Cambridge 20 Test 2..."
+              }
+              className={inputClass}
+            />
+          </label>
+          <label className="space-y-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span>{isEn ? "Book" : "Cuốn sách"}</span>
+            <select
+              name="book"
+              defaultValue={selectedBook ? String(selectedBook) : ""}
+              className={inputClass}
+            >
+              <option value="">{isEn ? "All (Cam 10–21)" : "Tất cả (Cam 10–21)"}</option>
+              {availableBooks.map((book) => (
+                <option key={book} value={book}>
+                  Cambridge {book}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800 cursor-pointer">
+            <Search className="h-4 w-4" aria-hidden="true" />
+            {isEn ? "Apply" : "Lọc"}
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium text-slate-600 tabular-nums dark:text-slate-400">
+          <p>
+            {filteredCambridge.length}{" "}
+            {isEn ? "tests · 100% Free · Full sentence-by-sentence dictation" : "đề · Miễn phí 100% · Chép toàn bộ từng câu"}
+          </p>
+          {camFilterCount > 0 && (
+            <Link
+              href={listeningHubHref("cambridge")}
+              className="inline-flex min-h-9 items-center font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              {isEn ? "Clear filters" : "Xóa bộ lọc"}
+            </Link>
+          )}
+        </div>
+
+        {filteredCambridge.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3 dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-base font-bold text-slate-900 dark:text-white">
+              {isEn
+                ? "No Cambridge tests match your filter."
+                : "Chưa có đề Cambridge nào phù hợp với bộ lọc."}
+            </p>
+            <Link
+              href={listeningHubHref("cambridge")}
+              className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            >
+              {isEn ? "Show all Cambridge 10–21" : "Xem tất cả Cam 10–21"}
+            </Link>
+          </div>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredCambridge.map(({ test, meta }) => {
+              const title = isEn
+                ? test.title_en || test.title_vi
+                : test.title_vi || test.title_en;
+              return (
+                <li key={test.id}>
+                  <div className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-emerald-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge className="border-emerald-200/80 bg-emerald-50 text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          {meta.bookLabel}
+                        </Badge>
+                        <Badge variant="secondary">{meta.testLabel}</Badge>
+                        <Badge variant="secondary">
+                          {isEn ? "Free" : "Miễn phí"}
+                        </Badge>
+                      </div>
+
+                      <Link
+                        href={cambridgeDictationHref(test.slug, 1)}
+                        className="block text-base font-bold leading-snug text-slate-900 hover:text-emerald-700 hover:underline dark:text-white dark:hover:text-emerald-400"
+                      >
+                        {title}
+                      </Link>
+
+                      {/* Direct Part 1 - 4 launch buttons */}
+                      <div className="grid grid-cols-4 gap-1.5 pt-1">
+                        {[1, 2, 3, 4].map((pNum) => (
+                          <Link
+                            key={pNum}
+                            href={cambridgeDictationHref(test.slug, pNum)}
+                            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700 transition hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-emerald-600 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+                          >
+                            Part {pNum}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                      <Link
+                        href={`/tests/${encodeURIComponent(test.slug)}`}
+                        className="inline-flex items-center gap-1 font-semibold text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-400"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isEn ? "Exam mode" : "Làm đề thi"}
+                      </Link>
+                      <Link
+                        href={cambridgeDictationHref(test.slug, 1)}
+                        className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                      >
+                        <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+                        {isEn ? "Start dictation" : "Nghe chép ngay"}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  const catalog = buildListeningCatalog(activeTab, lessons, videos, isEn);
+  const filters = Object.fromEntries(
+    ["q", "topic", "level", "access"].map((key) => [key, scalar(query, key)])
+  );
+  const items = filterListeningCatalog(catalog, filters);
+  const choices = [
+    {
+      name: isEn ? "Topic" : "Chủ đề",
+      key: "topic",
+      values: [...new Set(catalog.map((item) => item.topic).filter(Boolean))].sort(),
+    },
+    {
+      name: isEn ? "Level" : "Mức độ",
+      key: "level",
+      values: [...new Set(catalog.map((item) => item.level).filter(Boolean))].sort(),
+    },
+  ];
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   return (
     <div className="space-y-5">

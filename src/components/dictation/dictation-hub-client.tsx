@@ -137,6 +137,14 @@ export function DictationHubClient({
               : `Bài mẫu IELTS & Shadowing (${lessons.length})`}
           </span>
         </button>
+
+        <Link
+          href="/luyen-nghe?tab=cambridge"
+          className={ps.pill}
+        >
+          <Headphones className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          {isEn ? "Cambridge 10–21 Dictation (Free)" : "Chép chính tả Cambridge 10–21 (Miễn phí)"}
+        </Link>
       </div>
 
       {hubTab === "ielts" ? (

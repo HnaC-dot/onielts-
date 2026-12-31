@@ -21,7 +21,8 @@ import {
 } from "@/lib/site-content";
 import { getAppBaseUrl } from "@/lib/seo";
 import { getPublishedPublicFeatures } from "@/lib/cms-appearance";
-import { dictationLessonHref, LISTENING_HUB, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
+import { cambridgeDictationHref, dictationLessonHref, LISTENING_HUB, LISTENING_TESTS_HUB, publicFeatureForPath, READING_TESTS_HUB } from "@/lib/public-navigation";
+import { parseCambridgeDictationMeta } from "@/lib/cambridge-dictation";
 import { GENERAL_AI_TOOLS } from "@/lib/ai-tools-config";
 
 // Keep force-dynamic so offline/CI builds never fail prerendering without live DB;
@@ -206,6 +207,19 @@ async function buildSitemap(baseUrl: string): Promise<MetadataRoute.Sitemap> {
         changeFrequency: "weekly",
         priority: 0.85,
       });
+
+      // Free Cambridge 10–21 Listening sentence-by-sentence dictation pages
+      if (
+        test.skill === "listening" &&
+        parseCambridgeDictationMeta({ ...test, is_published: true })
+      ) {
+        entries.push({
+          url: `${baseUrl}${cambridgeDictationHref(test.slug)}`,
+          lastModified: safeDate(test.updated_at || test.created_at, staticLastMod),
+          changeFrequency: "weekly",
+          priority: 0.8,
+        });
+      }
     }
   }
 

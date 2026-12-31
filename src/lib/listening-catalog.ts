@@ -59,13 +59,15 @@ export function buildListeningCatalog(
       };
     });
   }
+  if (tab === "cambridge") return [];
+  const lessonMode = tab === "shadowing" ? "shadowing" : "dictation";
   return lessons.filter((lesson) => lesson.sentences.length > 0).map((lesson) => ({
     id: lesson.id,
     title: isEn ? lesson.title_en || lesson.title_vi : lesson.title_vi || lesson.title_en,
     topic: lesson.category,
     level: lesson.difficulty,
     premium: Boolean(lesson.is_premium),
-    href: dictationLessonHref(lesson.slug, tab),
+    href: dictationLessonHref(lesson.slug, lessonMode),
     detail: `${lesson.sentences.length} ${isEn ? "sentences" : "câu"} · ${lesson.accent}`,
     search: `${lesson.title_en} ${lesson.title_vi} ${lesson.accent}`,
   }));
